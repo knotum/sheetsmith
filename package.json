@@ -1,0 +1,13 @@
+{
+    "name": "sheetsmith",
+    "version": "0.0.0",
+    "description": "Teaching sheets from YAML: worksheets, tests, answer keys. Work in progress.",
+    "license": "MIT",
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/knotum/sheetsmith.git"
+    },
+    "files": [
+        "README.md"
+    ]
+}
