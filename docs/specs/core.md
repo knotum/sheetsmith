@@ -1,0 +1,763 @@
+# Spec: Sheetsmith core (YAML worksheets to print PDFs, phase 1)
+
+> Status: Accepted, 2026-12-15 - no phase started.
+> This spec is also the decision record for phase 1 (no separate ADRs): _Decisions_ and _Rules of the arc_ carry the
+> why. Facts marked (verified) were run with Typst 0.15.1, mitex 0.2.8, KaTeX 0.19.1, `yaml` 2.9.1 and poppler 24.02
+> during two independent reviews of the draft; everything else is design.
+
+## Problem statement
+
+Teachers and tutors write their own worksheets in word processors. The result is not reusable: every sheet is a
+one-off file, solutions live in a second file that drifts, writing space is drawn by hand, formulas are typed with
+an equation editor, figures are pasted screenshots, and the design changes from sheet to sheet. Nothing can be
+checked, versioned or rendered for the web later.
+
+Sheetsmith turns a worksheet into data: one YAML document holds the tasks, their writing space, their solutions and
+their machine-readable answers. A build step validates it, normalises it into a JSON intermediate representation
+(IR), and a Typst theme package renders the IR into print PDFs in four variants. Design comes from a swappable
+theme, so one tool serves any number of brands. The IR is designed so a later web view and an interactive practice
+mode can read the same documents without a format change.
+
+## Goals
+
+- Author a worksheet once, in YAML with a small text grammar, LaTeX math and inline gaps, and get four PDFs from it:
+  with writing space, compact, full solution, short answer key.
+- Errors point to the author's file, line and column with a hint, never into a package.
+- No answer ever reaches a student PDF, not even hidden.
+- Swapping the theme restyles every document and every figure without touching content or components.
+- Builds are reproducible and offline after setup: the same commit gives the same bytes.
+- A content repository can publish a static directory (PDFs, thumbnails, `manifest.json`) for any web server.
+
+## Non-goals
+
+- Web rendering, interactive checking, accounts, progress tracking (later phases; the IR prepares them).
+- Scripts (gap-filled lecture notes, `kind: script`), tests with points, task reuse across documents, randomised
+  parameters (later phases).
+- A WYSIWYG editor. Authors edit YAML; an AI assistant or a person writes it.
+- Pixel-exact visual regression tests. The look is the maintainer's manual check (E-19).
+- Chemistry notation (`\ce`) and declarative plots without Python.
+
+## Decisions
+
+All decided by the maintainer on 2026-12-15.
+
+| # | Decision |
+| --- | --- |
+| E-01 | **Two kinds of repository.** This public tool repository (`sheetsmith`) and any number of content repositories created from its template. Content repositories hold documents, figures and own themes; they pin one tool version and copy no tool code. |
+| E-02 | **Parse once.** Only the normaliser (Node) reads YAML (YAML 1.2, with source positions). Typst reads only the IR, through `json()`. |
+| E-03 | **Vocabulary.** A document has **problems** ("Problem 1"); a problem has **parts** (a, b, c). Variants are `write`, `compact`, `solution`, `key`. |
+| E-04 | **Versioned format.** `schema: 1` is required in every document. The schema grows per slice and is frozen as v1 at the end of phase D; from then on every bump ships `sheetsmith migrate`. |
+| E-05 | **Closed text grammar.** A small Markdown subset with LaTeX math and gaps, parsed into an AST by the normaliser. No raw Typst, no HTML. |
+| E-06 | **Math is LaTeX.** Rendered in Typst by vendored `mitex`; every formula is linted with KaTeX in strict mode. Native Typst math is not used in content, so a browser renderer (KaTeX) can show the same strings later. |
+| E-07 | **Gaps are resolved by the normaliser.** `{{answer}}` in text, `\gap{answer}` in math. Student variants receive gap-free data; no macro ever decides whether an answer is printed. `[[name]]` is reserved for parameters. |
+| E-08 | **No text wrap.** A figure beside text is a two-column `side` block. |
+| E-09 | **Pinned, offline toolchain.** Typst 0.15.1 is downloaded, SHA-256-verified and cached by the CLI (never a Typst on the `PATH`); mitex 0.2.8 is vendored; npm dependencies come from the lock file. After `npm ci` and `sheetsmith setup`, `check`, `build` and `test` make no network request. |
+| E-10 | **Themes are directories.** A theme is `tokens.json`, `fonts/` (TTF or OTF), `assets/` and optionally `theme.typ`; it may extend `default`. It can live in the tool or in a content repository. |
+| E-11 | **Theme-neutral figures.** Figure scripts write sentinel colours and font names; the renderer substitutes theme tokens at load time. |
+| E-12 | **Content repositories are private by default**: their sources contain solutions. Only variants listed in a document's `publish` ever leave the build. |
+| E-13 | **Publishing is a directory.** `sheetsmith build --publish-dir <dir>` writes published PDFs, thumbnails and `manifest.json`; any static server serves it. No build output is committed. |
+| E-14 | **The download page belongs to the consuming website**, which reads `manifest.json`. The tool ships no page in phase 1. |
+| E-15 | **Licences.** Tool code MIT; bundled fonts SIL OFL with their licence files; vendored packages keep theirs (mitex: Apache-2.0); content licence per content repository (template default CC BY-NC-SA 4.0). |
+| E-16 | **Toolchain.** Node 22 + TypeScript for the CLI, Typst for typesetting, Python only to regenerate figures. A single installable binary is a later goal. |
+| E-17 | **Name.** Tool, repository, npm package and Typst package are `sheetsmith`; the CLI is `sheetsmith` with the alias `smith`. The Python figure library is `sheetsmith_figures`. |
+| E-18 | **Single column.** Pages are single-column; two columns exist only inside `side` and `figures` blocks. |
+| E-19 | **The look is checked by hand.** Tests guard structure, content and leaks, never pixels. `sheetsmith build --png` renders review pages; the maintainer signs off the reference pages of phase C. |
+| E-20 | **Prior art.** The legal-text pipeline and the print kit in knotum Site (`packages/documents`, `packages/print-kit`, same maintainer, public) already use Markdown → zod-validated JSON tree → Typst, and a pinned, hash-verified Typst runner. Sheetsmith reuses these patterns and may copy that code. |
+
+## Rules of the arc
+
+- **No answer in a student variant.** `write` and `compact` never contain gap answers, `solution`, `result`,
+  `answer`, `hints` or `mistakes` - not in the text layer, not in alt text, not as white or hidden text. `key`
+  never contains `solution`, `answer`, `hints` or `mistakes`; `solution` never contains `answer`, `hints` or
+  `mistakes`.
+- **Errors belong to the author's file.** Every error the CLI reports names file, line, column, a code
+  (`<area>/<name>`) and a hint. An error inside Typst or a package is a bug in Sheetsmith.
+- **Fail loudly.** A Typst warning, an unknown placeholder, a missing font, an oversize unit or an exceeded page
+  budget fails the build. Nothing is dropped silently.
+- **Content never sets style.** Documents never name colours, fonts or strokes; themes never contain content.
+- **Fixtures are synthetic.** Only content written for this repository; no exam tasks, no textbook pages, no real
+  people.
+- **Same input, same bytes.** With the same commit, tool version and inputs, two builds produce identical PDFs.
+
+## Target shape
+
+### Repositories
+
+```text
+sheetsmith/                      # this repository (public)
+├── AGENTS.md, CLAUDE.md
+├── docs/specs/core.md           # this spec
+├── docs/testing.md              # the test contract
+├── src/                         # CLI and normaliser (TypeScript)
+│   ├── cli/                     # commands: setup, check, build, watch, test, new, migrate, figures
+│   ├── config/                  # sheetsmith.config.yaml schema and discovery
+│   ├── yaml/                    # parsing with positions, YAML lint
+│   ├── schema/                  # zod schemas: document, items, fields; JSON Schema generation
+│   ├── text/                    # text grammar parser
+│   ├── ir/                      # IR builder, numbering, references, gaps, IR schema
+│   ├── render/                  # build staging, Typst runner, diagnostics, markers
+│   └── publish/                 # publish directory, manifest, thumbnails
+├── typst/                       # the Typst package @local/sheetsmith
+│   ├── lib.typ                  # entry: sheet(ir, mode, theme, …)
+│   └── src/                     # layout, blocks, fields, gaps, text, math
+├── themes/default/              # tokens.json, fonts/, assets/
+├── themes/_test/                # second theme for tests (synthetic brand)
+├── locales/                     # en.yaml, de.yaml
+├── schema/                      # generated: document.v1.json, ir.v1.json, tokens.v1.json, config.v1.json
+├── vendor/preview/mitex/0.2.8/  # vendored Typst package (Apache-2.0)
+├── toolchain.json               # Typst version and SHA-256 per platform
+├── figures/                     # Python package sheetsmith_figures (phase D)
+├── fixtures/content/            # a content repository used by the tests
+│   ├── sheetsmith.config.yaml
+│   └── documents/<subject>/<slug>/document.yaml
+├── fixtures/invalid/            # negative fixtures, one file each
+└── template/                    # starter content repository (phase D)
+```
+
+A content repository:
+
+```text
+materials/
+├── sheetsmith.config.yaml
+├── documents/<subject>/<slug>/
+│   ├── document.yaml
+│   └── figures/                 # scripts and generated SVG
+├── themes/<name>/               # optional own themes
+└── .github/workflows/check.yml
+```
+
+### Config
+
+The content root is the nearest ancestor of the working directory that contains `sheetsmith.config.yaml`
+(override: `--root`). Documents are `documents/<subject>/<slug>/document.yaml` below it; the folder name is the
+slug, unique in the content root, and the subject folder must equal the document's `subject`. Unknown config keys
+are errors.
+
+```yaml
+tool: 0.1.0                    # exact tool version; a mismatch is an error (the single source of the pin)
+theme: default                 # built-in theme name, or a path such as ./themes/school
+lang: en
+paper: a4                      # a4 or letter
+license: CC-BY-NC-SA-4.0
+publish: [write, compact]
+header_fields: [name, date]    # optional; without it the theme token header.fields applies
+subjects:
+  physics: { en: Physics, de: Physik }
+suffixes: { write: '', compact: -compact, solution: -solution, key: -key }
+```
+
+### Render pipeline
+
+1. **Normalise.** Parse YAML with positions; YAML lint; validate against the schema; expand shorthands and
+   defaults; check ids and references; assign every number; parse every text field into the AST; resolve gaps and
+   their owners; lint every formula with KaTeX strict; resolve file paths. Output: `build/<slug>/ir.json`.
+2. **Stage.** Typst cannot read outside `--root` (verified), so per document the CLI writes into the content root:
+   `build/<slug>/render.typ`, `build/_packages/local/sheetsmith/<version>/` (a copy of `typst/`),
+   `build/theme.json` (merged tokens of the theme and every theme it extends) and `build/theme-assets/`.
+3. **Render.** Typst compiles `render.typ` with `--root <content root>`, `--package-path build/_packages`,
+   `--package-cache-path <tool>/vendor`, `--ignore-system-fonts`, `--ignore-embedded-fonts`, `--font-path` for the
+   fonts of the theme chain, `--creation-timestamp`, and the inputs `ir`, `mode`, `paper`, `revision`, `date`.
+   `render.typ` imports `@local/sheetsmith:<version>` and calls `sheet(…)`. (The name `document` would shadow
+   Typst's element, verified.)
+4. **Check.** Parse Typst diagnostics (any warning fails: `typst/warning`); read the layout markers; fail on
+   oversize units and page budgets; write a page-count report.
+5. **Publish** (only with `--publish-dir`): copy published variants, write thumbnails and `manifest.json`.
+
+### Revision stamp
+
+The CLI passes `revision` and `date`: short hash and committer date of the last commit that touched the document
+folder, with `+` appended when the folder has uncommitted changes. Outside a git work tree it uses
+`SHEETSMITH_REVISION` and `SHEETSMITH_DATE` when set, and otherwise prints no stamp. `--creation-timestamp` is that
+date, or 0. `sheetsmith test` always uses `revision=test` and `date=2000-01-01`.
+
+### IR v1
+
+`{ ir: 1, slug, meta, labels, problems: [{ id, number, title, source, given, items }] }`. `meta` holds the document
+fields after defaults; `labels` the locale strings the document uses. Every item is `{ type, … }` with `type` equal
+to its YAML key; numbered nodes carry `number`; a part carries `label` ("a"). A text value is
+`{ type: "root", children }`. Blocks: `paragraph`, `list` (`ordered`, `items`), `math_display`. Inline nodes:
+`text` (`value`), `strong`, `emph`, `code` (`value`), `math` (see Gaps), `gap` (`answer`, `width`), `ref` (`target`,
+`kind`, `label`), `link` (`url`, `children`). `schema/ir.v1.json` validates every fixture IR. The IR is not a
+stable public interface before the web phase.
+
+## Document format
+
+Every content file starts with `# yaml-language-server: $schema=<path to schema/document.v1.json>` for editor
+completion.
+
+### Document fields
+
+| Field | Type | Req. | Purpose |
+| --- | --- | --- | --- |
+| `schema` | integer `1` | yes | Format version |
+| `kind` | `worksheet` | yes | Document type; more kinds come with later schema versions |
+| `lang` | BCP 47 tag | no | Locale, hyphenation, number format; default from config; `de-CH` falls back to `de` |
+| `title` | string | yes | Title; also PDF metadata title |
+| `subject` | key of the config's `subjects` | yes | Shown with its localised name |
+| `level` | `{ from: integer, to?: integer, school?: string }` or `uni` | yes | Target level |
+| `topic` | string | yes | Running header text |
+| `unit` | string | no | Optional third eyebrow segment ("Optics") |
+| `difficulty` | `basic`, `standard`, `advanced` | no | Filtering |
+| `duration` | integer minutes | no | Shown in the manifest |
+| `tags` | string list | no | Search |
+| `authors` | string list | no | Credits line |
+| `license` | SPDX id or `proprietary` | no | Default from config |
+| `publish` | list of variants | no | Variants copied to the publish directory; default from config; `[]` publishes nothing |
+| `default_variant` | `write` or `compact` | no | Which student variant the download page offers first; default `write` |
+| `header_fields` | list of `name`, `date`, `class` | no | Fill-in line on page 1; document, else config, else theme token `header.fields` |
+| `max_pages` | map variant → integer | no | Page budget; exceeding it fails with `layout/page-budget` |
+| `params` | map name → `{ value: string, unit?: string }` | no | Named values for figure scripts and lint (decimal strings keep their digits); text interpolation comes later |
+| `lead` | text | no | Intro paragraph |
+| `given` | list of `{ label, value }` | no | Given values for the whole document |
+| `meta` | free map | no | Ignored by rendering |
+| `problems` | list of problems | one of | Numbered problems |
+| `items` | list of items | one of | Shorthand for one problem without header; normalised to a problem with id `main` (reserved) |
+
+### Problem fields
+
+| Field | Type | Req. | Purpose |
+| --- | --- | --- | --- |
+| `id` | id | yes | Stable key |
+| `title` | string | no | "Problem 1 · Rod pendulum" |
+| `source` | string | no | Attribution, right-aligned in the problem header |
+| `given` | list of `{ label, value }` | no | Given values for this problem |
+| `items` | list of items | yes | Blocks and parts in reading order |
+
+Part labels restart in every problem. Context text between two parts is a `text` item between them.
+
+### Part fields (`part:` item)
+
+| Field | Type | Req. | Purpose |
+| --- | --- | --- | --- |
+| `id` | id | yes | Stable key, never the label letter |
+| `prompt` | text | yes | Task text, may contain gaps |
+| `work` | field or list of fields | no | Writing space |
+| `solution` | text or list of items | see below | Worked solution; items inside a solution take no `id` and no number |
+| `result` | inline text | no | Final line, highlighted |
+| `answer` | answer spec | no | Experimental: validated loosely, never rendered |
+| `hints`, `mistakes` | lists | no | Experimental, never rendered |
+| `page_break` | list of variants | no | Start the part on a new page in these variants |
+
+`solution` may be omitted when the part owns at least one gap or has a `choices`, `truefalse` or `matching` field;
+otherwise `lint/missing-solution`. Gaps inside `solution` or `result` are errors.
+
+### Ids and references
+
+- Ids match `^[a-z][a-z0-9]*(-[a-z0-9]+)*$` and are unique per document across problems, parts, figures, tables,
+  notes and code listings. `main` is reserved.
+- `[@id]` may target a figure, table, problem or part; a note or code listing is `lint/unknown-reference`.
+- Every `figure` (also inside `figures` and `side`) and every `table` item is numbered in document order. Numbers
+  are assigned once and are identical in every variant.
+- A part reference renders "1 b)", or "b)" in a document written with the `items` shorthand.
+
+### YAML conventions
+
+Lint reads the YAML syntax tree. Errors:
+
+| Code | Rule |
+| --- | --- |
+| `yaml/syntax` | Parser error. When it concerns a colon in a plain scalar, or a value that starts with `{`, `[`, `*`, `&`, `!`, `@` or a backtick, the hint says to use a block scalar (`|` or `>`) |
+| `yaml/double-quoted-backslash` | A double-quoted scalar whose source contains a backslash or `$` (`"\frac"` would load a form feed, verified) |
+| `yaml/comment-after-text` | A comment after a plain scalar on the same line (`Use method #2` loads as "Use method", verified) |
+| `yaml/anchor-or-tag` | Any anchor, alias or tag |
+| `yaml/control-character` | Any control character other than a line feed, and a tab outside a block scalar |
+
+Table cells are strings. Inside math the normaliser replaces `µ` (U+00B5) and `μ` (U+03BC) by `\mu ` before
+linting (KaTeX strict rejects them, verified).
+
+## Text, math and gaps
+
+### Text classes
+
+- **text** (paragraphs, lists, display math allowed): `text` item, `prompt`, `solution`, `lead`, note `text`.
+- **inline** (one paragraph, no list, no display math): `result`, captions, table heads and cells, field labels,
+  choice texts, `given` labels and values, `heading`, graph `x` and `y`, note `title`.
+- **string** (never parsed): `title`, `topic`, `unit`, problem `title`, `source`, `alt`, `tags`, `authors`, code
+  `body`, `starter`.
+
+### Grammar (closed)
+
+| Construct | Syntax | Node |
+| --- | --- | --- |
+| Paragraph | separated by a blank line; a single newline is a space | `paragraph` |
+| List | `- ` or `1. ` at line start; flat; items hold inline content | `list` |
+| Strong, emphasis | `**…**`, `*…*` | `strong`, `emph` |
+| Inline code | `` `…` `` | `code` |
+| Inline math | `$…$` | `math` |
+| Display math | a line that starts and ends with `$$`, or the lines between two lines that are exactly `$$`; it ends the paragraph before it | `math_display` |
+| Gap | `{{answer}}` or `{{answer | width=l}}` (a bare vertical bar separates options; the answer is literal text, trimmed) | `gap` |
+| Reference | `[@id]` | `ref` |
+| Link | `[text](https://…)` | `link` |
+
+Escapes follow CommonMark: a backslash before any ASCII punctuation character makes it literal (`\$`, `\*`, `\{`,
+`` \` ``, `\\`). Every unescaped `$` delimits math; an unpaired one is an error. Anything outside the grammar
+(headings, HTML, tables, images, raw Typst) is an error in text. Quotes are printed as typed.
+
+### Math
+
+- LaTeX syntax; KaTeX strict lint in the normaliser with the document's file and line; mitex renders it.
+- One shared macro: `\unit{#1}` = `\,\mathrm{#1}` (number and unit never break apart). `\unit{\sqrt{m}}` works with
+  this definition (verified).
+- `\num{2.50}` is resolved by the normaliser: `2.50`, or `2\mathord{,}50` for languages with a decimal comma
+  (`2{,}50` still gets a space in mitex, verified). A raw comma between digits in math is a lint error for
+  comma languages.
+
+### Gaps
+
+| Where | Syntax | `write`, `compact` | `solution` | `key` |
+| --- | --- | --- | --- | --- |
+| Text | `{{self-induction}}` | blank on a writing line | answer highlighted | listed |
+| Text, sized | `{{many turns, large area | width=l}}` | blank of size class | same | listed |
+| Math | `$U = \gap{-L \cdot \dot I}$`, `\gap[30mm]{…}` | empty box | formula with answer | listed |
+| Table cell | a cell whose whole content is one gap | empty cell | answer in the cell | listed |
+
+- **Resolution.** Per math node the normaliser writes `tex` (each answer wrapped as `\gapanswer{…}`), `tex_blank`
+  (each gap replaced by `\gapslot{n}`) and `gaps: [{ answer, width }]`. Student variants receive only `tex_blank`;
+  a `\gap` macro never reaches Typst (as a macro, `\gap[30mm]{…}` printed the answer, verified).
+- **Sizes.** Width does not follow the answer. Classes: `s` 25 mm, `m` 45 mm (default), `l` 80 mm, `line` = rest
+  of the line, or an explicit length. Paragraphs containing gaps use a line pitch of at least 8 mm. Math slots are
+  at least `field.gap-math-min` (12 × 8 mm) and keep that size in exponents and fractions (verified).
+- **Ownership.** A gap belongs to the nearest preceding part of the same problem in document order; a part inside
+  `side.items` counts. Gaps before the first part belong to the problem.
+- **Alt text.** Equation alt text is `tex_blank` in `write` and `compact`, and `tex` otherwise (PDF/UA-1 requires
+  alt text on every equation, verified).
+
+### Answer spec (experimental)
+
+`{ value: "81e-6", unit: m, tolerance: 3% }`, `{ choice: b }`, `{ expr: "3/4*x" }`. Validated for shape only; never
+rendered; no stability promise in phase 1.
+
+## Blocks
+
+| Block | YAML | Renders as |
+| --- | --- | --- |
+| Text | `text:` block scalar | Paragraphs |
+| Heading | `heading:` inline text | Sub-heading inside a problem |
+| Break | `break: [write]` (empty list: all variants) | Page break in the listed variants |
+| Figure | `figure: { id, src, alt, caption, width, styled, source, license }` | Numbered figure, centred |
+| Figure row | `figures: [ { id, src, alt, caption, width }, … ]` | 2-3 figures side by side, bottom-aligned, captions in a second grid row |
+| Side by side | `side: { figure: {…}, items: […], ratio, position }` | Figure in one column (`ratio` = its share of the text width, default 0.35; `position: left` or `right`, default `right`), the items in the other |
+| Table | `table: { id, head, rows, caption, align, widths, transpose }` | Themed table, header repeats on page breaks |
+| Note | `note: { id, kind, title, text }` | Highlighted box; `kind`: `definition`, `rule`, `formula`, `example`, `warning` |
+| Code | `code: { id, language, body, caption, numbers }` | Listing with highlighting |
+| Word bank | `wordbank: { auto: true, extra: […] }` or `wordbank: { words: […] }` | Boxed word list; `auto` collects the problem's gap answers, sorted, plus `extra` |
+
+**Figure keys.** `src`: path relative to the document folder, `.svg`, `.png` or `.jpg`; required. `alt`: required;
+it must not state an answer (it is embedded in student PDFs). `caption`: inline text. `width`: a number above 0 up
+to 1 (fraction of the column) or a length; default 0.6. `styled`: bool, default `true` (see Figures). `source` and
+`license`: required unless a script with the same base name and `.py` lies beside `src`.
+
+**Table keys.** `head`: list of inline text, required. `rows`: list of lists of strings, each as long as `head`,
+required. `align`: per column `left` (default), `center`, `right` or `decimal` (aligns on the first `.` or `,`).
+`widths`: per column a fraction or `auto`; not with `transpose`. `transpose: true` prints each `head` entry as a row
+label with the values across (a measurement series); `align` still refers to `head` entries. A cell that is exactly
+one gap renders as an empty cell; other gaps in a cell render inline.
+
+**Lengths** are `<number>mm` or `<number>cm`; no other unit is legal.
+
+## Work fields
+
+`work` holds one field or a list; a field is a map with exactly one type key plus that type's options.
+
+| Type | YAML | Size | Slice |
+| --- | --- | --- | --- |
+| Lines | `{ lines: 4 }` | integer ≥ 1 or `fill` | A |
+| Box | `{ box: 40mm }` | length or `fill` | A |
+| Dots | `{ dots: 60mm }` | length or `fill` | C |
+| Squares | `{ squares: 60mm }` | length or `fill` | C |
+| Graph | `{ graph: 80mm, x, y, ruling, origin, ticks }` | length | C |
+| Open table | `{ table: { head, rows: 3 } }` | row count | C |
+| Canvas | `{ canvas: { src, height } }` | length | C |
+| Code | `{ code: 8, language, starter }` | line count | C |
+| Choices | `{ choices: [ { text, correct } ], multiple, columns }` | none | C |
+| True/false | `{ truefalse: [ { text, correct } ] }` | none | C |
+| Matching | `{ matching: [ [left, right] ], seed }` | none | C |
+
+- `label` (inline text) on any field prints a bold lead-in ("Observation:") at the start of the first writing line
+  or above an area.
+- `fill` extends the field to the bottom margin; allowed only on the last field of a part and only applied in
+  `write`; with less than 40 mm left the part moves to the next page.
+- Field geometry comes from tokens; documents never set strokes or colours.
+
+## Output variants
+
+| Element | `write` | `compact` | `solution` | `key` |
+| --- | --- | --- | --- | --- |
+| Title block, lead, given, blocks, prompts | yes | yes | yes | title block only |
+| Writing-space fields (`lines`, `dots`, `squares`, `graph`, `box`, `canvas`, `code`) and their labels | yes | no | removed | no |
+| Open table head | yes | yes, one empty row | yes | no |
+| Choices, true/false, matching | yes | yes | correct marked | correct texts only |
+| Code starter | yes | yes | removed | no |
+| Gaps | empty | empty | filled | listed |
+| Word bank | yes | yes | yes | no |
+| `solution`, `result` | no | no | yes | `result` only |
+| Header fields | yes | yes | no | no |
+| Variant name in footer | no | no | yes | yes |
+
+- **Solution placement.** The part's `solution` is rendered once at the position of its first removed field, or
+  after the prompt when it has none; `result` follows it.
+- **Key layout.** The title block, then one line per part with something to show: "1 a)" (or "a)" in a shorthand
+  document), `result`, the gap answers in document order, the texts of correct choices. Problem-owned gaps are
+  listed under the problem number.
+- File names: `<slug><suffix>.pdf` with the config's suffixes.
+
+## Page layout and breaking
+
+### Structure
+
+| Element | Behaviour |
+| --- | --- |
+| Paper | Build input `paper`: `a4` or `letter`; not a token |
+| Margins | Tokens `page.margin.{left,right,top,bottom}`; left at least 20 mm |
+| Header | Optional bar (`header.bar`), logo, name, tagline left; subject · topic right; hairline below; every part optional |
+| Header fields | "Name ___ Date ___ Class ___" on page 1 |
+| Title block | Eyebrow (localised kind · subject · unit); title; optional accent mark; optional lead. In `solution` and `key` the eyebrow is the variant name |
+| Problem header | Localised "Problem n", optional title, `source` right-aligned in muted text; space and a hairline between problems |
+| Parts | Problem content is inset by `space.label-gutter`; part labels sit in that inset; title and problem headers start at the edge |
+| Footer | Token templates (see Theme); revision stamp; variant name in `solution` and `key` |
+
+Visual choices that no token covers are the implementer's until the phase C page review; each is listed under
+_Decided by the agent_ in its PR.
+
+### Page breaking
+
+Unbreakable units: a part's prompt with its first field (with only the first 30 mm of that field when it is taller
+than 120 mm); every further field up to 120 mm; a note; a figure with its caption; a table row; a `side` block.
+Breaks fall between units; long text breaks between lines. A unit taller than the text area fails with
+`layout/oversize` and the id of its part or block. The renderer emits a start and an end marker per unit; the CLI
+fails the build when an end marker lies below the text area or on another page than its start marker (Typst lets
+an oversize unbreakable block run off the page silently, verified).
+
+## Theme
+
+`tokens.json` is the single source for Typst and figure scripts; it is validated against `schema/tokens.v1.json`
+(closed: unknown keys are errors). A theme may set `"extends": "<name or path>"`; merging is deep, arrays replace.
+A theme may provide `header`, `title-block` and `footer` functions in `theme.typ`; their signatures are defined in
+phase C.
+
+### Default theme
+
+Plain and printer-friendly: one ink, one grey, one blue accent, no bar, no logo.
+
+```json
+{
+  "extends": null,
+  "color": {
+    "text": "#111111", "text-muted": "#555555", "line": "#8c8c8c", "field-line": "#8c8c8c",
+    "surface": "#f2f2f2", "accent": "#1f5fbf", "dark": "#1a1a1a",
+    "figure-series": ["#1f5fbf", "#c2410c", "#111111"]
+  },
+  "font": { "body": "Source Sans 3", "heading": "Source Sans 3", "math": "Libertinus Math", "mono": "Source Code Pro" },
+  "size": { "body": "11pt", "small": "9pt", "caption": "9pt", "label": "11pt", "h1": "24pt", "h2": "14pt", "eyebrow": "8pt", "leading": 1.5 },
+  "text": { "justify": false, "hyphenate": false },
+  "space": { "paragraph": "3mm", "block": "5mm", "part": "6mm", "problem": "10mm", "label-gutter": "8mm", "gap-line-pitch": "8mm" },
+  "stroke": { "hairline": "0.5pt", "rule": "0.8pt", "field": "0.5pt" },
+  "radius": { "box": "2mm", "note": "2mm" },
+  "page": { "margin": { "left": "22mm", "right": "18mm", "top": "20mm", "bottom": "18mm" } },
+  "header": { "bar": null, "logo": null, "name": null, "tagline": null, "rule": true, "fields": ["name", "date"] },
+  "title": { "accent-mark": false, "eyebrow": true },
+  "footer": { "left": "{t.credits}", "right": "{t.page} {page} / {pages}", "revision": true },
+  "field": { "line-pitch": "9mm", "grid": "5mm", "table-row": "8mm", "gap-s": "25mm", "gap-m": "45mm", "gap-l": "80mm", "gap-math-min": ["12mm", "8mm"] },
+  "highlight": { "weight": "bold", "underline": true, "color": "#1f5fbf" },
+  "figure": { "stroke": "0.8pt", "grid": "#999999", "font-size": "9pt" },
+  "lint": { "allow": [] }
+}
+```
+
+- `size.leading` times the font size is the distance between baselines.
+- `header.bar`: `null` or `{ height, color, line, line-colors, bleed, pages }`. `title.accent-mark`: `false` or
+  `{ width, height }`. Colours may carry an alpha channel (`#rrggbbaa`).
+- Token templates may contain `{page}`, `{pages}`, `{title}`, `{topic}`, `{subject}`, `{license}`, `{authors}`,
+  `{variant}` and `{t.<locale key>}`; a locale string may contain the same placeholders, one level deep. An unknown
+  placeholder is an error. An empty value removes the placeholder and an adjacent " · ". `t.credits` is
+  "{license} · {authors}" in every locale.
+- **Print safety** (token lint, phase C): blackness = 1 − (0.2126 R + 0.7152 G + 0.0722 B) / 255 after compositing
+  on white; at least 0.40 for `color.text-muted`, `line`, `field-line`, `figure.grid` and `highlight.color`; strokes
+  at least 0.4 pt; body text at least 10 pt, nothing below 7 pt. A theme lists accepted deviations in `lint.allow`
+  (for example `["header.bar.bleed", "color.line"]`); lint skips and prints them.
+- **Fonts.** TTF or OTF only (Typst loads no WOFF, verified). The build passes `--ignore-system-fonts
+  --ignore-embedded-fonts`, so an unknown family is a warning (fails the build) and a missing math font an error
+  (verified).
+
+### Locales
+
+`locales/<lang>.yaml` holds every fixed string: problem and part labels, reference forms, "Figure n", "Table n",
+note kinds, variant names, page, credits, header fields, document kinds. Every shipped locale is complete; a missing
+key fails the test suite. `lang` falls back from region to language, then fails.
+
+## Figures
+
+- SVG (or PNG/JPEG for photos), referenced by `figure`, `figures` and `side`.
+- Sentinels, matched case-insensitively; `none` and `#ffffff` are always allowed:
+
+| Sentinel | Replaced by |
+| --- | --- |
+| `#ff00f1` | `color.text` |
+| `#ff00f2`, `#ff00f3`, `#ff00f5` | `color.figure-series` entries 1-3 |
+| `#ff00f4` | `figure.grid` |
+| `SS-Body`, `SS-Math` (font families) | `font.body`, `font.math` |
+
+- The renderer reads the SVG as text, replaces sentinels and passes the bytes to `image()`; SVG text is then set
+  with the theme's fonts (verified). Stroke widths and sizes are set by the figure script; `figure.stroke` and
+  `figure.font-size` are read by `sheetsmith_figures` only.
+- Lint rejects colours or font families other than sentinels unless `styled: false`; with `styled: false`, present
+  sentinels are still replaced.
+- Smooth gradients are embedded as raster (at least 15 px/mm) inside the SVG; many-stop SVG gradients render
+  unreliably in PDF viewers.
+- Phase D: `sheetsmith_figures` (matplotlib, schemdraw) writes sentinel SVGs with `svg.fonttype: none`, a fixed
+  `svg.hashsalt` and no date; figures that students read values from assert that each expected value lies on a
+  tick; generated SVGs are committed beside their scripts.
+
+## CLI
+
+| Command | Does |
+| --- | --- |
+| `sheetsmith setup` | Download, verify and cache the pinned Typst (also run by the first `build`) |
+| `sheetsmith check [slug]` | Normalise and lint; prints `path:line:col code message` plus an indented `hint:` per error; `--format json`; exit 1 on any error |
+| `sheetsmith build [slug] [--variant v] [--paper p] [--png]` | Normalise, stage, render, check; `--png` writes every page at 144 ppi for review |
+| `sheetsmith build --publish-dir <dir>` | Same, then publish (phase D) |
+| `sheetsmith test [--update]` | The tool repository's fixture suites |
+| `sheetsmith watch <slug> [variant]` | Live preview (phase D) |
+| `sheetsmith new <subject>/<slug>` | Scaffold a document (phase D) |
+| `sheetsmith migrate` | Upgrade documents to the current schema (phase D; a no-op for v1) |
+| `sheetsmith figures [slug]` | Re-run figure scripts (phase D) |
+
+### Error codes
+
+Fixed codes: `yaml/syntax`, `yaml/double-quoted-backslash`, `yaml/comment-after-text`, `yaml/anchor-or-tag`,
+`yaml/control-character`, `config/*`, `schema/unknown-key`, `schema/missing-field`, `schema/wrong-type`,
+`schema/not-in-this-slice`, `text/*`, `math/katex`, `lint/missing-file`, `lint/duplicate-id`,
+`lint/unknown-reference`, `lint/unknown-subject`, `lint/missing-solution`, `lint/gap-in-solution`,
+`lint/sentinel`, `layout/oversize`, `layout/page-budget`, `render/not-implemented`, `typst/warning`,
+`typst/error`. New codes follow `<area>/<name>` and are listed in the PR that adds them.
+
+A negative fixture is `fixtures/invalid/<name>.yaml` whose first line is `# expect: <code> <line>:<column>`.
+
+## Publishing (phase D)
+
+`manifest.json` lists every document with a published variant: slug, title, subject (key and localised name),
+level, topic, unit, difficulty, duration, tags, lang, license, revision, updated, default variant (the first
+published student variant if the configured one is not published), and per published variant `url` (relative to
+the manifest), `pages` and `bytes`, plus `thumbnail` (page 1 of the default variant, PNG, 600 px wide). Absent
+optional fields are omitted. Unpublished variants appear nowhere. The template's `Dockerfile` has two stages: the
+first installs the pinned tool plus `git` and `poppler-utils` and runs `sheetsmith build --publish-dir /out` (with
+`SHEETSMITH_REVISION`/`SHEETSMITH_DATE` when the platform clones shallowly); the second is a static file server
+that receives only `/out`.
+
+## Requirements
+
+The schema grows per slice; an item or field of a later slice is rejected with `schema/not-in-this-slice`, an IR
+node the renderer cannot draw yet fails with `render/not-implemented`. Each slice adds its fixtures under
+`fixtures/content/documents/` and `fixtures/invalid/`.
+
+### Phase A - Skeleton
+
+**A0 - Repository scaffold.** _(first)_
+
+- _Technique:_ `package.json` (Node 22, pnpm, `"bin": { "sheetsmith": …, "smith": … }`), TypeScript strict,
+  ESLint and Prettier (patterns of knotum Site's `packages/config`), Vitest, `justfile` (`verify`, `check`, `test`,
+  `format`), `.github/workflows/ci.yml` (calls `just check`; actions pinned by commit), `docs/testing.md` with this
+  spec's test contract. `LICENSE`, `.gitignore`, `CODEOWNERS`, `.claude/settings.json` and the callers
+  `pr-check.yml` and `triage.yml` already exist.
+- _Check:_ none visible.
+- _Tests:_ none.
+- _Acceptance criteria:_
+  - [ ] `just check` runs lint, typecheck and an empty test suite green.
+  - [ ] CI runs `just check` on every pull request and on `main`.
+
+**A1 - Pinned Typst runner.** _(after A0)_
+
+- _Technique:_ `toolchain.json` (Typst 0.15.1, SHA-256 per `aarch64-apple-darwin`, `x86_64-apple-darwin`,
+  `aarch64-unknown-linux-musl`, `x86_64-unknown-linux-musl`); `src/render/typst.ts` after knotum Site's
+  `packages/print-kit/bin/typst.mjs` (download, verify, cache in `.cache/`, never the `PATH`); `sheetsmith setup`;
+  mitex 0.2.8 vendored under `vendor/preview/mitex/0.2.8/` with its licence.
+- _Check:_ none visible.
+- _Tests:_ the runner refuses a wrong SHA-256 and ignores a Typst on the `PATH`.
+- _Acceptance criteria:_
+  - [ ] `sheetsmith setup` installs and reports the pinned version; a second run uses the cache.
+  - [ ] A Typst document importing the vendored mitex compiles offline with `--package-cache-path vendor`.
+
+**A2 - Config, YAML loading and error reporting.** _(after A0)_
+
+- _Technique:_ `src/config/` (schema above, root discovery, `--root`), `src/yaml/` (`yaml` package, YAML 1.2 with
+  positions, the five YAML lint rules), the error type with code, position and hint, `sheetsmith check` output and
+  `--format json`, the negative-fixture runner (`# expect:` line).
+- _Check:_ none visible.
+- _Tests:_ negative fixtures for every `yaml/*` code and for config errors.
+- _Acceptance criteria:_
+  - [ ] Each `yaml/*` rule has a negative fixture that reports its code at the expected line and column.
+  - [ ] An unknown config key and a tool-version mismatch fail with `config/*` codes.
+
+**A3 - Schema v1 (phase A scope).** _(after A2)_
+
+- _Technique:_ zod schemas in `src/schema/` for document, problem and part fields, the items `text`, `heading`,
+  `break`, `part`, `figure` (validated; the file must exist) and the fields `lines`, `box`; id rules; shorthand
+  `items` → problem `main`; `schema/not-in-this-slice` for every later item and field; `schema/document.v1.json`
+  generated from zod; lint `missing-file`, `duplicate-id`, `unknown-subject`, `missing-solution`.
+- _Check:_ none visible.
+- _Tests:_ negative fixtures for the schema and lint codes.
+- _Acceptance criteria:_
+  - [ ] A document with both `problems` and `items`, an unknown key, a missing required field and a wrong type each
+    fail with their code and position.
+  - [ ] The generated JSON Schema gives completion in VS Code for a fixture (checked by hand once; noted in the PR).
+
+**A4 - Text grammar and IR.** _(after A3)_
+
+- _Technique:_ `src/text/` parser for the full grammar (all nodes, escapes, text/inline/string classes), `src/ir/`
+  builder (numbering, labels, defaults), `schema/ir.v1.json`, IR written to `build/<slug>/ir.json`.
+- _Check:_ none visible.
+- _Tests:_ grammar table (`test.each`) incl. escapes, unpaired `$`, display math forms, inline-only fields; every
+  fixture IR validates against `ir.v1.json`.
+- _Acceptance criteria:_
+  - [ ] Every construct of the grammar table and every escape has a row; text outside the grammar fails with a
+    `text/*` code at the right position.
+
+**A5 - Page frame and default theme.** _(after A1, A4)_
+
+- _Technique:_ build staging (render pipeline step 2), `typst/lib.typ` with `sheet(ir, mode, theme, paper,
+  revision, date)`, page structure (header, header fields, title block, lead, given row, problem header, part
+  labels, footer, revision stamp), `themes/default/` with fonts (OFL, TTF) and tokens, token templates, `en` locale,
+  rendering of all text nodes except `math`, `math_display`, `gap`, `ref`.
+- _Check:_ `sheetsmith build --png` on the A fixtures: header, title block, problem headers and footer look
+  orderly in all four variants.
+- _Tests:_ the PDF text of a fixture equals its IR text (tree-equals-PDF, as in knotum Site's documents).
+- _Acceptance criteria:_
+  - [ ] A fixture builds in four variants with the default theme; Typst reports no warning.
+  - [ ] An unknown token placeholder fails the build.
+
+**A6 - Parts, fields, variants and layout checks.** _(after A5)_
+
+- _Technique:_ `lines`, `box` and labels; solution placement and key layout; variant matrix for phase A elements;
+  layout markers and `layout/oversize`; Typst diagnostics parsing (`typst/warning`); `--creation-timestamp`; leak
+  test harness with sentinel strings (text layer and decompressed PDF bytes, ASCII and UTF-16BE).
+- _Check:_ `--png` of a fixture with prompts, solutions and results in `write`, `compact`, `solution` and `key`.
+- _Tests:_ leak test; oversize fixture fails with `layout/oversize`; two builds give the same bytes.
+- _Acceptance criteria:_
+  - [ ] `write` and `compact` contain none of the solution, result, answer, hints or mistakes sentinels.
+  - [ ] An oversize part fails with its id; a normal part never splits from its first field.
+  - [ ] Two builds of the same fixture are byte-identical.
+
+### Phase B - Math, gaps, references, tables, figures, locales
+
+**B1 - Math.** _(after A6)_
+
+- _Technique:_ KaTeX strict lint (`math/katex` with the document position), `µ`/`μ` normalisation, `\unit`, `\num`,
+  mitex rendering of `math` and `math_display` with the theme's math font, equation alt text.
+- _Check:_ `--png` of a math fixture: fractions, indices, exponents, roots, units.
+- _Tests:_ lint rows for unknown commands and unbalanced braces; `pdftotext` of math fixtures contains no `\`, `$`
+  or `{{` (skipping fixtures for `\$` and code).
+- _Acceptance criteria:_
+  - [ ] Every formula of the reference examples passes KaTeX strict and renders.
+
+**B2 - Gaps.** _(after B1)_
+
+- _Technique:_ text gaps with size classes and the 8 mm pitch; math gap resolution (`tex`, `tex_blank`, `gaps`;
+  `\gapslot`, `\gapanswer`); ownership; `lint/gap-in-solution`; key listing; alt text per variant.
+- _Check:_ `--png` of a gap fixture in all variants.
+- _Tests:_ leak test extended to gap answers incl. alt text; markers around gaps measure their width within 0.5 mm;
+  ownership rows.
+- _Acceptance criteria:_
+  - [ ] No gap answer appears in `write` or `compact`, in text or in alt text.
+  - [ ] A mutation probe (render answers into `tex_blank`) makes the leak test fail; shown in the PR.
+
+**B3 - References and numbering.** _(after B2)_
+
+- _Technique:_ `[@id]` resolution and forms, figure and table numbering, part references in both document forms.
+- _Check:_ none visible beyond the fixture pages.
+- _Tests:_ reference rows incl. `lint/unknown-reference`.
+- _Acceptance criteria:_
+  - [ ] Numbers and references are identical in all variants.
+
+**B4 - Tables and notes.** _(after B3)_
+
+- _Technique:_ `table` (keys above, decimal alignment, transpose, repeated header, gap cells) and `note` (kinds).
+- _Check:_ `--png` of a table fixture over a page break.
+- _Tests:_ schema rows; gap cells in the leak test.
+- _Acceptance criteria:_
+  - [ ] A table longer than a page repeats its header; transposed and decimal-aligned tables render.
+
+**B5 - Figures.** _(after B3)_
+
+- _Technique:_ `figure`, `figures`, `side`; sentinel substitution; `styled`; `lint/sentinel`; hand-written sentinel
+  SVG fixtures (the figure library comes in phase D).
+- _Check:_ `--png` of a figure fixture with the default and the test theme.
+- _Tests:_ sentinel lint rows; a figure's colours change with the theme (read from the staged SVG bytes).
+- _Acceptance criteria:_
+  - [ ] Switching the theme changes figure colours and fonts without touching the SVG files.
+
+**B6 - Locales, fonts and reference example 1.** _(after B4, B5)_
+
+- _Technique:_ `de` locale, fallback, completeness check, decimal comma; font test; glyph fixture; reference
+  example 1 as a fixture.
+- _Check:_ `--png` of example 1 in all variants with `lang: de` and `en`.
+- _Tests:_ font test (every `pdffonts` name without subset prefix is a file of the theme's `fonts/`); glyph fixture
+  (Greek, µ, Ω, °, −, ×, ·, „“, ß survive `pdftotext`, one font).
+- _Acceptance criteria:_
+  - [ ] Example 1 builds in all variants without warnings and passes the leak test.
+  - [ ] One fixture passes PDF/UA-1 (`--pdf-standard ua-1`); the veraPDF check is run locally and noted in the PR.
+
+### Phase C - Remaining fields, themes, page review _(needs the maintainer)_
+
+- **C1 - Remaining work fields** (dots, squares, graph, open table, canvas, code, choices, true/false, matching,
+  word bank, code block), after their open definitions are settled (see _Open questions_).
+- **C2 - `fill`, `max_pages`, page report.**
+- **C3 - Token schema, `extends`, print-safety lint, `lint.allow`, test theme, Letter paper.**
+- **C4 - Reference pages.** Render every fixture in every variant and both themes as review PNGs; the maintainer
+  signs them off. No pixel comparisons are created (E-19).
+
+### Phase D - Figure tooling, publishing, authoring
+
+- **D1 - `sheetsmith_figures`.**
+- **D2 - Publish directory, manifest, thumbnails.**
+- **D3 - Template content repository**, `Dockerfile`, `new`, `watch`, `migrate`, incremental and parallel builds.
+- **D4 - Authoring guide** (generated field reference, examples) and reference example 2 as a fixture.
+
+Phases C and D get full slice definitions in an amendment of this spec before they start.
+
+## Test contract
+
+What users rely on, and what costs rights or data when wrong:
+
+| Contract | Layer |
+| --- | --- |
+| Every author error names file, line, column, code and hint | Logic (Vitest): negative fixtures |
+| No answer in a student variant (text, alt text, PDF bytes); no solution in `key` | Render (Vitest + pinned Typst): leak test with sentinels; mutation probe |
+| The PDF shows the document's text in order | Render: tree-equals-PDF |
+| Same input, same bytes | Render: two builds |
+| Nothing silently lost: oversize units, warnings, unknown placeholders, missing fonts fail | Render: fixtures |
+| Gap sizes and the gap line pitch | Render: layout markers |
+| Theme switch restyles text and figures | Render: staged SVG and font checks |
+| The pinned runner never uses another Typst | Logic |
+
+Not guarded: the look (manual page review, E-19), configuration files, constants.
+
+## Timeline
+
+A0 → A1 and A2 in parallel → A3 → A4 → A5 → A6 → B1 → B2 → B3 → B4 and B5 in parallel → B6. Shared files:
+`src/schema/` (A3, B4, B5), `typst/src/` (A5 onwards), `locales/` (A5, B6). Phase C starts after the maintainer's
+review of phase B.
+
+## Open questions
+
+For phase C (not blocking phases A and B):
+
+- Graph defaults (`ruling`, `origin`, `ticks`, width); millimetre ruling versus the stroke minimum.
+- `fill` on fields without a size; matching an open table with a solution table; matching and true/false in
+  `solution` and `key`; the shuffle seed.
+- Theme functions: signatures of `header`, `title-block`, `footer`; whether a theme may replace any component, or
+  tokens gain weight, tracking and case per text role.
+- Calibration mark token; image comparison is out (E-19).
+
+For phase D: thumbnail details beyond page 1; `sheetsmith test` in a content repository; the `$schema` URL for
+content repositories; how a figure proves it matches its `params`.
+
+## Rules for implementing agents
+
+- Follow `AGENTS.md`. These rules add to it.
+- This repository is public: synthetic content only, no brand of any content repository, no exam or textbook
+  material, no names.
+- Build only what a Task issue asks for; tick this spec's boxes in the PR that fulfils them.
+- **Stop after B6.** Do not start phase C or D, render no reference pages for sign-off, publish nothing to npm, tag
+  nothing, deploy nothing.
+- A decision in this spec that looks wrong: ask in the PR with a counter-proposal and follow the spec while that
+  stays reversible.
