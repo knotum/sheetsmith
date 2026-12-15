@@ -13,10 +13,13 @@ What the tests guard, on which layer, and how to run them. The rules for adding 
 
 ## Layers
 
-- **Logic** (Vitest, `*.test.ts`): the normaliser, the CLI and the runner, without Typst. Negative fixtures live in
-  `fixtures/invalid/`, one file each, whose first line is `# expect: <code> <line>:<column>`.
+- **Logic** (Vitest, `*.test.ts`): the normaliser, the CLI and the runner, without Typst (the runner's tests use a
+  stub release, a temporary pin and cache, and a stub `fetch`). Negative fixtures live in `fixtures/invalid/`, one
+  file each, whose first line is `# expect: <code> <line>:<column>`.
 - **Render** (Vitest with the pinned Typst, `*.render.test.ts`): builds fixture documents and reads the PDFs back -
-  text, bytes, fonts and layout markers. Never pixels: the look is checked by hand (E-19).
+  text, bytes, fonts and layout markers. Never pixels: the look is checked by hand (E-19). Run `pnpm sheetsmith
+  setup` once first. Render tests then run offline: the runner gives Typst no network, so a package that is not in
+  `vendor/` fails instead of being downloaded.
 
 ## Test contract
 

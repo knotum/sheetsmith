@@ -574,7 +574,7 @@ node the renderer cannot draw yet fails with `render/not-implemented`. Each slic
 - _Check:_ none visible.
 - _Tests:_ the runner refuses a wrong SHA-256 and ignores a Typst on the `PATH`.
 - _Acceptance criteria:_
-  - [ ] `sheetsmith setup` installs and reports the pinned version; a second run uses the cache.
+  - [x] `sheetsmith setup` installs and reports the pinned version; a second run uses the cache.
   - [ ] A Typst document importing the vendored mitex compiles offline with `--package-cache-path vendor`.
 
 **A2 - Config, YAML loading and error reporting.** _(after A0)_
