@@ -19,6 +19,7 @@
   "files": [
     "README.md",
     "bin/",
+    "schema/",
     "src/",
     "toolchain.json",
     "vendor/"
@@ -27,6 +28,8 @@
     "sheetsmith": "node bin/sheetsmith.mjs",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
+    "schema": "node src/schema/generate.ts",
+    "schema:check": "node src/schema/generate.ts --check",
     "format": "prettier --write --no-error-on-unmatched-pattern package.json tsconfig.json renovate.json toolchain.json \"*.config.{mjs,ts}\" \"{bin,src,test,themes,locales,.github}/**/*.{ts,mjs,json,yaml,yml}\"",
     "format:check": "prettier --check --no-error-on-unmatched-pattern package.json tsconfig.json renovate.json toolchain.json \"*.config.{mjs,ts}\" \"{bin,src,test,themes,locales,.github}/**/*.{ts,mjs,json,yaml,yml}\"",
     "test": "vitest run --project logic",
@@ -41,5 +44,9 @@
     "typescript": "~6.0.3",
     "typescript-eslint": "^8.76.0",
     "vitest": "^5.1.2"
+  },
+  "dependencies": {
+    "yaml": "2.9.1",
+    "zod": "4.6.7"
   }
 }

@@ -4,20 +4,14 @@
  */
 import { readFileSync } from "node:fs";
 
-/**
- * A failure of the pinned runner. It carries a code (`runner/<name>`) and a hint like every error the CLI reports,
- * so the CLI prints it without a stack: these are setup problems the user can fix, not bugs.
- */
-export class RunnerError extends Error {
-  override name = "RunnerError";
-  readonly code: string;
-  readonly hint: string;
+import { SheetsmithError } from "../errors.ts";
 
-  constructor(code: string, message: string, hint: string) {
-    super(message);
-    this.code = code;
-    this.hint = hint;
-  }
+/**
+ * A failure of the pinned runner (`runner/<name>`). It concerns the tool's setup, not an author's file, so it has no
+ * location; the CLI reports it like every other error, without a stack: these are problems the user can fix.
+ */
+export class RunnerError extends SheetsmithError {
+  override name = "RunnerError";
 }
 
 /** The pinned Typst release: `{version}` and `{target}` in `url` are filled in per platform. */

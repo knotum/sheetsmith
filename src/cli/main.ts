@@ -2,15 +2,34 @@
  * The command line: parses the command and hands it to its module. Commands arrive with their slices
  * (`docs/specs/core.md`, CLI).
  */
-import { RunnerError } from "../render/toolchain.ts";
+import { SheetsmithError } from "../errors.ts";
+import { check } from "./check.ts";
+import { formatDiagnostic } from "./report.ts";
 import { setup } from "./setup.ts";
+import { UsageError } from "./usage.ts";
 
-type Command = (args: readonly string[]) => Promise<number>;
+interface Command {
+  readonly run: (args: readonly string[]) => number | Promise<number>;
+  readonly usage: string;
+  readonly summary: string;
+}
 
-const COMMANDS: Readonly<Record<string, { run: Command; summary: string }>> = {
+const COMMANDS: Readonly<Record<string, Command>> = {
   setup: {
-    run: (args) => (args.length === 0 ? setup() : unexpected("setup", args)),
+    run: (args) => {
+      if (args.length > 0) {
+        throw new UsageError(`unexpected argument "${args[0] ?? ""}"`);
+      }
+      return setup();
+    },
+    usage: "setup",
     summary: "Download, verify and cache the pinned Typst",
+  },
+  check: {
+    run: (args) => check(args),
+    usage: "check [slug] [--root <dir>] [--format text|json]",
+    summary:
+      "Check the config and the documents of the content root (or one document)",
   },
 };
 
@@ -18,19 +37,13 @@ const USAGE = [
   "Usage: sheetsmith <command> [options]",
   "",
   "Commands:",
-  ...Object.entries(COMMANDS).map(
-    ([name, { summary }]) => `  ${name.padEnd(8)}${summary}`,
+  ...Object.values(COMMANDS).map(
+    ({ usage, summary }) => `  ${usage}\n      ${summary}`,
   ),
   "",
+  "The content root is the nearest directory upwards that holds sheetsmith.config.yaml; --root overrides it.",
+  "",
 ].join("\n");
-
-/** A command given arguments it does not take: a usage error, before any work is done. */
-function unexpected(name: string, args: readonly string[]): Promise<number> {
-  process.stderr.write(
-    `sheetsmith ${name}: unexpected argument "${args[0] ?? ""}"\n\n${USAGE}`,
-  );
-  return Promise.resolve(2);
-}
 
 /** @returns the process exit code */
 export async function main(argv: readonly string[]): Promise<number> {
@@ -47,11 +60,13 @@ export async function main(argv: readonly string[]): Promise<number> {
   try {
     return await command.run(args);
   } catch (error) {
+    if (error instanceof UsageError) {
+      process.stderr.write(`sheetsmith ${name}: ${error.message}\n\n${USAGE}`);
+      return 2;
+    }
     // Errors the user can act on print their code and hint; anything else is a bug and keeps its stack.
-    if (!(error instanceof RunnerError)) throw error;
-    process.stderr.write(
-      `${error.code} ${error.message}\n  hint: ${error.hint}\n`,
-    );
+    if (!(error instanceof SheetsmithError)) throw error;
+    process.stderr.write(formatDiagnostic(error, process.cwd()));
     return 1;
   }
 }

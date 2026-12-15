@@ -1,0 +1,4 @@
+# expect: config/duplicate-suffix 4:23
+tool: 0.0.0
+subjects: { physics: { en: Physics } }
+suffixes: { solution: "", key: -answers }

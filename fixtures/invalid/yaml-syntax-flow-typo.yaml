@@ -1,0 +1,3 @@
+# expect: yaml/syntax 3:18
+title: A pendulum
+work: { lines: 3 ]

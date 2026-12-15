@@ -7,15 +7,31 @@ What the tests guard, on which layer, and how to run them. The rules for adding 
 
 | Command | Runs | When |
 | --- | --- | --- |
-| `just verify` | format check, lint, typecheck, logic tests | the agent loop, before every push |
+| `just verify` | format check, lint, typecheck, generated schemas up to date, `sheetsmith check` of `fixtures/content/`, logic tests | the agent loop, before every push |
 | `just check` | `verify` plus the render tests | before a PR is done; CI on every pull request and on `main` |
 | `just format` | Prettier on code, JSON and YAML | after editing |
+| `just schema` | regenerates `schema/*.json` from the zod schemas (`verify` fails while they differ) | after changing a schema |
 
 ## Layers
 
 - **Logic** (Vitest, `*.test.ts`): the normaliser, the CLI and the runner, without Typst (the runner's tests use a
-  stub release, a temporary pin and cache, and a stub `fetch`). Negative fixtures live in `fixtures/invalid/`, one
-  file each, whose first line is `# expect: <code> <line>:<column>`.
+  stub release, a temporary pin and cache, and a stub `fetch`). Negative fixtures live in `fixtures/invalid/`; each
+  must produce exactly the one error its first line names, `# expect: <code> <line>:<column>`, with a hint.
+  `test/invalid.test.ts` runs them all from one table:
+  - `fixtures/invalid/<name>.yaml` is checked as a document.
+  - `fixtures/invalid/config/<name>/` is a content root, checked as a whole from inside it, for config and discovery
+    errors; the expect line sits in the file the error points to (`sheetsmith.config.yaml`, or a `document.yaml`).
+    Each also runs through `sheetsmith check`, which must exit with 1 and print `path:line:col code message` and a
+    `hint:` line.
+
+  The expect line may also sit in a `.yml` file (`config/missing-document` points at a misspelt `document.yml`).
+  A new error code gets a fixture there, not a new test. Not guarded, because a fixture cannot express them: the
+  errors without a place in a file (`config/not-found`, `config/unknown-slug`) and `yaml/unreadable` (file
+  permissions do not survive git). `fixtures/content/` is the fixture content repository; `just verify` runs
+  `sheetsmith check` on it, so a lint rule that flags valid content fails the loop.
+  Every fixture config pins `tool:` to the version in `package.json`, as a content repository must: a version bump
+  changes the `tool:` line of `fixtures/content/` and of each `fixtures/invalid/config/*/` in the same commit
+  (`fixtures/invalid/config/tool-version/` excepted, which pins another version on purpose).
 - **Render** (Vitest with the pinned Typst, `*.render.test.ts`): builds fixture documents and reads the PDFs back -
   text, bytes, fonts and layout markers. Never pixels: the look is checked by hand (E-19). Run `pnpm sheetsmith
   setup` once first. Render tests then run offline: the runner gives Typst no network, so a package that is not in

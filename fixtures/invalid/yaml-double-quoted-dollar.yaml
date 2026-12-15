@@ -1,0 +1,2 @@
+# expect: yaml/double-quoted-backslash 2:19
+prompt: "The line $y = 2x$ rises."

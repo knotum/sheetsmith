@@ -1,0 +1,9 @@
+# yaml-language-server: $schema=../../schema/config.v1.json
+tool: 0.0.0
+theme: default
+lang: en
+paper: a4
+license: MIT
+publish: [write, compact]
+subjects:
+  physics: { en: Physics, de: Physik }

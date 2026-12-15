@@ -1,0 +1,10 @@
+# expect: config/duplicate-slug 1:1
+schema: 1
+kind: worksheet
+title: Light along a line
+subject: physics
+level: { from: 8 }
+topic: Optics
+items:
+  - text: |
+      Light travels along a straight line.

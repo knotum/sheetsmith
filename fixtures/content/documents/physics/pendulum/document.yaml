@@ -1,0 +1,17 @@
+# yaml-language-server: $schema=../../../../../schema/document.v1.json
+schema: 1
+kind: worksheet
+title: The simple pendulum
+subject: physics
+level: { from: 9 }
+topic: Oscillations
+items:
+  - text: |
+      A small weight hangs on a light string and swings back and forth.
+  - part:
+      id: period
+      prompt: |
+        The string is 1.0 m long. Estimate the time of one full swing.
+      work: { lines: 3 }
+      solution: |
+        One full swing takes about 2.0 s.

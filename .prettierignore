@@ -4,7 +4,7 @@
 fixtures/
 # Generated or vendored.
 pnpm-lock.yaml
-schema/
+/schema/
 vendor/
 build/
 .cache/

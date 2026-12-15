@@ -1,0 +1,3 @@
+# expect: config/tool-version 2:7
+tool: 9.9.9
+subjects: { physics: { en: Physics } }

@@ -1,0 +1,9 @@
+schema: 1
+kind: worksheet
+title: A straight line
+subject: maths
+level: { from: 7 }
+topic: Linear functions
+items:
+  - text: |
+      A line rises by 2 for every step of 1 to the right.

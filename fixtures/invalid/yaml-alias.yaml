@@ -1,0 +1,2 @@
+# expect: yaml/anchor-or-tag 2:8
+topic: *shared

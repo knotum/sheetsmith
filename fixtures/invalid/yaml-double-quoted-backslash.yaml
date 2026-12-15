@@ -1,0 +1,2 @@
+# expect: yaml/double-quoted-backslash 2:24
+prompt: "The period is \frac{1}{f}."
