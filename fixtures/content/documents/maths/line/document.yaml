@@ -1,0 +1,65 @@
+# yaml-language-server: $schema=../../../../../schema/document.v1.json
+schema: 1
+kind: worksheet
+lang: en
+title: The straight line
+subject: maths
+level: { from: 8, to: 9 }
+topic: Linear functions
+license: CC-BY-4.0
+header_fields: [name, class]
+default_variant: compact
+lead: |
+  A straight line is the graph of $y = m x + b$. Its **slope** $m$ says how
+  steep it is, its *intercept* $b$ where it crosses the $y$-axis.
+
+  This sheet uses:
+  - the slope formula,
+  - two points on a line.
+given:
+  - label: Point $P$
+    value: $(1 \mid 3)$
+  - label: Point $Q$
+    value: $(3 \mid 7)$
+problems:
+  - id: slope
+    title: Slope from two points
+    items:
+      - text: |
+          The slope of the line through two points is
+
+          $$
+          m = \frac{y_2 - y_1}{x_2 - x_1}
+          $$
+
+          The two points must differ in `x`.
+      - part:
+          id: compute
+          prompt: |
+            Compute the slope of the line through $P$ and $Q$: $m =$ {{2 | width=s}}.
+          work: { lines: 2, label: 'Working:' }
+          result: $m = 2$
+          answer: { value: '2' }
+          hints:
+            - |
+              Divide the rise by the run.
+      - part:
+          id: intercept
+          prompt: |
+            1. Insert $P$ into $y = 2x + b$.
+            2. Solve for $b$: the line crosses the axis at {{1 | width=20mm}}.
+          work: { lines: 3 }
+          solution: |
+            $$ 3 = 2 \cdot 1 + b \quad\Rightarrow\quad b = 1 $$
+  - id: check
+    title: A check
+    items:
+      - part:
+          id: verify
+          prompt: |
+            Use the result of [@slope] to show that $Q$ lies on the line. A price of \$3
+            and a \*star\* stay text.
+
+            More in [a page on *lines*](https://example.org/lines).
+          solution: |
+            $7 = 2 \cdot 3 + 1$ holds, so $Q$ lies on the line.

@@ -1,0 +1,18 @@
+# expect: text/not-inline 18:9
+schema: 1
+kind: worksheet
+title: A pendulum
+subject: physics
+level: { from: 9 }
+topic: Oscillations
+items:
+  - part:
+      id: period
+      prompt: |
+        Estimate the time of one full swing.
+      solution: |
+        About 2 s.
+      result: |
+        About 2 s.
+
+        Measured with a stopwatch.

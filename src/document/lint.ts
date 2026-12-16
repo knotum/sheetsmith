@@ -313,9 +313,9 @@ function ownedTexts(items: readonly Item[], index: number): string[] {
 /**
  * Whether a text may hold a gap: an unescaped `{{` (a text gap) or `\gap` followed by `{` or `[` (a math gap).
  *
- * The text grammar is parsed in slice A4 and gaps are assigned to their parts in slice B2; until then this check
- * errs towards seeing a gap (a `{{` inside math counts), so it never demands a solution that a gap makes optional.
- * B2 replaces it with the part's owned gaps.
+ * Gaps are assigned to their parts in slice B2; until then this check errs towards seeing a gap (a `{{` inside
+ * inline code counts), so it never demands a solution that a gap makes optional. A `{{` inside math is no gap but the
+ * text grammar's `text/gap-in-math`, which fails the check on its own. B2 replaces this with the part's owned gaps.
  */
 export function mayHoldGap(value: string): boolean {
   return /(?:^|[^\\])(?:\\\\)*\{\{/.test(value) || /\\gap\s*[[{]/.test(value);

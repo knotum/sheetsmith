@@ -25,27 +25,29 @@ const LATER_FIELDS = Object.fromEntries(
   ]),
 );
 
+/** The sizes of the phase-A fields and the label's description; the IR schema (`src/ir/schema.ts`) reuses them. */
+export const lineCount = z
+  .union([z.int().min(1), fill])
+  .describe(
+    "Writing lines: how many (a whole number of at least 1), or fill to reach the bottom margin. The pitch comes from the theme.",
+  );
+
+export const boxHeight = z
+  .union([length, fill])
+  .describe(
+    "An empty box: its height as a length such as 40mm or 4cm, or fill to reach the bottom margin.",
+  );
+
+export const FIELD_LABEL =
+  'A bold lead-in such as "Observation:", at the start of the first writing line or above the area.';
+
 export const workField = oneKeyObject({
   noun: "work field",
   types: {
-    lines: z
-      .union([z.int().min(1), fill])
-      .describe(
-        "Writing lines: how many (a whole number of at least 1), or fill to reach the bottom margin. The pitch comes from the theme.",
-      ),
-    box: z
-      .union([length, fill])
-      .describe(
-        "An empty box: its height as a length such as 40mm or 4cm, or fill to reach the bottom margin.",
-      ),
+    lines: lineCount,
+    box: boxHeight,
   },
-  options: {
-    label: inline
-      .optional()
-      .describe(
-        'A bold lead-in such as "Observation:", at the start of the first writing line or above the area.',
-      ),
-  },
+  options: { label: inline.optional().describe(FIELD_LABEL) },
   later: LATER_FIELDS,
   description:
     "A writing space: { lines: 4 } or { box: 40mm }, optionally with a label. Only the last field of a part may be fill.",

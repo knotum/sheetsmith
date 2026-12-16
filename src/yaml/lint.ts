@@ -4,16 +4,8 @@
  * form feed, an anchor that makes one value stand for another, a character nobody can see. They read the source and
  * the syntax tree, never the loaded values, so every finding points at the character that causes it.
  */
-import type { ErrorCode } from "../errors.ts";
+import type { Finding } from "../errors.ts";
 import type { Leaf } from "./tokens.ts";
-
-/** A lint result before it is placed in a file: `offset` is the index of the offending character in the source. */
-export interface Finding {
-  readonly code: ErrorCode;
-  readonly offset: number;
-  readonly message: string;
-  readonly hint: string;
-}
 
 const LINE_FEED = 0x0a;
 const TAB = 0x09;

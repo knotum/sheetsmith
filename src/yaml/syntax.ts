@@ -7,8 +7,7 @@
  */
 import type { ErrorCode as YamlErrorCode, YAMLError } from "yaml";
 
-import type { ErrorCode } from "../errors.ts";
-import type { Finding } from "./lint.ts";
+import type { ErrorCode, Finding } from "../errors.ts";
 import type { Leaf } from "./tokens.ts";
 
 /**

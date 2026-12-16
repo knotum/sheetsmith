@@ -2,9 +2,10 @@
  * Value types of the document format that several fields share (spec: _Document format_, _Text classes_, _Lengths_).
  * Each is defined once, so a rule such as "lengths are mm or cm" holds wherever a length appears.
  *
- * Text fields are plain strings here: the text grammar (paragraphs, math, gaps, references) is parsed in slice A4,
- * which turns each `text` and `inline` value into its AST and reports grammar errors as `text/*`. The two schemas
- * stay apart now so that A4 knows which class each field belongs to.
+ * Text fields are strings here; the IR builder parses each `text` and `inline` value into its AST (`src/text/`) and
+ * reports grammar errors as `text/*`. The two classes carry a type brand, so a field's schema is the one place that
+ * says which class it belongs to: the builder can only hand a `TextSource` to the text parser and an `InlineSource`
+ * to the inline one, and the type checker fails a builder that forgets a field's class.
  */
 import { z } from "zod";
 
@@ -15,10 +16,12 @@ import type { RefinementParams } from "./validate.ts";
  * Text that may hold paragraphs, lists and display math (spec: text class "text"). Never empty: an empty prompt or
  * text block is a mistake, not a way to print nothing.
  */
-export const text = z.string().min(1);
+export const text = z.string().min(1).brand<"text">();
+export type TextSource = z.output<typeof text>;
 
 /** Text of one paragraph: no list, no display math (spec: text class "inline"). Never empty. */
-export const inline = z.string().min(1);
+export const inline = z.string().min(1).brand<"inline">();
+export type InlineSource = z.output<typeof inline>;
 
 /** A string that is printed as written and never parsed (spec: text class "string"), such as a title. */
 export const plain = z.string().min(1);

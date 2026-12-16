@@ -1,0 +1,1009 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "ir": {
+      "type": "number",
+      "const": 1
+    },
+    "slug": {
+      "type": "string",
+      "minLength": 1
+    },
+    "meta": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "const": "worksheet",
+          "description": "The document type: worksheet. More kinds come with later versions of the format."
+        },
+        "lang": {
+          "type": "string",
+          "pattern": "^[a-z]{2,3}(?:-[A-Za-z0-9]{1,8})*$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The title, printed as written; also the PDF's title."
+        },
+        "subject": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+          "description": "The subject: a key of the config's subjects, equal to the subject folder the document lies in."
+        },
+        "level": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "from": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9007199254740991,
+                  "description": "The first school year, such as 9."
+                },
+                "to": {
+                  "description": "The last school year, if more than one, such as 10.",
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9007199254740991
+                },
+                "school": {
+                  "description": "The kind of school, if it matters, as printed.",
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": [
+                "from"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "string",
+              "const": "uni"
+            }
+          ],
+          "description": "The target level: { from: 9 }, { from: 9, to: 10, school: … } in school years, or uni."
+        },
+        "topic": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The topic, printed in the running header."
+        },
+        "unit": {
+          "description": "An optional third eyebrow segment, such as \"Optics\".",
+          "type": "string",
+          "minLength": 1
+        },
+        "difficulty": {
+          "description": "For filtering: basic, standard or advanced.",
+          "type": "string",
+          "enum": [
+            "basic",
+            "standard",
+            "advanced"
+          ]
+        },
+        "duration": {
+          "description": "The expected working time in whole minutes.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "tags": {
+          "description": "Search terms, as a list of text.",
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "authors": {
+          "description": "The authors' names for the credits line, as a list.",
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "license": {
+          "description": "The content licence: an SPDX id such as CC-BY-NC-SA-4.0, or proprietary. Default: the config's license.",
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9.+-]*$"
+        },
+        "publish": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "write",
+              "compact",
+              "solution",
+              "key"
+            ]
+          }
+        },
+        "default_variant": {
+          "type": "string",
+          "enum": [
+            "write",
+            "compact"
+          ]
+        },
+        "header_fields": {
+          "description": "The fill-in line on page 1: a list of name, date, class. Default: the config's, else the theme's.",
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "name",
+              "date",
+              "class"
+            ]
+          }
+        },
+        "params": {
+          "description": "Named values for figure scripts and lint: name: { value: \"2.50\", unit: m }. A name starts with a letter and holds letters, digits and _.",
+          "type": "object",
+          "propertyNames": {
+            "type": "string",
+            "pattern": "^[A-Za-z][A-Za-z0-9_]*$"
+          },
+          "additionalProperties": {
+            "type": "object",
+            "properties": {
+              "value": {
+                "type": "string",
+                "minLength": 1,
+                "description": "The value as text, so its digits stay as written: quote numbers, \"2.50\"."
+              },
+              "unit": {
+                "description": "Its unit, such as m.",
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "value"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "lead": {
+          "$ref": "#/$defs/text"
+        },
+        "given": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "label": {
+                "$ref": "#/$defs/inline_text"
+              },
+              "value": {
+                "$ref": "#/$defs/inline_text"
+              }
+            },
+            "required": [
+              "label",
+              "value"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "meta": {
+          "description": "Free data for other tools; rendering ignores it.",
+          "type": "object",
+          "propertyNames": {
+            "type": "string"
+          },
+          "additionalProperties": {}
+        },
+        "shorthand": {
+          "type": "boolean",
+          "description": "Whether the document was written with items: its problem has no header, and a part is referred to as b) rather than 1 b)."
+        }
+      },
+      "required": [
+        "kind",
+        "lang",
+        "title",
+        "subject",
+        "level",
+        "topic",
+        "publish",
+        "default_variant",
+        "shorthand"
+      ],
+      "additionalProperties": false
+    },
+    "labels": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string"
+      },
+      "additionalProperties": {
+        "type": "string"
+      },
+      "description": "The locale strings the document uses, by key. Filled from locales/ from slice A5 on."
+    },
+    "problems": {
+      "minItems": 1,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+            "description": "A stable key such as pendulum or part-b: lower case letters, digits and single hyphens, starting with a letter; unique in the document. main is reserved."
+          },
+          "number": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1
+          },
+          "source": {
+            "type": "string",
+            "minLength": 1
+          },
+          "given": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "label": {
+                  "$ref": "#/$defs/inline_text"
+                },
+                "value": {
+                  "$ref": "#/$defs/inline_text"
+                }
+              },
+              "required": [
+                "label",
+                "value"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "items": {
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "oneOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "const": "text"
+                    },
+                    "content": {
+                      "$ref": "#/$defs/text"
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "content"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "const": "heading"
+                    },
+                    "content": {
+                      "$ref": "#/$defs/inline_text"
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "content"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "const": "break"
+                    },
+                    "variants": {
+                      "minItems": 1,
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "write",
+                          "compact",
+                          "solution",
+                          "key"
+                        ]
+                      },
+                      "description": "The variants that break here; break: [] lists all four."
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "variants"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "const": "part"
+                    },
+                    "id": {
+                      "type": "string",
+                      "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+                      "description": "A stable key such as pendulum or part-b: lower case letters, digits and single hyphens, starting with a letter; unique in the document. main is reserved."
+                    },
+                    "label": {
+                      "type": "string",
+                      "pattern": "^[a-z]+$",
+                      "description": "a, b, c, … in the order of the problem's parts."
+                    },
+                    "prompt": {
+                      "$ref": "#/$defs/text"
+                    },
+                    "work": {
+                      "type": "array",
+                      "items": {
+                        "oneOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "type": {
+                                "type": "string",
+                                "const": "lines"
+                              },
+                              "lines": {
+                                "anyOf": [
+                                  {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "maximum": 9007199254740991
+                                  },
+                                  {
+                                    "type": "string",
+                                    "const": "fill"
+                                  }
+                                ],
+                                "description": "Writing lines: how many (a whole number of at least 1), or fill to reach the bottom margin. The pitch comes from the theme."
+                              },
+                              "label": {
+                                "description": "A bold lead-in such as \"Observation:\", at the start of the first writing line or above the area.",
+                                "$ref": "#/$defs/inline_text"
+                              }
+                            },
+                            "required": [
+                              "type",
+                              "lines"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "type": {
+                                "type": "string",
+                                "const": "box"
+                              },
+                              "box": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "pattern": "^(\\d+(?:\\.\\d+)?)(mm|cm)$"
+                                  },
+                                  {
+                                    "type": "string",
+                                    "const": "fill"
+                                  }
+                                ],
+                                "description": "An empty box: its height as a length such as 40mm or 4cm, or fill to reach the bottom margin."
+                              },
+                              "label": {
+                                "description": "A bold lead-in such as \"Observation:\", at the start of the first writing line or above the area.",
+                                "$ref": "#/$defs/inline_text"
+                              }
+                            },
+                            "required": [
+                              "type",
+                              "box"
+                            ],
+                            "additionalProperties": false
+                          }
+                        ]
+                      }
+                    },
+                    "solution": {
+                      "description": "A text solution is one text block.",
+                      "minItems": 1,
+                      "type": "array",
+                      "items": {
+                        "oneOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "type": {
+                                "type": "string",
+                                "const": "text"
+                              },
+                              "content": {
+                                "$ref": "#/$defs/text"
+                              }
+                            },
+                            "required": [
+                              "type",
+                              "content"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "type": {
+                                "type": "string",
+                                "const": "heading"
+                              },
+                              "content": {
+                                "$ref": "#/$defs/inline_text"
+                              }
+                            },
+                            "required": [
+                              "type",
+                              "content"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "type": {
+                                "type": "string",
+                                "const": "figure"
+                              },
+                              "src": {
+                                "type": "string",
+                                "pattern": "^(?!\\/)[^\\\\:]+\\.(?:svg|png|jpg)$",
+                                "description": "The image file, relative to the content root (for a document checked on its own: to its folder)."
+                              },
+                              "alt": {
+                                "type": "string",
+                                "minLength": 1,
+                                "description": "What the figure shows, for screen readers and the PDF's text layer. It is printed into student sheets, so it must not state an answer."
+                              },
+                              "caption": {
+                                "description": "The caption below the figure.",
+                                "$ref": "#/$defs/inline_text"
+                              },
+                              "width": {
+                                "default": 0.6,
+                                "description": "The figure's width: a fraction of the column above 0 up to 1, or a length such as 60mm. Default 0.6.",
+                                "anyOf": [
+                                  {
+                                    "type": "number",
+                                    "exclusiveMinimum": 0,
+                                    "maximum": 1
+                                  },
+                                  {
+                                    "type": "string",
+                                    "pattern": "^(\\d+(?:\\.\\d+)?)(mm|cm)$"
+                                  }
+                                ]
+                              },
+                              "styled": {
+                                "default": true,
+                                "description": "Whether the figure takes the theme's colours and fonts (true, the default). false allows other colours; sentinel colours are still replaced.",
+                                "type": "boolean"
+                              },
+                              "source": {
+                                "description": "Where the figure comes from (attribution). Required unless a script with the same name and .py lies beside src.",
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "license": {
+                                "description": "The figure's licence: an SPDX id such as CC-BY-4.0, or proprietary. Required unless a script with the same name and .py lies beside src.",
+                                "type": "string",
+                                "pattern": "^[A-Za-z0-9][A-Za-z0-9.+-]*$"
+                              }
+                            },
+                            "required": [
+                              "type",
+                              "src",
+                              "alt",
+                              "width",
+                              "styled"
+                            ],
+                            "additionalProperties": false
+                          }
+                        ]
+                      }
+                    },
+                    "result": {
+                      "$ref": "#/$defs/inline_text"
+                    },
+                    "answer": {
+                      "type": "object",
+                      "properties": {
+                        "value": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            {
+                              "type": "number"
+                            }
+                          ],
+                          "description": "A numeric answer, best quoted to keep its digits: \"81e-6\"."
+                        },
+                        "choice": {
+                          "type": "string",
+                          "minLength": 1,
+                          "description": "The key of the correct choice, such as b."
+                        },
+                        "expr": {
+                          "type": "string",
+                          "minLength": 1,
+                          "description": "An expression such as \"3/4*x\"."
+                        },
+                        "unit": {
+                          "description": "The unit of value, such as m.",
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "tolerance": {
+                          "description": "The accepted deviation of value, such as 3%.",
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            {
+                              "type": "number"
+                            }
+                          ]
+                        }
+                      },
+                      "additionalProperties": false,
+                      "oneOf": [
+                        {
+                          "required": [
+                            "value"
+                          ]
+                        },
+                        {
+                          "required": [
+                            "choice"
+                          ]
+                        },
+                        {
+                          "required": [
+                            "expr"
+                          ]
+                        }
+                      ],
+                      "description": "Experimental and never rendered: { value, unit, tolerance }, { choice } or { expr }. Checked for shape only."
+                    },
+                    "hints": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/$defs/text"
+                      }
+                    },
+                    "mistakes": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/$defs/text"
+                      }
+                    },
+                    "page_break": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "write",
+                          "compact",
+                          "solution",
+                          "key"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "id",
+                    "label",
+                    "prompt",
+                    "work",
+                    "page_break"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "const": "figure"
+                    },
+                    "src": {
+                      "type": "string",
+                      "pattern": "^(?!\\/)[^\\\\:]+\\.(?:svg|png|jpg)$",
+                      "description": "The image file, relative to the content root (for a document checked on its own: to its folder)."
+                    },
+                    "alt": {
+                      "type": "string",
+                      "minLength": 1,
+                      "description": "What the figure shows, for screen readers and the PDF's text layer. It is printed into student sheets, so it must not state an answer."
+                    },
+                    "caption": {
+                      "description": "The caption below the figure.",
+                      "$ref": "#/$defs/inline_text"
+                    },
+                    "width": {
+                      "default": 0.6,
+                      "description": "The figure's width: a fraction of the column above 0 up to 1, or a length such as 60mm. Default 0.6.",
+                      "anyOf": [
+                        {
+                          "type": "number",
+                          "exclusiveMinimum": 0,
+                          "maximum": 1
+                        },
+                        {
+                          "type": "string",
+                          "pattern": "^(\\d+(?:\\.\\d+)?)(mm|cm)$"
+                        }
+                      ]
+                    },
+                    "styled": {
+                      "default": true,
+                      "description": "Whether the figure takes the theme's colours and fonts (true, the default). false allows other colours; sentinel colours are still replaced.",
+                      "type": "boolean"
+                    },
+                    "source": {
+                      "description": "Where the figure comes from (attribution). Required unless a script with the same name and .py lies beside src.",
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "license": {
+                      "description": "The figure's licence: an SPDX id such as CC-BY-4.0, or proprietary. Required unless a script with the same name and .py lies beside src.",
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9][A-Za-z0-9.+-]*$"
+                    },
+                    "id": {
+                      "type": "string",
+                      "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+                      "description": "A stable key such as pendulum or part-b: lower case letters, digits and single hyphens, starting with a letter; unique in the document. main is reserved."
+                    },
+                    "number": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 9007199254740991,
+                      "description": "Figures are numbered in document order, from 1."
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "src",
+                    "alt",
+                    "width",
+                    "styled",
+                    "number"
+                  ],
+                  "additionalProperties": false
+                }
+              ]
+            }
+          }
+        },
+        "required": [
+          "id",
+          "number",
+          "items"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "ir",
+    "slug",
+    "meta",
+    "labels",
+    "problems"
+  ],
+  "additionalProperties": false,
+  "description": "The intermediate representation of a Sheetsmith document.",
+  "$defs": {
+    "text": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "root"
+        },
+        "children": {
+          "minItems": 1,
+          "type": "array",
+          "items": {
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "const": "paragraph"
+                  },
+                  "children": {
+                    "$ref": "#/$defs/inlines"
+                  }
+                },
+                "required": [
+                  "type",
+                  "children"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "const": "list"
+                  },
+                  "ordered": {
+                    "type": "boolean"
+                  },
+                  "items": {
+                    "minItems": 1,
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/$defs/inlines"
+                    }
+                  }
+                },
+                "required": [
+                  "type",
+                  "ordered",
+                  "items"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "const": "math_display"
+                  },
+                  "tex": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "required": [
+                  "type",
+                  "tex"
+                ],
+                "additionalProperties": false
+              }
+            ]
+          }
+        }
+      },
+      "required": [
+        "type",
+        "children"
+      ],
+      "additionalProperties": false
+    },
+    "inlines": {
+      "minItems": 1,
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/inline"
+      }
+    },
+    "inline": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "text"
+            },
+            "value": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "type",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "strong"
+            },
+            "children": {
+              "$ref": "#/$defs/inlines"
+            }
+          },
+          "required": [
+            "type",
+            "children"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "emph"
+            },
+            "children": {
+              "$ref": "#/$defs/inlines"
+            }
+          },
+          "required": [
+            "type",
+            "children"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "code"
+            },
+            "value": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "type",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "math"
+            },
+            "tex": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "type",
+            "tex"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "gap"
+            },
+            "answer": {
+              "type": "string",
+              "minLength": 1
+            },
+            "width": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "enum": [
+                    "s",
+                    "m",
+                    "l",
+                    "line"
+                  ]
+                },
+                {
+                  "type": "string",
+                  "pattern": "^(\\d+(?:\\.\\d+)?)(mm|cm)$"
+                }
+              ],
+              "description": "s (25 mm), m (45 mm), l (80 mm), line (the rest of the line), or a length such as 30mm."
+            }
+          },
+          "required": [
+            "type",
+            "answer",
+            "width"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "ref"
+            },
+            "target": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "type",
+            "target"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "link"
+            },
+            "url": {
+              "type": "string",
+              "pattern": "^https:\\/\\/[^\\s<>]+$"
+            },
+            "children": {
+              "$ref": "#/$defs/inlines"
+            }
+          },
+          "required": [
+            "type",
+            "url",
+            "children"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "inline_text": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "root"
+        },
+        "children": {
+          "$ref": "#/$defs/inlines"
+        }
+      },
+      "required": [
+        "type",
+        "children"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

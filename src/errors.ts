@@ -32,6 +32,18 @@ export interface Diagnostic {
   readonly location?: SourceLocation;
 }
 
+/**
+ * An error found in a string before it is placed in a file: `offset` is the index of the offending character in that
+ * string. The YAML lint finds them in the file's source, the text grammar in a loaded text value; the caller maps the
+ * offset to a `SourceLocation`.
+ */
+export interface Finding {
+  readonly code: ErrorCode;
+  readonly offset: number;
+  readonly message: string;
+  readonly hint: string;
+}
+
 /** A diagnostic that ends the command. The CLI prints it like any other, without a stack: it is not a bug. */
 export class SheetsmithError extends Error implements Diagnostic {
   override name = "SheetsmithError";

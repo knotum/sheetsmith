@@ -16,14 +16,21 @@
 import { readFileSync } from "node:fs";
 import { Composer, Parser, YAMLParseError, type Document } from "yaml";
 
-import { byLocation, type Diagnostic, type SourceLocation } from "../errors.ts";
-import { controlCharacters, lintTree, type Finding } from "./lint.ts";
+import {
+  byLocation,
+  type Diagnostic,
+  type Finding,
+  type SourceLocation,
+} from "../errors.ts";
+import { controlCharacters, lintTree } from "./lint.ts";
 import { syntaxFinding } from "./syntax.ts";
 import { leaves } from "./tokens.ts";
 
 /** A YAML file that parsed and linted clean. */
 export interface YamlFile {
   readonly file: string;
+  /** The file's text, for positions inside a value (`src/yaml/scalar.ts`). */
+  readonly source: string;
   readonly document: Document.Parsed;
   /** The place of a source offset in this file. */
   readonly locate: (offset: number) => SourceLocation;
@@ -114,7 +121,10 @@ export function loadYaml(file: string, source: string): YamlResult {
   const lint = lintTree(tree);
   if (lint.length > 0) return failed(file, source, lint);
 
-  return { ok: true, yaml: { file, document, locate: locator(file, source) } };
+  return {
+    ok: true,
+    yaml: { file, source, document, locate: locator(file, source) },
+  };
 }
 
 function failed(

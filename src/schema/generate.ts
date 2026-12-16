@@ -12,24 +12,31 @@ import { fileURLToPath } from "node:url";
 import { z } from "zod";
 
 import { configSchema } from "../config/schema.ts";
+import { irSchema } from "../ir/schema.ts";
 import { toolDir } from "../paths.ts";
 import { documentSchema } from "./document.ts";
 
-/** The generated files by name, below `schema/`. */
-const SCHEMAS: Readonly<Record<string, z.ZodType>> = {
-  "config.v1.json": configSchema,
-  "document.v1.json": documentSchema,
+/**
+ * The generated files by name, below `schema/`. `input` describes what an author writes (keys with defaults are
+ * optional); `output` what the tool writes (the IR, whose defaults are always applied).
+ */
+const SCHEMAS: Readonly<
+  Record<string, { schema: z.ZodType; io: "input" | "output" }>
+> = {
+  "config.v1.json": { schema: configSchema, io: "input" },
+  "document.v1.json": { schema: documentSchema, io: "input" },
+  "ir.v1.json": { schema: irSchema, io: "output" },
 };
 
 const schemaDir = path.join(toolDir, "schema");
 
-/** The text of every generated file. `io: "input"` describes what an author writes: keys with defaults are optional. */
+/** The text of every generated file. */
 export function generateSchemas(): Map<string, string> {
   return new Map(
-    Object.entries(SCHEMAS).map(([name, schema]) => [
+    Object.entries(SCHEMAS).map(([name, { schema, io }]) => [
       name,
       `${JSON.stringify(
-        z.toJSONSchema(schema, { target: "draft-2020-12", io: "input" }),
+        z.toJSONSchema(schema, { target: "draft-2020-12", io }),
         null,
         2,
       )}\n`,

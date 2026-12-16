@@ -1,11 +1,17 @@
 /**
  * `sheetsmith check [slug] [--root <dir>] [--format text|json]`: checks the content root's config and documents and
  * prints every error. Exit code 1 on any error, 0 otherwise, so CI and editors can use it as is.
+ *
+ * Checking is the normalise step of the render pipeline, so a clean check writes its output: the IR of each checked
+ * document to `build/<slug>/ir.json`, for tools that read the IR without rendering. Only a check without any error
+ * writes; a check with errors removes the IR an earlier run left for each checked document, so no IR ever sits next
+ * to an error report.
  */
 import { parseArgs } from "node:util";
 
 import { checkContent, type CheckReport } from "../check.ts";
 import { SheetsmithError, type Diagnostic } from "../errors.ts";
+import { removeIr, writeIr } from "../ir/write.ts";
 import {
   count,
   diagnosticJson,
@@ -32,6 +38,15 @@ export function check(
     diagnostics = [error];
   }
 
+  const written = new Map<string, string>();
+  if (report !== undefined && diagnostics.length === 0) {
+    for (const ir of report.irs) {
+      written.set(ir.slug, displayPath(cwd, writeIr(report.root, ir)));
+    }
+  } else if (report !== undefined) {
+    for (const { slug } of report.documents) removeIr(report.root, slug);
+  }
+
   if (format === "json") {
     const json = {
       root: report === undefined ? null : displayPath(cwd, report.root),
@@ -39,6 +54,7 @@ export function check(
         slug,
         subject,
         file: displayPath(cwd, file),
+        ir: written.get(slug) ?? null,
       })),
       errors: diagnostics.map((diagnostic) => diagnosticJson(diagnostic, cwd)),
     };
@@ -50,7 +66,7 @@ export function check(
     const documents = count(report?.documents.length ?? 0, "document");
     lines.push(
       diagnostics.length === 0
-        ? `Checked ${documents}: no errors.\n`
+        ? `Checked ${documents}: no errors; IR written to build/<slug>/ir.json.\n`
         : `${count(diagnostics.length, "error")} (${documents} checked).\n`,
     );
     process.stdout.write(lines.join(""));

@@ -1,7 +1,7 @@
 /**
  * `sheetsmith check` without the printing: find the content root, load its config, find its documents and load each
- * one (YAML, schema, document lint). Every error found is collected, so one run reports all of them. Later slices
- * add the text grammar and the formula lint to the document loader (`src/document/load.ts`).
+ * one (YAML, schema, document lint, text grammar) into its IR. Every error found is collected, so one run reports
+ * all of them. Later slices add the formula lint to the document loader (`src/document/load.ts`).
  */
 import { SheetsmithError, type Diagnostic } from "./errors.ts";
 import type { Config } from "./config/schema.ts";
@@ -11,8 +11,8 @@ import {
   type DocumentEntry,
 } from "./config/discover.ts";
 import { loadConfig } from "./config/load.ts";
-import type { LintContext } from "./document/lint.ts";
-import { loadDocument } from "./document/load.ts";
+import { loadDocument, type DocumentContext } from "./document/load.ts";
+import type { Ir } from "./ir/schema.ts";
 
 export interface CheckOptions {
   /** The working directory: where the search for the content root starts. */
@@ -30,6 +30,8 @@ export interface CheckReport {
   readonly config?: Config;
   /** The documents that were checked. */
   readonly documents: readonly DocumentEntry[];
+  /** The IR of every checked document without an error, in the order of `documents`. */
+  readonly irs: readonly Ir[];
   readonly diagnostics: readonly Diagnostic[];
 }
 
@@ -58,31 +60,34 @@ export function checkContent(options: CheckOptions): CheckReport {
     );
   }
 
+  const loaded = documents.map((entry) =>
+    loadDocument(entry.file, {
+      root,
+      config: config.ok ? config.value : undefined,
+      subjectFolder: entry.subject,
+      slug: entry.slug,
+    }),
+  );
   return {
     root,
     ...(config.ok ? { config: config.value } : {}),
     documents,
+    irs: loaded.flatMap((result) => (result.ok ? [result.value] : [])),
     diagnostics: [
       ...(config.ok ? [] : config.diagnostics),
       ...discovered.diagnostics,
-      ...documents.flatMap((entry) =>
-        checkDocument(entry.file, {
-          root,
-          config: config.ok ? config.value : undefined,
-          subjectFolder: entry.subject,
-        }),
-      ),
+      ...loaded.flatMap((result) => (result.ok ? [] : result.diagnostics)),
     ],
   };
 }
 
 /**
  * Checks one document file (an absolute path). Without a context (a lone file, as the negative fixtures are), the
- * rules that need the content root or the config are skipped.
+ * rules that need the content root or the config are skipped and the config's defaults apply.
  */
 export function checkDocument(
   file: string,
-  context: LintContext = {},
+  context: DocumentContext = {},
 ): readonly Diagnostic[] {
   const loaded = loadDocument(file, context);
   return loaded.ok ? [] : loaded.diagnostics;
