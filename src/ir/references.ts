@@ -6,7 +6,7 @@
  *
  * - a problem: "Problem 1";
  * - a part: "1 b)", or "b)" in a document written with `items`, whose one problem has no number on the page;
- * - a figure: "Figure 2"; a table: "Table 1" (tables come with slice B4).
+ * - a figure: "Figure 2"; a table: "Table 1".
  *
  * The words come from the document's locale (`problem`, `figure`, `table` in `locales/<lang>.yaml`); a no-break
  * space joins the parts of a form, so "Figure" and its number, or "1" and "b)", never fall on two lines. The form is
@@ -14,7 +14,7 @@
  *
  * An id that names no target is `lint/unknown-reference`, reported at the id: one nothing has, the reserved `main`
  * (the problem of an `items` document, which has no header to refer to), and the id of anything that is no target -
- * a note or a code listing, once those items exist (slices B4 and C1) - since only targets are registered.
+ * a note, or a code listing once those exist (slice C1) - since only targets are registered.
  */
 import { MAIN_PROBLEM_ID } from "../document/normalise.ts";
 import { fail, type ReferenceResolver } from "../text/syntax.ts";

@@ -8,8 +8,8 @@
  * (`src/schema/values.ts`), and `textOf` and `inlineOf` accept only their own, so the type checker fails a builder
  * that parses a field with the wrong class or forgets one.
  *
- * Numbering and references (slice B3, spec: _Ids and references_): problems, part labels and figure numbers are
- * assigned once, from the document's structure, before any text is parsed (`numbering.ts`); the builder writes what
+ * Numbering and references (slice B3, spec: _Ids and references_): problems, part labels, figure and table numbers
+ * are assigned once, from the document's structure, before any text is parsed (`numbering.ts`); the builder writes what
  * that walk assigned, and the reference resolver (`references.ts`) reads the same numbers for every `[@id]`, so a
  * reference prints the number its target carries, also when it points forward. A reference to an id that names no
  * target is `lint/unknown-reference`, at the id, like a grammar error.
@@ -29,6 +29,15 @@
  *   These hold the answers themselves or are never printed; a gap there would have no blank to fill in.
  * - `lint/gap-outside-problem`: the document's `lead` and `given` values, which belong to no problem, so the key
  *   would have no line to list the answer on.
+ * - `lint/gap-in-table-head`: a table's head entries (slice B4). A head names a column, or a row of a transposed
+ *   table; the head of a table that is not transposed is printed again on every page it spans, so a gap there would
+ *   be drawn more than once, and a transposed one follows the same rule so a table can be transposed as it is. A
+ *   value to be filled in belongs in a cell. A cell that is exactly one gap prints as an empty cell (spec: _Table keys_),
+ *   which the renderer reads from the cell's parsed text.
+ *
+ * Tables and notes (slice B4) are blocks like a text item: their cells, captions, titles and text take the gap policy
+ * of where they stand, and in a solution they refuse gaps like every solution block. A table's `align` is written out
+ * for every head entry, so the renderer reads one form.
  */
 import path from "node:path";
 
@@ -40,6 +49,12 @@ import type { Diagnostic, Finding, SourceLocation } from "../errors.ts";
 import type { Problem } from "../schema/document.ts";
 import { workFields, type WorkField } from "../schema/fields.ts";
 import type { Figure, Item, Part, SolutionItem } from "../schema/items.ts";
+import type { SolutionNote } from "../schema/note.ts";
+import {
+  DEFAULT_ALIGN,
+  EMPTY_CELL_HINT,
+  type SolutionTable,
+} from "../schema/table.ts";
 import { variants } from "../schema/shared.ts";
 import {
   locateInValue,
@@ -103,6 +118,18 @@ const OUTSIDE_PROBLEM: GapPolicy = {
     hint: String.raw`A gap belongs to a part or a problem, under which the key lists its answer: move the sentence with the gap into a text item or the given values of a problem, or write the answer itself. A literal {{ is \{{.`,
   },
 };
+
+/** The gap policy of a table's head entries: a gap in a solution's table is refused as in the rest of the solution. */
+const inTableHead = (gaps: GapPolicy): GapPolicy =>
+  "refuse" in gaps
+    ? gaps
+    : {
+        refuse: {
+          code: "lint/gap-in-table-head",
+          message: "a gap in a table's head",
+          hint: String.raw`A head entry names a column (with transpose, a row), and the head of a table that is not transposed is printed again on every page it spans: put the gap in a cell. A cell that is exactly one gap, such as {{2.0 s}}, prints as an empty cell to fill in. A literal {{ is \{{.`,
+        },
+      };
 
 /** The student variant a download page offers first unless the document says otherwise (spec: _Document fields_). */
 const DEFAULT_VARIANT = "write";
@@ -285,6 +312,19 @@ class IrBuilder {
     if ("part" in item) {
       return this.part(item.part, [...at, "part"], gaps);
     }
+    if ("table" in item) {
+      return {
+        ...this.table(item.table, [...at, "table"], gaps),
+        ...optional("id", item.table.id),
+        number: this.numbering.tableNumber(item.table),
+      };
+    }
+    if ("note" in item) {
+      return {
+        ...this.note(item.note, [...at, "note"], gaps),
+        ...optional("id", item.note.id),
+      };
+    }
     return {
       ...this.figure(item.figure, [...at, "figure"], gaps),
       ...optional("id", item.figure.id),
@@ -369,8 +409,63 @@ class IrBuilder {
           content: this.inlineOf(item.heading, [...itemAt, "heading"], gaps),
         };
       }
+      if ("table" in item) {
+        return this.table(item.table, [...itemAt, "table"], gaps);
+      }
+      if ("note" in item) {
+        return this.note(item.note, [...itemAt, "note"], gaps);
+      }
       return this.figure(item.figure, [...itemAt, "figure"], gaps);
     });
+  }
+
+  /**
+   * The keys every table has, numbered or not. `gaps` owns or refuses the gaps of its cells and caption; its head
+   * refuses them (`inTableHead`). The key lists their answers in the order the table is printed (`walk.ts`), not in
+   * the order of these keys.
+   */
+  private table(
+    table: SolutionTable,
+    at: Path,
+    gaps: GapPolicy,
+  ): Extract<IrSolutionItem, { type: "table" }> {
+    return {
+      type: "table",
+      head: table.head.map((entry, index) =>
+        this.inlineOf(entry, [...at, "head", index], inTableHead(gaps)),
+      ),
+      rows: table.rows.map((row, rowIndex) =>
+        row.map((cell, column) =>
+          this.inlineOf(cell, [...at, "rows", rowIndex, column], gaps, {
+            emptyHint: EMPTY_CELL_HINT,
+          }),
+        ),
+      ),
+      ...optional(
+        "caption",
+        table.caption && this.inlineOf(table.caption, [...at, "caption"], gaps),
+      ),
+      align: table.align ?? table.head.map(() => DEFAULT_ALIGN),
+      ...optional("widths", table.widths),
+      transpose: table.transpose,
+    };
+  }
+
+  /** The keys every note has; `gaps` owns or refuses the gaps of its title and text. */
+  private note(
+    note: SolutionNote,
+    at: Path,
+    gaps: GapPolicy,
+  ): Extract<IrSolutionItem, { type: "note" }> {
+    return {
+      type: "note",
+      kind: note.kind,
+      ...optional(
+        "title",
+        note.title && this.inlineOf(note.title, [...at, "title"], gaps),
+      ),
+      text: this.textOf(note.text, [...at, "text"], gaps),
+    };
   }
 
   /** The keys every figure has, numbered or not; `gaps` owns or refuses the gaps of its caption. */
@@ -405,11 +500,23 @@ class IrBuilder {
     return { type: "root", children: [] };
   }
 
-  private inlineOf(value: InlineSource, at: Path, gaps: GapPolicy): InlineRoot {
+  /** The inline text `value` at `at`; `emptyHint` replaces the hint for a value of only whitespace (a table cell's). */
+  private inlineOf(
+    value: InlineSource,
+    at: Path,
+    gaps: GapPolicy,
+    { emptyHint }: { readonly emptyHint?: string } = {},
+  ): InlineRoot {
     if (!this.foldedAway(at)) {
       const parsed = parseInlineText(value, { ...this.parse, gaps });
       if (parsed.ok) return parsed.value;
-      this.reportInValue(parsed.finding, at);
+      const { finding } = parsed;
+      this.reportInValue(
+        finding.code === "text/empty" && emptyHint !== undefined
+          ? { ...finding, hint: emptyHint }
+          : finding,
+        at,
+      );
     }
     return { type: "root", children: [] };
   }

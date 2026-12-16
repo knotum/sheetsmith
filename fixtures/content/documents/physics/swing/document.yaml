@@ -1,0 +1,50 @@
+# yaml-language-server: $schema=../../../../../schema/document.v1.json
+# Tables and notes as text (slice B4): notes with and without a title, a numbered table with a caption, decimal cells,
+# a gap cell and a gap in a cell's text, a transposed table, and a table and a note in a solution; all plain text, so
+# the render test compares every word of each variant's PDF with the IR. The part owns the gaps of the tables after
+# it, and the key lists the caption's answer first, as it is printed above its table.
+schema: 1
+kind: worksheet
+title: Timing a swing
+subject: physics
+level: { from: 9 }
+topic: Oscillations
+problems:
+  - id: timing
+    title: Timing a pendulum
+    items:
+      - note:
+          kind: rule
+          title: Period
+          text: |
+            The period is the time of one full swing, there and back.
+      - part:
+          id: complete
+          prompt: |
+            Complete [@timings].
+          solution:
+            - note:
+                kind: example
+                text: |
+                  Divide the time of ten swings by ten.
+            - table:
+                head: [Swings, Time in s]
+                align: [right, decimal]
+                rows:
+                  - ['10', '20.1']
+          result: 2.01 s
+      - table:
+          id: timings
+          caption: Ten swings take {{20.1 s}}
+          head: [Length in m, Ten swings in s, Period in s]
+          align: [decimal, decimal, left]
+          rows:
+            - ['0.25', '10.0', '{{1.00}}']
+            - ['1.00', '20.1', 'about {{2.01}} s']
+      - table:
+          caption: Two lengths across
+          transpose: true
+          head: [Length in m, Period in s]
+          rows:
+            - ['0.50', '1.42']
+            - ['2.00', '2.84']

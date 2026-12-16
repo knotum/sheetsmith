@@ -1,0 +1,12 @@
+# expect: schema/wrong-type 12:20
+schema: 1
+kind: worksheet
+title: A pendulum
+subject: physics
+level: { from: 9 }
+topic: Oscillations
+items:
+  - table:
+      head: [Length in m, Period in s]
+      rows:
+        - ['0.25', 1.0]

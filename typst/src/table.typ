@@ -1,0 +1,164 @@
+// Tables (docs/specs/core.md, Blocks, Table keys; slice B4): a themed table whose head repeats on every page it spans,
+// with per-head-entry alignment (left, center, right, or decimal: on the first "." or ","), column widths, and
+// `transpose`, which prints each head entry as a row label with its values across.
+//
+// Gap cells: a cell that is exactly one text gap is an empty cell in write and compact - the student IR holds only the
+// gap's width, so there is nothing else to draw - and its answer, highlighted, in solution; any other gap in a cell is
+// drawn inline as in a paragraph (gaps.typ). Cells are set like a given value (`boxed`): a gap of width `line` has no
+// line to end there and is as wide as the size class s. The head holds no gap (the normaliser refuses one,
+// lint/gap-in-table-head): it is laid out again on every page, and a gap there would be drawn, and counted by the CLI's
+// layout check, once per page.
+//
+// Page breaking (spec): a table breaks between rows, never inside one. Every cell is an unbreakable unit with the
+// layout markers of its printed row (markers.typ), so the CLI fails a row taller than the text area with
+// layout/oversize at that row (src/render/layout.ts); Typst would let it run off the page without a warning. The
+// repeated head carries its markers on every page; the CLI pairs a unit's markers in order. A cell's markers also
+// give its column, so the CLI fails a gap or a decimal number wider than its cell (layout/oversize at the cell):
+// Typst would set it over the next cell or off the page. A long word or a formula wider than its column is not
+// caught yet (Typst cannot measure what does not fit, markers.typ).
+//
+// Visual details no token covers (decided in slice B4, settled in the phase C page review): the table stands at the
+// start of the column, not centred; the head row (with transpose, the label column) is semibold on color.surface;
+// a stroke.rule line in color.line below the head and a stroke.hairline line below every other row, no vertical
+// lines; cells are inset by half of space.paragraph above and below and by space.paragraph at the sides; cells are
+// centred vertically in their row. "Table n" (semibold) and the caption stand above the table in size.caption and
+// keep to it across a page break; a numbered table without a caption still shows "Table n", so a reference to it can
+// be followed. A row with a gap cell is at least field.table-row high, the height of a row to write in; in solution an
+// answer longer than its column wraps and makes the row taller. Decimal cells of one head entry share one width, the
+// separators one above the other, and the block of them is centred.
+//
+// Decimal alignment reads plain text only: a cell of a decimal head entry that holds a formula, a gap, code or
+// emphasis is no number to align and is centred as a whole (decided in slice B4: a slot of a math gap would otherwise
+// count as the integer part of every number in its column).
+
+#import "tokens.typ": paint, rule, size
+#import "text.typ": inline-text
+#import "gaps.typ": gap-width, highlighted, marked
+#import "markers.typ": unit
+
+/// Whether the cell `root` is exactly one text gap: an empty cell to fill in.
+#let is-gap-cell(root) = root.children.len() == 1 and root.children.first().type == "gap"
+
+/// A cell that is exactly one gap, at least `height` high: an empty box of the gap's width, at most the column's, with
+/// the gap's markers (write, compact), or its answer, highlighted (solution). An answer longer than the column wraps,
+/// and its box grows with it: a box of a fixed height would let the lines run over the rows below, and the row's
+/// layout markers, which measure the box, would not see it.
+#let gap-cell(node, theme, height) = layout(region => {
+  if "answer" in node {
+    let answer = highlighted(theme, node.answer)
+    let needed = measure(width: region.width, answer).height
+    return box(height: calc.max(height, needed), align(horizon, answer))
+  }
+  let width = gap-width(if node.width == "line" { "s" } else { node.width }, theme)
+  box(width: calc.min(width, region.width), height: height, marked("text"))
+})
+
+/// Whether the cell `root` is plain text, which decimal alignment can split: no formula, gap, code or emphasis.
+#let is-plain(root) = root.children.all(node => node.type == "text")
+
+/// The plain text of the cell `root` split before its first "." or ",", as `(before, after)`: an integer is all
+/// `before`.
+#let split-decimal(root) = {
+  let value = root.children.map(node => node.value).join()
+  let found = value.position(regex("[.,]"))
+  if found == none { (value, "") } else { (value.slice(0, found), value.slice(found)) }
+}
+
+/// How a head entry's cells are aligned in their column; decimal cells share one width and are centred.
+#let alignments = (left: left, center: center, right: right, decimal: center)
+
+/// The table `item` (an item or a solution block); `at` names it in the layout markers (markers.typ).
+#let table-block(item, ir, theme, at) = context {
+  let inset = (x: size(theme.space.paragraph), y: size(theme.space.paragraph) / 2)
+  let gap-height = size(theme.field.table-row) - 2 * inset.y
+  let entries = range(item.head.len())
+  let values(entry) = item.rows.map(row => row.at(entry))
+
+  // Per decimal head entry, the widest part before and after the separator among its plain cells.
+  let decimal = entries.map(entry => if item.align.at(entry) == "decimal" {
+    let parts = values(entry).filter(is-plain).map(split-decimal)
+    let widest(index) = calc.max(0pt, ..parts.map(part => measure(part.at(index)).width))
+    (before: widest(0), after: widest(1))
+  })
+
+  // A printed cell: its content, and the width of content that cannot break (a decimal cell's halves), if known.
+  let value(entry, cell) = {
+    if is-gap-cell(cell) { return (body: gap-cell(cell.children.first(), theme, gap-height)) }
+    let widths = decimal.at(entry)
+    if widths == none or not is-plain(cell) { return (body: inline-text(cell, theme, boxed: true)) }
+    let (before, after) = split-decimal(cell)
+    // A stack, not two boxes in a line: a line could break between two boxes, and a column narrower than the number
+    // would print its halves on two lines. A stack never breaks; one wider than its cell fails with layout/oversize
+    // (`least`, markers.typ).
+    (
+      body: stack(
+        dir: ltr,
+        box(width: widths.before, align(right, before)),
+        box(width: widths.after, align(left, after)),
+      ),
+      least: widths.before + widths.after,
+    )
+  }
+  let head(entry) = (body: text(weight: "semibold", inline-text(item.head.at(entry), theme, boxed: true)))
+
+  // The printed rows, the head row first unless transposed.
+  let printed = if item.transpose {
+    entries.map(entry => (head(entry), ..values(entry).map(cell => value(entry, cell))))
+  } else {
+    (entries.map(head),) + item.rows.map(row => row.enumerate().map(((entry, cell)) => value(entry, cell)))
+  }
+  let cells = printed
+    .enumerate()
+    .map(((index, row)) => row
+      .enumerate()
+      .map(((column, cell)) => unit(
+        (block: at, row: index),
+        pad(..inset, cell.body),
+        column: column,
+        inset: inset.x,
+        least: cell.at("least", default: none),
+      )))
+
+  let columns = if item.transpose {
+    (auto,) * (1 + item.rows.len())
+  } else if "widths" in item {
+    item.widths.map(width => if width == "auto" { auto } else { width * 100% })
+  } else {
+    (auto,) * item.head.len()
+  }
+  let in-head(x, y) = if item.transpose { x == 0 } else { y == 0 }
+  let hairline = rule(theme.stroke.hairline, theme.color.line)
+
+  set table.cell(breakable: false)
+  table(
+    columns: columns,
+    inset: 0pt,
+    align: (x, y) => horizon + if item.transpose {
+      if x == 0 { left } else { alignments.at(item.align.at(y)) }
+    } else { alignments.at(item.align.at(x)) },
+    fill: (x, y) => if in-head(x, y) { paint(theme.color.surface) },
+    stroke: (x, y) => (
+      top: if y == 0 and item.transpose { hairline },
+      bottom: if y == 0 and not item.transpose { rule(theme.stroke.rule, theme.color.line) } else { hairline },
+    ),
+    ..if item.transpose { cells.flatten() } else { (table.header(..cells.first()), ..cells.slice(1).flatten()) },
+  )
+}
+
+/// "Table 1" and the caption above the table: "Table n" only for a numbered table (an item), the caption if any.
+#let table-caption(item, ir, theme) = {
+  let label = if "number" in item { text(weight: "semibold", ir.labels.table + "\u{a0}" + str(item.number)) }
+  let caption = if "caption" in item { inline-text(item.caption, theme) }
+  if label == none and caption == none { return }
+  block(
+    below: size(theme.space.paragraph),
+    sticky: true,
+    text(size: size(theme.size.caption), (label, caption).filter(part => part != none).join(h(0.6em))),
+  )
+}
+
+/// The table `item` with its caption, `above` the space before it; `at` names it in the layout markers.
+#let table-with-caption(item, ir, theme, at, above) = block(above: above, width: 100%, {
+  table-caption(item, ir, theme)
+  table-block(item, ir, theme, at)
+})

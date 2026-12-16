@@ -21,6 +21,13 @@
  *
  * Gaps (slice B2): the layout markers around each blank and slot of `coil`, the gap fixture, measure its size, and
  * the blanks of two consecutive lines lie one gap line pitch apart.
+ *
+ * Tables and notes (slice B4): `swing` holds both as plain text, so its PDFs are compared word by word like the others:
+ * a note's kind and title, then its text; "Table n" and the caption above a table, then its head and its rows, a
+ * transposed table head entry by head entry with its values. `stretch`, the table fixture, has a table longer than a
+ * page whose head is printed again on the next page, decimal columns whose separators stand one above another, and a
+ * transposed series printed row by row; a table row, a head or a note taller than a page, and a gap or decimal numbers
+ * wider than their cell, fail with `layout/oversize` (`fixtures/render/refused/`, `tall` and `narrow`).
  */
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
@@ -34,7 +41,15 @@ import { gapsOf } from "../src/ir/gaps.ts";
 import { gapBoxes } from "../src/render/layout.ts";
 import { variants, type Variant } from "../src/schema/shared.ts";
 import type { InlineNode, InlineRoot, TextRoot } from "../src/text/nodes.ts";
-import { bodyPages, bodyText, footerTexts, pdfText, words } from "./pdf.ts";
+import {
+  bodyPages,
+  bodyText,
+  footerTexts,
+  pdfText,
+  textRuns,
+  words,
+  type TextRun,
+} from "./pdf.ts";
 
 const root = path.join(toolPaths.themes, "..", "fixtures", "content");
 const tokens = JSON.parse(
@@ -101,13 +116,46 @@ const given = (
             `${inlineText(label, variant)}: ${inlineText(value, variant)}`,
         ),
       ];
-const block = (entry: IrItem | IrSolutionItem, variant: Variant): string[] => {
+/**
+ * A text item, a heading, a note (its kind's label, " · " and its title, then its text) or a table: "Table n" and its
+ * caption above it, then its head and its rows; transposed, each head entry with its values across.
+ */
+const block = (
+  entry: IrItem | IrSolutionItem,
+  variant: Variant,
+  labels: Ir["labels"],
+): string[] => {
   if (entry.type === "text") return text(entry.content, variant);
   if (entry.type === "heading") return [inlineText(entry.content, variant)];
+  if (entry.type === "note") {
+    const title = entry.title && `· ${inlineText(entry.title, variant)}`;
+    return [
+      [labels[`note.${entry.kind}`], title].filter(Boolean).join(" "),
+      ...text(entry.text, variant),
+    ];
+  }
+  if (entry.type === "table") {
+    const caption = [
+      "number" in entry ? `${labels.table ?? ""} ${entry.number}` : "",
+      entry.caption === undefined ? "" : inlineText(entry.caption, variant),
+    ];
+    const printed = entry.transpose
+      ? entry.head.map((head, index) => [
+          head,
+          ...entry.rows.flatMap((row) => row[index] ?? []),
+        ])
+      : [entry.head, ...entry.rows];
+    return [
+      ...caption,
+      ...printed.map((row) =>
+        row.map((cell) => inlineText(cell, variant)).join(" "),
+      ),
+    ];
+  }
   return [];
 };
-const item = (entry: IrItem, variant: Variant): string[] => {
-  if (entry.type !== "part") return block(entry, variant);
+const item = (entry: IrItem, variant: Variant, labels: Ir["labels"]) => {
+  if (entry.type !== "part") return block(entry, variant, labels);
   const lines = [`${entry.label})`, ...text(entry.prompt, variant)];
   if (variant === "write") {
     for (const { label } of entry.work) {
@@ -116,7 +164,7 @@ const item = (entry: IrItem, variant: Variant): string[] => {
   }
   if (variant === "solution") {
     lines.push(
-      ...(entry.solution ?? []).flatMap((part) => block(part, variant)),
+      ...(entry.solution ?? []).flatMap((part) => block(part, variant, labels)),
     );
     if (entry.result !== undefined) {
       lines.push(inlineText(entry.result, variant));
@@ -181,12 +229,14 @@ function expected(ir: Ir, variant: Variant): string {
       );
     }
     lines.push(...given(problem.given, labels, variant));
-    lines.push(...problem.items.flatMap((entry) => item(entry, variant)));
+    lines.push(
+      ...problem.items.flatMap((entry) => item(entry, variant, labels)),
+    );
   }
   return lines.join("\n");
 }
 
-const rendered = ["pendulum", "ramp", "spring", "rope", "lever"];
+const rendered = ["pendulum", "ramp", "spring", "rope", "lever", "swing"];
 
 it.each(
   rendered.flatMap((slug) => variants.map((variant) => ({ slug, variant }))),
@@ -248,7 +298,7 @@ const place = (location: SourceLocation | undefined): string =>
 it("only the document with a figure fails, with render/not-implemented and no PDF", () => {
   expect(
     [...new Set(report.outputs.map((output) => output.slug))].sort(),
-  ).toEqual([...rendered, "fall", "coil", "line"].sort());
+  ).toEqual([...rendered, "fall", "coil", "line", "stretch"].sort());
   expect(new Set(report.diagnostics.map(({ code }) => code))).toEqual(
     new Set(["render/not-implemented"]),
   );
@@ -324,6 +374,71 @@ it("ramp, write: a part that does not fit below another starts on the next page 
   ]);
 });
 
+const stretchPdf = (variant: Variant): string => {
+  const output = report.outputs.find(
+    (candidate) =>
+      candidate.slug === "stretch" && candidate.variant === variant,
+  );
+  if (output === undefined) throw new Error(`no ${variant} PDF of stretch`);
+  return output.pdf;
+};
+
+// Slice B4 _Acceptance_: a table longer than a page repeats its head. Table 1 of stretch holds forty readings; the
+// page with its last reading is the one after the page with its first, and it starts with the head again.
+it.each(["write", "compact", "solution"] as const)(
+  "stretch, %s: a table longer than a page repeats its head on the next page",
+  async (variant) => {
+    const pages = (await bodyPages(stretchPdf(variant), margin)).map((page) =>
+      words(page).join(" "),
+    );
+    const head = "Reading Load in N Extension in cm";
+    const first = pages.findIndex((page) =>
+      page.includes(`${head} 1 0.5 1.25 2 1.0 2.5`),
+    );
+    expect(first).toBeGreaterThanOrEqual(0);
+    expect(pages.findIndex((page) => page.includes("40 20.0 50"))).toBe(
+      first + 1,
+    );
+    expect(pages[first + 1]).toMatch(new RegExp(`^${head} \\d+ `));
+  },
+);
+
+// Slice B4 _Acceptance_: decimal-aligned tables render. pdf.js reads a decimal cell of Table 1 as two runs, the part
+// before the separator and the rest. Its extension column mixes 1.25, 2.5 and 5, so only alignment on the separator
+// gives the integer part of every reading the same right edge; a right- or left-aligned column would not.
+it("stretch, write: the decimal columns of a table align on the separator", async () => {
+  const lines = new Map<string, TextRun[]>();
+  for (const run of await textRuns(stretchPdf("write"))) {
+    const key = `${run.page} ${run.y.toFixed(1)}`;
+    lines.set(key, [...(lines.get(key) ?? []), run]);
+  }
+  // A reading's line: the reading, the load's integer part and decimals, the extension's integer part (and decimals).
+  const readings = [...lines.values()].filter(
+    ([reading, ...cells]) =>
+      reading !== undefined &&
+      `${cells[0]?.str ?? ""}${cells[1]?.str ?? ""}` ===
+        (Number(reading.str) * 0.5).toFixed(1),
+  );
+  expect(readings).toHaveLength(40);
+  const rightEdge = (run: TextRun | undefined) =>
+    ((run?.x ?? 0) + (run?.width ?? 0)).toFixed(2);
+  for (const cell of [1, 3]) {
+    expect(new Set(readings.map((line) => rightEdge(line[cell])))).toHaveLength(
+      1,
+    );
+  }
+});
+
+// Slice B4 _Acceptance_: transposed tables render. Table 2 of stretch prints each head entry as a row with its values
+// across, so its text reads row by row: the lengths, then the periods.
+it("stretch, write: a transposed table prints each head entry as a row", async () => {
+  expect(
+    words(await bodyText(stretchPdf("write"), margin)).join(" "),
+  ).toContain(
+    "Length in m 0.25 0.50 1.00 1.5 2.00 Period in s 1.00 1.42 2.01 2.46 2.84",
+  );
+});
+
 it("two builds of ramp give the same bytes in every variant", async () => {
   const first = report.outputs
     .filter((output) => output.slug === "ramp")
@@ -342,8 +457,11 @@ it("two builds of ramp give the same bytes in every variant", async () => {
 });
 
 // fixtures/render/refused/: oversize, whose part is taller than a page with its first field, widegap, whose gaps are
-// wider than the text column (slice B2), and fill, whose field of size fill comes with slice C2. None may leave a PDF
-// of a failed variant; the variants of oversize without its field, and of widegap without blanks, build.
+// wider than the text column (slice B2), tall, whose table row, table head and note are each taller than a page, and
+// narrow, whose gaps and decimal numbers are wider than their cells or the page and whose auto column has no room
+// (slice B4), and fill, whose field of size fill comes with slice C2. None may leave a PDF of a failed variant; the
+// variants of oversize without its field, of tall and narrow without their body (key), and of widegap without
+// blanks, build.
 it("an oversize part or gap fails with layout/oversize at its place, a fill field with render/not-implemented", async () => {
   const fixture = path.join(root, "..", "render", "refused");
   const built = await buildContent({ cwd: fixture, variants, png: false });
@@ -358,6 +476,29 @@ it("an oversize part or gap fails with layout/oversize at its place, a fill fiel
       message: expect.stringContaining("a work field of size fill") as string,
       at: "documents/physics/fill/document.yaml:15:11",
     },
+    // The caption's gap at the caption, although it is written after the head and the rows; each gap in a cell, and
+    // the decimal numbers of the transposed series once, at the cell; the gap cell of the series, drawn before the
+    // wide gap, is not reported. The auto column left no room by widths, once, at its head entry.
+    ...["write", "compact", "solution"]
+      .flatMap((variant) => [
+        ...(variant === "solution"
+          ? []
+          : [
+              [
+                "18:16",
+                "a gap 200 mm wide runs off the right edge of the page",
+              ],
+              ["22:20", "a gap 80 mm wide in cell 2 of row 1 of table 1"],
+              ["28:20", "a gap 80 mm wide in cell 2 of row 1 of table 2"],
+            ]),
+        ["28:12", "the numbers of head entry 1 of table 2"],
+        ["43:40", "head entry 3 of table 3 is left no room"],
+      ])
+      .map(([at, message]) => ({
+        code: "layout/oversize",
+        message: expect.stringContaining(message ?? "") as string,
+        at: `documents/physics/narrow/document.yaml:${at ?? ""}`,
+      })),
     {
       code: "layout/oversize",
       message: expect.stringContaining(
@@ -365,6 +506,19 @@ it("an oversize part or gap fails with layout/oversize at its place, a fill fiel
       ) as string,
       at: "documents/physics/oversize/document.yaml:10:7",
     },
+    // The row at its list of cells, the head at its list, the note at its map; the row below the tall head is not
+    // reported. The key prints none of them.
+    ...["write", "compact", "solution"].flatMap((variant) =>
+      [
+        ["15:11", "row 1 of table 1"],
+        ["17:13", "the head of table 2"],
+        ["22:7", "the note"],
+      ].map(([at, what]) => ({
+        code: "layout/oversize",
+        message: `${what ?? ""} is taller than a page in ${variant}`,
+        at: `documents/physics/tall/document.yaml:${at ?? ""}`,
+      })),
+    ),
     // The text gap in the prompt, then the math gap in the field's label, which compact does not print.
     ...[
       ["write", "12:15"],
@@ -379,9 +533,11 @@ it("an oversize part or gap fails with layout/oversize at its place, a fill fiel
   expect(
     built.outputs.map(({ slug, variant }) => `${slug}, ${variant}`),
   ).toEqual([
+    "narrow, key",
     "oversize, compact",
     "oversize, solution",
     "oversize, key",
+    "tall, key",
     "widegap, solution",
     "widegap, key",
   ]);

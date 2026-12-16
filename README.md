@@ -22,12 +22,24 @@ error rather than a document that never builds.
 
 A document is YAML: `schema: 1`, `kind: worksheet`, `title`, `subject` (a key of the config's `subjects`, equal to
 the subject folder), `level`, `topic`, and either `problems` (numbered problems, each `{ id, items }`) or `items`
-(the blocks and parts of one problem without a header). Items are `text`, `heading`, `break`, `part` and `figure`; a
-part has an `id`, a `prompt`, and optionally `work` (`{ lines: 4 }`, `{ box: 40mm }`), `solution` and `result`.
-Lengths are written in `mm` or `cm`. [`schema/document.v1.json`](schema/document.v1.json) describes every key; start a
-document with `# yaml-language-server: $schema=<relative path to it>` for completion in editors. Blocks and fields
-that later versions add (tables, notes, further work fields, the page budget `max_pages`) are reported as
-`schema/not-in-this-slice`.
+(the blocks and parts of one problem without a header). Items are `text`, `heading`, `break`, `part`, `figure`,
+`table` and `note`; a part has an `id`, a `prompt`, and optionally `work` (`{ lines: 4 }`, `{ box: 40mm }`),
+`solution` and `result`. Lengths are written in `mm` or `cm`. [`schema/document.v1.json`](schema/document.v1.json)
+describes every key; start a document with `# yaml-language-server: $schema=<relative path to it>` for completion in
+editors. Blocks and fields that later versions add (code listings, further work fields, the page budget `max_pages`)
+are reported as `schema/not-in-this-slice`.
+
+A table is `{ head, rows }`: `head` names the columns, and every row holds one cell per head entry
+(`schema/column-count` otherwise). Cells are inline text, written as strings (`'1.0'`, since YAML reads `1.0` as the
+number 1), and never empty (write `–` for a value that was not measured). Optional are an `id` (a table with one is a reference target, "Table 2"), a `caption`, `align` per column
+(`left`, the default, `center`, `right` or `decimal`, which stacks the cells' first `.` or `,`), `widths` per column
+(a share of the text column, at most 1 together, or `auto`, which needs some of the width left) and `transpose: true`, which prints each head entry as a
+row with its values across (and takes no `widths`, `schema/widths-and-transpose`). A cell that is exactly one gap,
+`{{2.0 s}}`, prints as an empty cell to fill in; a head holds no gap (`lint/gap-in-table-head`), since it is printed
+again on every page a long table spans. A number of a decimal column is never broken across lines, so the column must
+be wide enough for it; a transposed table has a column per row, so a long series is better split into two tables. A
+note is `{ kind, text }` with an optional `title` and `id`: `kind` is `definition`, `rule`, `formula`, `example` or
+`warning`, printed as its label. A part's `solution` may hold tables and notes too, without an id.
 
 Text fields follow a small, closed grammar: paragraphs separated by a blank line, flat lists (`- ` or `1. ` at the
 start of a line), `**strong**`, `*emphasis*`, `` `code` ``, `$math$` in LaTeX, display math (a line `$$ … $$`, or the
@@ -76,8 +88,8 @@ to `\Huge` are `math/style` errors, since the theme sets colours and sizes.
 `hint:` line below; `--format json` prints the same as JSON. It exits with 1 on any error, else 0. Besides the schema
 and the text grammar it checks that ids are unique (`main` is reserved for the problem of an `items` document), that
 figure files exist and carry `source` and `license`, that every part has a `solution` unless it owns a gap
-(`lint/missing-solution`), and that every reference `[@id]` names a problem, part or figure of the document
-(`lint/unknown-reference`, at the id; `main` and, once they exist, notes and code listings cannot be referred to). A check without errors writes each document's intermediate representation (IR) to
+(`lint/missing-solution`), and that every reference `[@id]` names a problem, part, figure or table of the document
+(`lint/unknown-reference`, at the id; `main`, notes and, once they exist, code listings cannot be referred to). A check without errors writes each document's intermediate representation (IR) to
 `build/<slug>/ir.json` in the content root (`--format json` names each file): the document after defaults, numbering and
 parsing, as the renderer reads it. A check with errors removes the IR an earlier check left for the documents it
 checked. [`schema/ir.v1.json`](schema/ir.v1.json) describes it; it is no stable interface before the web phase.
@@ -119,10 +131,10 @@ no PDF of an earlier build. A gap is never broken across lines, so one wider tha
 page: it fails the build with `layout/oversize` at its field.
 
 A reference `[@id]` prints its target's number, the same in every variant: "Problem 1", "1 b)" for a part ("b)" in a
-document written with `items`) and "Figure 2", with the words from the locale and a no-break space inside, so a form
-never breaks across lines. It may point forward. Problems are numbered from 1, parts lettered from a in each problem,
-and figures numbered from 1 across the document in the order they stand; a figure in a solution has no number, since
-the solution is printed in one variant only. The normaliser decides every number and form once and writes them into
+document written with `items`), "Figure 2" and "Table 1", with the words from the locale and a no-break space inside,
+so a form never breaks across lines. It may point forward. Problems are numbered from 1, parts lettered from a in each
+problem, and figures and tables each numbered from 1 across the document in the order they stand; a figure or table in
+a solution has no number, since the solution is printed in one variant only. The normaliser decides every number and form once and writes them into
 the IR (`kind` and `label` of each reference). A reference to a figure resolves already, although figures themselves
 are drawn by a later version.
 
@@ -137,8 +149,13 @@ A part's prompt and its first field are never split across pages (only the first
 stay with the prompt), and a further field up to 120 mm is never split either; a taller field breaks between its
 writing lines, or anywhere in a box. A problem header, a heading, given values and a short text item (up to a sixth
 of the text area high) move to the next page with what follows them instead of staying alone at the foot of a page;
-a longer text breaks between its lines. Each variant is laid out first (`typst eval`) and only then compiled: a part
-whose prompt and first field are taller than a page fails with `layout/oversize` at the part, and any Typst warning
+a longer text breaks between its lines. A table breaks between its rows, never inside one, and prints its head again
+at the top of each further page; its caption stays with it, and a note is never split. Each variant is laid out first
+(`typst eval`) and only then compiled: a part whose prompt and first field are taller than a page fails with
+`layout/oversize` at the part, and so does a table row at its cells, a table's head at its `head` and a note at the
+note, a gap or the numbers of a decimal column wider than their table cell, at the cell, and a table column that
+`widths` leave no room or that runs past the text column, at its first cell (a long word or a formula wider than its
+column is not caught yet); any Typst warning
 with `typst/warning` (a font family that the theme's `fonts/` does not hold is reported at its font token in
 `tokens.json`); the failed variant leaves no PDF. The PDF's creation date is the stamp's date (or 1970-01-01 without
 a stamp), never the clock, so two builds of the same input give the same bytes.

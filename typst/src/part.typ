@@ -17,6 +17,8 @@
 #import "fields.typ": field-parts
 #import "gaps.typ": highlighted
 #import "markers.typ": unit
+#import "table.typ": table-with-caption
+#import "note.typ": note-block
 
 /// The prompt with "a)" in the gutter beside its first line. A prompt that starts with a paragraph gets the label at
 /// the start of that paragraph, moved back into the gutter, so the label sits on the first line's baseline even when
@@ -65,12 +67,18 @@
   }
 }
 
-/// One block of a worked solution. Its headings are one level below the problem's own (level 3).
-#let solution-block(entry, theme) = {
+/// One block of a worked solution. Its headings are one level below the problem's own (level 3). `at` is its place in
+/// the IR, `(problem index, item index, block index)`, which names the layout markers of a table or a note.
+#let solution-block(entry, ir, theme, at) = {
+  let space = size(theme.space.paragraph)
   if entry.type == "text" {
     text-blocks(entry.content, theme)
   } else if entry.type == "heading" {
     heading(level: 4, inline-text(entry.content, theme))
+  } else if entry.type == "table" {
+    table-with-caption(entry, ir, theme, at, space)
+  } else if entry.type == "note" {
+    note-block(entry, ir, theme, at, space)
   } else {
     not-implemented(entry.type)
   }
@@ -80,7 +88,7 @@
 /// none (spec: Solution placement); in phase A every field follows the prompt, so both places are the same. The
 /// result follows it. A rule in the accent colour at the left sets them apart from the prompt; the prompt keeps
 /// to the start of its solution across a page break.
-#let solution-part(item, theme) = {
+#let solution-part(item, ir, theme, at) = {
   let solution = item.at("solution", default: ())
   let shown = solution.len() > 0 or "result" in item
   block(above: size(theme.space.part), sticky: shown, labelled(item, theme))
@@ -92,20 +100,21 @@
       stroke: (left: rule(theme.stroke.rule, theme.color.accent)),
       inset: (left: size(theme.space.paragraph)),
       {
-        for entry in solution { solution-block(entry, theme) }
+        for (index, entry) in solution.enumerate() { solution-block(entry, ir, theme, at + (index,)) }
         if "result" in item { par(highlighted(theme, inline-text(item.result, theme))) }
       },
     )),
   )
 }
 
-/// A part in `mode` (write, compact or solution); it starts on a new page in the variants of its `page_break`.
-#let part(item, mode, theme) = {
+/// A part in `mode` (write, compact or solution); it starts on a new page in the variants of its `page_break`. `at` is
+/// its place in the IR, `(problem index, item index)`.
+#let part(item, ir, mode, theme, at) = {
   if mode in item.page_break { pagebreak(weak: true) }
   if mode == "write" {
     write-part(item, theme)
   } else if mode == "solution" {
-    solution-part(item, theme)
+    solution-part(item, ir, theme, at)
   } else {
     block(above: size(theme.space.part), labelled(item, theme))
   }

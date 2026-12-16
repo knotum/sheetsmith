@@ -1,0 +1,14 @@
+# expect: schema/column-count 13:11
+schema: 1
+kind: worksheet
+title: A pendulum
+subject: physics
+level: { from: 9 }
+topic: Oscillations
+items:
+  - table:
+      head: [Length in m, Period in s]
+      rows:
+        - ['0.25', '1.00']
+        - ['0.50', '1.42', '1.43']
+        - ['1.00', '2.01']

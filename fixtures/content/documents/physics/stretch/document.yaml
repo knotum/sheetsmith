@@ -1,0 +1,129 @@
+# yaml-language-server: $schema=../../../../../schema/document.v1.json
+# Tables and notes (slice B4): a measurement table longer than a page, whose head repeats on the next page, with two
+# decimal columns; a transposed series; widths; a table with gap cells (a cell that is one gap, a sized one whose
+# answer takes two lines in solution, a gap in a cell's text and a math gap); a table in a solution; references to
+# tables; and a note of every kind.
+schema: 1
+kind: worksheet
+title: Springs and pendulums in tables
+subject: physics
+level: { from: 9 }
+topic: Measurement
+problems:
+  - id: loading
+    title: Loading a spring
+    items:
+      - note:
+          kind: definition
+          title: Extension
+          text: |
+            The extension of a spring is how much longer it gets under a load, measured from its length without one.
+      - text: |
+          A spring hangs from a stand. Weights are added one at a time, and after each one the extension is read off
+          a ruler. [@loads] lists all forty readings.
+      - table:
+          id: loads
+          caption: Extension of a spring under a growing load
+          head: [Reading, Load in N, Extension in cm]
+          align: [right, decimal, decimal]
+          rows:
+            - ['1', '0.5', '1.25']
+            - ['2', '1.0', '2.5']
+            - ['3', '1.5', '3.75']
+            - ['4', '2.0', '5']
+            - ['5', '2.5', '6.25']
+            - ['6', '3.0', '7.5']
+            - ['7', '3.5', '8.75']
+            - ['8', '4.0', '10']
+            - ['9', '4.5', '11.25']
+            - ['10', '5.0', '12.5']
+            - ['11', '5.5', '13.75']
+            - ['12', '6.0', '15']
+            - ['13', '6.5', '16.25']
+            - ['14', '7.0', '17.5']
+            - ['15', '7.5', '18.75']
+            - ['16', '8.0', '20']
+            - ['17', '8.5', '21.25']
+            - ['18', '9.0', '22.5']
+            - ['19', '9.5', '23.75']
+            - ['20', '10.0', '25']
+            - ['21', '10.5', '26.25']
+            - ['22', '11.0', '27.5']
+            - ['23', '11.5', '28.75']
+            - ['24', '12.0', '30']
+            - ['25', '12.5', '31.25']
+            - ['26', '13.0', '32.5']
+            - ['27', '13.5', '33.75']
+            - ['28', '14.0', '35']
+            - ['29', '14.5', '36.25']
+            - ['30', '15.0', '37.5']
+            - ['31', '15.5', '38.75']
+            - ['32', '16.0', '40']
+            - ['33', '16.5', '41.25']
+            - ['34', '17.0', '42.5']
+            - ['35', '17.5', '43.75']
+            - ['36', '18.0', '45']
+            - ['37', '18.5', '46.25']
+            - ['38', '19.0', '47.5']
+            - ['39', '19.5', '48.75']
+            - ['40', '20.0', '50']
+      - part:
+          id: constant
+          prompt: |
+            Use [@loads] to find the load that stretches the spring by 10 cm.
+          work: { lines: 2 }
+          solution:
+            - text: |
+                Reading 8 of [@loads] gives an extension of 10 cm.
+            - table:
+                head: [Load in N, Extension in cm]
+                align: [decimal, decimal]
+                rows:
+                  - ['4.0', '10']
+          result: 4.0 N
+      - note:
+          kind: rule
+          title: Proportional stretching
+          text: |
+            Up to its elastic limit, the extension of a spring grows in proportion to its load.
+      - note:
+          kind: formula
+          text: |
+            $$ F = k \, x $$
+  - id: series
+    title: A pendulum series
+    items:
+      - table:
+          id: lengths
+          caption: Period of a pendulum for five lengths
+          transpose: true
+          head: [Length in m, Period in s]
+          align: [decimal, decimal]
+          rows:
+            - ['0.25', '1.00']
+            - ['0.50', '1.42']
+            - ['1.00', '2.01']
+            - ['1.5', '2.46']
+            - ['2.00', '2.84']
+      - note:
+          kind: example
+          text: |
+            Four times the length gives twice the period: compare 0.50 m and 2.00 m in [@lengths].
+      - part:
+          id: complete
+          prompt: |
+            Complete [@missing]. A pendulum four times as long swings twice as slowly.
+      - table:
+          id: missing
+          caption: Fill in the missing values
+          head: [Length in m, Period in s, Ten swings in s]
+          widths: [0.3, 0.3, auto]
+          align: [decimal, decimal, left]
+          rows:
+            - ['1.00', '2.01', '{{20.1}}']
+            - ['4.00', '{{4.0 s, twice the period of the 1.00 m pendulum | width=s}}', 'about {{40 | width=s}}']
+            - ['0.25', '$T = \gap[s]{1.0}$', '{{10.0}}']
+      - note:
+          kind: warning
+          text: |
+            Time ten swings and divide by ten: a single swing is too short to time by hand.

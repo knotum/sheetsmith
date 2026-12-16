@@ -3,8 +3,8 @@
  * them (spec: _Ids and references_, _Part fields_, _Figure keys_, _Config_). It runs on a document that passed the
  * schema, before the shorthand is expanded, so every finding points at what the author wrote.
  *
- * - `lint/duplicate-id`: an id used twice among problems, parts and figures, or the reserved `main`. Tables, notes
- *   and code listings join the id space with their slices.
+ * - `lint/duplicate-id`: an id used twice among problems, parts, figures, tables and notes, or the reserved `main`.
+ *   Code listings join the id space with their slice (C1).
  * - `lint/unknown-subject`: `subject` is not a key of the config's `subjects`.
  * - `lint/subject-name`: the config names the subject in no language the document's `lang` falls back to, so the
  *   title block would have no name to print.
@@ -119,15 +119,31 @@ function* idsOf(
           what: "part",
         };
       }
-      if ("figure" in item && item.figure.id !== undefined) {
+      const block = blockId(item);
+      if (block !== undefined) {
         yield {
-          value: item.figure.id,
-          path: [...itemPath, "figure", "id"],
-          what: "figure",
+          value: block.id,
+          path: [...itemPath, block.what, "id"],
+          what: block.what,
         };
       }
     }
   }
+}
+
+/** The id of a block item that may have one - a figure, a table or a note - and which of them it is. */
+function blockId(
+  item: Item,
+): { what: "figure" | "table" | "note"; id: string } | undefined {
+  const [what, id] =
+    "figure" in item
+      ? (["figure", item.figure.id] as const)
+      : "table" in item
+        ? (["table", item.table.id] as const)
+        : "note" in item
+          ? (["note", item.note.id] as const)
+          : [];
+  return what === undefined || id === undefined ? undefined : { what, id };
 }
 
 function duplicateIds(
@@ -159,7 +175,7 @@ function duplicateIds(
         where,
         "lint/duplicate-id",
         `the id "${value}" is already used by the ${earlier.what} on line ${locatePath(yaml, earlier.path).line}`,
-        "Ids are unique in a document across problems, parts and figures, so a reference names one thing: rename one of them.",
+        "Ids are unique in a document across problems, parts, figures, tables and notes, so a reference names one thing: rename one of them.",
       ),
     );
   }

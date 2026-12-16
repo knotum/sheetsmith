@@ -6,6 +6,7 @@ subject: physics
 level: { from: 9 }
 topic: Oscillations
 items:
-  - table:
-      head: [Length, Period]
-      rows: [['1.0 m', '2.0 s']]
+  - code:
+      language: python
+      body: |
+        print(2 * 3.14)

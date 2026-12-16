@@ -1,0 +1,14 @@
+# expect: schema/widths-and-transpose 12:7
+schema: 1
+kind: worksheet
+title: A pendulum
+subject: physics
+level: { from: 9 }
+topic: Oscillations
+items:
+  - table:
+      head: [Length in m, Period in s]
+      transpose: true
+      widths: [0.5, auto]
+      rows:
+        - ['0.25', '1.00']

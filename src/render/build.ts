@@ -36,6 +36,7 @@ import {
   overflows,
   oversizeDiagnostics,
   parseLayoutReport,
+  wideCellDiagnostics,
   wideGapDiagnostics,
   type LayoutReport,
 } from "./layout.ts";
@@ -248,6 +249,7 @@ async function renderDocument(
             options.locate,
           ),
           ...wideGapDiagnostics(layout, ir, variant, options.locate),
+          ...wideCellDiagnostics(layout, ir, variant, options.locate),
         );
       }
       if (found.length === 0) {

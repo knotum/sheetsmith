@@ -5,6 +5,8 @@
 # Every word starting with QXGAP is a gap's answer (slice B2): text gaps with and without a size before the first part,
 # in a prompt and in a field label, and math gaps, one with a width and one in display math, whose LaTeX would be the
 # alt text of their equation if it were not blanked.
+# Slice B4: gap cells in a table - a cell that is one gap, one with a size, a gap inside a cell's text and a math gap
+# (QXGAPCELL…) - and a table and a note in a solution (QXSOLTABLE, QXSOLNOTE).
 schema: 1
 kind: worksheet
 title: A pendulum for the leak test
@@ -39,6 +41,12 @@ problems:
           mistakes:
             - |
               Counting half swings. QXMISTAKE
+      - table:
+          head: [Swings, Time in s, Per swing]
+          align: [right, decimal, left]
+          rows:
+            - ['10', '{{QXGAPCELLONE}}', 'about {{QXGAPINCELL | width=s}}']
+            - ['20', '{{QXGAPCELLSIZED | width=30mm}}', '$t = \gap[s]{\mathrm{QXGAPCELLMATH}}$']
       - part:
           id: longer
           prompt: |
@@ -49,3 +57,11 @@ problems:
             - heading: Step – QXHEADUTF
             - text: |
                 Each swing takes longer.
+            - table:
+                head: [String, Swing]
+                rows:
+                  - ['longer', 'slower QXSOLTABLE']
+            - note:
+                kind: rule
+                text: |
+                  A longer string swings more slowly. QXSOLNOTE

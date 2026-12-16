@@ -13,11 +13,25 @@
 
 #import "tokens.typ": size
 
-/// An unbreakable unit with its markers. `key` names it for the CLI: `(part: id, field: n)`, the part's prompt with
-/// its first field being field 0. Further arguments go to the block (its spacing).
-#let unit(key, body, ..args) = block(breakable: false, ..args, layout(region => {
+/// An unbreakable unit with its markers. `key` names it for the CLI: `(part: id, field: n)` for a part's units, the
+/// part's prompt with its first field being field 0; `(block: at)` for a note and `(block: at, row: n)` for the cells of
+/// a table's printed row n (from 0, the head row first unless transposed), where `at` is the block's place in the IR:
+/// `(problem index, item index)`, with the block's index in its part's solution after them for a solution block. A
+/// table's head is laid out again on every page, so a key may occur more than once, each time with both markers.
+/// A table cell also gives its `column` (from 0, among the printed columns) and its `inset`: its start marker then
+/// holds the room the cell gives its content (its width less the inset on both sides) and, for content that cannot
+/// break, such as a number of a decimal column, its width (`least`). Typst sets content wider than its cell past the
+/// cell's edge, over the next cell or off the page, without a warning, and `measure` cannot tell: it returns at most
+/// the width it is given (verified with Typst 0.15.1). So the CLI compares `least` with the room, and each gap box in
+/// the cell with the cell's edges, which it reads from the start marker's position. Further arguments go to the block
+/// (its spacing).
+#let unit(key, body, column: none, inset: 0pt, least: none, ..args) = block(breakable: false, ..args, layout(region => {
   let height = measure(width: region.width, body).height
-  [#metadata((edge: "start", ..key))<sheetsmith-unit>]
+  let cell = if column == none { (:) } else {
+    (column: column, inset: inset / 1pt, room: (region.width - 2 * inset) / 1pt)
+    if least != none { (least: least / 1pt) }
+  }
+  [#metadata((edge: "start", ..key, ..cell))<sheetsmith-unit>]
   place(top + left, dy: height, [#metadata((edge: "end", ..key))<sheetsmith-unit>])
   body
 }))
@@ -32,13 +46,14 @@
 ]
 
 /// What `typst eval` hands the CLI after layout: the text area's edges, every unit marker with its page and its
-/// distance from the top of the page, and every gap marker (gaps.typ: the top left and bottom right corner of each
-/// blank and slot, in document order) with its page and position, in points.
+/// distance from the left and the top of the page, and every gap marker (gaps.typ: the top left and bottom right
+/// corner of each blank and slot, in document order) with its page and position, in points.
 #let layout-report() = (
   area: query(<sheetsmith-area>).first().value,
   units: query(<sheetsmith-unit>).map(marker => (
     ..marker.value,
     page: marker.location().page(),
+    x: marker.location().position().x / 1pt,
     y: marker.location().position().y / 1pt,
   )),
   gaps: query(<sheetsmith-gap>).map(marker => (

@@ -5,7 +5,7 @@
  * cannot draw, an oversize part) is reported at that path in the author's file.
  */
 import type { Path } from "../schema/validate.ts";
-import type { Ir } from "./schema.ts";
+import type { Ir, IrItem, IrSolutionItem } from "./schema.ts";
 
 /** The path of the problem at `index` in the file: `[]` for the `items` shorthand, whose problem is the document. */
 export const problemPath = (ir: Ir, index: number): Path =>
@@ -32,4 +32,45 @@ export function partPaths(ir: Ir): ReadonlyMap<string, Path> {
     });
   });
   return paths;
+}
+
+/** A table or a note: the blocks that carry layout markers of their own (`src/render/layout.ts`). */
+export type MarkedBlock = Extract<
+  IrItem | IrSolutionItem,
+  { type: "table" | "note" }
+>;
+
+/**
+ * The table or note at `at` in the IR, with the path of its map in the file (`…, "items", n, "table"`). `at` is
+ * `[problem index, item index]` for an item of a problem, and `[problem index, item index, block index]` for a block
+ * of the solution of the part at `[problem index, item index]`: the places the renderer names its markers by. The IR
+ * keeps the indices of the file, and a table or note in a solution stands in a list of blocks.
+ *
+ * @throws {Error} for a place the IR does not have, or one that holds no table or note: a bug in Sheetsmith
+ */
+export function blockAt(
+  ir: Ir,
+  at: readonly number[],
+): { readonly block: MarkedBlock; readonly path: Path } {
+  const [problemIndex, itemIndex, blockIndex, ...rest] = at;
+  if (
+    problemIndex === undefined ||
+    itemIndex === undefined ||
+    rest.length > 0
+  ) {
+    throw new Error(`not the place of a block: ${JSON.stringify(at)}`);
+  }
+  const item = ir.problems[problemIndex]?.items[itemIndex];
+  const itemPath: Path = [...problemPath(ir, problemIndex), "items", itemIndex];
+  const [block, path]: [IrItem | IrSolutionItem | undefined, Path] =
+    blockIndex === undefined
+      ? [item, itemPath]
+      : [
+          item?.type === "part" ? item.solution?.[blockIndex] : undefined,
+          [...itemPath, "part", "solution", blockIndex],
+        ];
+  if (block?.type !== "table" && block?.type !== "note") {
+    throw new Error(`no table or note at ${JSON.stringify(at)}`);
+  }
+  return { block, path: [...path, block.type] };
 }

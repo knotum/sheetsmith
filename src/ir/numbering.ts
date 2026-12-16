@@ -10,18 +10,20 @@
  * - Figures are numbered from 1 across the whole document in document order. A figure inside a solution is neither
  *   numbered nor referenced: a solution is printed in one variant only, and numbers must be identical in every
  *   variant.
+ * - Tables (slice B4) are numbered the same way with a counter of their own: "Table 1" may follow "Figure 3".
  *
  * Every variant reads the same IR (the student form is a projection that keeps every number), so numbers and
  * references are identical in all four variants by construction.
  *
- * Slices that add numbered or referable items add them to `numberDocument`, in document order: tables (slice B4)
- * share a counter of their own across the document, and the figures inside a `figures` row or a `side` block
- * (slice B5) count with the other figures where they stand. Notes and code listings join the id space but are no
- * targets: a reference to one is `lint/unknown-reference` (`references.ts`), so they are never added here.
+ * Slices that add numbered or referable items add them to `numberDocument`, in document order: the figures inside a
+ * `figures` row or a `side` block (slice B5) count with the other figures where they stand. Notes and code listings
+ * join the id space but are no targets: a reference to one is `lint/unknown-reference` (`references.ts`), so they
+ * are never added here.
  */
 import type { NormalisedDocument } from "../document/normalise.ts";
 import type { Problem } from "../schema/document.ts";
 import type { Figure, Part } from "../schema/items.ts";
+import type { Table } from "../schema/table.ts";
 
 /** What a reference may point to, with what its printed form needs. */
 export type Target =
@@ -32,7 +34,7 @@ export type Target =
       readonly problem: number;
       readonly label: string;
     }
-  | { readonly kind: "figure"; readonly number: number };
+  | { readonly kind: "figure" | "table"; readonly number: number };
 
 export interface Numbering {
   /** Every id a reference may name, with its target. */
@@ -43,10 +45,12 @@ export interface Numbering {
   partLabel(part: Part): string;
   /** The number of the figure item `figure`, from 1. */
   figureNumber(figure: Figure): number;
+  /** The number of the table item `table`, from 1. */
+  tableNumber(table: Table): number;
 }
 
 /**
- * Numbers every problem, part and figure item of `document` in document order. The numbers are keyed by the
+ * Numbers every problem, part, figure item and table item of `document` in document order. The numbers are keyed by the
  * document's own objects, which the IR builder reads afterwards, so there is no second count that could differ.
  */
 export function numberDocument(document: NormalisedDocument): Numbering {
@@ -54,6 +58,7 @@ export function numberDocument(document: NormalisedDocument): Numbering {
   const problems = new Map<Problem, number>();
   const parts = new Map<Part, string>();
   const figures = new Map<Figure, number>();
+  const tables = new Map<Table, number>();
   // Ids are unique (`lint/duplicate-id`); should one repeat, the document fails anyway, and the first one counts.
   const register = (id: string | undefined, target: Target): void => {
     if (id !== undefined && !targets.has(id)) targets.set(id, target);
@@ -73,6 +78,10 @@ export function numberDocument(document: NormalisedDocument): Numbering {
         const figureNumber = figures.size + 1;
         figures.set(item.figure, figureNumber);
         register(item.figure.id, { kind: "figure", number: figureNumber });
+      } else if ("table" in item) {
+        const tableNumber = tables.size + 1;
+        tables.set(item.table, tableNumber);
+        register(item.table.id, { kind: "table", number: tableNumber });
       }
     }
   });
@@ -82,6 +91,7 @@ export function numberDocument(document: NormalisedDocument): Numbering {
     problemNumber: (problem) => assigned(problems, problem, "problem"),
     partLabel: (part) => assigned(parts, part, "part"),
     figureNumber: (figure) => assigned(figures, figure, "figure"),
+    tableNumber: (table) => assigned(tables, table, "table"),
   };
 }
 
