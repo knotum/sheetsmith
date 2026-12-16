@@ -1,0 +1,79 @@
+/**
+ * The schema of a locale (spec: _Locales_): `locales/<lang>.yaml` holds every fixed string a page prints, so a
+ * document in another language needs no change of the renderer. The schema is closed and every key is required:
+ * a shipped locale is complete, and a key that a slice adds fails every locale that lacks it.
+ *
+ * A locale string may use the placeholders of token templates, one level deep (`src/theme/template.ts`): the
+ * credits line is `"{license} · {authors}"` in every locale.
+ *
+ * The renderer reads the strings by their dotted key (`variant.solution`), the same key a token template names as
+ * `{t.variant.solution}`; `localeKeys` lists them. Slices add keys as they print new strings: references, figures,
+ * tables and note kinds come with phase B.
+ */
+import { z } from "zod";
+
+import { variants } from "../schema/shared.ts";
+import { headerField } from "../schema/shared.ts";
+import { templateString } from "../theme/template.ts";
+
+/** A fixed string: never empty; its placeholders are checked like a template's, without `{t.…}`. */
+const phrase = templateString().min(1);
+
+export const localeSchema = z
+  .strictObject({
+    kind: z
+      .strictObject({ worksheet: phrase })
+      .describe("The name of each document kind, in the title block."),
+    variant: z
+      .strictObject(
+        Object.fromEntries(variants.map((name) => [name, phrase])) as Record<
+          (typeof variants)[number],
+          typeof phrase
+        >,
+      )
+      .describe(
+        "The name of each variant, in the title block and footer of solution and key.",
+      ),
+    problem: phrase.describe('"Problem", before a problem\'s number.'),
+    given: phrase.describe('"Given", before the given values.'),
+    page: phrase.describe('"Page", in the footer.'),
+    credits: phrase.describe(
+      'The credits line: "{license} · {authors}" in every locale.',
+    ),
+    header: z
+      .strictObject(
+        Object.fromEntries(
+          headerField.options.map((name) => [name, phrase]),
+        ) as Record<(typeof headerField.options)[number], typeof phrase>,
+      )
+      .describe("The labels of the fill-in line on page 1."),
+  })
+  .describe("The fixed strings of one language.");
+
+export type Locale = z.output<typeof localeSchema>;
+
+/** Every key of a locale, dotted (`variant.solution`), in the schema's order. */
+export const localeKeys: ReadonlySet<string> = new Set(keysOf(localeSchema));
+
+function keysOf(schema: z.ZodType, prefix = ""): string[] {
+  if (!(schema instanceof z.ZodObject)) return [prefix.slice(0, -1)];
+  return Object.entries(schema.shape as Record<string, z.ZodType>).flatMap(
+    ([key, value]) => keysOf(value, `${prefix}${key}.`),
+  );
+}
+
+/** A locale's strings by dotted key, as the IR's `labels` and the templates read them. */
+export function flattenLocale(locale: Locale): Record<string, string> {
+  const flat: Record<string, string> = {};
+  const walk = (value: unknown, prefix: string): void => {
+    if (typeof value === "string") {
+      flat[prefix.slice(0, -1)] = value;
+      return;
+    }
+    for (const [key, inner] of Object.entries(value as object)) {
+      walk(inner, `${prefix}${key}.`);
+    }
+  };
+  walk(locale, "");
+  return flat;
+}

@@ -3,6 +3,7 @@
  * (`docs/specs/core.md`, CLI).
  */
 import { SheetsmithError } from "../errors.ts";
+import { build } from "./build.ts";
 import { check } from "./check.ts";
 import { formatDiagnostic } from "./report.ts";
 import { setup } from "./setup.ts";
@@ -30,6 +31,13 @@ const COMMANDS: Readonly<Record<string, Command>> = {
     usage: "check [slug] [--root <dir>] [--format text|json]",
     summary:
       "Check the config and the documents of the content root (or one document)",
+  },
+  build: {
+    run: (args) => build(args),
+    usage:
+      "build [slug] [--root <dir>] [--variant write|compact|solution|key]… [--paper a4|letter] [--png]",
+    summary:
+      "Check, then render the PDFs of the content root's documents (or one) into build/<slug>/; --png adds review pages",
   },
 };
 

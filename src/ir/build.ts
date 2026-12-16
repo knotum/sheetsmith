@@ -16,6 +16,8 @@ import path from "node:path";
 
 import { configSchema, type Config } from "../config/schema.ts";
 import type { NormalisedDocument } from "../document/normalise.ts";
+import { loadLocale } from "../locale/load.ts";
+import { localeFor, nameIn } from "../locale/tag.ts";
 import type { Diagnostic, Finding, SourceLocation } from "../errors.ts";
 import type { Problem } from "../schema/document.ts";
 import { workFields, type WorkField } from "../schema/fields.ts";
@@ -44,11 +46,12 @@ import {
   type IrWorkField,
 } from "./schema.ts";
 
-/** The config values a document falls back to. */
+/** The config values a document falls back to, and the subjects' names. */
 export type DocumentDefaults = Pick<
   Config,
   "lang" | "publish" | "license" | "header_fields"
->;
+> &
+  Partial<Pick<Config, "subjects">>;
 
 export interface IrOptions {
   readonly slug: string;
@@ -72,6 +75,7 @@ export function documentDefaults(config: Config | undefined): DocumentDefaults {
     publish,
     ...optional("license", license),
     ...optional("header_fields", header_fields),
+    ...optional("subjects", config?.subjects),
   };
 }
 
@@ -102,12 +106,13 @@ class IrBuilder {
   }
 
   document(document: NormalisedDocument): Ir {
+    const meta = this.meta(document);
     return {
       ir: IR_VERSION,
+      form: "full",
       slug: this.options.slug,
-      meta: this.meta(document),
-      // Filled from the locales by slice A5, which adds them; until then the IR needs no fixed string.
-      labels: {},
+      meta,
+      labels: this.labels(meta),
       problems: document.problems.map((problem, index) =>
         this.problem(
           problem,
@@ -143,6 +148,26 @@ class IrBuilder {
       ),
       ...optional("lead", lead && this.textOf(lead, ["lead"])),
       ...optional("given", given && this.given(given, ["given"])),
+    };
+  }
+
+  /**
+   * The fixed strings the document prints: its locale's, and the subject's name in its language. A language
+   * without a locale never gets here (the schema rejects it); a broken locale file is reported at its own place.
+   * Without a config (a lone file) there is no subject name.
+   */
+  private labels(meta: IrMeta): Record<string, string> {
+    const name = localeFor(meta.lang);
+    if (name === undefined) {
+      throw new Error(`no locale for "${meta.lang}" passed the schema`);
+    }
+    const locale = loadLocale(name);
+    if (!locale.ok) this.diagnostics.push(...locale.diagnostics);
+    const subjectNames = this.options.defaults.subjects?.[meta.subject];
+    const subject = subjectNames && nameIn(subjectNames, meta.lang);
+    return {
+      ...(locale.ok ? locale.value : {}),
+      ...optional("subject", subject),
     };
   }
 

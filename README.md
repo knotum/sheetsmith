@@ -51,6 +51,36 @@ in the content root (`--format json` names each file): the document after defaul
 renderer reads it. A check with errors removes the IR an earlier check left for the documents it checked.
 [`schema/ir.v1.json`](schema/ir.v1.json) describes it; it is no stable interface before the web phase.
 
+`sheetsmith build [slug] [--root <dir>] [--variant <v>]… [--paper a4|letter] [--png]` checks first, then renders
+each document in four variants - `write` (with writing space), `compact`, `solution` and `key` - into
+`build/<slug>/<slug><suffix>.pdf`, with the config's `suffixes` (`--variant` picks some, `--paper` overrides the
+config's `paper`). `--png` also writes every page as a PNG at 144 ppi for review. It renders only with the pinned
+Typst. The build stages what a render needs below the content root's `build/`: the Typst package, the theme's
+tokens (`build/theme.json`), and per document its IR, the student form of its IR (`ir.student.json`) and the
+expanded footer; the package reads nothing else. `write` and `compact` are given the student form, which holds no
+solution, result, answer, hint or mistake and no answer of a text gap (`{{…}}`); a formula with `\gap` has no
+student form until math gaps are blanked, and math is not rendered yet. Every page shows a running header
+(subject · topic), the title block (kind · subject · unit and the title, or the variant's name in `solution` and
+`key`), and a footer from the theme's templates with the revision stamp: the short hash and date of the last commit
+that touched the document's folder, with `+` for uncommitted changes (a folder no commit has touched yet gets
+`HEAD` with `+`), or `SHEETSMITH_REVISION` and `SHEETSMITH_DATE` outside git. The fill-in line (`header_fields`)
+is on page 1 of `write` and `compact`.
+
+This version draws text, lists, strong, emphasis, code and links, headings, breaks, problem headers, given values
+and part prompts. A document with math, gaps, references or figures fails with `render/not-implemented` at the
+field that holds them, and leaves no PDF of an earlier build. Work fields, solutions, results and the key's lines
+are not drawn yet: `solution` shows the prompts without their solutions, `key` only its title block, and `write`
+has no writing space, so these PDFs are not complete. Any Typst warning fails the build and leaves no PDF for that
+variant.
+
+The theme is `themes/<name>/`: `tokens.json` (every colour, font, size and space), `fonts/` and `assets/`.
+`default` is built in: Source Sans 3, Source Code Pro and Libertinus Math, all under the SIL Open Font License 1.1
+(licence files beside the fonts). A theme sets every token; Typst uses only the fonts in the theme's `fonts/`, so a
+font family that is not there fails the build. The footer's tokens are templates: `{page}`, `{pages}`, `{title}`, `{topic}`,
+`{subject}`, `{license}`, `{authors}`, `{variant}` and `{t.<key>}` for a string of the locale; an unknown
+placeholder fails the build. Fixed strings come from [`locales/en.yaml`](locales/en.yaml); a `lang` without a
+locale is an error.
+
 YAML is read as YAML 1.2 and linted: no control characters other than line feeds (tabs only inside a block scalar),
 no backslash or `$` in double quotes, no comment after unquoted text, no anchors, aliases or tags. Text with colons,
 `#`, quotes or LaTeX belongs in a block scalar (`|`).

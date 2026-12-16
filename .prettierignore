@@ -2,6 +2,9 @@
 *.md
 # Fixtures are inputs: negative fixtures depend on their exact bytes and positions.
 fixtures/
+# The default theme's tokens keep the layout of the spec's block (docs/specs/core.md, Default theme), so the two
+# compare line by line.
+themes/default/tokens.json
 # Generated or vendored.
 pnpm-lock.yaml
 /schema/

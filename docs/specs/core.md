@@ -159,8 +159,10 @@ The config follows the same YAML conventions as a document (_YAML conventions_),
    defaults; check ids and references; assign every number; parse every text field into the AST; resolve gaps and
    their owners; lint every formula with KaTeX strict; resolve file paths. Output: `build/<slug>/ir.json`.
 2. **Stage.** Typst cannot read outside `--root` (verified), so per document the CLI writes into the content root:
-   `build/<slug>/render.typ`, `build/_packages/local/sheetsmith/<version>/` (a copy of `typst/`),
-   `build/theme.json` (merged tokens of the theme and every theme it extends) and `build/theme-assets/`.
+   `build/<slug>/render.typ`, `build/<slug>/ir.student.json` (the student form of the IR, see _IR v1_),
+   `build/<slug>/footer.json` (the footer's token templates expanded per variant),
+   `build/_packages/local/sheetsmith/<version>/` (a copy of `typst/`), `build/theme.json` (merged tokens of the
+   theme and every theme it extends) and `build/theme-assets/`.
 3. **Render.** Typst compiles `render.typ` with `--root <content root>`, `--package-path build/_packages`,
    `--package-cache-path <tool>/vendor`, `--ignore-system-fonts`, `--ignore-embedded-fonts`, `--font-path` for the
    fonts of the theme chain, `--creation-timestamp`, and the inputs `ir`, `mode`, `paper`, `revision`, `date`.
@@ -179,13 +181,17 @@ date, or 0. `sheetsmith test` always uses `revision=test` and `date=2000-01-01`.
 
 ### IR v1
 
-`{ ir: 1, slug, meta, labels, problems: [{ id, number, title, source, given, items }] }`. `meta` holds the document
-fields after defaults; `labels` the locale strings the document uses. Every item is `{ type, … }` with `type` equal
+`{ ir: 1, form, slug, meta, labels, problems: [{ id, number, title, source, given, items }] }`. `meta` holds the
+document fields after defaults; `labels` the locale strings the document uses. `form` is `full` in
+`build/<slug>/ir.json`, which `solution` and `key` read; `write` and `compact` read the student form
+(`form: student`, `build/<slug>/ir.student.json`): a projection without `solution`, `result`, `answer`, `hints`
+and `mistakes`, without gap answers and without the free `meta` data, whose closed schema rejects any of them
+(E-07). Every item is `{ type, … }` with `type` equal
 to its YAML key; numbered nodes carry `number`; a part carries `label` ("a"). A text value is
 `{ type: "root", children }`. Blocks: `paragraph`, `list` (`ordered`, `items`), `math_display`. Inline nodes:
 `text` (`value`), `strong`, `emph`, `code` (`value`), `math` (see Gaps), `gap` (`answer`, `width`), `ref` (`target`,
-`kind`, `label`), `link` (`url`, `children`). `schema/ir.v1.json` validates every fixture IR. The IR is not a
-stable public interface before the web phase.
+`kind`, `label`), `link` (`url`, `children`). `schema/ir.v1.json` validates every fixture IR in both forms. The IR
+is not a stable public interface before the web phase.
 
 ## Document format
 
@@ -631,8 +637,8 @@ node the renderer cannot draw yet fails with `render/not-implemented`. Each slic
   orderly in all four variants.
 - _Tests:_ the PDF text of a fixture equals its IR text (tree-equals-PDF, as in knotum Site's documents).
 - _Acceptance criteria:_
-  - [ ] A fixture builds in four variants with the default theme; Typst reports no warning.
-  - [ ] An unknown token placeholder fails the build.
+  - [x] A fixture builds in four variants with the default theme; Typst reports no warning.
+  - [x] An unknown token placeholder fails the build.
 
 **A6 - Parts, fields, variants and layout checks.** _(after A5)_
 

@@ -148,7 +148,7 @@ function failed(
  * Maps source offsets to 1-based lines and columns. Only a line feed ends a line: a carriage return is itself an
  * error (`yaml/control-character`), so it never shifts a position.
  */
-function locator(
+export function locator(
   file: string,
   source: string,
 ): (offset: number) => SourceLocation {

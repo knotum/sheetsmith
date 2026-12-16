@@ -12,7 +12,7 @@ import { fileURLToPath } from "node:url";
 import { z } from "zod";
 
 import { configSchema } from "../config/schema.ts";
-import { irSchema } from "../ir/schema.ts";
+import { irFileSchema } from "../ir/schema.ts";
 import { toolDir } from "../paths.ts";
 import { documentSchema } from "./document.ts";
 
@@ -25,7 +25,7 @@ const SCHEMAS: Readonly<
 > = {
   "config.v1.json": { schema: configSchema, io: "input" },
   "document.v1.json": { schema: documentSchema, io: "input" },
-  "ir.v1.json": { schema: irSchema, io: "output" },
+  "ir.v1.json": { schema: irFileSchema, io: "output" },
 };
 
 const schemaDir = path.join(toolDir, "schema");

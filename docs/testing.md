@@ -25,21 +25,35 @@ What the tests guard, on which layer, and how to run them. The rules for adding 
     config and discovery errors, and the document's subject against the config and its folder
     (`lint/unknown-subject`, `lint/subject-folder`), and a figure outside the root, by its path or by a symbolic
     link (`lint/missing-file`, fixtures `config/figure-outside` and `config/figure-symlink`); the expect line sits in
-    the file the error points to (`sheetsmith.config.yaml`, or a `document.yaml`).
+    the file the error points to (`sheetsmith.config.yaml`, or a `document.yaml`). A `lang` without a locale is a
+    `schema/wrong-type` (`schema-unknown-locale.yaml`) or a `config/wrong-type` (`config/unknown-locale`), and a
+    subject without a name in the document's language a `lint/subject-name` (`config/subject-name`).
     Each also runs through `sheetsmith check`, which must exit with 1 and print `path:line:col code message` and a
     `hint:` line.
+
+  - `fixtures/invalid/themes/<name>/` is the default theme's tokens with one error (`theme/*`: an unknown token
+    placeholder or locale key, an unknown key, a value of the wrong type, a missing token, broken JSON).
+    `test/theme.test.ts` builds a content root (a config only, written to a temporary directory) that names each
+    theme, so the error must stop `sheetsmith build` before Typst runs, without output; one row names a theme that
+    does not exist (`theme/not-found`, at the config's `theme` line). JSON holds no comment, so the table names each
+    theme's code, line and column instead of an expect line.
 
   The expect line may also sit in a `.yml` file (`config/missing-document` points at a misspelt `document.yml`).
   A new error code gets a fixture there, not a new test - except a `text/*` code, which gets a row in the text
   grammar table (below). Not guarded, because a fixture cannot express them: the errors without a place in a file
-  (`config/not-found`, `config/unknown-slug`) and `yaml/unreadable` (file permissions do not survive git). `fixtures/content/` is the fixture content repository; `just verify` runs
+  (`config/not-found`, `config/unknown-slug`, `render/revision` from the environment variables, `typst/error`,
+  a failed Typst run, which a theme that passed its schema reaches only through a bug in Sheetsmith's package), `yaml/unreadable` (file permissions do not
+  survive git), and the `locale/*` codes, which report an error in the tool's own `locales/*.yaml`: every logic
+  test that builds an IR loads the shipped locales, so a broken one fails them all. `fixtures/content/` is the fixture content repository; `just verify` runs
   `sheetsmith check` on it, so a lint rule that flags valid content fails the loop. Its documents cover the phase-A
   format: `slit` uses `problems` with every phase-A item and field, `pendulum` the `items` shorthand, `line` every
-  construct of the text grammar in fields of both text classes. A clean check writes their IR to
-  `fixtures/content/build/` (ignored by git).
+  construct of the text grammar in fields of both text classes, and `spring` everything the renderer draws since
+  slice A5 (a lead with a list, given values, problem titles and sources, headings, breaks, strong, emphasis, code
+  and a link). A clean check writes their IR to `fixtures/content/build/` (ignored by git).
   Every fixture config pins `tool:` to the version in `package.json`, as a content repository must: a version bump
-  changes the `tool:` line of `fixtures/content/` and of each `fixtures/invalid/config/*/` in the same commit
-  (`fixtures/invalid/config/tool-version/` excepted, which pins another version on purpose).
+  changes the `tool:` line of `fixtures/content/`, of each `fixtures/render/*/` and of each
+  `fixtures/invalid/config/*/` in the same commit (`fixtures/invalid/config/tool-version/` excepted, which pins
+  another version on purpose).
   - **Text grammar** (`src/text/parse.test.ts`): one `test.each` table with a row per construct of the spec's
     grammar table, per escape (every ASCII punctuation character) and per inline-only rule, and one with every
     `text/*` error at its offset in the loaded value, with a hint. The expected trees are written by hand. Where such
@@ -47,12 +61,27 @@ What the tests guard, on which layer, and how to run them. The rules for adding 
     literal (`|`, also with an indentation indicator), folded (`>-`), plain over two lines, single-quoted with `''`,
     double-quoted. `text/folded-scalar` is found in the scalar's source lines, not in the loaded value, so it has no
     row in the table; its fixtures (`text-folded-scalar*.yaml`) guard it.
-  - **IR** (`test/ir.test.ts`): the IR of every document in `fixtures/content/` validates against the committed
-    `schema/ir.v1.json`, read by Ajv rather than by the zod schema it is generated from.
+  - **Token templates** (`src/theme/template.test.ts`): one `test.each` table of templates and values with their
+    expansion, written by hand: an empty value removes its placeholder and one adjacent " · " (an empty licence,
+    no authors, both, an empty `{variant}`), and the page counters stay counters.
+  - **IR** (`test/ir.test.ts`): the IR of every document in `fixtures/content/`, and its student form (what `write`
+    and `compact` receive, without any answer), validates against the committed `schema/ir.v1.json`, read by Ajv
+    rather than by the zod schema it is generated from; a student IR with `\gap` in a formula (inline or display)
+    must fail it, since its `tex` holds the answer until slice B2 blanks math gaps.
 - **Render** (Vitest with the pinned Typst, `*.render.test.ts`): builds fixture documents and reads the PDFs back -
-  text, bytes, fonts and layout markers. Never pixels: the look is checked by hand (E-19). Run `pnpm sheetsmith
-  setup` once first. Render tests then run offline: the runner gives Typst no network, so a package that is not in
-  `vendor/` fails instead of being downloaded.
+  text, bytes, fonts and layout markers - with `unpdf` (`test/pdf.ts`). Never pixels: the look is checked by hand
+  (E-19). Run `pnpm sheetsmith setup` once first. Render tests then run offline: the runner gives Typst no network,
+  so a package that is not in `vendor/` fails instead of being downloaded.
+  - **Tree-equals-PDF** (`test/build.render.test.ts`): `sheetsmith build` of `fixtures/content/` once; for
+    `pendulum` and `spring` in every variant, the PDF's body text (between the theme's top and bottom margin, so
+    without the running header and the footer) equals, word by word, the text the IR gives for that variant. The
+    expected text is written in the test from the spec's tables, not taken from the renderer. `line` (math, gaps,
+    references) and `slit` (a figure) must fail with `render/not-implemented`, until slices B1-B5 draw them, and
+    keep only their `ir.json`: a PDF that an earlier build left (the test writes one first) is removed.
+  - **Footer** (same file): the footer of `spring` on every page, in every variant: the expanded credits template,
+    the variant's name in `solution` and `key` only, the revision stamp and "Page n / N".
+  - **Nothing silently lost** (same file): `fixtures/render/missing-font/` is a content root whose theme names
+    font families its `fonts/` does not hold; its build fails with `typst/warning` and leaves no PDF.
 
 ## Test contract
 

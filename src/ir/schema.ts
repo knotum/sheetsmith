@@ -10,6 +10,13 @@
  * absent rather than `null`. The values that the IR keeps as written reuse the document schema's definitions, so a
  * rule such as "lengths are mm or cm" has one source.
  *
+ * Two forms share this schema (E-07, _Rules of the arc_): the **full** IR that the normaliser writes, which the
+ * `solution` and `key` variants receive, and the **student** form that `write` and `compact` receive
+ * (`src/ir/student.ts`). The student form has no `solution`, `result`, `answer`, `hints` or `mistakes` in a part, no
+ * answer in a gap and no `\gap` in a formula: its objects are closed and its math nodes refuse `\gap`, so such a
+ * key or formula fails the schema rather than reaching Typst. `form` says which one a file holds, and the renderer
+ * refuses a full IR for a student variant.
+ *
  * Not a stable public interface before the web phase; slices B1-B3 add the gap resolution of math and the kind and
  * label of references.
  */
@@ -20,133 +27,208 @@ import { documentFields } from "../schema/document.ts";
 import { boxHeight, FIELD_LABEL, lineCount } from "../schema/fields.ts";
 import { languageTag, variant } from "../schema/shared.ts";
 import { id, plain } from "../schema/values.ts";
-import { inlineRoot, textRoot } from "../text/nodes.ts";
+import { fullNodes, studentNodes } from "../text/nodes.ts";
 
 /** The version of the IR; Typst checks it before reading anything else. */
 export const IR_VERSION = 1;
 
-const label = inlineRoot.optional().describe(FIELD_LABEL);
+/** The keys of a part that only the full IR holds. */
+export const ANSWER_KEYS = [
+  "solution",
+  "result",
+  "answer",
+  "hints",
+  "mistakes",
+] as const;
 
-const workField = z.discriminatedUnion("type", [
-  z.strictObject({ type: z.literal("lines"), lines: lineCount, label }),
-  z.strictObject({ type: z.literal("box"), box: boxHeight, label }),
-]);
+/** The schemas both forms build alike from their text roots. */
+function blocksOf<Text extends z.ZodType, Inline extends z.ZodType>({
+  textRoot,
+  inlineRoot,
+}: {
+  textRoot: Text;
+  inlineRoot: Inline;
+}) {
+  const label = inlineRoot.optional().describe(FIELD_LABEL);
 
-/** A figure as the renderer reads it; `src` is relative to the content root (to the file's folder for a lone file). */
-const figureFields = {
-  type: z.literal("figure"),
-  src: figureShape.src.describe(
-    "The image file, relative to the content root (for a document checked on its own: to its folder).",
-  ),
-  alt: figureShape.alt,
-  caption: inlineRoot.optional().describe("The caption below the figure."),
-  width: figureShape.width,
-  styled: figureShape.styled,
-  source: figureShape.source,
-  license: figureShape.license,
-};
+  const workField = z.discriminatedUnion("type", [
+    z.strictObject({ type: z.literal("lines"), lines: lineCount, label }),
+    z.strictObject({ type: z.literal("box"), box: boxHeight, label }),
+  ]);
 
-const textItem = z.strictObject({ type: z.literal("text"), content: textRoot });
-const headingItem = z.strictObject({
-  type: z.literal("heading"),
-  content: inlineRoot,
-});
+  /** A figure as the renderer reads it; `src` is relative to the content root (to the file's folder for a lone file). */
+  const figureFields = {
+    type: z.literal("figure"),
+    src: figureShape.src.describe(
+      "The image file, relative to the content root (for a document checked on its own: to its folder).",
+    ),
+    alt: figureShape.alt,
+    caption: inlineRoot.optional().describe("The caption below the figure."),
+    width: figureShape.width,
+    styled: figureShape.styled,
+    source: figureShape.source,
+    license: figureShape.license,
+  };
+
+  const given = z.array(
+    z.strictObject({ label: inlineRoot, value: inlineRoot }),
+  );
+
+  return {
+    textItem: z.strictObject({ type: z.literal("text"), content: textRoot }),
+    headingItem: z.strictObject({
+      type: z.literal("heading"),
+      content: inlineRoot,
+    }),
+    breakItem: z.strictObject({
+      type: z.literal("break"),
+      variants: z
+        .array(variant)
+        .min(1)
+        .describe("The variants that break here; break: [] lists all four."),
+    }),
+    figureFields,
+    figureItem: z.strictObject({
+      ...figureFields,
+      id: id.optional(),
+      number: z
+        .int()
+        .min(1)
+        .describe("Figures are numbered in document order, from 1."),
+    }),
+    /** The keys of a part that every form holds. */
+    partFields: {
+      type: z.literal("part"),
+      id,
+      label: z
+        .string()
+        .regex(/^[a-z]+$/)
+        .describe("a, b, c, … in the order of the problem's parts."),
+      prompt: textRoot,
+      work: z.array(workField),
+      page_break: z.array(variant),
+    },
+    given,
+    /** The document's own fields after defaults; `schema` is implied by the IR version. */
+    meta: z
+      .strictObject(documentFields)
+      .omit({ schema: true })
+      .extend({
+        lang: languageTag,
+        publish: z.array(variant),
+        default_variant: z.enum(["write", "compact"]),
+        lead: textRoot.optional(),
+        given: given.optional(),
+        shorthand: z
+          .boolean()
+          .describe(
+            "Whether the document was written with items: its problem has no header, and a part is referred to as b) rather than 1 b).",
+          ),
+      }),
+  };
+}
+
+/** The document around a form's items. */
+function documentOf<
+  Form extends "full" | "student",
+  Meta extends z.ZodType,
+  Given extends z.ZodType,
+  Item extends z.ZodType,
+>(
+  form: Form,
+  { meta, given }: { meta: Meta; given: Given },
+  item: Item,
+  description: string,
+) {
+  const problem = z.strictObject({
+    id,
+    number: z.int().min(1),
+    title: plain.optional(),
+    source: plain.optional(),
+    given: given.optional(),
+    items: z.array(item).min(1),
+  });
+  return z
+    .strictObject({
+      ir: z.literal(IR_VERSION),
+      form: z.literal(form),
+      slug: z.string().min(1),
+      meta,
+      labels: z
+        .record(z.string(), z.string())
+        .describe(
+          "The fixed strings the document prints, by dotted locale key (problem, page, variant.solution, …) from locales/<lang>.yaml, and subject: the subject's name in the document's language.",
+        ),
+      problems: z.array(problem).min(1),
+    })
+    .describe(description);
+}
+
+const full = blocksOf(fullNodes);
 
 /** A block of a worked solution: never numbered, never referenced. */
 const solutionItem = z.discriminatedUnion("type", [
-  textItem,
-  headingItem,
-  z.strictObject(figureFields),
+  full.textItem,
+  full.headingItem,
+  z.strictObject(full.figureFields),
 ]);
 
 const part = z.strictObject({
-  type: z.literal("part"),
-  id,
-  label: z
-    .string()
-    .regex(/^[a-z]+$/)
-    .describe("a, b, c, … in the order of the problem's parts."),
-  prompt: textRoot,
-  work: z.array(workField),
+  ...full.partFields,
   solution: z
     .array(solutionItem)
     .min(1)
     .optional()
     .describe("A text solution is one text block."),
-  result: inlineRoot.optional(),
+  result: fullNodes.inlineRoot.optional(),
   answer: answer.optional(),
-  hints: z.array(textRoot).optional(),
-  mistakes: z.array(textRoot).optional(),
-  page_break: z.array(variant),
+  hints: z.array(fullNodes.textRoot).optional(),
+  mistakes: z.array(fullNodes.textRoot).optional(),
 });
 
-const item = z.discriminatedUnion("type", [
-  textItem,
-  headingItem,
-  z.strictObject({
-    type: z.literal("break"),
-    variants: z
-      .array(variant)
-      .min(1)
-      .describe("The variants that break here; break: [] lists all four."),
-  }),
-  part,
-  z.strictObject({
-    ...figureFields,
-    id: id.optional(),
-    number: z
-      .int()
-      .min(1)
-      .describe("Figures are numbered in document order, from 1."),
-  }),
-]);
+/** The full IR: what the normaliser writes to `build/<slug>/ir.json`, with every answer. */
+export const irSchema = documentOf(
+  "full",
+  full,
+  z.discriminatedUnion("type", [
+    full.textItem,
+    full.headingItem,
+    full.breakItem,
+    part,
+    full.figureItem,
+  ]),
+  "The intermediate representation of a Sheetsmith document, with every answer (form full): the normaliser's output, and the input of the solution and key variants.",
+);
 
-const given = z.array(z.strictObject({ label: inlineRoot, value: inlineRoot }));
+const student = blocksOf(studentNodes);
 
-const problem = z.strictObject({
-  id,
-  number: z.int().min(1),
-  title: plain.optional(),
-  source: plain.optional(),
-  given: given.optional(),
-  items: z.array(item).min(1),
-});
+/** The student form: the input of `write` and `compact`, without any answer (E-07). */
+export const studentIrSchema = documentOf(
+  "student",
+  // The free data for other tools is not rendered, so a student variant does not receive it.
+  { ...student, meta: student.meta.omit({ meta: true }) },
+  z.discriminatedUnion("type", [
+    student.textItem,
+    student.headingItem,
+    student.breakItem,
+    z.strictObject(student.partFields),
+    student.figureItem,
+  ]),
+  "The intermediate representation as the write and compact variants receive it (form student): no solution, result, answer, hints or mistakes, gaps without their answer, no \\gap in math and no free meta data.",
+);
 
-/** The document's own fields after defaults; `schema` is implied by the IR version. */
-const meta = z
-  .strictObject(documentFields)
-  .omit({ schema: true })
-  .extend({
-    lang: languageTag,
-    publish: z.array(variant),
-    default_variant: z.enum(["write", "compact"]),
-    lead: textRoot.optional(),
-    given: given.optional(),
-    shorthand: z
-      .boolean()
-      .describe(
-        "Whether the document was written with items: its problem has no header, and a part is referred to as b) rather than 1 b).",
-      ),
-  });
-
-export const irSchema = z
-  .strictObject({
-    ir: z.literal(IR_VERSION),
-    slug: z.string().min(1),
-    meta,
-    labels: z
-      .record(z.string(), z.string())
-      .describe(
-        "The locale strings the document uses, by key. Filled from locales/ from slice A5 on.",
-      ),
-    problems: z.array(problem).min(1),
-  })
-  .describe("The intermediate representation of a Sheetsmith document.");
+/** Either form, as `schema/ir.v1.json` describes every IR file a build writes. */
+export const irFileSchema = z
+  .discriminatedUnion("form", [irSchema, studentIrSchema])
+  .describe(
+    "The intermediate representation of a Sheetsmith document: the full form, or the student form without answers.",
+  );
 
 export type Ir = z.output<typeof irSchema>;
+export type StudentIr = z.output<typeof studentIrSchema>;
 export type IrProblem = Ir["problems"][number];
 export type IrItem = IrProblem["items"][number];
 export type IrPart = Extract<IrItem, { type: "part" }>;
 export type IrSolutionItem = z.output<typeof solutionItem>;
-export type IrWorkField = z.output<typeof workField>;
+export type IrWorkField = IrPart["work"][number];
 export type IrMeta = Ir["meta"];

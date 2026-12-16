@@ -36,6 +36,24 @@ const mathNode = z.strictObject({
   tex: z.string().min(1),
 });
 
+/**
+ * Math as a student variant may receive it: without a `\gap` command, since `\gap{…}` holds its answer in the
+ * formula (spec: _Gaps_, "Resolution"). Until slice B2 writes `tex_blank`, a formula with a gap has no student form:
+ * the projection fails on it (`src/ir/student.ts`), and the renderer refuses math until slice B1 draws it. A JSON
+ * Schema pattern rather than a refinement, so `schema/ir.v1.json` states the rule as well.
+ */
+const studentTex = z
+  .string()
+  .regex(/^(?![\s\S]*\\gap(?![A-Za-z]))[\s\S]+$/)
+  .describe(
+    "Raw LaTeX without a \\gap command: a student form holds no gap answer.",
+  );
+
+const studentMathNode = z.strictObject({
+  type: z.literal("math"),
+  tex: studentTex,
+});
+
 const codeNode = z.strictObject({
   type: z.literal("code"),
   value: z.string().min(1),
@@ -48,68 +66,24 @@ const gapNode = z.strictObject({
   width: gapWidth,
 });
 
+/**
+ * A gap as a student variant receives it (E-07): its size only. The normaliser resolves every gap, and the CLI hands
+ * `write` and `compact` a projection of the IR without answers (`src/ir/student.ts`), so no template decides
+ * whether an answer is printed: a student variant's data holds none.
+ */
+const studentGapNode = z.strictObject({
+  type: z.literal("gap"),
+  width: gapWidth,
+});
+
 /** `[@id]`. Slice B3 resolves the target and adds its `kind` and printed `label`. */
 const refNode = z.strictObject({
   type: z.literal("ref"),
   target: z.string().min(1),
 });
 
-/** Nodes that hold other inline nodes. Getters let the schemas refer to the union that contains them. */
-const strongNode = z.strictObject({
-  type: z.literal("strong"),
-  get children() {
-    return inlines;
-  },
-});
-
-const emphNode = z.strictObject({
-  type: z.literal("emph"),
-  get children() {
-    return inlines;
-  },
-});
-
-/** The address of a link: https, without whitespace or angle brackets. */
+/** An https address without whitespace or angle brackets: the address of a link. */
 export const httpsUrl = /^https:\/\/[^\s<>]+$/;
-
-/** `[text](https://…)`; its text holds no link, reference or gap. */
-const linkNode = z.strictObject({
-  type: z.literal("link"),
-  url: z.string().regex(httpsUrl),
-  get children() {
-    return inlines;
-  },
-});
-
-export const inlineNode = z
-  .discriminatedUnion("type", [
-    textNode,
-    strongNode,
-    emphNode,
-    codeNode,
-    mathNode,
-    gapNode,
-    refNode,
-    linkNode,
-  ])
-  .meta({ id: "inline" });
-
-const inlines: z.ZodArray<typeof inlineNode> = z
-  .array(inlineNode)
-  .min(1)
-  .meta({ id: "inlines" });
-
-const paragraphNode = z.strictObject({
-  type: z.literal("paragraph"),
-  children: inlines,
-});
-
-/** A flat list; each item is inline content. */
-const listNode = z.strictObject({
-  type: z.literal("list"),
-  ordered: z.boolean(),
-  items: z.array(inlines).min(1),
-});
 
 /** Display math: raw LaTeX without its `$$` delimiters. */
 const mathDisplayNode = z.strictObject({
@@ -117,24 +91,123 @@ const mathDisplayNode = z.strictObject({
   tex: z.string().min(1),
 });
 
-export const blockNode = z.discriminatedUnion("type", [
-  paragraphNode,
-  listNode,
-  mathDisplayNode,
-]);
+const studentMathDisplayNode = z.strictObject({
+  type: z.literal("math_display"),
+  tex: studentTex,
+});
 
-/** A value of the text class `text`: paragraphs, lists and display math. */
-export const textRoot = z
-  .strictObject({
-    type: z.literal("root"),
-    children: z.array(blockNode).min(1),
-  })
-  .meta({ id: "text" });
+/**
+ * The node schemas of one form of the IR, which differ only in the nodes that may hold a gap's answer: the full
+ * form (`ir.json`) and the student form of `write` and `compact`. `prefix` keeps the ids of the two forms' shared
+ * definitions apart in the generated JSON Schema. Nodes that hold other inline nodes refer to the union that
+ * contains them through getters.
+ */
+function textNodes<
+  Gap extends typeof gapNode | typeof studentGapNode,
+  Math extends typeof mathNode | typeof studentMathNode,
+  MathDisplay extends typeof mathDisplayNode | typeof studentMathDisplayNode,
+>(
+  /** The nodes in which the two forms differ: those that may hold a gap's answer. */
+  {
+    gap,
+    math,
+    mathDisplay,
+  }: { gap: Gap; math: Math; mathDisplay: MathDisplay },
+  prefix: string,
+) {
+  const strongNode = z.strictObject({
+    type: z.literal("strong"),
+    get children() {
+      return inlines;
+    },
+  });
 
-/** A value of the text class `inline`: the content of one paragraph. */
-export const inlineRoot = z
-  .strictObject({ type: z.literal("root"), children: inlines })
-  .meta({ id: "inline_text" });
+  const emphNode = z.strictObject({
+    type: z.literal("emph"),
+    get children() {
+      return inlines;
+    },
+  });
+
+  /** `[text](https://…)`; its text holds no link, reference or gap. */
+  const linkNode = z.strictObject({
+    type: z.literal("link"),
+    url: z.string().regex(httpsUrl),
+    get children() {
+      return inlines;
+    },
+  });
+
+  const inlineNode = z
+    .discriminatedUnion("type", [
+      textNode,
+      strongNode,
+      emphNode,
+      codeNode,
+      math,
+      gap,
+      refNode,
+      linkNode,
+    ])
+    .meta({ id: `${prefix}inline` });
+
+  const inlines: z.ZodArray<typeof inlineNode> = z
+    .array(inlineNode)
+    .min(1)
+    .meta({ id: `${prefix}inlines` });
+
+  const paragraphNode = z.strictObject({
+    type: z.literal("paragraph"),
+    children: inlines,
+  });
+
+  /** A flat list; each item is inline content. */
+  const listNode = z.strictObject({
+    type: z.literal("list"),
+    ordered: z.boolean(),
+    items: z.array(inlines).min(1),
+  });
+
+  const blockNode = z.discriminatedUnion("type", [
+    paragraphNode,
+    listNode,
+    mathDisplay,
+  ]);
+
+  return {
+    inlineNode,
+    blockNode,
+    /** A value of the text class `text`: paragraphs, lists and display math. */
+    textRoot: z
+      .strictObject({
+        type: z.literal("root"),
+        children: z.array(blockNode).min(1),
+      })
+      .meta({ id: `${prefix}text` }),
+    /** A value of the text class `inline`: the content of one paragraph. */
+    inlineRoot: z
+      .strictObject({ type: z.literal("root"), children: inlines })
+      .meta({ id: `${prefix}inline_text` }),
+  };
+}
+
+/** The nodes of the full IR, as the parser writes them. */
+export const fullNodes = textNodes(
+  { gap: gapNode, math: mathNode, mathDisplay: mathDisplayNode },
+  "",
+);
+
+/** The nodes of the student form: gaps without answers, math without `\gap`. */
+export const studentNodes = textNodes(
+  {
+    gap: studentGapNode,
+    math: studentMathNode,
+    mathDisplay: studentMathDisplayNode,
+  },
+  "student_",
+);
+
+export const { inlineNode, blockNode, textRoot, inlineRoot } = fullNodes;
 
 export type InlineNode = z.output<typeof inlineNode>;
 export type BlockNode = z.output<typeof blockNode>;
