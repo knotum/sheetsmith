@@ -16,7 +16,7 @@
 #let inline-share = 1 / 2
 
 /// The bold lead-in of a field, if it has one.
-#let field-label(field) = if "label" in field { text(weight: "bold", inline-text(field.label)) }
+#let field-label(field, theme) = if "label" in field { text(weight: "bold", inline-text(field.label, theme)) }
 
 /// A label on its own above a field, as a box always has it.
 #let label-above(label, theme) = if label != none { block(below: size(theme.space.paragraph) / 2, label) }
@@ -41,7 +41,7 @@
 /// up to `unbreakable-max`) follows it and breaks freely.
 #let field-parts(field, theme) = {
   let stroke = rule(theme.stroke.field, theme.color.field-line)
-  let label = field-label(field)
+  let label = field-label(field, theme)
   if field.type == "lines" {
     if field.lines == "fill" { not-implemented("lines: fill") }
     let pitch = size(theme.field.line-pitch)

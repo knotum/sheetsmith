@@ -1349,15 +1349,70 @@
                   },
                   "tex": {
                     "type": "string",
-                    "minLength": 1,
-                    "description": "The formula's LaTeX, normalised and linted: µ as \\mu, \\num{…} resolved; also the equation's alt text."
+                    "pattern": "^(?:[^\\\\]|\\\\[^A-Za-z]|\\\\(?!(?:gap)(?![A-Za-z]))[A-Za-z]+(?![A-Za-z]))+$",
+                    "description": "The formula's LaTeX, normalised and linted: µ as \\mu, \\num{…} resolved, each gap's answer as \\gapanswer{…}; the equation's alt text in the solution and key variants."
+                  },
+                  "tex_blank": {
+                    "type": "string",
+                    "pattern": "^(?:[^\\\\]|\\\\[^A-Za-z]|\\\\(?!(?:gap(?:answer)?)(?![A-Za-z]))[A-Za-z]+(?![A-Za-z]))+$",
+                    "description": "The formula with each gap replaced by \\gapslot{n}, n counting the gaps from 1; the equation's alt text in the write and compact variants."
+                  },
+                  "gaps": {
+                    "minItems": 1,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "answer": {
+                          "type": "string",
+                          "minLength": 1,
+                          "description": "The answer's LaTeX, as the solution prints it and the key lists it."
+                        },
+                        "width": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "s",
+                                "m",
+                                "l"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "pattern": "^(\\d+(?:\\.\\d+)?)(mm|cm)$"
+                            }
+                          ],
+                          "description": "s (25 mm), m (45 mm), l (80 mm) or a length such as 30mm; never smaller than the theme's field.gap-math-min."
+                        },
+                        "owner": {
+                          "type": "string",
+                          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+                          "description": "The id of the part the gap belongs to, or of its problem for a gap before the problem's first part."
+                        }
+                      },
+                      "required": [
+                        "answer",
+                        "width",
+                        "owner"
+                      ],
+                      "additionalProperties": false
+                    }
                   }
                 },
                 "required": [
                   "type",
                   "tex"
                 ],
-                "additionalProperties": false
+                "additionalProperties": false,
+                "dependentRequired": {
+                  "tex_blank": [
+                    "gaps"
+                  ],
+                  "gaps": [
+                    "tex_blank"
+                  ]
+                }
               }
             ]
           }
@@ -1457,15 +1512,70 @@
             },
             "tex": {
               "type": "string",
-              "minLength": 1,
-              "description": "The formula's LaTeX, normalised and linted: µ as \\mu, \\num{…} resolved; also the equation's alt text."
+              "pattern": "^(?:[^\\\\]|\\\\[^A-Za-z]|\\\\(?!(?:gap)(?![A-Za-z]))[A-Za-z]+(?![A-Za-z]))+$",
+              "description": "The formula's LaTeX, normalised and linted: µ as \\mu, \\num{…} resolved, each gap's answer as \\gapanswer{…}; the equation's alt text in the solution and key variants."
+            },
+            "tex_blank": {
+              "type": "string",
+              "pattern": "^(?:[^\\\\]|\\\\[^A-Za-z]|\\\\(?!(?:gap(?:answer)?)(?![A-Za-z]))[A-Za-z]+(?![A-Za-z]))+$",
+              "description": "The formula with each gap replaced by \\gapslot{n}, n counting the gaps from 1; the equation's alt text in the write and compact variants."
+            },
+            "gaps": {
+              "minItems": 1,
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "answer": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "The answer's LaTeX, as the solution prints it and the key lists it."
+                  },
+                  "width": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "s",
+                          "m",
+                          "l"
+                        ]
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^(\\d+(?:\\.\\d+)?)(mm|cm)$"
+                      }
+                    ],
+                    "description": "s (25 mm), m (45 mm), l (80 mm) or a length such as 30mm; never smaller than the theme's field.gap-math-min."
+                  },
+                  "owner": {
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+                    "description": "The id of the part the gap belongs to, or of its problem for a gap before the problem's first part."
+                  }
+                },
+                "required": [
+                  "answer",
+                  "width",
+                  "owner"
+                ],
+                "additionalProperties": false
+              }
             }
           },
           "required": [
             "type",
             "tex"
           ],
-          "additionalProperties": false
+          "additionalProperties": false,
+          "dependentRequired": {
+            "tex_blank": [
+              "gaps"
+            ],
+            "gaps": [
+              "tex_blank"
+            ]
+          }
         },
         {
           "type": "object",
@@ -1495,12 +1605,18 @@
                 }
               ],
               "description": "s (25 mm), m (45 mm), l (80 mm), line (the rest of the line), or a length such as 30mm."
+            },
+            "owner": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+              "description": "The id of the part the gap belongs to, or of its problem for a gap before the problem's first part."
             }
           },
           "required": [
             "type",
             "answer",
-            "width"
+            "width",
+            "owner"
           ],
           "additionalProperties": false
         },
@@ -1626,15 +1742,70 @@
                   },
                   "tex": {
                     "type": "string",
-                    "pattern": "^(?![\\s\\S]*\\\\gap(?![A-Za-z]))[\\s\\S]+$",
-                    "description": "Raw LaTeX without a \\gap command: a student form holds no gap answer."
+                    "pattern": "^(?:[^\\\\]|\\\\[^A-Za-z]|\\\\(?!(?:gap(?:answer)?)(?![A-Za-z]))[A-Za-z]+(?![A-Za-z]))+$",
+                    "description": "The formula's LaTeX, without a gap: a formula with gaps has tex_blank instead."
+                  },
+                  "tex_blank": {
+                    "type": "string",
+                    "pattern": "^(?:[^\\\\]|\\\\[^A-Za-z]|\\\\(?!(?:gap(?:answer)?)(?![A-Za-z]))[A-Za-z]+(?![A-Za-z]))+$",
+                    "description": "The formula with each gap replaced by \\gapslot{n}, n counting the gaps from 1; the equation's alt text in the write and compact variants."
+                  },
+                  "gaps": {
+                    "minItems": 1,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "width": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "s",
+                                "m",
+                                "l"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "pattern": "^(\\d+(?:\\.\\d+)?)(mm|cm)$"
+                            }
+                          ],
+                          "description": "s (25 mm), m (45 mm), l (80 mm) or a length such as 30mm; never smaller than the theme's field.gap-math-min."
+                        }
+                      },
+                      "required": [
+                        "width"
+                      ],
+                      "additionalProperties": false
+                    }
                   }
                 },
                 "required": [
-                  "type",
-                  "tex"
+                  "type"
                 ],
-                "additionalProperties": false
+                "additionalProperties": false,
+                "oneOf": [
+                  {
+                    "required": [
+                      "tex"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "tex_blank",
+                      "gaps"
+                    ]
+                  }
+                ],
+                "dependentRequired": {
+                  "tex_blank": [
+                    "gaps"
+                  ],
+                  "gaps": [
+                    "tex_blank"
+                  ]
+                }
               }
             ]
           }
@@ -1734,15 +1905,70 @@
             },
             "tex": {
               "type": "string",
-              "pattern": "^(?![\\s\\S]*\\\\gap(?![A-Za-z]))[\\s\\S]+$",
-              "description": "Raw LaTeX without a \\gap command: a student form holds no gap answer."
+              "pattern": "^(?:[^\\\\]|\\\\[^A-Za-z]|\\\\(?!(?:gap(?:answer)?)(?![A-Za-z]))[A-Za-z]+(?![A-Za-z]))+$",
+              "description": "The formula's LaTeX, without a gap: a formula with gaps has tex_blank instead."
+            },
+            "tex_blank": {
+              "type": "string",
+              "pattern": "^(?:[^\\\\]|\\\\[^A-Za-z]|\\\\(?!(?:gap(?:answer)?)(?![A-Za-z]))[A-Za-z]+(?![A-Za-z]))+$",
+              "description": "The formula with each gap replaced by \\gapslot{n}, n counting the gaps from 1; the equation's alt text in the write and compact variants."
+            },
+            "gaps": {
+              "minItems": 1,
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "width": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "s",
+                          "m",
+                          "l"
+                        ]
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^(\\d+(?:\\.\\d+)?)(mm|cm)$"
+                      }
+                    ],
+                    "description": "s (25 mm), m (45 mm), l (80 mm) or a length such as 30mm; never smaller than the theme's field.gap-math-min."
+                  }
+                },
+                "required": [
+                  "width"
+                ],
+                "additionalProperties": false
+              }
             }
           },
           "required": [
-            "type",
-            "tex"
+            "type"
           ],
-          "additionalProperties": false
+          "additionalProperties": false,
+          "oneOf": [
+            {
+              "required": [
+                "tex"
+              ]
+            },
+            {
+              "required": [
+                "tex_blank",
+                "gaps"
+              ]
+            }
+          ],
+          "dependentRequired": {
+            "tex_blank": [
+              "gaps"
+            ],
+            "gaps": [
+              "tex_blank"
+            ]
+          }
         },
         {
           "type": "object",

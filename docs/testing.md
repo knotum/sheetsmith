@@ -52,9 +52,13 @@ What the tests guard, on which layer, and how to run them. The rules for adding 
   and a link), and `ramp` what slice A6 adds (work fields with and without labels, a box, two fields in one part, a
   part without work, solutions as text and as blocks, results, and an answer, hints and mistakes that no variant
   prints; in `write`, its part 1 c) does not fit below 1 b) with its first field and starts the next page), and `fall`
-  what slice B1 adds (formulas inline and on their own lines, in the lead, given values, prompts, solutions and
-  results: fractions, indices, exponents, roots, `\unit`, `\num` and `µ`). A clean check writes their IR to
-  `fixtures/content/build/` (ignored by git).
+  what slice B1 adds (formulas inline and on their own lines, in the lead, given values, prompts, solutions and results:
+  fractions, indices, exponents, roots, `\unit`, `\num` and `µ`), `coil` what slice B2 adds (text gaps of every size
+  class, a length and `line`, two `line` gaps in a row, math gaps with and without a width, in a fraction, in an
+  exponent and in display math, a gap in a field label, gaps before the first part and in several parts), and `rope`
+  text gaps only, so the key's answers can be read as text (a problem's own gap before its first part, a part with a
+  result and gaps, a part with gaps only, a break in the key before a problem's own gap). A clean check writes their IR
+  to `fixtures/content/build/` (ignored by git).
   Every fixture config pins `tool:` to the version in `package.json`, as a content repository must: a version bump
   changes the `tool:` line of `fixtures/content/`, of each `fixtures/render/*/` and of each
   `fixtures/invalid/config/*/` in the same commit (`fixtures/invalid/config/tool-version/` excepted, which pins
@@ -67,42 +71,57 @@ What the tests guard, on which layer, and how to run them. The rules for adding 
     double-quoted. `text/folded-scalar` is found in the scalar's source lines, not in the loaded value, so it has no
     row in the table; its fixtures (`text-folded-scalar*.yaml`) guard it.
   - **Formulas** (`src/math/formula.test.ts`): one `test.each` table of formulas and their normalised LaTeX (`µ` and
-    `μ`, `\num` with a decimal point and a decimal comma, a comma between digits with each, `\gap` and `\unit`
-    accepted as written, plain text in `\text` left as written), and one with every `math/*` error at its offset in
-    the text value, with a hint: KaTeX strict on an unknown command (inline, display, on a formula's second line,
-    after a replaced `µ`, `µ` after a backslash) and unbalanced braces, a `\gap` width without its `]`, `\num`
-    without braces or with a comma, a comma between digits (bare and as `{,}`) in a language with a decimal comma (no
-    shipped locale has one before slice B6, so this rule has rows and no fixture), a macro definition; `math/text`
-    for a heading marker, a list marker, a label, an escape, `µ` and `\num` in a text argument and a text command
-    without braces, its message naming the command (E-05: mitex hands the argument to Typst as markup);
+    `μ`, `\num` with a decimal point and a decimal comma, a comma between digits with each, `\unit` accepted as written,
+    plain text in `\text` left as written); one of formulas with math gaps and their resolution, written by hand (`tex`
+    with `\gapanswer`, `tex_blank` with `\gapslot`, each gap's answer, width and owner: the default width, a length and
+    a class with spaces, in a fraction and an exponent, `\num` in an answer in display math); and one with every
+    `math/*` error at its offset in the text value, with a hint: KaTeX strict on an unknown command (inline, display, on
+    a formula's second line, after a replaced `µ`, `µ` after a backslash) and unbalanced braces, a `\gap` width without
+    its `]`, `\num` without braces or with a comma, a comma between digits (bare and as `{,}`) in a language with a
+    decimal comma (no shipped locale has one before slice B6, so this rule has rows and no fixture), a macro definition;
+    `math/text` for a heading marker, a list marker, a label, an escape, `µ` and `\num` in a text argument and a text
+    command without braces, its message naming the command (E-05: mitex hands the argument to Typst as markup);
     `math/unsupported` for a command, an environment, a length, a font switch with nothing after it, a `\mathscr` of
-    more than letters and an array without a column, which pass KaTeX strict but not mitex; `math/style` for a
-    colour (content never sets style). The fixtures `fixtures/invalid/math-*.yaml` place `math/katex` (inline over
-    two lines and display math, both in literal block scalars), `math/num`, `math/macro-definition`, `math/text` and
-    `math/unsupported` in the file. The lists of what mitex cannot set (`src/math/mitex.ts`) come from rendering
-    every command and environment KaTeX defines through mitex once, by hand; they are data, with no test per entry.
+    more than letters and an array without a column, which pass KaTeX strict but not mitex; `math/style` for a colour
+    (content never sets style); `math/gap-answer` for a gap without braces, without an answer and inside another,
+    `math/gap-width` for `line` and an unknown width, `math/katex` for `\gapslot` written by an author, and
+    `math/comment` for a `%` in a gap's answer in display math (KaTeX and mitex skip a comment, the gap resolution would
+    not). The fixtures `fixtures/invalid/math-*.yaml` place `math/katex` (inline over two lines and display math, both
+    in literal block scalars), `math/num`, `math/macro-definition`, `math/text` and `math/unsupported` in the file. The
+    lists of what mitex cannot set (`src/math/mitex.ts`) come from rendering every command and environment KaTeX defines
+    through mitex once, by hand; they are data, with no test per entry.
   - **Token templates** (`src/theme/template.test.ts`): one `test.each` table of templates and values with their
     expansion, written by hand: an empty value removes its placeholder and one adjacent " · " (an empty licence,
     no authors, both, an empty `{variant}`), and the page counters stay counters.
   - **IR** (`test/ir.test.ts`): the IR of every document in `fixtures/content/`, and its student form (what `write`
-    and `compact` receive, without any answer), validates against the committed `schema/ir.v1.json`, read by Ajv
-    rather than by the zod schema it is generated from; a student IR with `\gap` in a formula (inline or display)
-    must fail it, since its `tex` holds the answer until slice B2 blanks math gaps.
+    and `compact` receive, without any answer), validates against the committed `schema/ir.v1.json`, read by Ajv rather
+    than by the zod schema it is generated from; a student IR whose formula holds an answer (`\gapanswer` or an
+    unresolved `\gap` in `tex`, or an answer beside `tex_blank`) must fail it, while one with a line break before the
+    letters "gap" (`\\gap`, no command) must pass. The ownership rows name each gap of `coil` by its answer and the
+    owner the spec gives it (_Gaps_, "Ownership"), written from the fixture by hand. The gap lint rules
+    (`lint/gap-in-solution`, `lint/gap-outside-problem`, `lint/gap-in-string`) have one negative fixture each.
 - **Render** (Vitest with the pinned Typst, `*.render.test.ts`): builds fixture documents and reads the PDFs back -
   text, bytes, fonts and layout markers - with `unpdf` (`test/pdf.ts`). Never pixels: the look is checked by hand
   (E-19). Run `pnpm sheetsmith setup` once first. Render tests then run offline: the runner gives Typst no network,
   so a package that is not in `vendor/` fails instead of being downloaded.
   - **Tree-equals-PDF** (`test/build.render.test.ts`): `sheetsmith build` of `fixtures/content/` once; for
-    `pendulum`, `ramp` and `spring` in every variant, the PDF's body text (between the theme's top and bottom margin,
-    so without the running header and the footer) equals, word by word, the text the IR gives for that variant:
-    field labels in `write` only, solutions and results in `solution`, the key's lines ("1 a)" and the result) in
-    `key`, answers, hints and mistakes nowhere. The expected text is written in the test from the spec's tables, not
-    taken from the renderer. `line` (gaps, references) and `slit` (a figure) must fail with
-    `render/not-implemented`, until slices B2-B5 draw them, and keep only their `ir.json`: a PDF that an earlier
-    build left (the test writes one first) is removed.
-  - **Formulas** (same file): `fall` builds in every variant, and no PDF's text holds `\`, `$` or `{{` (spec, slice
-    B1), with the vendored mitex (`vendor/preview/mitex/0.2.8/`) and the default theme's math font
+    `pendulum`, `ramp`, `spring` and `rope` in every variant, the PDF's body text (between the theme's top and bottom
+    margin, so without the running header and the footer) equals, word by word, the text the IR gives for that variant:
+    field labels in `write` only, solutions and results in `solution`, the key's lines ("1 a)" and the result) in `key`,
+    answer specs, hints and mistakes nowhere. With `rope` (slice B2) a text gap prints nothing in `write` and `compact`
+    and its answer in `solution`, and the key has a line "1" for a problem's own gaps and, per part, the result and its
+    gaps' answers in document order, separated by "; ". The expected text is written in the test from the spec's tables,
+    not taken from the renderer. `line` (references) and `slit` (a figure) must fail with `render/not-implemented`,
+    until slices B3-B5 draw them, and keep only their `ir.json`: a PDF that an earlier build left (the test writes one
+    first) is removed.
+  - **Formulas** (same file): `fall` and `coil` build in every variant, and no PDF's text holds `\`, `$` or `{{`
+    (spec, slices B1 and B2), with the vendored mitex (`vendor/preview/mitex/0.2.8/`) and the default theme's math font
     (`themes/default/fonts/LibertinusMath-Regular.otf`); a missing one fails the suite.
+  - **Gap sizes** (same file): the layout markers at the corners of each blank and slot of `coil`'s `write` (read
+    back with `typst eval`, as for `layout/oversize`) give each gap's width within 0.5 mm of the spec's size (s 25,
+    m 45, l 80 mm, a length as written; a math slot at least 12 × 8 mm, also in an exponent), a `line` gap ends at
+    the text area's right edge, and two `line` gaps in a row lie one gap line pitch (8 mm) apart. The expected sizes
+    come from the spec, not from the tokens file.
   - **Footer** (same file): the footer of `spring` on every page, in every variant: the expanded credits template,
     the variant's name in `solution` and `key` only, the revision stamp and "Page n / N".
   - **Page breaking** (same file): in `ramp`'s `write`, the prompt of 1 c) is on page 2, not at the foot of page 1,
@@ -119,9 +138,9 @@ What the tests guard, on which layer, and how to run them. The rules for adding 
     the `font.math` token. `render/missing-package` (mitex not vendored) has no test: the repository always holds
     mitex. `fixtures/render/refused/` holds `oversize`, a part whose prompt with its first
     field is taller than a page (`layout/oversize` at the part in `write`, which leaves no PDF, while its other
-    variants build), `fill`, a field of size `fill` (`render/not-implemented` until slice C2), and `mathgap`, a formula
-    with `\gap` (`render/not-implemented` until slice B2, before the student form is projected: its `tex` holds the
-    answer).
+    variants build), `widegap`, a text gap and a math gap 300 mm wide (`layout/oversize` at the prompt in `write`
+    and `compact`, at the field's label in `write` only, which `compact` does not print; `solution` and `key`
+    build), and `fill`, a field of size `fill` (`render/not-implemented` until slice C2).
   - **Leak test** (`test/leak.render.test.ts`): `fixtures/render/leak/` is a document whose solution, result,
     answer, hints and mistakes carry sentinel words (`QX…`). Each variant's PDF must contain none of those it may not
     show (spec: _Rules of the arc_) - not in the text layer (pdf.js through the fonts' ToUnicode maps, whitespace
@@ -132,8 +151,12 @@ What the tests guard, on which layer, and how to run them. The rules for adding 
     result in the `solution` text layer, its two headings in its bytes (one ASCII literal, one UTF-16BE hex), the
     result in the `key`. A formula in the solution and one in the result carry sentinels too (`QXSOLMATH`,
     `QXRESMATH`): each equation's LaTeX is its alt text, a PDF string, so they are found in the `solution` bytes as
-    well. Gap answers join the test with slice B2; until then only the student IR holds gaps (see
-    IR). A change to the projection, the leak rules or the variant templates gets a mutation probe in its PR.
+    well. Every gap's answer is a sentinel as well (`QXGAP…`): text gaps with and without a size, before the first
+    part, in a prompt and in a field label, math gaps with and without a width, inline and in display math. None may
+    reach `write` or `compact`, in the text layer or in the bytes, where a math gap's answer would be the alt text of
+    its equation; the positive control finds them in the `solution` text layer (but for the label's, which only
+    `write` prints), the math gaps' in its bytes, and all in the `key`. A change to the projection, the leak rules,
+    the gap resolution or the variant templates gets a mutation probe in its PR.
 
 ## Test contract
 

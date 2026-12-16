@@ -36,7 +36,7 @@ a length), references `[@id]` and links `[text](https://…)`. A backslash makes
 `\{`, `\\`); every other `$` delimits math. `result`, `heading`, captions, field labels and `given` hold one paragraph:
 no blank line, list or display math. Anything else from Markdown or Typst (headings, HTML, tables, images, `#`
 code, `_emphasis_`) is a `text/*` error at its line and column, and so is `{{` inside math, where a text gap would
-print its answer (a gap in a formula is `\gap{…}`, which comes with math gaps). Write text with more than one
+print its answer (a gap in a formula is a math gap, `\gap{…}`). Write text with more than one
 paragraph, a list or display math in a literal block scalar (`|`): a folded (`>`), plain or quoted scalar joins its
 lines, so a blank line there, or a line that would start a list item, display math or a construct outside the grammar,
 is a `text/folded-scalar` error.
@@ -46,9 +46,18 @@ alike: an unknown command or an unbalanced brace is a `math/katex` error at its 
 formula knows `\unit{m/s}` (a thin space and the unit set upright, `\unit{\sqrt{m}}` included) and `\num{2.50}`, a
 decimal number always written with a point, which prints with the decimal separator of the document's language
 (`math/num` for anything else in it). `µ` and `μ` in a formula become `\mu`. No formula defines a macro (`\def`,
-`\newcommand`, …: `math/macro-definition`). In a language with a decimal comma, a comma between two digits is a
-`math/decimal-comma` error, and so is `2{,}50` (write `\num{2.50}`; a list keeps a space after its comma,
-`x_{1, 2}`). `\gap{…}` and `\gap[30mm]{…}` pass the check; math gaps are rendered from slice B2 on.
+`\newcommand`, …: `math/macro-definition`) and holds no comment: `%` is a `math/comment` error, a percent sign is `\%`.
+In a language with a decimal comma, a comma between two digits is a `math/decimal-comma` error, and so is `2{,}50`
+(write `\num{2.50}`; a list keeps a space after its comma, `x_{1, 2}`).
+
+A math gap is `\gap{answer}` or `\gap[width]{answer}` inside a formula, the answer in LaTeX and in braces, its width
+`s`, `m` (the default), `l` or a length (`math/gap-answer`, `math/gap-width`; `line` belongs to text gaps). A gap
+belongs to the nearest part before it in its problem, or to the problem when it comes before the first part; the IR
+stores that owner on each gap. The document's `lead` and its own `given` belong to no problem and hold no gap
+(`lint/gap-outside-problem`); a problem's `given` may. A `solution`, `result`, `hints` or `mistakes` holds no gap either
+(`lint/gap-in-solution`): they hold the answers themselves or are never printed. A field printed as written, such as
+`title`, `topic`, `tags`, `authors`, a figure's `alt` or `source`, is no text field, so `{{` or `\gap{` there is a
+`lint/gap-in-string` error rather than an answer printed in every variant.
 
 Formulas print through mitex, which sets most of what KaTeX accepts but not all of it, so the check also holds a
 formula to what prints. Text in a formula (`\text{…}`, `\textrm{…}`, `\textbf{…}`, `\emph{…}` and the other
@@ -64,38 +73,49 @@ to `\Huge` are `math/style` errors, since the theme sets colours and sizes.
 
 `sheetsmith check [slug]` finds the content root (the nearest directory upwards with `sheetsmith.config.yaml`, or
 `--root <dir>`), loads the config and every document, and prints each error as `path:line:col code message` with a
-`hint:` line below; `--format json` prints the same as JSON. It exits with 1 on any error, else 0. Besides the
-schema and the text grammar it checks that ids are unique (`main` is reserved for the problem of an `items`
-document), that figure files exist and carry `source` and `license`, and that every part has a `solution` unless it
-has a gap. A check without errors writes each document's intermediate representation (IR) to `build/<slug>/ir.json`
-in the content root (`--format json` names each file): the document after defaults, numbering and parsing, as the
-renderer reads it. A check with errors removes the IR an earlier check left for the documents it checked.
-[`schema/ir.v1.json`](schema/ir.v1.json) describes it; it is no stable interface before the web phase.
+`hint:` line below; `--format json` prints the same as JSON. It exits with 1 on any error, else 0. Besides the schema
+and the text grammar it checks that ids are unique (`main` is reserved for the problem of an `items` document), that
+figure files exist and carry `source` and `license`, and that every part has a `solution` unless it owns a gap
+(`lint/missing-solution`). A check without errors writes each document's intermediate representation (IR) to
+`build/<slug>/ir.json` in the content root (`--format json` names each file): the document after defaults, numbering and
+parsing, as the renderer reads it. A check with errors removes the IR an earlier check left for the documents it
+checked. [`schema/ir.v1.json`](schema/ir.v1.json) describes it; it is no stable interface before the web phase.
 
-`sheetsmith build [slug] [--root <dir>] [--variant <v>]… [--paper a4|letter] [--png]` checks first, then renders
-each document in four variants - `write` (with writing space), `compact`, `solution` and `key` - into
+`sheetsmith build [slug] [--root <dir>] [--variant <v>]… [--paper a4|letter] [--png]` checks first, then renders each
+document in four variants - `write` (with writing space), `compact`, `solution` and `key` - into
 `build/<slug>/<slug><suffix>.pdf`, with the config's `suffixes` (`--variant` picks some, `--paper` overrides the
-config's `paper`). `--png` also writes every page as a PNG at 144 ppi for review. It renders only with the pinned
-Typst. The build stages what a render needs below the content root's `build/`: the Typst package, the theme's
-tokens (`build/theme.json`), and per document its IR, the student form of its IR (`ir.student.json`) and the
-expanded footer; the package reads nothing else. `write` and `compact` are given the student form, which holds no
-solution, result, answer, hint or mistake and no answer of a text gap (`{{…}}`); a formula with `\gap` has no
-student form until math gaps are blanked. Every page shows a running header (subject · topic), the title block
-(kind · subject · unit and the title, or the variant's name in `solution` and `key`), and a footer from the theme's
-templates with the revision stamp: the short hash and date of the last commit that touched the document's folder,
-with `+` for uncommitted changes (a folder no commit has touched yet gets `HEAD` with `+`), or `SHEETSMITH_REVISION`
-and `SHEETSMITH_DATE` outside git. The fill-in line (`header_fields`) is on page 1 of `write` and `compact`.
+config's `paper`). `--png` also writes every page as a PNG at 144 ppi for review. It renders only with the pinned Typst.
+The build stages what a render needs below the content root's `build/`: the Typst package, the theme's tokens
+(`build/theme.json`), and per document its IR, the student form of its IR (`ir.student.json`) and the expanded footer;
+the package reads nothing else. `write` and `compact` are given the student form, which holds no solution, result,
+answer, hint or mistake and no answer of a gap: a text gap keeps its width, and a formula with gaps keeps only
+`tex_blank`, its LaTeX with a numbered slot in place of each answer, and the gaps' widths. Every page shows a running
+header (subject · topic), the title block (kind · subject · unit and the title, or the variant's name in `solution` and
+`key`), and a footer from the theme's templates with the revision stamp: the short hash and date of the last commit that
+touched the document's folder, with `+` for uncommitted changes (a folder no commit has touched yet gets `HEAD` with
+`+`), or `SHEETSMITH_REVISION` and `SHEETSMITH_DATE` outside git. The fill-in line (`header_fields`) is on page 1 of
+`write` and `compact`.
 
-This version draws text, lists, strong, emphasis, code and links, formulas, headings, breaks, problem headers, given
-values, parts and their work fields. What a variant shows: `write` the prompts and the writing space - `lines` (rows
-one `field.line-pitch` apart) and `box` (an empty, rounded box), each with its bold `label` (above a box; on the first
-line, or above the lines when wider than half the column); `compact` the prompts only; `solution` the prompts, each
-followed by its solution and its `result`, highlighted; `key` the title block and one line per part with a result,
-"1 a)" (or "a)" in a document written with `items`) and the result. `answer`, `hints` and `mistakes` are printed in
-no variant. `break` and `page_break` apply to every variant they list, the key included: there the next line starts
-a new page, also when the part with the `page_break` has no line of its own. A document with gaps (text or math),
-references or figures fails with `render/not-implemented` at the field that holds them, and so does a field of size
-`fill` (it comes with the page budget); such a document leaves no PDF of an earlier build.
+This version draws text, lists, strong, emphasis, code and links, formulas, gaps, headings, breaks, problem headers,
+given values, parts and their work fields. What a variant shows: `write` the prompts and the writing space - `lines`
+(rows one `field.line-pitch` apart) and `box` (an empty, rounded box), each with its bold `label` (above a box; on the
+first line, or above the lines when wider than half the column); `compact` the prompts only; `solution` the prompts,
+each followed by its solution and its `result`, highlighted; `key` the title block and one line per owner with something
+to list, "1 a)" (or "a)" in a document written with `items`): a part's `result`, then the answers of the gaps it owns in
+document order, separated by semicolons; a problem that owns gaps gets a line "1" before its parts (unlabelled in a
+document written with `items`). `answer`, `hints` and `mistakes` are printed in no variant. `break` and `page_break`
+apply to every variant they list, the key included: there the next line starts a new page, also when the part with the
+`page_break` has no line of its own.
+
+Gaps print as a blank in `write` and `compact` and as their answer, highlighted, in `solution`. A text gap is a line of
+its width (`field.gap-s`, `-m`, `-l`, or the length written); `line` takes the rest of the line, at least `field.gap-s`,
+and what follows starts the next line (in a given value, which is set as one piece, it is as long as `field.gap-s`). A math gap is an empty slot of its width, never smaller than `field.gap-math-min`
+(12 × 8 mm), in a fraction and an exponent too. A paragraph or list with a gap has lines at least `space.gap-line-pitch`
+(8 mm) apart. An equation's alt text in the PDF is its LaTeX: with slots in place of the answers in `write` and
+`compact`, with the answers in `solution` and `key`. A document with references or figures fails with
+`render/not-implemented` at the field that holds them, and so does a field of size `fill` (it comes with the page
+budget); such a document leaves no PDF of an earlier build. A gap is never broken across lines, so one wider than the
+text column would run off the page: it fails the build with `layout/oversize` at its field.
 
 Formulas are set by the Typst package [mitex](https://github.com/mitex-rs/mitex) 0.2.8 (Apache-2.0), which the tool
 vendors in `vendor/preview/mitex/0.2.8/` and never downloads, in the theme's math font (`font.math`), with the LaTeX

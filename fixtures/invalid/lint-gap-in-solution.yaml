@@ -1,0 +1,13 @@
+# expect: lint/gap-in-solution 13:42
+schema: 1
+kind: worksheet
+title: A pendulum
+subject: physics
+level: { from: 9 }
+topic: Oscillations
+items:
+  - part:
+      id: period
+      prompt: |
+        For small angles, the period is $T = 2 \pi \gap{\sqrt{l / g}}$.
+      result: $T \approx 2\unit{s}$ for $\gap{l = 1\unit{m}}$

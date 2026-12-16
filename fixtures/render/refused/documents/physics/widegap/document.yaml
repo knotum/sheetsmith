@@ -1,0 +1,14 @@
+# Gaps wider than the text column: write fails with layout/oversize at the prompt and at the field, compact at the
+# prompt (it draws no field); solution and key print the answers and build.
+schema: 1
+kind: worksheet
+title: A wide gap
+subject: physics
+level: { from: 9 }
+topic: Forces
+items:
+  - part:
+      id: weight
+      prompt: |
+        A mass of 1 kg weighs about {{ten newtons on the surface of the earth | width=300mm}}.
+      work: { lines: 1, label: 'In symbols: $F = \gap[300mm]{m g}$' }

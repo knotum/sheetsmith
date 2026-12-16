@@ -7,22 +7,60 @@
  * Every such construct can still be written literally with a backslash escape.
  */
 import type { ErrorCode, Finding } from "../errors.ts";
+import type { MathFields } from "./nodes.ts";
 import type { SourceText } from "./source.ts";
 
 /**
- * What the parsers do with the LaTeX of a formula once the grammar has found it (inline `$…$` or display `$$…$$`,
- * `display` says which): the IR holds what this returns. The normaliser passes the formula normalisation and lint
- * of `src/math/` here, which fails with a `math/*` error at its character in the value through `fail`; without
- * one, a formula is kept as written.
+ * What a text value does with its gaps (spec: _Gaps_, "Ownership"; _Part fields_). The IR builder reads the fields
+ * in document order, so it knows before it parses a field who owns the gaps in it: every gap of the value gets that
+ * `owner`, text gaps (`{{…}}`) and math gaps (`\gap{…}`) alike. A field that may hold no gap - a solution, a result,
+ * the lead - passes `refuse`, and the first gap in it fails with that error, at the gap.
  */
-export type FormulaHandler = (tex: SourceText, display: boolean) => string;
+export type GapPolicy =
+  | { readonly owner: string }
+  | {
+      readonly refuse: {
+        readonly code: ErrorCode;
+        readonly message: string;
+        readonly hint: string;
+      };
+    };
+
+/** Fails with the refusal of `policy` at `offset`, unless the policy gives the gap an owner, which it returns. */
+export function gapOwner(
+  policy: GapPolicy | undefined,
+  offset: number,
+): string {
+  if (policy === undefined) {
+    // Every field the builder parses has a policy; only a test that parses gaps without one gets here.
+    throw new Error("a gap was parsed without a gap policy");
+  }
+  if ("owner" in policy) return policy.owner;
+  const { code, message, hint } = policy.refuse;
+  return fail(code, offset, message, hint);
+}
+
+/**
+ * What the parsers do with the LaTeX of a formula once the grammar has found it (inline `$…$` or display `$$…$$`,
+ * `display` says which): the IR holds what this returns, the formula's fields beside its `type`. The normaliser
+ * passes the formula normalisation, lint and gap resolution of `src/math/` here, which fails with a `math/*` error at
+ * its character in the value through `fail`, and with the refusal of `gaps` at a math gap the field may not hold;
+ * without one, a formula is kept as written.
+ */
+export type FormulaHandler = (
+  tex: SourceText,
+  display: boolean,
+  gaps: GapPolicy | undefined,
+) => MathFields;
 
 export interface ParseOptions {
   readonly formula?: FormulaHandler;
+  /** Who owns the gaps of the value, or why it may hold none; see `GapPolicy`. */
+  readonly gaps?: GapPolicy;
 }
 
-/** A formula as written: the grammar's own reading, without normalisation or lint. */
-export const asWritten: FormulaHandler = (tex) => tex.text;
+/** A formula as written: the grammar's own reading, without normalisation, lint or gap resolution. */
+export const asWritten: FormulaHandler = (tex) => ({ tex: tex.text });
 
 /**
  * A grammar error at `offset` in the text value. The parsers stop at the first one: a hand-written parser that went

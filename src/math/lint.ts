@@ -2,12 +2,16 @@
  * The formula lint (spec: _Math_, E-06): every formula is checked with KaTeX in strict mode, in the mode it is set
  * in (inline or display), so a formula that prints through mitex also renders in a browser later, and an error
  * names the author's line and column instead of surfacing inside Typst. KaTeX knows the shared macros
- * (`SHARED_MACROS`) and, for the lint only, `\gap`: slice B2 resolves gaps into `tex` and `tex_blank`, so here
- * `\gap[30mm]{…}` is checked as its answer alone and its width is left to B2.
+ * (`SHARED_MACROS`) and, for the lint only, `\gap`: the normaliser resolves gaps into `tex` and `tex_blank` after the
+ * lint (`gaps.ts`), so here `\gap[30mm]{…}` is checked as its answer alone and its width is left to the resolution.
+ *
+ * A formula holds no comment (`math/comment`): KaTeX and mitex skip an unescaped `%` up to the end of the line, the
+ * normaliser and the gap resolution do not, so in display math a comment could move where a gap's answer ends and
+ * print part of it in a student variant. A percent sign is `\%`.
  *
  * A formula defines no macro (`math/macro-definition`): it may use LaTeX and the shared macros only. A definition
- * would make the formula render differently in each renderer, and from slice B2 on a macro could hide a `\gap`
- * from the normaliser and print its answer in a student variant (E-07: no macro decides what a variant shows).
+ * would make the formula render differently in each renderer, and a macro could hide a `\gap` from the normaliser
+ * and print its answer in a student variant (E-07: no macro decides what a variant shows).
  *
  * KaTeX strict does not promise that mitex prints a formula: `mitex.ts` adds what mitex needs on top (`math/text`
  * before KaTeX, so a command in a text argument is named as written; `math/unsupported` after it).
@@ -45,8 +49,23 @@ const LINT_MACROS: Readonly<Record<string, string>> = {
 
 const KATEX_HINT = String.raw`Formulas are checked with KaTeX in strict mode, so that print and screen render them alike. Use commands KaTeX supports (https://katex.org/docs/supported), close every { with a }, and write units with \unit{…}, such as \unit{m/s} or \unit{µm}: µ inside \text{…} is an error.`;
 
+/** A control word or symbol, consumed whole so that `\%` is no comment, or a `%` that starts one. */
+const COMMENT = /\\(?:[A-Za-z]+|[^])|(?<comment>%)/g;
+
 /** Lints the normalised formula `tex`; fails with a `math/*` error at its character. */
 export function lintFormula(tex: SourceText, display: boolean): void {
+  const comment = [...tex.text.matchAll(COMMENT)].find(
+    (match) => match.groups?.comment !== undefined,
+  );
+  if (comment !== undefined) {
+    fail(
+      "math/comment",
+      tex.origin(comment.index),
+      "% starts a comment inside a formula",
+      String.raw`A formula holds no LaTeX comment: write a percent sign as \%, and put a remark outside the formula.`,
+    );
+  }
+
   const definition = controlWords(tex.text).find(({ name }) =>
     DEFINITIONS.has(name),
   );

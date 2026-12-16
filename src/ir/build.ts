@@ -13,8 +13,20 @@
  * only in one variant, and numbers must be identical in every variant.
  *
  * Formulas: the grammar hands every formula to the formula handler of `src/math/` (slice B1), which normalises it in
- * the document's language (its decimal separator comes from the locale) and lints it with KaTeX; a `math/*` error is
- * reported at its character like a grammar error. The locale is therefore loaded before any text is parsed.
+ * the document's language (its decimal separator comes from the locale), lints it with KaTeX and resolves its math
+ * gaps; a `math/*` error is reported at its character like a grammar error. The locale is therefore loaded before any
+ * text is parsed.
+ *
+ * Gaps (slice B2, spec: _Gaps_, "Ownership"): the builder reads every problem in document order, so it knows the owner
+ * of each field's gaps before it parses the field (`GapPolicy`): the problem until its first part, then the nearest
+ * preceding part - its prompt, its field labels and every block after it up to the next part. Slice B5 keeps the rule
+ * for a part inside `side.items`: it becomes the owner where it stands. Fields that may hold no gap refuse them, with
+ * the error at the gap:
+ *
+ * - `lint/gap-in-solution`: a part's `solution` (its blocks, captions included), `result`, `hints` and `mistakes`.
+ *   These hold the answers themselves or are never printed; a gap there would have no blank to fill in.
+ * - `lint/gap-outside-problem`: the document's `lead` and `given` values, which belong to no problem, so the key
+ *   would have no line to list the answer on.
  */
 import path from "node:path";
 
@@ -39,7 +51,7 @@ import type { DecimalSeparator } from "../math/normalise.ts";
 import { foldedLineBreak } from "../text/folded.ts";
 import type { InlineRoot, TextRoot } from "../text/nodes.ts";
 import { parseInlineText, parseText } from "../text/parse.ts";
-import type { ParseOptions } from "../text/syntax.ts";
+import type { GapPolicy, ParseOptions } from "../text/syntax.ts";
 import type { YamlFile } from "../yaml/load.ts";
 import { foldedLines } from "../yaml/scalar.ts";
 import {
@@ -66,6 +78,27 @@ export interface IrOptions {
   readonly root: string;
   readonly defaults: DocumentDefaults;
 }
+
+/** The fields of a part that hold its answers or are never printed: no gap there. */
+type AnswerField = "solution" | "result" | "hints" | "mistakes";
+
+/** The gap policy of a part's answer field `field`. */
+const inAnswer = (field: AnswerField): GapPolicy => ({
+  refuse: {
+    code: "lint/gap-in-solution",
+    message: `a gap in a part's ${field}`,
+    hint: String.raw`Gaps belong in the prompt, a field label or the text after the part: the solution variant fills them in and the key lists their answers. Here, write the answer itself; a literal {{ is \{{.`,
+  },
+});
+
+/** The gap policy of the document's lead and given values, which belong to no problem. */
+const OUTSIDE_PROBLEM: GapPolicy = {
+  refuse: {
+    code: "lint/gap-outside-problem",
+    message: "a gap outside every problem",
+    hint: String.raw`A gap belongs to a part or a problem, under which the key lists its answer: move the sentence with the gap into a text item or the given values of a problem, or write the answer itself. A literal {{ is \{{.`,
+  },
+};
 
 /** The student variant a download page offers first unless the document says otherwise (spec: _Document fields_). */
 const DEFAULT_VARIANT = "write";
@@ -158,8 +191,11 @@ class IrBuilder {
         "header_fields",
         document.header_fields ?? defaults.header_fields,
       ),
-      ...optional("lead", lead && this.textOf(lead, ["lead"])),
-      ...optional("given", given && this.given(given, ["given"])),
+      ...optional("lead", lead && this.textOf(lead, ["lead"], OUTSIDE_PROBLEM)),
+      ...optional(
+        "given",
+        given && this.given(given, ["given"], OUTSIDE_PROBLEM),
+      ),
     };
   }
 
@@ -186,6 +222,8 @@ class IrBuilder {
   /** `at` is the problem's path in the file: `[]` for the `items` shorthand, whose problem is the document. */
   private problem(problem: Problem, index: number, at: Path): IrProblem {
     let parts = 0;
+    // Gaps before the problem's first part belong to the problem; from each part on, to that part.
+    let owner: GapPolicy = { owner: problem.id };
     return {
       id: problem.id,
       number: index + 1,
@@ -193,32 +231,48 @@ class IrBuilder {
       ...optional("source", problem.source),
       ...optional(
         "given",
-        problem.given && this.given(problem.given, [...at, "given"]),
+        problem.given && this.given(problem.given, [...at, "given"], owner),
       ),
-      items: problem.items.map((item, itemIndex) =>
-        this.item(item, [...at, "items", itemIndex], () => partLabel(++parts)),
-      ),
+      items: problem.items.map((item, itemIndex) => {
+        if ("part" in item) owner = { owner: item.part.id };
+        return this.item(
+          item,
+          [...at, "items", itemIndex],
+          () => partLabel(++parts),
+          owner,
+        );
+      }),
     };
   }
 
   private given(
     given: NonNullable<Problem["given"]>,
     at: Path,
+    gaps: GapPolicy,
   ): NonNullable<IrProblem["given"]> {
     return given.map(({ label, value }, index) => ({
-      label: this.inlineOf(label, [...at, index, "label"]),
-      value: this.inlineOf(value, [...at, index, "value"]),
+      label: this.inlineOf(label, [...at, index, "label"], gaps),
+      value: this.inlineOf(value, [...at, index, "value"], gaps),
     }));
   }
 
-  private item(item: Item, at: Path, nextLabel: () => string): IrItem {
+  /** `gaps` owns the gaps of the item: its part, or the part or problem before it. */
+  private item(
+    item: Item,
+    at: Path,
+    nextLabel: () => string,
+    gaps: GapPolicy,
+  ): IrItem {
     if ("text" in item) {
-      return { type: "text", content: this.textOf(item.text, [...at, "text"]) };
+      return {
+        type: "text",
+        content: this.textOf(item.text, [...at, "text"], gaps),
+      };
     }
     if ("heading" in item) {
       return {
         type: "heading",
-        content: this.inlineOf(item.heading, [...at, "heading"]),
+        content: this.inlineOf(item.heading, [...at, "heading"], gaps),
       };
     }
     if ("break" in item) {
@@ -228,52 +282,63 @@ class IrBuilder {
       };
     }
     if ("part" in item) {
-      return this.part(item.part, [...at, "part"], nextLabel());
+      return this.part(item.part, [...at, "part"], nextLabel(), gaps);
     }
     return {
-      ...this.figure(item.figure, [...at, "figure"]),
+      ...this.figure(item.figure, [...at, "figure"], gaps),
       ...optional("id", item.figure.id),
       number: ++this.figures,
     };
   }
 
-  private part(part: Part, at: Path, label: string): IrPart {
+  /** `gaps` owns the gaps of the part's prompt and field labels: the part itself. */
+  private part(part: Part, at: Path, label: string, gaps: GapPolicy): IrPart {
     const { solution, result, hints, mistakes } = part;
     return {
       type: "part",
       id: part.id,
       label,
-      prompt: this.textOf(part.prompt, [...at, "prompt"]),
+      prompt: this.textOf(part.prompt, [...at, "prompt"], gaps),
       work: workFields(part.work).map((field, index) =>
         this.field(
           field,
           Array.isArray(part.work) ? [...at, "work", index] : [...at, "work"],
+          gaps,
         ),
       ),
       ...optional(
         "solution",
         solution && this.solution(solution, [...at, "solution"]),
       ),
-      ...optional("result", result && this.inlineOf(result, [...at, "result"])),
+      ...optional(
+        "result",
+        result && this.inlineOf(result, [...at, "result"], inAnswer("result")),
+      ),
       ...optional("answer", part.answer),
       ...optional(
         "hints",
-        hints?.map((hint, index) => this.textOf(hint, [...at, "hints", index])),
+        hints?.map((hint, index) =>
+          this.textOf(hint, [...at, "hints", index], inAnswer("hints")),
+        ),
       ),
       ...optional(
         "mistakes",
         mistakes?.map((mistake, index) =>
-          this.textOf(mistake, [...at, "mistakes", index]),
+          this.textOf(
+            mistake,
+            [...at, "mistakes", index],
+            inAnswer("mistakes"),
+          ),
         ),
       ),
       page_break: part.page_break ?? [],
     };
   }
 
-  private field(field: WorkField, at: Path): IrWorkField {
+  private field(field: WorkField, at: Path, gaps: GapPolicy): IrWorkField {
     const label = optional(
       "label",
-      field.label && this.inlineOf(field.label, [...at, "label"]),
+      field.label && this.inlineOf(field.label, [...at, "label"], gaps),
     );
     return "lines" in field
       ? { type: "lines", lines: field.lines, ...label }
@@ -285,31 +350,33 @@ class IrBuilder {
     solution: NonNullable<Part["solution"]>,
     at: Path,
   ): IrSolutionItem[] {
+    const gaps = inAnswer("solution");
     if (!Array.isArray(solution)) {
-      return [{ type: "text", content: this.textOf(solution, at) }];
+      return [{ type: "text", content: this.textOf(solution, at, gaps) }];
     }
     return solution.map((item: SolutionItem, index): IrSolutionItem => {
       const itemAt = [...at, index];
       if ("text" in item) {
         return {
           type: "text",
-          content: this.textOf(item.text, [...itemAt, "text"]),
+          content: this.textOf(item.text, [...itemAt, "text"], gaps),
         };
       }
       if ("heading" in item) {
         return {
           type: "heading",
-          content: this.inlineOf(item.heading, [...itemAt, "heading"]),
+          content: this.inlineOf(item.heading, [...itemAt, "heading"], gaps),
         };
       }
-      return this.figure(item.figure, [...itemAt, "figure"]);
+      return this.figure(item.figure, [...itemAt, "figure"], gaps);
     });
   }
 
-  /** The keys every figure has, numbered or not. */
+  /** The keys every figure has, numbered or not; `gaps` owns or refuses the gaps of its caption. */
   private figure(
     figure: Omit<Figure, "id">,
     at: Path,
+    gaps: GapPolicy,
   ): Extract<IrSolutionItem, { type: "figure" }> {
     const file = path.resolve(this.folder, figure.src);
     return {
@@ -318,7 +385,8 @@ class IrBuilder {
       alt: figure.alt,
       ...optional(
         "caption",
-        figure.caption && this.inlineOf(figure.caption, [...at, "caption"]),
+        figure.caption &&
+          this.inlineOf(figure.caption, [...at, "caption"], gaps),
       ),
       width: figure.width,
       styled: figure.styled,
@@ -327,18 +395,18 @@ class IrBuilder {
     };
   }
 
-  private textOf(value: TextSource, at: Path): TextRoot {
+  private textOf(value: TextSource, at: Path, gaps: GapPolicy): TextRoot {
     if (!this.foldedAway(at)) {
-      const parsed = parseText(value, this.parse);
+      const parsed = parseText(value, { ...this.parse, gaps });
       if (parsed.ok) return parsed.value;
       this.reportInValue(parsed.finding, at);
     }
     return { type: "root", children: [] };
   }
 
-  private inlineOf(value: InlineSource, at: Path): InlineRoot {
+  private inlineOf(value: InlineSource, at: Path, gaps: GapPolicy): InlineRoot {
     if (!this.foldedAway(at)) {
-      const parsed = parseInlineText(value, this.parse);
+      const parsed = parseInlineText(value, { ...this.parse, gaps });
       if (parsed.ok) return parsed.value;
       this.reportInValue(parsed.finding, at);
     }

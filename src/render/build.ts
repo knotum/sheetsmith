@@ -10,11 +10,11 @@
  *
  * Errors are collected like the check's: a document the renderer cannot draw yet (`render/not-implemented`), whose
  * formulas lack the vendored mitex or the theme's math font (`render/missing-package`, `render/missing-font`, see
- * `math.ts`), whose render makes Typst warn (`typst/warning`) or that has a unit taller than a page
- * (`layout/oversize`), fails on its own, and the other documents still build. A check error or a broken theme stops
- * the build before anything is rendered. A variant whose render failed leaves no PDF behind, and a document that is
- * not rendered at all (a check error, a broken theme, `render/not-implemented`) keeps no staged file, PDF or PNG of
- * an earlier build.
+ * `math.ts`), whose render makes Typst warn (`typst/warning`) or that has a unit taller than a page or a gap wider
+ * than the text column (`layout/oversize`), fails on its own, and the other documents still build. A check error or a
+ * broken theme stops the build before anything is rendered. A variant whose render failed leaves no PDF behind, and a
+ * document that is not rendered at all (a check error, a broken theme, `render/not-implemented`) keeps no staged
+ * file, PDF or PNG of an earlier build.
  */
 import { readdirSync, rmSync } from "node:fs";
 import path from "node:path";
@@ -36,6 +36,8 @@ import {
   overflows,
   oversizeDiagnostics,
   parseLayoutReport,
+  wideGapDiagnostics,
+  type LayoutReport,
 } from "./layout.ts";
 import { mathCheck } from "./math.ts";
 import { revisionOf, type Revision } from "./revision.ts";
@@ -66,6 +68,8 @@ export interface BuildOutput {
   readonly variant: Variant;
   readonly pdf: string;
   readonly pngs: readonly string[];
+  /** Its layout markers as `typst eval` read them, before the PDF was compiled. */
+  readonly layout: LayoutReport;
 }
 
 export interface BuildReport {
@@ -233,14 +237,17 @@ async function renderDocument(
         LAYOUT_EXPRESSION,
       ]);
       const found = typstDiagnostics(laidOut, run);
-      if (found.length === 0) {
+      const layout =
+        found.length === 0 ? parseLayoutReport(laidOut.stdout) : undefined;
+      if (layout !== undefined) {
         found.push(
           ...oversizeDiagnostics(
-            overflows(parseLayoutReport(laidOut.stdout)),
+            overflows(layout),
             ir,
             variant,
             options.locate,
           ),
+          ...wideGapDiagnostics(layout, ir, variant, options.locate),
         );
       }
       if (found.length === 0) {
@@ -268,12 +275,14 @@ async function renderDocument(
           ),
         );
       }
-      if (found.length > 0) {
+      if (found.length > 0 || layout === undefined) {
         rmSync(pdf, { force: true });
         for (const page of pngsNow()) rmSync(page);
         return { diagnostics: found };
       }
-      return { output: { slug: ir.slug, variant, pdf, pngs: pngsNow() } };
+      return {
+        output: { slug: ir.slug, variant, pdf, pngs: pngsNow(), layout },
+      };
     }),
   );
   return {

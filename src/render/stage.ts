@@ -4,8 +4,9 @@
  *
  * - `build/_packages/local/sheetsmith/<version>/`: a copy of the tool's `typst/` package with a generated
  *   `typst.toml`, whose version is the tool's (`package.json` is its one source), and `math.json`, what formulas
- *   need from the normaliser's side: the import spec of the vendored mitex (`packages.ts`) and the shared macros as
- *   LaTeX definitions (`src/math/latex.ts`), so neither is written twice;
+ *   need from the normaliser's side: the import spec of the vendored mitex (`packages.ts`), the shared macros and
+ *   those of the gaps as LaTeX definitions, and the Typst functions the gap macros are carried by
+ *   (`src/math/latex.ts`), so none of it is written twice;
  * - `build/theme.json`: the theme's tokens; `build/theme-assets/`: its `assets/`;
  * - per document, in `build/<slug>/`: `ir.json` (the full IR, written by the check step), `ir.student.json` (the
  *   student form for `write` and `compact`, E-07), `footer.json` (the footer's token templates expanded per
@@ -25,7 +26,7 @@ import {
 import path from "node:path";
 
 import type { Ir } from "../ir/schema.ts";
-import { newcommands } from "../math/latex.ts";
+import { GAP_CARRIERS, newcommands } from "../math/latex.ts";
 import { studentIr } from "../ir/student.ts";
 import { buildDir } from "../ir/write.ts";
 import { toolPaths } from "../paths.ts";
@@ -67,7 +68,7 @@ export function stageShared(root: string, theme: Theme): void {
   );
   writeFileSync(
     path.join(packageDir, "math.json"),
-    `${JSON.stringify({ package: importSpec(MITEX), macros: newcommands() }, null, 2)}\n`,
+    `${JSON.stringify({ package: importSpec(MITEX), macros: newcommands(), gaps: GAP_CARRIERS }, null, 2)}\n`,
   );
 
   writeFileSync(

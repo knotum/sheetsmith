@@ -17,7 +17,7 @@
   pad(left: indent, [
     #text(weight: "semibold", ir.labels.given)
     #h(size(theme.space.paragraph))
-    #given.map(entry => box[#inline-text(entry.label): #inline-text(entry.value)]).join(h(size(theme.space.block)))
+    #given.map(entry => box[#inline-text(entry.label, theme, boxed: true): #inline-text(entry.value, theme, boxed: true)]).join(h(size(theme.space.block)))
   ]),
 )
 
@@ -29,7 +29,7 @@
 /// as a whole, so a long text would leave most of a page blank and drag the headers before it along, where the spec
 /// wants long text to break between lines (Page breaking). Its height is measured at the width of the text area.
 #let context-text(item, theme) = context {
-  let body = pad(left: size(theme.space.label-gutter), text-blocks(item.content))
+  let body = pad(left: size(theme.space.label-gutter), text-blocks(item.content, theme))
   let margin = theme.page.margin
   let width = page.width - size(margin.left) - size(margin.right)
   let area = page.height - size(margin.top) - size(margin.bottom)
@@ -50,7 +50,7 @@
     block(
       above: size(theme.space.part) + size(theme.space.paragraph),
       sticky: true,
-      pad(left: gutter, heading(level: 3, inline-text(item.content))),
+      pad(left: gutter, heading(level: 3, inline-text(item.content, theme))),
     )
   } else if item.type == "break" {
     if mode in item.variants { pagebreak(weak: true) }
@@ -80,7 +80,7 @@
 #let body(ir, mode, theme) = {
   let meta = ir.meta
   if "lead" in meta {
-    block(above: size(theme.space.block), text-blocks(meta.lead))
+    block(above: size(theme.space.block), text-blocks(meta.lead, theme))
   }
   if "given" in meta { given-row(meta.given, ir, theme) }
   for (index, problem) in ir.problems.enumerate() {

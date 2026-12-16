@@ -16,9 +16,43 @@ export const SHARED_MACROS: Readonly<Record<string, string>> = {
   "\\unit": "\\,\\mathrm{#1}",
 };
 
-/** The shared macros as LaTeX definitions, as mitex reads them before a formula. */
+/**
+ * What the Typst package binds to a resolved gap's macros (spec: _Gaps_, "Resolution"). `\gapslot{n}` and
+ * `\gapanswer{…}` are no LaTeX an author may write - KaTeX does not know them, so the lint refuses them as unknown
+ * commands - and only the renderer defines them. mitex 0.2.8 cannot be given a command of its own: its command table
+ * is compiled into its WebAssembly module, and it refuses an unknown command (verified). So each macro is defined
+ * through a carrier, a command that mitex converts into a call of a Typst function by name, which the package binds
+ * to its own drawing when it evaluates mitex's output (`typst/src/math.typ`):
+ *
+ * - `\gapslot{n}` is `\includegraphics{sheetsmith-gapslot-n}`, which mitex writes as `#image("sheetsmith-gapslot-n")`:
+ *   a string argument, so the number arrives as written;
+ * - `\gapanswer{…}` is `\tag{…}`, which mitex writes as `mitexlabel(…)`, its argument still math, so the answer keeps
+ *   its size in an exponent or a fraction.
+ *
+ * Both carriers are refused to authors by the lint (`\includegraphics` and `\tag` are in `mitex.ts`'s list of what
+ * mitex does not set, `\label`, the other command mitex writes as `mitexlabel`, is unknown to KaTeX), so only these
+ * macros reach the bound functions. The bindings are staged beside the macros (`math.json`), from this one source.
+ */
+export const GAP_CARRIERS = {
+  slot: { function: "image", prefix: "sheetsmith-gapslot-" },
+  answer: { function: "mitexlabel" },
+} as const;
+
+/** The macros of a resolved formula's gaps, defined through their carriers (`GAP_CARRIERS`). */
+export const GAP_MACROS: Readonly<Record<string, string>> = {
+  "\\gapslot": `\\includegraphics{${GAP_CARRIERS.slot.prefix}#1}`,
+  "\\gapanswer": "\\tag{#1}",
+};
+
+/** The macros the renderer defines before every formula: the shared ones and those of the gaps. */
+export const RENDER_MACROS: Readonly<Record<string, string>> = {
+  ...SHARED_MACROS,
+  ...GAP_MACROS,
+};
+
+/** Macros as LaTeX definitions, as mitex reads them before a formula: by default those of `RENDER_MACROS`. */
 export function newcommands(
-  macros: Readonly<Record<string, string>> = SHARED_MACROS,
+  macros: Readonly<Record<string, string>> = RENDER_MACROS,
 ): string {
   return Object.entries(macros)
     .map(([name, body]) => {
@@ -110,15 +144,3 @@ export function inTextArgument(
       ({ range }) => range !== undefined && at >= range.start && at < range.end,
     );
 }
-
-/**
- * A math gap, `\gap{…}` or `\gap[…]{…}` (spec: _Gaps_), anywhere in a formula. Slice B2 resolves them into `tex` and
- * `tex_blank`; until then such a formula holds its answer and must not reach a student variant. Deliberately wider
- * than a control word (it also matches the letters after `\\`): the student schema refuses what this matches
- * (`src/text/nodes.ts`), and the build refuses the same formulas before it projects (`src/render/unsupported.ts`), so
- * the two can never disagree.
- */
-export const MATH_GAP = /\\gap(?![A-Za-z])/;
-
-/** Whether the formula `tex` holds a math gap. */
-export const hasMathGap = (tex: string): boolean => MATH_GAP.test(tex);

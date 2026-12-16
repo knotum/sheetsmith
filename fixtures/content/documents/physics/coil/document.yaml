@@ -1,0 +1,48 @@
+# yaml-language-server: $schema=../../../../../schema/document.v1.json
+schema: 1
+kind: worksheet
+title: A coil in a circuit
+subject: physics
+level: { from: 10 }
+topic: Induction
+lead: |
+  A coil opposes every change of the current through it. Fill in the gaps.
+problems:
+  - id: coil
+    title: Self-induction
+    given:
+      - label: Inductance
+        value: $L = \num{0.5}\unit{H}$
+    items:
+      - text: |
+          A changing current in a coil induces a voltage in the coil itself. This is called
+          {{self-induction | width=l}}.
+      - part:
+          id: law
+          prompt: |
+            Complete the law: $U = \gap{-L \cdot \dot I}$. The minus sign says that the induced
+            voltage works {{against}} the change of the current.
+      - part:
+          id: unit
+          prompt: |
+            The unit of the inductance is the {{henry | width=s}}, and
+            $1\unit{H} = 1\,\frac{\gap[15mm]{\mathrm{V} \cdot \mathrm{s}}}{\mathrm{A}}$.
+          work: { lines: 1, label: 'Its symbol: {{H | width=60mm}}' }
+      - part:
+          id: voltage
+          prompt: |
+            In $\Delta t = \num{0.1}\unit{s}$ the current falls from $2\unit{A}$ to zero. Find the
+            induced voltage.
+
+            $$ U = -L \frac{\Delta I}{\Delta t} = \gap[30mm]{10\unit{V}} $$
+          work: { lines: 2 }
+          solution: |
+            $U = -\num{0.5}\unit{H} \cdot \frac{-2\unit{A}}{\num{0.1}\unit{s}} = 10\unit{V}$
+          result: $U = 10\unit{V}$
+      - part:
+          id: store
+          prompt: |
+            Read on and fill in the gaps.
+      - text: |
+          For a moment the coil drives the current on. Its energy is $E = \frac{1}{2} L I^{\gap[5mm]{2}}$,
+          and it is stored {{in its magnetic field | width=line}} {{not in a charge | width=line}}

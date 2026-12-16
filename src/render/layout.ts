@@ -17,12 +17,21 @@
  * Units in phase A: a part's prompt with its first work field (field 0; only the field's first 30 mm when it is
  * taller than 120 mm) and every further field up to 120 mm (field n). Notes, figures, table rows and side blocks
  * join with their slices.
+ *
+ * Gaps (slice B2) carry markers too, at the top left and the bottom right corner of each blank and slot
+ * (`typst/src/gaps.typ`): `gapBoxes` reads their size and place back, which is how the render tests check the gap
+ * widths and the gap line pitch (spec: _Test contract_, "Gap sizes and the gap line pitch"). A blank or slot is never
+ * broken across lines, so one wider than the rest of its line moves to the next, and one wider than the text column
+ * runs off the right edge of the page, again without a warning: `wideGaps` finds every box that ends right of the
+ * text area, and the build fails it with `layout/oversize` at the field that holds the gap (`wideGapDiagnostics`).
+ * The markers carry no place in the document; the gaps a variant draws are matched to them in document order.
  */
 import { z } from "zod";
 
 import type { Diagnostic, SourceLocation } from "../errors.ts";
 import type { Ir } from "../ir/schema.ts";
 import { partPaths } from "../ir/paths.ts";
+import { walkIr } from "../ir/walk.ts";
 import type { Path } from "../schema/validate.ts";
 import type { Variant } from "../schema/shared.ts";
 import { packageSpec } from "./stage.ts";
@@ -39,10 +48,21 @@ const marker = z.strictObject({
   y: z.number(),
 });
 
+const gapMarker = z.strictObject({
+  edge: z.enum(["start", "end"]),
+  /** A text gap's blank, or a math gap's slot. */
+  kind: z.enum(["text", "math"]),
+  page: z.int().min(1),
+  /** From the left and the top of the page, in points. */
+  x: z.number(),
+  y: z.number(),
+});
+
 const layoutReportSchema = z.strictObject({
-  /** The bottom edge of the text area, from the top of the page, in points. */
-  area: z.strictObject({ bottom: z.number() }),
+  /** The bottom and right edges of the text area, from the top and the left of the page, in points. */
+  area: z.strictObject({ bottom: z.number(), right: z.number() }),
   units: z.array(marker),
+  gaps: z.array(gapMarker),
 });
 
 export type LayoutReport = z.output<typeof layoutReportSchema>;
@@ -96,6 +116,47 @@ export function overflows(report: LayoutReport): Overflow[] {
   });
 }
 
+/** A gap's blank or slot as laid out, in points: its top left corner, its width and its height. */
+export interface GapBox {
+  readonly kind: "text" | "math";
+  readonly page: number;
+  readonly x: number;
+  readonly y: number;
+  readonly width: number;
+  readonly height: number;
+}
+
+/**
+ * The blank or slot of every gap of `report`, in document order.
+ *
+ * @throws {Error} for markers that do not alternate start, end of one kind: the package emits both in one box, so it
+ * is a bug
+ */
+export function gapBoxes(report: LayoutReport): GapBox[] {
+  const boxes: GapBox[] = [];
+  for (let index = 0; index < report.gaps.length; index += 2) {
+    const start = report.gaps[index];
+    const end = report.gaps[index + 1];
+    if (
+      start?.edge !== "start" ||
+      end?.edge !== "end" ||
+      start.kind !== end.kind ||
+      start.page !== end.page
+    ) {
+      throw new Error(`the gap markers do not pair up at ${index}`);
+    }
+    boxes.push({
+      kind: start.kind,
+      page: start.page,
+      x: start.x,
+      y: start.y,
+      width: end.x - start.x,
+      height: end.y - start.y,
+    });
+  }
+  return boxes;
+}
+
 /** `layout/oversize` for each overflow, at the part (or field) in the document; `locate` maps a path in the file. */
 export function oversizeDiagnostics(
   found: readonly Overflow[],
@@ -123,5 +184,74 @@ export function oversizeDiagnostics(
           hint: "A work field up to 120 mm is never split across pages: make it smaller, or write it as two fields.",
           location: locate([...partPath, "work", field]),
         };
+  });
+}
+
+/**
+ * A box may end this far right of the text area: a gap of width `line` ends at its edge, give or take Typst's
+ * floating point, and nothing narrower than a hair can be seen.
+ */
+const GAP_TOLERANCE_PT = 0.1;
+
+/** The index, in document order, of every gap box of `report` that ends right of the text area. */
+export function wideGaps(report: LayoutReport): number[] {
+  return gapBoxes(report).flatMap((box, index) =>
+    box.x + box.width > report.area.right + GAP_TOLERANCE_PT ? [index] : [],
+  );
+}
+
+/**
+ * The path in the file of the field that holds each gap `variant` draws as a blank or slot, in document order: every
+ * gap in `write`; in `compact`, which draws no work field, all but those in a field's label; none in `solution` and
+ * `key`, which print the answers. The parts' answer fields hold no gap (`lint/gap-in-solution`), the document's lead
+ * and given values neither (`lint/gap-outside-problem`).
+ */
+function blankPaths(ir: Ir, variant: Variant): Path[] {
+  if (variant !== "write" && variant !== "compact") return [];
+  return [...walkIr(ir)].flatMap((visit) => {
+    if (visit.kind !== "node") return [];
+    if (variant === "compact" && visit.path.includes("work")) return [];
+    const { node } = visit;
+    const count =
+      node.type === "gap"
+        ? 1
+        : node.type === "math" || node.type === "math_display"
+          ? (node.gaps?.length ?? 0)
+          : 0;
+    return Array.from({ length: count }, () => visit.path);
+  });
+}
+
+/**
+ * `layout/oversize` for each gap of `report` that runs off the page, at the field that holds it.
+ *
+ * @throws {Error} when the variant drew another number of gaps than the IR holds for it: a bug in Sheetsmith
+ */
+export function wideGapDiagnostics(
+  report: LayoutReport,
+  ir: Ir,
+  variant: Variant,
+  locate: (path: Path) => SourceLocation,
+): Diagnostic[] {
+  const paths = blankPaths(ir, variant);
+  const boxes = gapBoxes(report);
+  if (boxes.length !== paths.length) {
+    throw new Error(
+      `${ir.slug}, ${variant}: ${boxes.length} gaps drawn, ${paths.length} in the IR`,
+    );
+  }
+  return wideGaps(report).map((index) => {
+    const box = boxes[index];
+    const at = paths[index];
+    if (box === undefined || at === undefined) {
+      throw new Error(`no gap at ${index}`);
+    }
+    const width = (box.width * 25.4) / 72;
+    return {
+      code: "layout/oversize",
+      message: `a gap ${width.toFixed(0)} mm wide runs off the right edge of the page in ${variant}`,
+      hint: "A gap is never broken across lines, so it must fit the text column, less the space of a part's label: make it narrower, or write width=line for the rest of the line.",
+      location: locate(at),
+    };
   });
 }

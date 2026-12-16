@@ -1,0 +1,14 @@
+# expect: lint/gap-outside-problem 9:21
+schema: 1
+kind: worksheet
+title: A pendulum
+subject: physics
+level: { from: 9 }
+topic: Oscillations
+lead: |
+  A pendulum swings {{to and fro}}.
+items:
+  - part:
+      id: period
+      prompt: |
+        A longer string makes the swing {{slower}}.

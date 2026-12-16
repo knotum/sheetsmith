@@ -8,6 +8,10 @@ import { describe, expect, it } from "vitest";
 
 import type { BlockNode, InlineNode } from "./nodes.ts";
 import { parseInlineText, parseText } from "./parse.ts";
+import type { ParseOptions } from "./syntax.ts";
+
+/** Every gap of these values belongs to the part "p". */
+const options: ParseOptions = { gaps: { owner: "p" } };
 
 const t = (value: string): InlineNode => ({ type: "text", value });
 const p = (...children: InlineNode[]): BlockNode => ({
@@ -25,6 +29,7 @@ const gap = (answer: string, width = "m"): InlineNode => ({
   type: "gap",
   answer,
   width,
+  owner: "p",
 });
 
 describe("the text grammar parses", () => {
@@ -143,7 +148,7 @@ describe("the text grammar parses", () => {
       ],
     ],
   ])("%s", (_, source, children) => {
-    expect(parseText(source)).toEqual({
+    expect(parseText(source, options)).toEqual({
       ok: true,
       value: { type: "root", children },
     });
@@ -153,7 +158,7 @@ describe("the text grammar parses", () => {
   it.each(Array.from("!\"#$%&'()*+,-./:;<=>?@[\\]^_`{|}~"))(
     "the escape \\%s as the character itself",
     (char) => {
-      expect(parseText(`a\\${char}b`)).toEqual({
+      expect(parseText(`a\\${char}b`, options)).toEqual({
         ok: true,
         value: { type: "root", children: [p(t(`a${char}b`))] },
       });
@@ -161,7 +166,7 @@ describe("the text grammar parses", () => {
   );
 
   it("an inline field as the content of its one paragraph", () => {
-    expect(parseInlineText("**a** $b$")).toEqual({
+    expect(parseInlineText("**a** $b$", options)).toEqual({
       ok: true,
       value: {
         type: "root",
@@ -219,7 +224,9 @@ describe("the text grammar rejects", () => {
     ["text/not-inline", "$$x$$", 0, "inline"],
   ])("%s in %j at %i", (code, source, offset, textClass) => {
     const result =
-      textClass === "text" ? parseText(source) : parseInlineText(source);
+      textClass === "text"
+        ? parseText(source, options)
+        : parseInlineText(source, options);
     expect(result.ok).toBe(false);
     if (result.ok) return;
     expect({

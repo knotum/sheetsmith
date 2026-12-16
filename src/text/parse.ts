@@ -167,7 +167,7 @@ function parseBlocks(
       closeList();
       blocks.push({
         type: "math_display",
-        tex: (options.formula ?? asWritten)(display.tex, true),
+        ...(options.formula ?? asWritten)(display.tex, true, options.gaps),
       });
       skip = display.lines - 1;
       continue;

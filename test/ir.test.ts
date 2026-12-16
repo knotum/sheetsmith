@@ -2,8 +2,9 @@
  * Spec, slice A4: every fixture IR validates against `schema/ir.v1.json`; from slice A5 on, so does its student form,
  * which `write` and `compact` receive (E-07). The file is read as committed and checked with a JSON Schema validator
  * of its own (Ajv), not with the zod schema it was generated from, so a generation that loses a rule fails here;
- * `just verify` checks that the file is current. The student form's objects are closed and its math refuses `\gap`,
- * so a student IR that held a solution, a result or a gap's answer, in text or in a formula, fails too.
+ * `just verify` checks that the file is current. The student form's objects are closed and its math holds a formula
+ * with gaps only as `tex_blank`, so a student IR that held a solution, a result or a gap's answer, in text or in a
+ * formula, fails too.
  */
 import { readFileSync } from "node:fs";
 import path from "node:path";
@@ -11,6 +12,7 @@ import { Ajv2020 } from "ajv/dist/2020.js";
 import { expect, it } from "vitest";
 
 import { checkContent } from "../src/check.ts";
+import { gapsOf } from "../src/ir/gaps.ts";
 import { studentIr } from "../src/ir/student.ts";
 import { toolDir } from "../src/paths.ts";
 
@@ -40,24 +42,74 @@ it.each(
   expect(validate.errors ?? []).toEqual([]);
 });
 
-// Until slice B2 blanks math gaps (`tex_blank`), a formula with `\gap` holds its answer: no student form may carry it.
+// A formula with gaps reaches a student variant only as tex_blank and the gaps' widths (slice B2): a student IR whose
+// formula holds an answer, or a \gap the normaliser did not resolve, must fail. A line break before the letters "gap"
+// is no command, for the schema as for the normaliser: such a formula passes.
 it.each([
-  { type: "math", tex: "U = \\gap{-L \\cdot \\dot I}" },
-  { type: "math_display", tex: "U = \\gap[30mm]{-L \\cdot \\dot I}" },
-])("a student IR with \\gap in $type fails ir.v1.json", (formula) => {
-  const ir = report.irs.find((candidate) => candidate.slug === "pendulum");
+  {
+    valid: false,
+    formula: { type: "math", tex: String.raw`U = \gapanswer{-L \cdot \dot I}` },
+  },
+  {
+    valid: false,
+    formula: { type: "math", tex: String.raw`U = \gap[30mm]{-L \cdot \dot I}` },
+  },
+  {
+    valid: false,
+    formula: {
+      type: "math_display",
+      tex_blank: String.raw`U = \gapslot{1}`,
+      gaps: [{ width: "m", answer: String.raw`-L \cdot \dot I` }],
+    },
+  },
+  {
+    valid: true,
+    formula: {
+      type: "math_display",
+      tex: String.raw`\begin{aligned} a &= 1 \\gap &= 2 \end{aligned}`,
+    },
+  },
+])(
+  "a student IR with $formula.type $formula.tex: valid $valid",
+  ({ valid, formula }) => {
+    const ir = report.irs.find((candidate) => candidate.slug === "pendulum");
+    expect(ir).toBeDefined();
+    const student = JSON.parse(JSON.stringify(ir && studentIr(ir))) as {
+      problems: {
+        items: { type: string; content?: { children: unknown[] } }[];
+      }[];
+    };
+    const block =
+      formula.type === "math"
+        ? { type: "paragraph", children: [formula] }
+        : formula;
+    student.problems[0]?.items
+      .find((entry) => entry.type === "text")
+      ?.content?.children.push(block);
+    expect(validate(student)).toBe(valid);
+  },
+);
+
+// Slice B2, _Tests_ "ownership rows": a gap belongs to the nearest preceding part of its problem in document order,
+// or to the problem before its first part (spec: _Gaps_, "Ownership"). Each gap of coil, written from the fixture by
+// hand: before the first part, in prompts (text and math, inline and display), in a field label, and in a text item
+// after a part.
+it.each([
+  ["self-induction", "coil"],
+  [String.raw`-L \cdot \dot I`, "law"],
+  ["against", "law"],
+  ["henry", "unit"],
+  [String.raw`\mathrm{V} \cdot \mathrm{s}`, "unit"],
+  ["H", "unit"],
+  [String.raw`10\unit{V}`, "voltage"],
+  ["2", "store"],
+  ["in its magnetic field", "store"],
+  ["not in a charge", "store"],
+])("the gap %j of coil belongs to %s", (answer, owner) => {
+  const ir = report.irs.find((candidate) => candidate.slug === "coil");
   expect(ir).toBeDefined();
-  const student = JSON.parse(JSON.stringify(ir && studentIr(ir))) as {
-    problems: {
-      items: { type: string; content?: { children: unknown[] } }[];
-    }[];
-  };
-  const block =
-    formula.type === "math"
-      ? { type: "paragraph", children: [formula] }
-      : formula;
-  student.problems[0]?.items
-    .find((entry) => entry.type === "text")
-    ?.content?.children.push(block);
-  expect(validate(student)).toBe(false);
+  const gaps = ir === undefined ? [] : [...gapsOf(ir)];
+  expect(
+    gaps.filter((gap) => gap.answer === answer).map((gap) => gap.owner),
+  ).toEqual([owner]);
 });
