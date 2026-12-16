@@ -1,0 +1,14 @@
+# A math gap holds its answer in the formula until slice B2 blanks it: refused before that with render/not-implemented
+# at the field, before the student form is projected.
+schema: 1
+kind: worksheet
+title: A pendulum with a gap
+subject: physics
+level: { from: 9 }
+topic: Oscillations
+items:
+  - part:
+      id: period
+      prompt: |
+        For small angles, the period is $T = 2 \pi \gap{\sqrt{l / g}}$.
+      work: { lines: 2 }

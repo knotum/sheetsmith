@@ -7,7 +7,8 @@
  *
  * A search that finds nothing proves nothing on its own, so the last test runs the same searches where the sentinels
  * belong: the solution's text and result in the solution's text layer, its two headings in its bytes (the outline),
- * one as an ASCII literal and one, with an en dash, as UTF-16BE in hex; the result in the key.
+ * one as an ASCII literal and one, with an en dash, as UTF-16BE in hex, its formulas in its bytes as well (the
+ * equations' alt text, slice B1); the result in the key.
  */
 import { readFileSync } from "node:fs";
 import path from "node:path";
@@ -22,8 +23,8 @@ const root = path.join(toolDir, "fixtures", "render", "leak");
 
 /** The sentinels of the fixture, by the part key that holds them; written from the fixture, by hand. */
 const sentinels = {
-  solution: ["QXSOLTEXT", "QXSOLLIST", "QXHEADASCII", "QXHEADUTF"],
-  result: ["QXRESULT"],
+  solution: ["QXSOLTEXT", "QXSOLLIST", "QXSOLMATH", "QXHEADASCII", "QXHEADUTF"],
+  result: ["QXRESULT", "QXRESMATH"],
   answer: ["QXANSWER", "QXUNIT"],
   hints: ["QXHINT"],
   mistakes: ["QXMISTAKE"],
@@ -95,6 +96,8 @@ it("the same searches find the sentinels where they belong", async () => {
       ),
       "QXHEADASCII in the bytes as ASCII",
       "QXHEADUTF in the bytes as UTF-16BE in hex",
+      "QXSOLMATH in the bytes as ASCII",
+      "QXRESMATH in the bytes as ASCII",
     ]),
   );
   expect(await occurrences(pdfOf("key"), sentinels.result)).toContain(

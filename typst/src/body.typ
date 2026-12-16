@@ -34,7 +34,9 @@
   let width = page.width - size(margin.left) - size(margin.right)
   let area = page.height - size(margin.top) - size(margin.bottom)
   let short = measure(width: width, body).height <= area * sticky-share
-  block(above: size(theme.space.block), sticky: short, body)
+  // Full width: without it, display math in a text item was centred over the width of the item's text rather than
+  // over the column, as it is in prompts and solutions (seen in the review pages of slice B1).
+  block(width: 100%, above: size(theme.space.block), sticky: short, body)
 }
 
 /// One item of a problem.

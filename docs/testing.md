@@ -51,7 +51,10 @@ What the tests guard, on which layer, and how to run them. The rules for adding 
   slice A5 (a lead with a list, given values, problem titles and sources, headings, breaks, strong, emphasis, code
   and a link), and `ramp` what slice A6 adds (work fields with and without labels, a box, two fields in one part, a
   part without work, solutions as text and as blocks, results, and an answer, hints and mistakes that no variant
-  prints; in `write`, its part 1 c) does not fit below 1 b) with its first field and starts the next page). A clean check writes their IR to `fixtures/content/build/` (ignored by git).
+  prints; in `write`, its part 1 c) does not fit below 1 b) with its first field and starts the next page), and `fall`
+  what slice B1 adds (formulas inline and on their own lines, in the lead, given values, prompts, solutions and
+  results: fractions, indices, exponents, roots, `\unit`, `\num` and `µ`). A clean check writes their IR to
+  `fixtures/content/build/` (ignored by git).
   Every fixture config pins `tool:` to the version in `package.json`, as a content repository must: a version bump
   changes the `tool:` line of `fixtures/content/`, of each `fixtures/render/*/` and of each
   `fixtures/invalid/config/*/` in the same commit (`fixtures/invalid/config/tool-version/` excepted, which pins
@@ -63,6 +66,21 @@ What the tests guard, on which layer, and how to run them. The rules for adding 
     literal (`|`, also with an indentation indicator), folded (`>-`), plain over two lines, single-quoted with `''`,
     double-quoted. `text/folded-scalar` is found in the scalar's source lines, not in the loaded value, so it has no
     row in the table; its fixtures (`text-folded-scalar*.yaml`) guard it.
+  - **Formulas** (`src/math/formula.test.ts`): one `test.each` table of formulas and their normalised LaTeX (`µ` and
+    `μ`, `\num` with a decimal point and a decimal comma, a comma between digits with each, `\gap` and `\unit`
+    accepted as written, plain text in `\text` left as written), and one with every `math/*` error at its offset in
+    the text value, with a hint: KaTeX strict on an unknown command (inline, display, on a formula's second line,
+    after a replaced `µ`, `µ` after a backslash) and unbalanced braces, a `\gap` width without its `]`, `\num`
+    without braces or with a comma, a comma between digits (bare and as `{,}`) in a language with a decimal comma (no
+    shipped locale has one before slice B6, so this rule has rows and no fixture), a macro definition; `math/text`
+    for a heading marker, a list marker, a label, an escape, `µ` and `\num` in a text argument and a text command
+    without braces, its message naming the command (E-05: mitex hands the argument to Typst as markup);
+    `math/unsupported` for a command, an environment, a length, a font switch with nothing after it, a `\mathscr` of
+    more than letters and an array without a column, which pass KaTeX strict but not mitex; `math/style` for a
+    colour (content never sets style). The fixtures `fixtures/invalid/math-*.yaml` place `math/katex` (inline over
+    two lines and display math, both in literal block scalars), `math/num`, `math/macro-definition`, `math/text` and
+    `math/unsupported` in the file. The lists of what mitex cannot set (`src/math/mitex.ts`) come from rendering
+    every command and environment KaTeX defines through mitex once, by hand; they are data, with no test per entry.
   - **Token templates** (`src/theme/template.test.ts`): one `test.each` table of templates and values with their
     expansion, written by hand: an empty value removes its placeholder and one adjacent " · " (an empty licence,
     no authors, both, an empty `{variant}`), and the page counters stay counters.
@@ -79,9 +97,12 @@ What the tests guard, on which layer, and how to run them. The rules for adding 
     so without the running header and the footer) equals, word by word, the text the IR gives for that variant:
     field labels in `write` only, solutions and results in `solution`, the key's lines ("1 a)" and the result) in
     `key`, answers, hints and mistakes nowhere. The expected text is written in the test from the spec's tables, not
-    taken from the renderer. `line` (math, gaps, references) and `slit` (a figure) must fail with
-    `render/not-implemented`, until slices B1-B5 draw them, and keep only their `ir.json`: a PDF that an earlier
+    taken from the renderer. `line` (gaps, references) and `slit` (a figure) must fail with
+    `render/not-implemented`, until slices B2-B5 draw them, and keep only their `ir.json`: a PDF that an earlier
     build left (the test writes one first) is removed.
+  - **Formulas** (same file): `fall` builds in every variant, and no PDF's text holds `\`, `$` or `{{` (spec, slice
+    B1), with the vendored mitex (`vendor/preview/mitex/0.2.8/`) and the default theme's math font
+    (`themes/default/fonts/LibertinusMath-Regular.otf`); a missing one fails the suite.
   - **Footer** (same file): the footer of `spring` on every page, in every variant: the expanded credits template,
     the variant's name in `solution` and `key` only, the revision stamp and "Page n / N".
   - **Page breaking** (same file): in `ramp`'s `write`, the prompt of 1 c) is on page 2, not at the foot of page 1,
@@ -92,9 +113,15 @@ What the tests guard, on which layer, and how to run them. The rules for adding 
     the PDF (`/CreationDate`, `xmp:CreateDate`).
   - **Nothing silently lost** (same file): `fixtures/render/missing-font/` is a content root whose theme names
     font families its `fonts/` does not hold; its build fails with `typst/warning` at the font token in the theme's
-    `tokens.json` and leaves no PDF. `fixtures/render/refused/` holds `oversize`, a part whose prompt with its first
+    `tokens.json` and leaves no PDF. A math font Typst cannot use is caught before Typst runs:
+    `src/render/math.test.ts` (logic layer) has one row per case on the default theme's real font files - Libertinus
+    Math passes, Source Sans 3 has no MATH table, an unknown family is not in `fonts/` - each `render/missing-font` at
+    the `font.math` token. `render/missing-package` (mitex not vendored) has no test: the repository always holds
+    mitex. `fixtures/render/refused/` holds `oversize`, a part whose prompt with its first
     field is taller than a page (`layout/oversize` at the part in `write`, which leaves no PDF, while its other
-    variants build), and `fill`, a field of size `fill` (`render/not-implemented` until slice C2).
+    variants build), `fill`, a field of size `fill` (`render/not-implemented` until slice C2), and `mathgap`, a formula
+    with `\gap` (`render/not-implemented` until slice B2, before the student form is projected: its `tex` holds the
+    answer).
   - **Leak test** (`test/leak.render.test.ts`): `fixtures/render/leak/` is a document whose solution, result,
     answer, hints and mistakes carry sentinel words (`QX…`). Each variant's PDF must contain none of those it may not
     show (spec: _Rules of the arc_) - not in the text layer (pdf.js through the fonts' ToUnicode maps, whitespace
@@ -103,7 +130,9 @@ What the tests guard, on which layer, and how to run them. The rules for adding 
     the outline, the tags, the metadata and link targets are PDF strings, literal for ASCII and UTF-16BE hex
     otherwise. So the last test shows that the searches work where the sentinels belong: the solution's text and
     result in the `solution` text layer, its two headings in its bytes (one ASCII literal, one UTF-16BE hex), the
-    result in the `key`. Gap answers join the test with slice B2; until then only the student IR holds gaps (see
+    result in the `key`. A formula in the solution and one in the result carry sentinels too (`QXSOLMATH`,
+    `QXRESMATH`): each equation's LaTeX is its alt text, a PDF string, so they are found in the `solution` bytes as
+    well. Gap answers join the test with slice B2; until then only the student IR holds gaps (see
     IR). A change to the projection, the leak rules or the variant templates gets a mutation probe in its PR.
 
 ## Test contract

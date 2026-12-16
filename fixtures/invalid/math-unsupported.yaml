@@ -1,0 +1,14 @@
+# expect: math/unsupported 12:37
+schema: 1
+kind: worksheet
+title: A pendulum
+subject: physics
+level: { from: 9 }
+topic: Oscillations
+items:
+  - part:
+      id: period
+      prompt: |
+        The string is $l = 1\unit{m}\hspace{1ex}$ long. Estimate the period.
+      solution: |
+        About 2 s.

@@ -9,10 +9,12 @@
  * the document that was checked.
  *
  * Errors are collected like the check's: a document the renderer cannot draw yet (`render/not-implemented`), whose
- * render makes Typst warn (`typst/warning`) or that has a unit taller than a page (`layout/oversize`), fails on its
- * own, and the other documents still build. A check error or a broken theme stops the build before anything is
- * rendered. A variant whose render failed leaves no PDF behind, and a document that is not rendered at all (a check
- * error, a broken theme, `render/not-implemented`) keeps no staged file, PDF or PNG of an earlier build.
+ * formulas lack the vendored mitex or the theme's math font (`render/missing-package`, `render/missing-font`, see
+ * `math.ts`), whose render makes Typst warn (`typst/warning`) or that has a unit taller than a page
+ * (`layout/oversize`), fails on its own, and the other documents still build. A check error or a broken theme stops
+ * the build before anything is rendered. A variant whose render failed leaves no PDF behind, and a document that is
+ * not rendered at all (a check error, a broken theme, `render/not-implemented`) keeps no staged file, PDF or PNG of
+ * an earlier build.
  */
 import { readdirSync, rmSync } from "node:fs";
 import path from "node:path";
@@ -35,6 +37,7 @@ import {
   oversizeDiagnostics,
   parseLayoutReport,
 } from "./layout.ts";
+import { mathCheck } from "./math.ts";
 import { revisionOf, type Revision } from "./revision.ts";
 import {
   packagesDir,
@@ -104,6 +107,7 @@ export async function buildContent(
     return { root, outputs: [], diagnostics: theme.diagnostics };
   }
   stageShared(root, theme.value);
+  const mathReadiness = mathCheck(theme.value);
 
   const outputs: BuildOutput[] = [];
   const diagnostics: Diagnostic[] = [];
@@ -121,6 +125,12 @@ export async function buildContent(
           location: locate(at),
         });
       }
+      removeRendered(root, ir.slug);
+      continue;
+    }
+    const math = mathReadiness(ir, locate);
+    diagnostics.push(...math.diagnostics);
+    if (!math.ready) {
       removeRendered(root, ir.slug);
       continue;
     }

@@ -60,6 +60,12 @@
   // close to the body's x-height in the default fonts.
   show raw: set text(font: theme.font.mono, size: 1.125em)
   show link: set text(fill: paint(theme.color.accent))
+  // Formulas in the theme's math font. A show rule with a function, so the family is looked up only when an equation
+  // is shown: a set rule looks it up at once, and a theme's missing math font would fail every document (verified).
+  show math.equation: it => {
+    set text(font: theme.font.math)
+    it
+  }
   show heading: set text(font: theme.font.heading)
   show heading: set block(above: size(theme.space.block), below: size(theme.space.paragraph))
   show heading.where(level: 1): set text(size: size(theme.size.h1), weight: "bold")

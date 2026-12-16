@@ -13,17 +13,21 @@
  * has one line per part with a result after the title: "1 a)" (or "a)") and the result. Answers, hints and mistakes
  * are in no variant. The footer of every page holds the expanded credits template, the variant's name in solution
  * and key only, the revision stamp and the page counters.
+ *
+ * Formulas (slice B1): `fall`, the math fixture, builds with the vendored mitex and the default theme's math font, and
+ * its PDFs show no LaTeX: no `\`, `$` or `{{` in the text layer.
  */
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { beforeAll, expect, it } from "vitest";
 
+import type { SourceLocation } from "../src/errors.ts";
 import type { Ir, IrItem, IrSolutionItem } from "../src/ir/schema.ts";
 import { toolPaths } from "../src/paths.ts";
 import { buildContent, type BuildReport } from "../src/render/build.ts";
 import { variants, type Variant } from "../src/schema/shared.ts";
 import type { InlineNode, InlineRoot, TextRoot } from "../src/text/nodes.ts";
-import { bodyPages, bodyText, footerTexts, words } from "./pdf.ts";
+import { bodyPages, bodyText, footerTexts, pdfText, words } from "./pdf.ts";
 
 const root = path.join(toolPaths.themes, "..", "fixtures", "content");
 const tokens = JSON.parse(
@@ -190,26 +194,38 @@ it.each(variants)(
   },
 );
 
-it("only the documents with math, gaps, references or figures fail, with render/not-implemented and no PDF", () => {
+const place = (location: SourceLocation | undefined): string =>
+  location === undefined
+    ? ""
+    : `${path.relative(root, location.file)}:${location.line}:${location.column}`;
+
+it("only the documents with gaps, references or figures fail, with render/not-implemented and no PDF", () => {
   expect(
     [...new Set(report.outputs.map((output) => output.slug))].sort(),
-  ).toEqual(rendered);
+  ).toEqual([...rendered, "fall"].sort());
   expect(new Set(report.diagnostics.map(({ code }) => code))).toEqual(
     new Set(["render/not-implemented"]),
   );
-  const at = report.diagnostics.map(({ location }) =>
-    location === undefined
-      ? undefined
-      : `${path.relative(root, location.file)}:${location.line}:${location.column}`,
-  );
-  // The first field of each: the lead's inline math in line, the figure item in slit.
-  expect(at).toContain("documents/maths/line/document.yaml:12:7");
+  const at = report.diagnostics.map(({ location }) => place(location));
+  // The first field of each: the text gap in line's first prompt, the figure item in slit.
+  expect(at).toContain("documents/maths/line/document.yaml:38:19");
   expect(at).toContain("documents/physics/slit/document.yaml:23:11");
   expect(
-    at.every((place) => /\/(line|slit)\/document\.yaml:/.test(place ?? "")),
+    at.every((where) => /\/(line|slit)\/document\.yaml:/.test(where)),
   ).toBe(true);
   for (const slug of refused) {
     expect(readdirSync(path.join(root, "build", slug))).toEqual(["ir.json"]);
+  }
+});
+
+// Spec, slice B1 _Tests_: no LaTeX reaches the page.
+it("fall, every variant: the PDF text holds no \\, $ or {{", async () => {
+  const outputs = report.outputs.filter((output) => output.slug === "fall");
+  expect(outputs.map(({ variant }) => variant)).toEqual(variants);
+  for (const { pdf } of outputs) {
+    const text = await pdfText(pdf);
+    expect(text).toMatch(/\S/);
+    expect(text).not.toMatch(/\\|\$|\{\{/);
   }
 });
 
@@ -275,10 +291,10 @@ it("two builds of ramp give the same bytes in every variant", async () => {
   );
 });
 
-// fixtures/render/refused/: oversize, whose part is taller than a page with its first field, and fill, whose field of
-// size fill comes with slice C2. Neither may leave a PDF of a failed variant; oversize's other variants have no field
-// and build.
-it("an oversize part fails with layout/oversize and its id, a fill field with render/not-implemented", async () => {
+// fixtures/render/refused/: oversize, whose part is taller than a page with its first field, fill, whose field of
+// size fill comes with slice C2, and mathgap, whose formula holds a gap's answer until slice B2. None may leave a PDF
+// of a failed variant; oversize's other variants have no field and build.
+it("an oversize part fails with layout/oversize and its id, a fill field and a math gap with render/not-implemented", async () => {
   const fixture = path.join(root, "..", "render", "refused");
   const built = await buildContent({ cwd: fixture, variants, png: false });
   const found = built.diagnostics.map(({ code, message, location }) => ({
@@ -291,6 +307,11 @@ it("an oversize part fails with layout/oversize and its id, a fill field with re
       code: "render/not-implemented",
       message: expect.stringContaining("a work field of size fill") as string,
       at: "documents/physics/fill/document.yaml:15:11",
+    },
+    {
+      code: "render/not-implemented",
+      message: expect.stringContaining("a math gap") as string,
+      at: "documents/physics/mathgap/document.yaml:12:15",
     },
     {
       code: "layout/oversize",

@@ -23,23 +23,32 @@ import {
   unescapedDollar,
 } from "./inline.ts";
 import type { BlockNode, InlineNode, InlineRoot, TextRoot } from "./nodes.ts";
+import { SourceText } from "./source.ts";
 import {
+  asWritten,
   checkLineStart,
   fail,
   LIST_MARKER,
   quote,
   startsConstruct,
   TextSyntaxError,
+  type ParseOptions,
 } from "./syntax.ts";
 
 export type TextResult<T> =
   | { readonly ok: true; readonly value: T }
   | { readonly ok: false; readonly finding: Finding };
 
-/** Parses a value of the text class `text`: paragraphs, lists and display math. */
-export function parseText(value: string): TextResult<TextRoot> {
+/**
+ * Parses a value of the text class `text`: paragraphs, lists and display math. `options.formula` handles the LaTeX
+ * of every formula (`src/math/`); without it, formulas are kept as written.
+ */
+export function parseText(
+  value: string,
+  options: ParseOptions = {},
+): TextResult<TextRoot> {
   return attempt(() => {
-    const [first, ...rest] = parseBlocks(value, "text");
+    const [first, ...rest] = parseBlocks(value, "text", options);
     // The schema requires a non-empty value; a value of only whitespace has no block.
     if (first === undefined) fail(...EMPTY);
     return { type: "root", children: [first, ...rest] };
@@ -47,9 +56,12 @@ export function parseText(value: string): TextResult<TextRoot> {
 }
 
 /** Parses a value of the text class `inline`: the content of one paragraph. */
-export function parseInlineText(value: string): TextResult<InlineRoot> {
+export function parseInlineText(
+  value: string,
+  options: ParseOptions = {},
+): TextResult<InlineRoot> {
   return attempt(() => {
-    const [block] = parseBlocks(value, "inline");
+    const [block] = parseBlocks(value, "inline", options);
     if (block?.type !== "paragraph") fail(...EMPTY);
     return { type: "root", children: block.children };
   });
@@ -93,7 +105,11 @@ const NOT_INLINE_HINT =
   "This field is inline text: one paragraph, without a blank line, a list or display math. Join the lines, or move the rest into a text item; inline math is $…$.";
 
 /** The block reader: one pass over the lines, with at most one open paragraph or list item. */
-function parseBlocks(value: string, textClass: TextClass): BlockNode[] {
+function parseBlocks(
+  value: string,
+  textClass: TextClass,
+  options: ParseOptions,
+): BlockNode[] {
   const lines = splitLines(value);
   const blocks: BlockNode[] = [];
   /** The open paragraph or list item: from its first content character to the end of its last line so far. */
@@ -104,7 +120,7 @@ function parseBlocks(value: string, textClass: TextClass): BlockNode[] {
   const closeOpen = () => {
     if (open === undefined) return;
     const [start, end] = trimmed(value, open.start, open.end);
-    const children = parseInline(value, start, end);
+    const children = parseInline(value, start, end, options);
     if (open.kind === "paragraph") blocks.push({ type: "paragraph", children });
     else list?.items.push(children);
     open = undefined;
@@ -149,7 +165,10 @@ function parseBlocks(value: string, textClass: TextClass): BlockNode[] {
     if (display !== undefined) {
       begin("display math", at);
       closeList();
-      blocks.push({ type: "math_display", tex: display.tex });
+      blocks.push({
+        type: "math_display",
+        tex: (options.formula ?? asWritten)(display.tex, true),
+      });
       skip = display.lines - 1;
       continue;
     }
@@ -241,7 +260,7 @@ function displayMath(
   value: string,
   [first, ...after]: readonly Line[],
   at: number,
-): { tex: string; lines: number } | undefined {
+): { tex: SourceText; lines: number } | undefined {
   const content = first?.text.trim() ?? "";
   if (first === undefined || !content.startsWith("$$")) return undefined;
   if (content === "$$") {
@@ -280,7 +299,7 @@ function displayTex(
   start: number,
   end: number,
   at: number,
-): string {
+): SourceText {
   const dollar = unescapedDollar(value, start, end);
   if (dollar !== undefined) {
     fail(
@@ -291,8 +310,8 @@ function displayTex(
     );
   }
   failGapInMath(value, start, end);
-  const tex = value.slice(start, end).trim();
-  if (tex === "") {
+  const tex = SourceText.of(value, start, end).trim();
+  if (tex.text === "") {
     fail(
       "text/empty",
       at,

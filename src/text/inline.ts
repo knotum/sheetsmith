@@ -23,12 +23,16 @@ import {
   type GapWidth,
   type InlineNode,
 } from "./nodes.ts";
+import { SourceText } from "./source.ts";
 import {
+  asWritten,
   fail,
   failBackslash,
   isEscapable,
   isWhitespace,
   quote,
+  type FormulaHandler,
+  type ParseOptions,
 } from "./syntax.ts";
 
 /** An open `**`, `*` or `[`: where it starts and what it holds so far. */
@@ -48,15 +52,17 @@ interface Segment {
 }
 
 /** A line break and the whitespace around it, inside a code span, a formula or a gap answer: one space. */
-const foldLines = (raw: string): string => raw.replace(/[ \t]*\n[ \t]*/g, " ");
+const LINE_BREAK = /[ \t]*\n[ \t]*/g;
+const foldLines = (raw: string): string => raw.replace(LINE_BREAK, " ");
 
 /** Parses `source.slice(start, end)`, which holds no blank line and no leading or trailing whitespace. */
 export function parseInline(
   source: string,
   start: number,
   end: number,
+  options: ParseOptions = {},
 ): InlineNode[] {
-  return new InlineParser(source, start, end).parse();
+  return new InlineParser(source, start, end, options).parse();
 }
 
 class InlineParser {
@@ -69,12 +75,19 @@ class InlineParser {
   private readonly source: string;
   private readonly start: number;
   private readonly end: number;
+  private readonly formula: FormulaHandler;
   private index: number;
 
-  constructor(source: string, start: number, end: number) {
+  constructor(
+    source: string,
+    start: number,
+    end: number,
+    options: ParseOptions,
+  ) {
     this.source = source;
     this.start = start;
     this.end = end;
+    this.formula = options.formula ?? asWritten;
     this.index = start;
   }
 
@@ -295,8 +308,10 @@ class InlineParser {
       );
     }
     failGapInMath(this.source, at + 1, close);
-    const tex = foldLines(this.source.slice(at + 1, close)).trim();
-    if (tex === "") {
+    const tex = SourceText.of(this.source, at + 1, close)
+      .replace(LINE_BREAK, () => " ")
+      .trim();
+    if (tex.text === "") {
       fail(
         "text/empty",
         at,
@@ -304,7 +319,7 @@ class InlineParser {
         String.raw`Put LaTeX between the dollar signs, or write \$ for a dollar sign.`,
       );
     }
-    this.add({ type: "math", tex }, at);
+    this.add({ type: "math", tex: this.formula(tex, false) }, at);
     this.index = close + 1;
   }
 
