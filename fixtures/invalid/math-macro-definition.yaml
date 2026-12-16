@@ -1,0 +1,14 @@
+# expect: math/macro-definition 12:17
+schema: 1
+kind: worksheet
+title: A pendulum
+subject: physics
+level: { from: 9 }
+topic: Oscillations
+items:
+  - part:
+      id: period
+      prompt: 'Estimate the period.'
+      result: '$\def\p{2 \pi} T = \p \sqrt{l / g}$'
+      solution: |
+        About 2 s.

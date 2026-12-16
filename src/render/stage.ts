@@ -3,7 +3,9 @@
  * everything a render needs is written below the content root's `build/` first:
  *
  * - `build/_packages/local/sheetsmith/<version>/`: a copy of the tool's `typst/` package with a generated
- *   `typst.toml`, whose version is the tool's (`package.json` is its one source);
+ *   `typst.toml`, whose version is the tool's (`package.json` is its one source), and `math.json`, what formulas
+ *   need from the normaliser's side: the import spec of the vendored mitex (`packages.ts`) and the shared macros as
+ *   LaTeX definitions (`src/math/latex.ts`), so neither is written twice;
  * - `build/theme.json`: the theme's tokens; `build/theme-assets/`: its `assets/`;
  * - per document, in `build/<slug>/`: `ir.json` (the full IR, written by the check step), `ir.student.json` (the
  *   student form for `write` and `compact`, E-07), `footer.json` (the footer's token templates expanded per
@@ -23,6 +25,7 @@ import {
 import path from "node:path";
 
 import type { Ir } from "../ir/schema.ts";
+import { newcommands } from "../math/latex.ts";
 import { studentIr } from "../ir/student.ts";
 import { buildDir } from "../ir/write.ts";
 import { toolPaths } from "../paths.ts";
@@ -30,6 +33,7 @@ import { variants, type Variant } from "../schema/shared.ts";
 import type { Theme } from "../theme/load.ts";
 import { expandTemplate, type TemplateSegment } from "../theme/template.ts";
 import { toolVersion } from "../version.ts";
+import { importSpec, MITEX } from "./packages.ts";
 
 /** The name of the Typst package and its namespace in `--package-path`. */
 const PACKAGE = { namespace: "local", name: "sheetsmith" } as const;
@@ -60,6 +64,10 @@ export function stageShared(root: string, theme: Theme): void {
       'entrypoint = "lib.typ"',
       "",
     ].join("\n"),
+  );
+  writeFileSync(
+    path.join(packageDir, "math.json"),
+    `${JSON.stringify({ package: importSpec(MITEX), macros: newcommands() }, null, 2)}\n`,
   );
 
   writeFileSync(

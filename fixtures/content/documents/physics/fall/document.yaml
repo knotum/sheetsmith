@@ -1,0 +1,48 @@
+# yaml-language-server: $schema=../../../../../schema/document.v1.json
+schema: 1
+kind: worksheet
+title: A falling ball
+subject: physics
+level: { from: 9 }
+topic: Free fall
+lead: |
+  A ball is dropped from rest. Air resistance is neglected, so it falls with
+  $g = \num{9.81}\unit{m/s^2}$.
+given:
+  - label: Height
+    value: $h = \num{20}\unit{m}$
+items:
+  - text: |
+      After the time $t$ the ball has fallen
+
+      $$ s = \frac{1}{2} g t^2 $$
+  - part:
+      id: time
+      prompt: |
+        How long does the ball take to fall the height $h$?
+      work: { lines: 3 }
+      solution: |
+        Solve $h = \frac{1}{2} g t_1^2$ for the time $t_1$:
+
+        $$
+        t_1 = \sqrt{\frac{2h}{g}} = \sqrt{\frac{2 \cdot \num{20}\unit{m}}{\num{9.81}\unit{m/s^2}}}
+        $$
+      result: $t_1 \approx \num{2.02}\unit{s}$
+  - part:
+      id: speed
+      prompt: |
+        Show that the ball reaches the ground with the speed $v_1 = \sqrt{2 g h}$.
+      work: { lines: 3 }
+      solution: |
+        $v_1 = g t_1 = g \sqrt{\frac{2h}{g}} = \sqrt{2 g h}$
+      result: $v_1 \approx \num{19.8}\unit{m/s}$
+  - part:
+      id: gate
+      prompt: |
+        Just above the ground, a light gate is dark for $\Delta t = 250\unit{µs}$ while the ball moves
+        $\Delta s = \num{5.0}\unit{mm}$. Find the speed there, and compare it with $v_1$.
+      work: { lines: 2 }
+      solution: |
+        $v = \frac{\Delta s}{\Delta t} = \frac{\num{5.0} \cdot 10^{-3}\unit{m}}{250 \cdot 10^{-6}\unit{s}} = \num{20}\unit{m/s}$,
+        close to $v_1$.
+      result: $v = \num{20}\unit{m/s}$

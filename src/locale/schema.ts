@@ -9,6 +9,9 @@
  * The renderer reads the strings by their dotted key (`variant.solution`), the same key a token template names as
  * `{t.variant.solution}`; `localeKeys` lists them. Slices add keys as they print new strings: references, figures,
  * tables and note kinds come with phase B.
+ *
+ * `decimal` is the language's decimal separator, which the normaliser prints for `\num{…}` in formulas
+ * (`src/math/normalise.ts`); a locale states it rather than a table in the code, so a new language brings it along.
  */
 import { z } from "zod";
 
@@ -37,6 +40,11 @@ export const localeSchema = z
     problem: phrase.describe('"Problem", before a problem\'s number.'),
     given: phrase.describe('"Given", before the given values.'),
     page: phrase.describe('"Page", in the footer.'),
+    decimal: z
+      .enum([".", ","])
+      .describe(
+        "The decimal separator: \\num{2.50} in a formula prints 2.50 or 2,50.",
+      ),
     credits: phrase.describe(
       'The credits line: "{license} · {authors}" in every locale.',
     ),

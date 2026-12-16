@@ -7,10 +7,27 @@
  * Every such construct can still be written literally with a backslash escape.
  */
 import type { ErrorCode, Finding } from "../errors.ts";
+import type { SourceText } from "./source.ts";
+
+/**
+ * What the parsers do with the LaTeX of a formula once the grammar has found it (inline `$…$` or display `$$…$$`,
+ * `display` says which): the IR holds what this returns. The normaliser passes the formula normalisation and lint
+ * of `src/math/` here, which fails with a `math/*` error at its character in the value through `fail`; without
+ * one, a formula is kept as written.
+ */
+export type FormulaHandler = (tex: SourceText, display: boolean) => string;
+
+export interface ParseOptions {
+  readonly formula?: FormulaHandler;
+}
+
+/** A formula as written: the grammar's own reading, without normalisation or lint. */
+export const asWritten: FormulaHandler = (tex) => tex.text;
 
 /**
  * A grammar error at `offset` in the text value. The parsers stop at the first one: a hand-written parser that went
- * on would report the consequences of the first error as further errors.
+ * on would report the consequences of the first error as further errors. The formula lint (`src/math/`) raises its
+ * `math/*` errors the same way, at the offending character of the formula.
  */
 export class TextSyntaxError extends Error {
   override name = "TextSyntaxError";

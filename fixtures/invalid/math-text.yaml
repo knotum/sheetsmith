@@ -1,0 +1,14 @@
+# expect: math/text 12:57
+schema: 1
+kind: worksheet
+title: A pendulum
+subject: physics
+level: { from: 9 }
+topic: Oscillations
+items:
+  - part:
+      id: period
+      prompt: |
+        The period is $T = 2\pi \sqrt{l / g}\ \text{for <small> angles}$.
+      solution: |
+        About 2 s.

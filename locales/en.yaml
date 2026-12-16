@@ -10,6 +10,7 @@ variant:
 problem: Problem
 given: Given
 page: Page
+decimal: "."
 credits: "{license} · {authors}"
 header:
   name: Name

@@ -9,6 +9,7 @@
  */
 import { z } from "zod";
 
+import { MATH_GAP } from "../math/latex.ts";
 import { length } from "../schema/values.ts";
 
 /** The size classes of a gap (spec: _Gaps_, "Sizes"); `m` is the default. */
@@ -28,23 +29,33 @@ const textNode = z.strictObject({
 });
 
 /**
- * Inline math: raw LaTeX without its `$` delimiters. Slice B2 adds the gap resolution of math (`tex_blank`,
- * `gaps`), slice B1 the formula lint.
+ * The LaTeX of a formula without its delimiters, as the normaliser leaves it (`src/math/`): linted with KaTeX
+ * strict, `µ` and `μ` written as `\mu`, `\num{…}` resolved for the document's language. The renderer sets it with
+ * mitex and uses it as the equation's alt text.
  */
+const tex = z
+  .string()
+  .min(1)
+  .describe(
+    "The formula's LaTeX, normalised and linted: µ as \\mu, \\num{…} resolved; also the equation's alt text.",
+  );
+
+/** Inline math. Slice B2 adds the gap resolution of math (`tex_blank`, `gaps`). */
 const mathNode = z.strictObject({
   type: z.literal("math"),
-  tex: z.string().min(1),
+  tex,
 });
 
 /**
  * Math as a student variant may receive it: without a `\gap` command, since `\gap{…}` holds its answer in the
  * formula (spec: _Gaps_, "Resolution"). Until slice B2 writes `tex_blank`, a formula with a gap has no student form:
- * the projection fails on it (`src/ir/student.ts`), and the renderer refuses math until slice B1 draws it. A JSON
- * Schema pattern rather than a refinement, so `schema/ir.v1.json` states the rule as well.
+ * the projection fails on it (`src/ir/student.ts`), and the build refuses such a formula before it projects
+ * (`render/not-implemented`). A JSON Schema pattern rather than a refinement, so `schema/ir.v1.json` states the rule
+ * as well.
  */
 const studentTex = z
   .string()
-  .regex(/^(?![\s\S]*\\gap(?![A-Za-z]))[\s\S]+$/)
+  .regex(new RegExp(String.raw`^(?![\s\S]*${MATH_GAP.source})[\s\S]+$`))
   .describe(
     "Raw LaTeX without a \\gap command: a student form holds no gap answer.",
   );
@@ -85,10 +96,10 @@ const refNode = z.strictObject({
 /** An https address without whitespace or angle brackets: the address of a link. */
 export const httpsUrl = /^https:\/\/[^\s<>]+$/;
 
-/** Display math: raw LaTeX without its `$$` delimiters. */
+/** Display math: its LaTeX without the `$$` delimiters. */
 const mathDisplayNode = z.strictObject({
   type: z.literal("math_display"),
-  tex: z.string().min(1),
+  tex,
 });
 
 const studentMathDisplayNode = z.strictObject({

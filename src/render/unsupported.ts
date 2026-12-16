@@ -1,23 +1,24 @@
 /**
  * What this version of the renderer cannot draw yet (spec: _Requirements_, "an IR node the renderer cannot draw yet
  * fails with `render/not-implemented`"). The text grammar and the schema accept the whole phase-A format, so
- * `sheetsmith check` passes a document with math, gaps, references, figures or a field of size `fill`;
+ * `sheetsmith check` passes a document with gaps, references, figures or a field of size `fill`;
  * `sheetsmith build` refuses it here, in Node and before Typst runs, rather than leaving the node out of the PDF.
  * Each slice that draws a node removes it from `LATER`.
  *
+ * Formulas are drawn since slice B1, except one with a math gap (`\gap{…}`): its `tex` holds the answer until slice
+ * B2 writes `tex_blank`, so it has no student form (`src/ir/student.ts`) and is refused like a text gap.
+ *
  * The IR keeps no source positions, so a finding names the field that holds the node, as the author wrote it: its
- * path in the document file. A part's `answer`, `hints` and `mistakes` are never rendered (spec: _Part fields_) and
- * are not looked at. Work fields, their labels, solutions and results are drawn since slice A6.
+ * path in the document file (`src/ir/walk.ts`).
  */
+import { hasMathGap } from "../math/latex.ts";
 import type { Path } from "../schema/validate.ts";
-import type { InlineNode, InlineRoot, TextRoot } from "../text/nodes.ts";
-import { problemPath } from "../ir/paths.ts";
-import type { Ir, IrItem, IrSolutionItem } from "../ir/schema.ts";
+import type { Ir } from "../ir/schema.ts";
+import { walkIr, type IrVisit } from "../ir/walk.ts";
 
 /** A node type this renderer cannot draw, with what the author calls it and the slice that draws it. */
 const LATER: Readonly<Record<string, { what: string; slice: string }>> = {
-  math: { what: "inline math ($…$)", slice: "B1" },
-  math_display: { what: "display math ($$…$$)", slice: "B1" },
+  math_gap: { what: String.raw`a math gap (\gap{…})`, slice: "B2" },
   gap: { what: "a gap ({{…}})", slice: "B2" },
   ref: { what: "a reference ([@…])", slice: "B3" },
   figure: { what: "a figure", slice: "B5" },
@@ -31,85 +32,38 @@ export interface Unsupported {
   readonly path: Path;
 }
 
+/** The key of `LATER` that `visit` falls under, if any. */
+function laterKind(visit: IrVisit): string | undefined {
+  switch (visit.kind) {
+    case "figure":
+      return "figure";
+    case "field": {
+      const { field } = visit;
+      return (field.type === "lines" ? field.lines : field.box) === "fill"
+        ? "fill"
+        : undefined;
+    }
+    case "node": {
+      const { node } = visit;
+      if (node.type === "math" || node.type === "math_display") {
+        return hasMathGap(node.tex) ? "math_gap" : undefined;
+      }
+      return node.type;
+    }
+  }
+}
+
 /** Every kind of node in `ir` that this renderer cannot draw, once per field that holds it, in document order. */
 export function unsupportedNodes(ir: Ir): Unsupported[] {
   const found: Unsupported[] = [];
   const seen = new Set<string>();
-  const report = (type: string, path: Path): void => {
-    const later = LATER[type];
-    const key = `${type} ${JSON.stringify(path)}`;
-    if (later === undefined || seen.has(key)) return;
+  for (const visit of walkIr(ir)) {
+    const kind = laterKind(visit);
+    const later = kind === undefined ? undefined : LATER[kind];
+    const key = `${kind ?? ""} ${JSON.stringify(visit.path)}`;
+    if (later === undefined || seen.has(key)) continue;
     seen.add(key);
-    found.push({ ...later, path });
-  };
-  const inText = (root: TextRoot, path: Path): void => {
-    for (const block of root.children) {
-      if (block.type === "paragraph") inInlines(block.children, path);
-      else if (block.type === "list") {
-        for (const entry of block.items) inInlines(entry, path);
-      } else report(block.type, path);
-    }
-  };
-  const inInline = (root: InlineRoot, path: Path): void => {
-    inInlines(root.children, path);
-  };
-  const inInlines = (nodes: readonly InlineNode[], path: Path): void => {
-    for (const node of nodes) {
-      report(node.type, path);
-      if ("children" in node) inInlines(node.children, path);
-    }
-  };
-  const inGiven = (given: Ir["meta"]["given"], path: Path): void => {
-    given?.forEach(({ label, value }, index) => {
-      inInline(label, [...path, "given", index, "label"]);
-      inInline(value, [...path, "given", index, "value"]);
-    });
-  };
-  const inItem = (item: IrItem | IrSolutionItem, path: Path): void => {
-    switch (item.type) {
-      case "text":
-        inText(item.content, [...path, "text"]);
-        return;
-      case "heading":
-        inInline(item.content, [...path, "heading"]);
-        return;
-      case "figure":
-        report("figure", [...path, "figure"]);
-        return;
-      case "break":
-        return;
-      case "part": {
-        const at = [...path, "part"];
-        inText(item.prompt, [...at, "prompt"]);
-        item.work.forEach((field, index) => {
-          // A single field is written as a map, not a list: its path falls back to `work`.
-          const fieldAt = [...at, "work", index];
-          if (field.label !== undefined) inInline(field.label, fieldAt);
-          if ((field.type === "lines" ? field.lines : field.box) === "fill") {
-            report("fill", fieldAt);
-          }
-        });
-        // A text solution and a list of solution blocks are one list in the IR; the field is the solution.
-        for (const block of item.solution ?? []) {
-          if (block.type === "figure") report("figure", [...at, "solution"]);
-          else if (block.type === "text")
-            inText(block.content, [...at, "solution"]);
-          else inInline(block.content, [...at, "solution"]);
-        }
-        if (item.result !== undefined) inInline(item.result, [...at, "result"]);
-        return;
-      }
-    }
-  };
-
-  if (ir.meta.lead !== undefined) inText(ir.meta.lead, ["lead"]);
-  inGiven(ir.meta.given, []);
-  ir.problems.forEach((problem, index) => {
-    const at = problemPath(ir, index);
-    inGiven(problem.given, at);
-    problem.items.forEach((item, itemIndex) => {
-      inItem(item, [...at, "items", itemIndex]);
-    });
-  });
+    found.push({ ...later, path: visit.path });
+  }
   return found;
 }

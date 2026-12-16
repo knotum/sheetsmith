@@ -11,6 +11,10 @@
  * Numbering: problems from 1 in document order; parts a, b, c, restarting in every problem; figures from 1 across
  * the whole document (spec: _Ids and references_). Figures inside a solution take no number: a solution is printed
  * only in one variant, and numbers must be identical in every variant.
+ *
+ * Formulas: the grammar hands every formula to the formula handler of `src/math/` (slice B1), which normalises it in
+ * the document's language (its decimal separator comes from the locale) and lints it with KaTeX; a `math/*` error is
+ * reported at its character like a grammar error. The locale is therefore loaded before any text is parsed.
  */
 import path from "node:path";
 
@@ -30,9 +34,12 @@ import {
   type Validated,
 } from "../schema/validate.ts";
 import type { InlineSource, TextSource } from "../schema/values.ts";
+import { formulaHandler } from "../math/formula.ts";
+import type { DecimalSeparator } from "../math/normalise.ts";
 import { foldedLineBreak } from "../text/folded.ts";
 import type { InlineRoot, TextRoot } from "../text/nodes.ts";
 import { parseInlineText, parseText } from "../text/parse.ts";
+import type { ParseOptions } from "../text/syntax.ts";
 import type { YamlFile } from "../yaml/load.ts";
 import { foldedLines } from "../yaml/scalar.ts";
 import {
@@ -98,6 +105,8 @@ class IrBuilder {
   private readonly options: IrOptions;
   private readonly folder: string;
   private figures = 0;
+  /** How text is parsed: with the formula handler for the document's language, once the locale is loaded. */
+  private parse: ParseOptions = {};
 
   constructor(yaml: YamlFile, options: IrOptions) {
     this.yaml = yaml;
@@ -106,13 +115,16 @@ class IrBuilder {
   }
 
   document(document: NormalisedDocument): Ir {
-    const meta = this.meta(document);
+    const lang = document.lang ?? this.options.defaults.lang;
+    const labels = this.labels(lang, document.subject);
+    this.parse = { formula: formulaHandler(decimalOf(labels)) };
+    const meta = this.meta(document, lang);
     return {
       ir: IR_VERSION,
       form: "full",
       slug: this.options.slug,
       meta,
-      labels: this.labels(meta),
+      labels,
       problems: document.problems.map((problem, index) =>
         this.problem(
           problem,
@@ -123,7 +135,7 @@ class IrBuilder {
     };
   }
 
-  private meta(document: NormalisedDocument): IrMeta {
+  private meta(document: NormalisedDocument, lang: string): IrMeta {
     const { defaults } = this.options;
     const { lead, given } = document;
     return {
@@ -138,7 +150,7 @@ class IrBuilder {
         "lead",
         "given",
       ]),
-      lang: document.lang ?? defaults.lang,
+      lang,
       ...optional("license", document.license ?? defaults.license),
       publish: document.publish ?? defaults.publish,
       default_variant: document.default_variant ?? DEFAULT_VARIANT,
@@ -156,15 +168,15 @@ class IrBuilder {
    * without a locale never gets here (the schema rejects it); a broken locale file is reported at its own place.
    * Without a config (a lone file) there is no subject name.
    */
-  private labels(meta: IrMeta): Record<string, string> {
-    const name = localeFor(meta.lang);
+  private labels(lang: string, subjectKey: string): Record<string, string> {
+    const name = localeFor(lang);
     if (name === undefined) {
-      throw new Error(`no locale for "${meta.lang}" passed the schema`);
+      throw new Error(`no locale for "${lang}" passed the schema`);
     }
     const locale = loadLocale(name);
     if (!locale.ok) this.diagnostics.push(...locale.diagnostics);
-    const subjectNames = this.options.defaults.subjects?.[meta.subject];
-    const subject = subjectNames && nameIn(subjectNames, meta.lang);
+    const subjectNames = this.options.defaults.subjects?.[subjectKey];
+    const subject = subjectNames && nameIn(subjectNames, lang);
     return {
       ...(locale.ok ? locale.value : {}),
       ...optional("subject", subject),
@@ -317,7 +329,7 @@ class IrBuilder {
 
   private textOf(value: TextSource, at: Path): TextRoot {
     if (!this.foldedAway(at)) {
-      const parsed = parseText(value);
+      const parsed = parseText(value, this.parse);
       if (parsed.ok) return parsed.value;
       this.reportInValue(parsed.finding, at);
     }
@@ -326,7 +338,7 @@ class IrBuilder {
 
   private inlineOf(value: InlineSource, at: Path): InlineRoot {
     if (!this.foldedAway(at)) {
-      const parsed = parseInlineText(value);
+      const parsed = parseInlineText(value, this.parse);
       if (parsed.ok) return parsed.value;
       this.reportInValue(parsed.finding, at);
     }
@@ -357,6 +369,14 @@ class IrBuilder {
   ): void {
     this.diagnostics.push({ code, message, hint, location });
   }
+}
+
+/**
+ * The decimal separator of the locale strings `labels`. A locale that failed to load is already reported; its
+ * formulas are then still linted, with a point.
+ */
+function decimalOf(labels: Readonly<Record<string, string>>): DecimalSeparator {
+  return labels.decimal === "," ? "," : ".";
 }
 
 /** a, b, …, z, aa, ab, …: the label of the `n`th part of a problem (from 1). */

@@ -2,8 +2,10 @@
 // never markup, so nothing an author writes is read as Typst (E-05): quotes stay as typed, `#` and `*` stay
 // characters.
 //
-// Math, display math, gaps and references come with slices B1-B3. The CLI refuses a document that holds them before
-// Typst runs (render/not-implemented); the panics below only guard that promise.
+// Formulas are drawn by math.typ. Gaps and references come with slices B2 and B3: the CLI refuses a document that holds
+// them before Typst runs (render/not-implemented); the panics below only guard that promise.
+
+#import "math.typ": formula
 
 #let not-implemented(type) = panic(
   "sheetsmith: render/not-implemented: " + type + " (the CLI should have refused this document)",
@@ -22,6 +24,8 @@
     raw(node.value)
   } else if type == "link" {
     link(node.url, node.children.map(inline-node).join())
+  } else if type == "math" {
+    formula(node.tex)
   } else {
     not-implemented(type)
   }
@@ -33,13 +37,15 @@
 /// A value of the text class `inline`: one paragraph's content.
 #let inline-text(root) = inlines(root.children)
 
-/// One block: a paragraph, or a flat list of inline items.
+/// One block: a paragraph, a flat list of inline items, or display math.
 #let block-node(node) = {
   if node.type == "paragraph" {
     par(inlines(node.children))
   } else if node.type == "list" {
     let items = node.items.map(inlines)
     if node.ordered { enum(..items) } else { list(..items) }
+  } else if node.type == "math_display" {
+    formula(node.tex, block: true)
   } else {
     not-implemented(node.type)
   }

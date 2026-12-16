@@ -1,4 +1,5 @@
 # The leak test (test/leak.render.test.ts): every word starting with QX is a sentinel that names where it sits.
+# QXSOLMATH and QXRESMATH sit in formulas, whose LaTeX is also the equation's alt text in the PDF.
 # Solution headings are printed as PDF strings too (the outline): QXHEADASCII as a literal string, and the heading
 # with an en dash as UTF-16BE in hex, so the byte search is shown to find both forms.
 schema: 1
@@ -20,7 +21,9 @@ problems:
             Ten swings take about 20 s. QXSOLTEXT
 
             - Start the watch at a turning point. QXSOLLIST
-          result: About 20 s. QXRESULT
+
+            $$ T = \frac{20\unit{s}}{10} = \mathrm{QXSOLMATH} $$
+          result: About 20 s, so $T = \mathrm{QXRESMATH}$. QXRESULT
           answer: { value: QXANSWER, unit: QXUNIT }
           hints:
             - |

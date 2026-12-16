@@ -6,8 +6,8 @@
  *
  * A math gap (`\gap{…}`) keeps its answer inside the formula's `tex`, and blanking it is slice B2's (`tex_blank`).
  * Until then a formula with `\gap` has no student form: the student schema's math nodes reject it, so the projection
- * throws rather than pass the answer on. The build refuses math before it projects (`render/not-implemented`, until
- * slice B1), so an author never meets this error; B1 must keep refusing a formula with `\gap` until B2 lands.
+ * throws rather than pass the answer on. The build refuses such a formula before it projects
+ * (`render/not-implemented`, `src/render/unsupported.ts`), so an author never meets this error.
  *
  * The projection is typed against the student schema, and its result is parsed with that closed schema before it
  * is written, so a key that a later slice adds to the full IR fails here instead of reaching a student PDF. The

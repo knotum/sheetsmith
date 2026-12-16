@@ -1,0 +1,18 @@
+# expect: math/katex 15:36
+schema: 1
+kind: worksheet
+title: A pendulum
+subject: physics
+level: { from: 9 }
+topic: Oscillations
+items:
+  - part:
+      id: period
+      prompt: |
+        The period of a pendulum is
+
+        $$
+        T = 2 \pi \sqrt{\frac{l}{g}
+        $$
+      solution: |
+        About 2 s.

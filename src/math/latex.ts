@@ -1,0 +1,124 @@
+/**
+ * What Sheetsmith knows about the LaTeX of a formula (spec: _Math_, E-06): the one shared macro, and how to find a
+ * command in a formula without being fooled by an escaped backslash.
+ *
+ * Formulas stay LaTeX in the IR, so print (mitex) and a later web view (KaTeX) read the same strings. Both renderers
+ * and the lint therefore define the same macros, from `SHARED_MACROS`: the KaTeX lint passes them as its `macros`,
+ * and the build stages them for the Typst package as `\newcommand` lines (`newcommands`).
+ */
+
+/**
+ * The shared macros, in KaTeX's form (name → body, `#1` for the argument). `\unit{m/s}` keeps a number and its
+ * unit together with a thin space and sets the unit upright; `\unit{\sqrt{m}}` works with this definition (spec,
+ * verified).
+ */
+export const SHARED_MACROS: Readonly<Record<string, string>> = {
+  "\\unit": "\\,\\mathrm{#1}",
+};
+
+/** The shared macros as LaTeX definitions, as mitex reads them before a formula. */
+export function newcommands(
+  macros: Readonly<Record<string, string>> = SHARED_MACROS,
+): string {
+  return Object.entries(macros)
+    .map(([name, body]) => {
+      const args = Math.max(
+        0,
+        ...[...body.matchAll(/#(\d)/g)].map((match) => Number(match[1])),
+      );
+      return `\\newcommand{${name}}${args > 0 ? `[${args}]` : ""}{${body}}`;
+    })
+    .join("");
+}
+
+/**
+ * A pattern for the control word `\name` in LaTeX, with `rest` (a regular expression source) after it. Its first
+ * alternative consumes every control symbol (`\\`, `\{`, `\,`, …) as a whole, so the `\num` in `\\num` (a line
+ * break, then the letters "num") is not matched; such a match has no `name` group and is to be left as it is.
+ */
+export function controlWord(name: string, rest = ""): RegExp {
+  return new RegExp(
+    String.raw`\\[^A-Za-z]|(?<name>\\${name}(?![A-Za-z]))${rest}`,
+    "g",
+  );
+}
+
+/** Every control word of a formula (`\frac`, `\def`), with its index; control symbols are skipped. */
+export function controlWords(
+  tex: string,
+): { readonly name: string; readonly index: number }[] {
+  return [...tex.matchAll(/\\(?:([A-Za-z]+)|[^A-Za-z])/g)].flatMap((match) =>
+    match[1] === undefined ? [] : [{ name: match[1], index: match.index }],
+  );
+}
+
+/**
+ * The commands whose argument mitex sets as text, not math: it passes the argument to Typst as markup (`\text{…}`
+ * becomes `#textmath[…]`, verified with mitex 0.2.8), so what an author writes there is read as Typst. `src/math/`
+ * therefore leaves such an argument alone when it normalises and holds it to plain text (`mitex.ts`).
+ */
+export const TEXT_COMMANDS: ReadonlySet<string> = new Set([
+  "text",
+  "textrm",
+  "textbf",
+  "textit",
+  "textsf",
+  "texttt",
+  "textup",
+  "textnormal",
+  "textmd",
+  "emph",
+]);
+
+/** A text-mode command of a formula and its argument. */
+export interface TextArgument {
+  readonly command: string;
+  /** Where the command's backslash is. */
+  readonly index: number;
+  /**
+   * The argument between its braces, `[start, end)`; `end` is the closing brace, or the end of the formula when the
+   * brace is not closed. Undefined when the command is not followed by a brace.
+   */
+  readonly range: { readonly start: number; readonly end: number } | undefined;
+}
+
+/** Every text-mode command of `tex` (`TEXT_COMMANDS`) with the range of its braced argument. */
+export function textArguments(tex: string): TextArgument[] {
+  return controlWords(tex).flatMap(({ name, index }): TextArgument[] => {
+    if (!TEXT_COMMANDS.has(name)) return [];
+    let open = index + 1 + name.length;
+    while (/\s/.test(tex[open] ?? "")) open++;
+    if (tex[open] !== "{") return [{ command: name, index, range: undefined }];
+    let depth = 0;
+    let at = open;
+    for (; at < tex.length; at++) {
+      const char = tex[at];
+      if (char === "\\") at++;
+      else if (char === "{") depth++;
+      else if (char === "}" && --depth === 0) break;
+    }
+    return [{ command: name, index, range: { start: open + 1, end: at } }];
+  });
+}
+
+/** Whether the index `at` of `tex` lies in the argument of a text-mode command. */
+export function inTextArgument(
+  args: readonly TextArgument[],
+): (at: number) => boolean {
+  return (at) =>
+    args.some(
+      ({ range }) => range !== undefined && at >= range.start && at < range.end,
+    );
+}
+
+/**
+ * A math gap, `\gap{…}` or `\gap[…]{…}` (spec: _Gaps_), anywhere in a formula. Slice B2 resolves them into `tex` and
+ * `tex_blank`; until then such a formula holds its answer and must not reach a student variant. Deliberately wider
+ * than a control word (it also matches the letters after `\\`): the student schema refuses what this matches
+ * (`src/text/nodes.ts`), and the build refuses the same formulas before it projects (`src/render/unsupported.ts`), so
+ * the two can never disagree.
+ */
+export const MATH_GAP = /\\gap(?![A-Za-z])/;
+
+/** Whether the formula `tex` holds a math gap. */
+export const hasMathGap = (tex: string): boolean => MATH_GAP.test(tex);
