@@ -2,11 +2,15 @@
 // Problem content is inset by the token space.label-gutter; part labels sit in that inset, problem headers start at
 // the edge. The key has no body (key.typ).
 //
-// Figures are drawn by slice B5; the CLI refuses a figure before Typst runs.
+// Tables and notes (slice B4) are drawn by table.typ and note.typ. Each item gets its place in the IR, `(problem index,
+// item index)`, which names its layout markers (markers.typ), so the CLI can report a table row or a note that does
+// not fit at its place in the document. Figures are drawn by slice B5; the CLI refuses a figure before Typst runs.
 
 #import "tokens.typ": paint, rule, size
 #import "text.typ": inline-text, not-implemented, text-blocks
 #import "part.typ": part
+#import "table.typ": table-with-caption
+#import "note.typ": note-block
 
 /// "Given  Wavelength: 600 nm   Slit width: 0.1 mm": the given values of the document or of a problem, indented by
 /// `indent`. Like every block that introduces what follows, it is sticky: it moves to the next page with the next
@@ -39,8 +43,8 @@
   block(width: 100%, above: size(theme.space.block), sticky: short, body)
 }
 
-/// One item of a problem.
-#let problem-item(item, mode, theme) = {
+/// One item of a problem; `at` is its place in the IR, `(problem index, item index)`.
+#let problem-item(item, ir, mode, theme, at) = {
   let gutter = size(theme.space.label-gutter)
   if item.type == "text" {
     context-text(item, theme)
@@ -55,7 +59,11 @@
   } else if item.type == "break" {
     if mode in item.variants { pagebreak(weak: true) }
   } else if item.type == "part" {
-    part(item, mode, theme)
+    part(item, ir, mode, theme, at)
+  } else if item.type == "table" {
+    pad(left: gutter, table-with-caption(item, ir, theme, at, size(theme.space.block)))
+  } else if item.type == "note" {
+    note-block(item, ir, theme, at, size(theme.space.block), indent: gutter)
   } else {
     not-implemented(item.type)
   }
@@ -97,6 +105,6 @@
     }
     if not meta.shorthand { problem-header(problem, ir, theme) }
     if "given" in problem { given-row(problem.given, ir, theme, indent: size(theme.space.label-gutter)) }
-    for item in problem.items { problem-item(item, mode, theme) }
+    for (item-index, item) in problem.items.enumerate() { problem-item(item, ir, mode, theme, (index, item-index)) }
   }
 }

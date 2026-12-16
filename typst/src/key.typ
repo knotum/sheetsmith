@@ -24,7 +24,8 @@
 
 /// The answers of the gaps in `value` (any part of the IR), in document order, by owner: `(owner: (answer, …))`, a
 /// text gap's answer as `(text: …)`, a math gap's as `(tex: …)`. The IR's objects keep the document's order (a part's
-/// prompt comes before its fields' labels), so a walk over them meets the gaps as the document has them. Answers sit
+/// prompt comes before its fields' labels), so a walk over them meets the gaps as the document has them; a table is
+/// walked as it is printed. Answers sit
 /// only where gaps are allowed: the normaliser refuses a gap in a solution, a result, hints or mistakes.
 #let gap-answers(value, found: (:)) = {
   let add(found, owner, answer) = {
@@ -38,6 +39,13 @@
       found = add(found, value.owner, (text: value.answer))
     } else if value.at("type", default: none) in ("math", "math_display") {
       for gap in value.at("gaps", default: ()) { found = add(found, gap.owner, (tex: gap.answer)) }
+    } else if value.at("type", default: none) == "table" {
+      // As the table is printed (src/ir/walk.ts): its caption above it first, then its cells row by row; transposed,
+      // each head entry's values. The head holds no gap (lint/gap-in-table-head).
+      let printed = if value.transpose {
+        range(value.head.len()).map(entry => value.rows.map(row => row.at(entry)))
+      } else { value.rows }
+      found = gap-answers((value.at("caption", default: ()), printed), found: found)
     } else {
       for entry in value.values() { found = gap-answers(entry, found: found) }
     }

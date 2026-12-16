@@ -39,6 +39,13 @@ What the tests guard, on which layer, and how to run them. The rules for adding 
     theme's code, line and column instead of an expect line.
 
   The expect line may also sit in a `.yml` file (`config/missing-document` points at a misspelt `document.yml`).
+  Tables and notes (slice B4) have one fixture per rule of their keys: a row with another number of entries
+  than the head (`schema/column-count`, `schema-table-column-count.yaml`), `widths` with `transpose`
+  (`schema/widths-and-transpose`), and `schema/wrong-type` for an unknown alignment (`schema-table-align.yaml`),
+  widths that add up to more than 1 (`schema-table-widths.yaml`), a cell written as a number
+  (`schema-table-cell-number.yaml`) or left empty (`schema-table-cell-empty.yaml`; one of only whitespace is
+  `text/empty`, `text-table-cell-blank.yaml`) and an unknown note kind (`schema-note-kind.yaml`); a table's and a note's id
+  share the document's ids (`lint/duplicate-id`, `lint-duplicate-id-table-note.yaml`).
   A new error code gets a fixture there, not a new test - except a `text/*` code, which gets a row in the text
   grammar table (below). Not guarded, because a fixture cannot express them: the errors without a place in a file
   (`config/not-found`, `config/unknown-slug`, `render/revision` from the environment variables, `typst/error`,
@@ -61,7 +68,14 @@ What the tests guard, on which layer, and how to run them. The rules for adding 
   text gaps only, so the key's answers can be read as text (a problem's own gap before its first part, a part with a
   result and gaps, a part with gaps only, a break in the key before a problem's own gap), and `lever` what slice B3
   adds, in text only: references to a problem and to parts, one pointing forward to a later problem, in a text item, a
-  prompt, a field label, a solution and a result. A clean check writes their IR
+  prompt, a field label, a solution and a result, and `stretch` what slice B4 adds: a table of forty readings, longer
+  than a page, with right and decimal columns and a caption; a transposed table; a table with column widths, a
+  decimal column holding a formula, and gap cells (a whole cell, one with a size whose answer takes two lines in
+  `solution`, a gap after text, a math gap);
+  references to tables; a table and notes in a solution; a note of every kind, with and without a title; and `swing`
+  the same in plain text only, for the tree-equals-PDF comparison: notes with and without a title, a numbered table
+  with a caption that holds a gap, decimal cells, a gap cell and a gap after text, a transposed table, a table and a
+  note in a solution. A clean check writes their IR
   to `fixtures/content/build/` (ignored by git).
   Every fixture config pins `tool:` to the version in `package.json`, as a content repository must: a version bump
   changes the `tool:` line of `fixtures/content/`, of each `fixtures/render/*/` and of each
@@ -103,22 +117,24 @@ What the tests guard, on which layer, and how to run them. The rules for adding 
     unresolved `\gap` in `tex`, or an answer beside `tex_blank`) must fail it, while one with a line break before the
     letters "gap" (`\\gap`, no command) must pass. The ownership rows name each gap of `coil` by its answer and the
     owner the spec gives it (_Gaps_, "Ownership"), written from the fixture by hand. The gap lint rules
-    (`lint/gap-in-solution`, `lint/gap-outside-problem`, `lint/gap-in-string`) have one negative fixture each.
+    (`lint/gap-in-solution`, `lint/gap-outside-problem`, `lint/gap-in-string`, and from slice B4
+    `lint/gap-in-table-head`) have one negative fixture each.
     The reference rows (slice B3) name each kind of target the fixtures hold and its printed form, written by hand: a
     problem ("Problem 1", in `line` and `lever`), a part in a document with problems ("1 a)"; "2 a)" for a forward
     reference in `lever`) and in one written with `items` ("a)", `pendulum`), figures ("Figure 1" and "Figure 3",
     `slit`: figures count across problems, a figure without an id counts, a figure in a solution does not); every
-    reference to the target has that form in the full IR and in the student form. `lint/unknown-reference` has two
-    negative fixtures, an id nothing has (`lint-unknown-reference.yaml`) and `main` (`lint-reference-main.yaml`),
-    each reported at the id. Not guarded yet, because the schema rejects the items until their slices: a reference to
-    a table (slice B4) and to a note or a code listing (slices B4 and C1), which must be `lint/unknown-reference`;
-    each slice adds its row or fixture.
+    reference to the target has that form in the full IR and in the student form; tables ("Table 1" and "Table 3",
+    `stretch`, slice B4: tables count across problems, a table in a solution does not), and one row gives the
+    numbers of all tables of `stretch` in the full IR and in the student form. `lint/unknown-reference` has three
+    negative fixtures, an id nothing has (`lint-unknown-reference.yaml`), `main` (`lint-reference-main.yaml`) and
+    a note's id (`lint-reference-note.yaml`), each reported at the id. Not guarded yet, because the schema rejects
+    the item until its slice: a reference to a code listing (slice C1), which must be `lint/unknown-reference`.
 - **Render** (Vitest with the pinned Typst, `*.render.test.ts`): builds fixture documents and reads the PDFs back -
   text, bytes, fonts and layout markers - with `unpdf` (`test/pdf.ts`). Never pixels: the look is checked by hand
   (E-19). Run `pnpm sheetsmith setup` once first. Render tests then run offline: the runner gives Typst no network,
   so a package that is not in `vendor/` fails instead of being downloaded.
   - **Tree-equals-PDF** (`test/build.render.test.ts`): `sheetsmith build` of `fixtures/content/` once; for
-    `pendulum`, `ramp`, `spring`, `rope` and `lever` in every variant, the PDF's body text (between the theme's top and bottom
+    `pendulum`, `ramp`, `spring`, `rope`, `lever` and `swing` in every variant, the PDF's body text (between the theme's top and bottom
     margin, so without the running header and the footer) equals, word by word, the text the IR gives for that variant:
     field labels in `write` only, solutions and results in `solution`, the key's lines ("1 a)" and the result) in `key`,
     answer specs, hints and mistakes nowhere. With `rope` (slice B2) a text gap prints nothing in `write` and `compact`
@@ -126,7 +142,11 @@ What the tests guard, on which layer, and how to run them. The rules for adding 
     gaps' answers in document order, separated by "; ". The expected text is written in the test from the spec's tables,
     not taken from the renderer. A reference prints its label from the IR (slice B3), and the reference rows above pin
     those labels by hand, so together they show that numbers and references are identical in all variants (B3's
-    acceptance). `slit` (figures) must fail with `render/not-implemented` at each figure, until slice B5 draws them, and keep only its `ir.json`: a PDF that an
+    acceptance). With `swing` (slice B4) a note prints its kind's label, " · " and its title, then its text; a table
+    "Table n" and its caption above it, then its head and its rows, a transposed table each head entry with its values
+    across; a gap cell prints nothing in `write` and `compact`; and the key lists the caption's answer before the
+    cells', as it is printed above the table. `slit` (figures) must fail with `render/not-implemented` at each
+    figure, until slice B5 draws them, and keep only its `ir.json`: a PDF that an
     earlier build left (the test writes one first) is removed; every other fixture, `line` included, builds.
   - **Formulas** (same file): `fall` and `coil` build in every variant, and no PDF's text holds `\`, `$` or `{{`
     (spec, slices B1 and B2), with the vendored mitex (`vendor/preview/mitex/0.2.8/`) and the default theme's math font
@@ -136,6 +156,12 @@ What the tests guard, on which layer, and how to run them. The rules for adding 
     m 45, l 80 mm, a length as written; a math slot at least 12 × 8 mm, also in an exponent), a `line` gap ends at
     the text area's right edge, and two `line` gaps in a row lie one gap line pitch (8 mm) apart. The expected sizes
     come from the spec, not from the tokens file.
+  - **Tables** (same file, slice B4): in `stretch`'s `write`, `compact` and `solution`, the page after the one with
+    Table 1's first reading holds its last and starts with the table's head again; in `write`, the text runs of the
+    two decimal columns of Table 1 (pdf.js reads the part before the separator and the rest as two runs) have one
+    right edge for the integer parts of all forty readings, which a left- or right-aligned column of 1.25, 2.5 and 5
+    would not give; and the transposed Table 2 reads row by row, each head entry followed by its values. The look of
+    tables and notes (rules, fill, insets, caption) is checked by hand.
   - **Footer** (same file): the footer of `spring` on every page, in every variant: the expanded credits template,
     the variant's name in `solution` and `key` only, the revision stamp and "Page n / N".
   - **Page breaking** (same file): in `ramp`'s `write`, the prompt of 1 c) is on page 2, not at the foot of page 1,
@@ -154,7 +180,17 @@ What the tests guard, on which layer, and how to run them. The rules for adding 
     field is taller than a page (`layout/oversize` at the part in `write`, which leaves no PDF, while its other
     variants build), `widegap`, a text gap and a math gap 300 mm wide (`layout/oversize` at the prompt in `write`
     and `compact`, at the field's label in `write` only, which `compact` does not print; `solution` and `key`
-    build), and `fill`, a field of size `fill` (`render/not-implemented` until slice C2).
+    build), `tall`, a table row, a table head and a note each taller than a page (slice B4: `layout/oversize` at the
+    row's cells, at the head and at the note in `write`, `compact` and `solution`, and not at the one-line row the
+    tall head pushes down; `key` prints none of them and builds), `narrow` (slice B4), a gap in a caption wider than
+    the page, a gap wider than its cell, and a transposed series of fourteen decimal numbers too wide for their cells
+    with a gap wider than its cell after a gap cell, and a table whose `widths` (`[0.5, 0.5, auto]`) leave its auto
+    column no room (`layout/oversize` at the caption, at each gap's cell in `write` and `compact`, once for the
+    decimal numbers, at their first cell, and once for the auto column, at its head entry, in `write`, `compact` and
+    `solution`: a column narrower than its numbers fails instead of printing each number on two lines, and a column
+    without room instead of being set in the margin; the gaps are matched to the
+    cells in the order Typst draws them, caption first, a transposed table head entry by head entry), and `fill`, a
+    field of size `fill` (`render/not-implemented` until slice C2).
   - **Leak test** (`test/leak.render.test.ts`): `fixtures/render/leak/` is a document whose solution, result,
     answer, hints and mistakes carry sentinel words (`QX…`). Each variant's PDF must contain none of those it may not
     show (spec: _Rules of the arc_) - not in the text layer (pdf.js through the fonts' ToUnicode maps, whitespace
@@ -166,7 +202,9 @@ What the tests guard, on which layer, and how to run them. The rules for adding 
     result in the `key`. A formula in the solution and one in the result carry sentinels too (`QXSOLMATH`,
     `QXRESMATH`): each equation's LaTeX is its alt text, a PDF string, so they are found in the `solution` bytes as
     well. Every gap's answer is a sentinel as well (`QXGAP…`): text gaps with and without a size, before the first
-    part, in a prompt and in a field label, math gaps with and without a width, inline and in display math. None may
+    part, in a prompt and in a field label, math gaps with and without a width, inline and in display math, and (slice
+    B4) gap cells of a table: a whole cell, one with a size, a gap after text and a math gap. A table and a note in a
+    solution carry sentinels of the solution (`QXSOLTABLE`, `QXSOLNOTE`). None may
     reach `write` or `compact`, in the text layer or in the bytes, where a math gap's answer would be the alt text of
     its equation; the positive control finds them in the `solution` text layer (but for the label's, which only
     `write` prints), the math gaps' in its bytes, and all in the `key`. A change to the projection, the leak rules,

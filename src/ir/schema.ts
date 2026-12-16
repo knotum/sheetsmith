@@ -19,11 +19,16 @@
  *
  * Numbers, part labels and references are resolved once (slice B3, `numbering.ts`, `references.ts`): a reference
  * carries its target's kind and its printed form, which the student form keeps unchanged, so every variant prints
- * the same numbers. Not a stable public interface before the web phase.
+ * the same numbers. Tables (slice B4) carry their number like figures, from a counter of their own; a table or note in
+ * a solution has neither id nor number. A table's cells are inline roots like any inline field, so a gap in a cell is
+ * an ordinary gap node, which the student form strips of its answer like every other. Not a stable public interface
+ * before the web phase.
  */
 import { z } from "zod";
 
 import { answer, figureShape } from "../schema/items.ts";
+import { noteKind } from "../schema/note.ts";
+import { columnAligns, tableShape } from "../schema/table.ts";
 import { documentFields } from "../schema/document.ts";
 import { boxHeight, FIELD_LABEL, lineCount } from "../schema/fields.ts";
 import { languageTag, variant } from "../schema/shared.ts";
@@ -75,6 +80,31 @@ function blocksOf<Text extends z.ZodType, Inline extends z.ZodType>({
     z.strictObject({ label: inlineRoot, value: inlineRoot }),
   );
 
+  /**
+   * A table as the renderer reads it: every head entry and cell parsed, `align` given for every head entry. `widths`
+   * stays absent where the author left it out: every column is then as wide as its widest cell.
+   */
+  const tableFields = {
+    type: z.literal("table"),
+    head: z.array(inlineRoot).min(1),
+    rows: z.array(z.array(inlineRoot).min(1)).min(1),
+    caption: inlineRoot.optional(),
+    align: z
+      .array(z.enum(columnAligns))
+      .min(1)
+      .describe("Per head entry; left where the author gave none."),
+    widths: tableShape.widths,
+    transpose: tableShape.transpose,
+  };
+
+  /** A note as the renderer reads it. */
+  const noteFields = {
+    type: z.literal("note"),
+    kind: noteKind,
+    title: inlineRoot.optional(),
+    text: textRoot,
+  };
+
   return {
     textItem: z.strictObject({ type: z.literal("text"), content: textRoot }),
     headingItem: z.strictObject({
@@ -97,6 +127,19 @@ function blocksOf<Text extends z.ZodType, Inline extends z.ZodType>({
         .min(1)
         .describe("Figures are numbered in document order, from 1."),
     }),
+    tableFields,
+    tableItem: z.strictObject({
+      ...tableFields,
+      id: id.optional(),
+      number: z
+        .int()
+        .min(1)
+        .describe(
+          "Tables are numbered in document order, from 1, apart from figures.",
+        ),
+    }),
+    noteFields,
+    noteItem: z.strictObject({ ...noteFields, id: id.optional() }),
     /** The keys of a part that every form holds. */
     partFields: {
       type: z.literal("part"),
@@ -172,6 +215,8 @@ const solutionItem = z.discriminatedUnion("type", [
   full.textItem,
   full.headingItem,
   z.strictObject(full.figureFields),
+  z.strictObject(full.tableFields),
+  z.strictObject(full.noteFields),
 ]);
 
 const part = z.strictObject({
@@ -197,6 +242,8 @@ export const irSchema = documentOf(
     full.breakItem,
     part,
     full.figureItem,
+    full.tableItem,
+    full.noteItem,
   ]),
   "The intermediate representation of a Sheetsmith document, with every answer (form full): the normaliser's output, and the input of the solution and key variants.",
 );
@@ -214,6 +261,8 @@ export const studentIrSchema = documentOf(
     student.breakItem,
     z.strictObject(student.partFields),
     student.figureItem,
+    student.tableItem,
+    student.noteItem,
   ]),
   "The intermediate representation as the write and compact variants receive it (form student): no solution, result, answer, hints or mistakes, gaps without their answer, no \\gap in math and no free meta data.",
 );
@@ -232,4 +281,6 @@ export type IrItem = IrProblem["items"][number];
 export type IrPart = Extract<IrItem, { type: "part" }>;
 export type IrSolutionItem = z.output<typeof solutionItem>;
 export type IrWorkField = IrPart["work"][number];
+export type IrTable = Extract<IrItem, { type: "table" }>;
+export type IrNote = Extract<IrItem, { type: "note" }>;
 export type IrMeta = Ir["meta"];

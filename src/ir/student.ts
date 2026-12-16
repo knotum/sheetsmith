@@ -114,6 +114,24 @@ function item(entry: IrItem): StudentItem {
         ...(caption === undefined ? {} : { caption: inline(caption) }),
       };
     }
+    case "table": {
+      // Every cell is projected like any inline text: a gap cell keeps its width, never its answer.
+      const { head, rows, caption, ...table } = entry;
+      return {
+        ...table,
+        head: head.map(inline),
+        rows: rows.map((row) => row.map(inline)),
+        ...(caption === undefined ? {} : { caption: inline(caption) }),
+      };
+    }
+    case "note": {
+      const { title, text: content, ...note } = entry;
+      return {
+        ...note,
+        ...(title === undefined ? {} : { title: inline(title) }),
+        text: text(content),
+      };
+    }
     case "part": {
       // The answer keys are left behind by naming only what a student may see.
       const { type, id, label, prompt, work, page_break } = entry;

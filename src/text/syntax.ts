@@ -182,7 +182,7 @@ const LINE_CONSTRUCTS: readonly LineConstruct[] = [
     pattern: /^\s*(?:\||:?-+:?[ \t]*(?:\|[ \t]*:?-+:?[ \t]*)+\|?[ \t]*$)/,
     code: "text/table",
     message: "a Markdown table is not part of the text grammar",
-    hint: String.raw`Tables are table items (slice B4 of docs/specs/core.md), not text. To start a line with |, write \|.`,
+    hint: String.raw`A table is a table item (- table: { head, rows }), not text. To start a line with |, write \|.`,
   },
   {
     pattern: /^\s*\[[^\]]+\]:/,

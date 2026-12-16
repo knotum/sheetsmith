@@ -15,6 +15,10 @@
  * (except the field label's, which only write prints), the math gaps' also in its bytes (the alt text of an equation
  * with answers), and every answer in the key's text layer.
  *
+ * Slice B4 adds gap cells in a table (a cell that is exactly one gap, which write and compact print as an empty cell,
+ * one with a size, a gap inside a cell's text, a math gap), held to the same rules as every other gap, and a table and
+ * a note in a solution, held to the solution's.
+ *
  * Mutation probe (slice B2): writing each answer into `tex_blank` after its slot (`\gapslot{n}` followed by the
  * answer, in `src/math/gaps.ts`) makes the write and compact rows and the student IR test fail (3 failed, 3 passed).
  * A mutation that replaces the slot by the answer draws fewer slots than the IR holds gaps, so the build stops before
@@ -33,7 +37,15 @@ const root = path.join(toolDir, "fixtures", "render", "leak");
 
 /** The sentinels of the fixture, by the part key that holds them; written from the fixture, by hand. */
 const sentinels = {
-  solution: ["QXSOLTEXT", "QXSOLLIST", "QXSOLMATH", "QXHEADASCII", "QXHEADUTF"],
+  solution: [
+    "QXSOLTEXT",
+    "QXSOLLIST",
+    "QXSOLMATH",
+    "QXHEADASCII",
+    "QXHEADUTF",
+    "QXSOLTABLE",
+    "QXSOLNOTE",
+  ],
   result: ["QXRESULT", "QXRESMATH"],
   answer: ["QXANSWER", "QXUNIT"],
   hints: ["QXHINT"],
@@ -46,6 +58,10 @@ const sentinels = {
     "QXGAPMATH",
     "QXGAPWIDE",
     "QXGAPDISPLAY",
+    "QXGAPCELLONE",
+    "QXGAPINCELL",
+    "QXGAPCELLSIZED",
+    "QXGAPCELLMATH",
   ],
 };
 type Kind = keyof typeof sentinels;
@@ -124,7 +140,7 @@ it("the same searches find the sentinels where they belong", async () => {
   );
 
   const shownGaps = sentinels.gaps.filter((text) => text !== "QXGAPLABEL");
-  const mathGaps = ["QXGAPMATH", "QXGAPWIDE", "QXGAPDISPLAY"];
+  const mathGaps = ["QXGAPMATH", "QXGAPWIDE", "QXGAPDISPLAY", "QXGAPCELLMATH"];
   expect(await occurrences(pdfOf("solution"), sentinels.gaps)).toEqual(
     expect.arrayContaining([
       ...shownGaps.map((text) => `${text} in the text layer`),

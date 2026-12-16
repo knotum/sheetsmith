@@ -405,7 +405,7 @@
                       "description": "Writing space of the part: one field such as { lines: 4 } or { box: 40mm }, or a list of them. Only the last may be fill."
                     },
                     "solution": {
-                      "description": "The worked solution, shown only in the solution variant: text (solution: |) or a list of text, heading and figure blocks. Required unless the part has a gap.",
+                      "description": "The worked solution, shown only in the solution variant: text (solution: |) or a list of text, heading, figure, table and note blocks. Required unless the part has a gap.",
                       "anyOf": [
                         {
                           "type": "string",
@@ -482,6 +482,114 @@
                                 ],
                                 "additionalProperties": false,
                                 "description": "A figure in a solution: { src, alt, caption, width, styled, source, license }, without an id."
+                              },
+                              "table": {
+                                "type": "object",
+                                "properties": {
+                                  "head": {
+                                    "minItems": 1,
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string",
+                                      "minLength": 1,
+                                      "description": "A column's head (inline text); with transpose, a row's label. A head holds no gap."
+                                    },
+                                    "description": "The column heads, one per column (inline text each); with transpose, the label of each row."
+                                  },
+                                  "rows": {
+                                    "minItems": 1,
+                                    "type": "array",
+                                    "items": {
+                                      "minItems": 1,
+                                      "type": "array",
+                                      "items": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "description": "A cell: inline text, written as a string ('1.0', not 1.0, which loses its zero). A cell is never empty: write a dash, '–', for a value that was not measured, or a gap, {{answer}}, for a value to fill in, which prints as an empty cell."
+                                      },
+                                      "description": "One row: a cell per head entry, in the head's order."
+                                    },
+                                    "description": "The rows: lists of cells, each as long as head. With transpose, each row is printed as a column."
+                                  },
+                                  "caption": {
+                                    "description": "The caption, printed after \"Table n\" above the table (inline text).",
+                                    "type": "string",
+                                    "minLength": 1
+                                  },
+                                  "align": {
+                                    "description": "Per head entry: left (the default), center, right, or decimal (the cells align on their first . or ,). With transpose it still refers to head entries, which are then rows.",
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string",
+                                      "enum": [
+                                        "left",
+                                        "center",
+                                        "right",
+                                        "decimal"
+                                      ]
+                                    }
+                                  },
+                                  "widths": {
+                                    "description": "Per column: a share of the text column above 0 up to 1, or auto (as wide as its widest cell, the default). The shares add up to at most 1. Not with transpose.",
+                                    "type": "array",
+                                    "items": {
+                                      "anyOf": [
+                                        {
+                                          "type": "number",
+                                          "exclusiveMinimum": 0,
+                                          "maximum": 1
+                                        },
+                                        {
+                                          "type": "string",
+                                          "const": "auto"
+                                        }
+                                      ]
+                                    }
+                                  },
+                                  "transpose": {
+                                    "default": false,
+                                    "description": "true prints each head entry as a row label with its values across, for a measurement series. Default false.",
+                                    "type": "boolean"
+                                  }
+                                },
+                                "required": [
+                                  "head",
+                                  "rows"
+                                ],
+                                "additionalProperties": false,
+                                "description": "A table in a solution: { head, rows, caption, align, widths, transpose }, without an id and without a number."
+                              },
+                              "note": {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                      "definition",
+                                      "rule",
+                                      "formula",
+                                      "example",
+                                      "warning"
+                                    ],
+                                    "description": "What the note holds, printed as its label: definition, rule, formula, example or warning."
+                                  },
+                                  "title": {
+                                    "description": "A title after the kind's label (inline text).",
+                                    "type": "string",
+                                    "minLength": 1
+                                  },
+                                  "text": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "description": "The note's content: paragraphs, lists and display math. Write it as a block scalar (text: |)."
+                                  }
+                                },
+                                "required": [
+                                  "kind",
+                                  "text"
+                                ],
+                                "additionalProperties": false,
+                                "description": "A note in a solution: { kind, title, text }, without an id."
                               }
                             },
                             "additionalProperties": false,
@@ -500,9 +608,19 @@
                                 "required": [
                                   "figure"
                                 ]
+                              },
+                              {
+                                "required": [
+                                  "table"
+                                ]
+                              },
+                              {
+                                "required": [
+                                  "note"
+                                ]
                               }
                             ],
-                            "description": "A block of a worked solution: text, heading or figure. Blocks in a solution take no id and no number."
+                            "description": "A block of a worked solution: text, heading, figure, table or note. Blocks in a solution take no id and no number."
                           },
                           "description": "A worked solution as blocks."
                         }
@@ -673,6 +791,124 @@
                   ],
                   "additionalProperties": false,
                   "description": "A numbered figure, centred: { id, src, alt, caption, width, styled, source, license }; src and alt are required."
+                },
+                "table": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+                      "description": "A stable key such as pendulum or part-b: lower case letters, digits and single hyphens, starting with a letter; unique in the document. main is reserved."
+                    },
+                    "head": {
+                      "minItems": 1,
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "minLength": 1,
+                        "description": "A column's head (inline text); with transpose, a row's label. A head holds no gap."
+                      },
+                      "description": "The column heads, one per column (inline text each); with transpose, the label of each row."
+                    },
+                    "rows": {
+                      "minItems": 1,
+                      "type": "array",
+                      "items": {
+                        "minItems": 1,
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "minLength": 1,
+                          "description": "A cell: inline text, written as a string ('1.0', not 1.0, which loses its zero). A cell is never empty: write a dash, '–', for a value that was not measured, or a gap, {{answer}}, for a value to fill in, which prints as an empty cell."
+                        },
+                        "description": "One row: a cell per head entry, in the head's order."
+                      },
+                      "description": "The rows: lists of cells, each as long as head. With transpose, each row is printed as a column."
+                    },
+                    "caption": {
+                      "description": "The caption, printed after \"Table n\" above the table (inline text).",
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "align": {
+                      "description": "Per head entry: left (the default), center, right, or decimal (the cells align on their first . or ,). With transpose it still refers to head entries, which are then rows.",
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "left",
+                          "center",
+                          "right",
+                          "decimal"
+                        ]
+                      }
+                    },
+                    "widths": {
+                      "description": "Per column: a share of the text column above 0 up to 1, or auto (as wide as its widest cell, the default). The shares add up to at most 1. Not with transpose.",
+                      "type": "array",
+                      "items": {
+                        "anyOf": [
+                          {
+                            "type": "number",
+                            "exclusiveMinimum": 0,
+                            "maximum": 1
+                          },
+                          {
+                            "type": "string",
+                            "const": "auto"
+                          }
+                        ]
+                      }
+                    },
+                    "transpose": {
+                      "default": false,
+                      "description": "true prints each head entry as a row label with its values across, for a measurement series. Default false.",
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "head",
+                    "rows"
+                  ],
+                  "additionalProperties": false,
+                  "description": "A numbered table whose head repeats on every page it spans: { id, head, rows, caption, align, widths, transpose }; head and rows are required. Cells are strings: quote numbers, \"1.0\"."
+                },
+                "note": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+                      "description": "A stable key such as pendulum or part-b: lower case letters, digits and single hyphens, starting with a letter; unique in the document. main is reserved."
+                    },
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "definition",
+                        "rule",
+                        "formula",
+                        "example",
+                        "warning"
+                      ],
+                      "description": "What the note holds, printed as its label: definition, rule, formula, example or warning."
+                    },
+                    "title": {
+                      "description": "A title after the kind's label (inline text).",
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "text": {
+                      "type": "string",
+                      "minLength": 1,
+                      "description": "The note's content: paragraphs, lists and display math. Write it as a block scalar (text: |)."
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "text"
+                  ],
+                  "additionalProperties": false,
+                  "description": "A highlighted box: { id, kind, title, text }; kind and text are required. A note cannot be referred to."
                 }
               },
               "additionalProperties": false,
@@ -701,11 +937,21 @@
                   "required": [
                     "figure"
                   ]
+                },
+                {
+                  "required": [
+                    "table"
+                  ]
+                },
+                {
+                  "required": [
+                    "note"
+                  ]
                 }
               ],
-              "description": "A block or part in reading order: text, heading, break, part or figure, each as a map with that one key."
+              "description": "A block or part in reading order: text, heading, break, part, figure, table or note, each as a map with that one key."
             },
-            "description": "Blocks and parts in reading order: text, heading, break, part, figure. Context between two parts is a text item between them."
+            "description": "Blocks and parts in reading order: text, heading, break, part, figure, table, note. Context between two parts is a text item between them."
           }
         },
         "required": [
@@ -871,7 +1117,7 @@
                 "description": "Writing space of the part: one field such as { lines: 4 } or { box: 40mm }, or a list of them. Only the last may be fill."
               },
               "solution": {
-                "description": "The worked solution, shown only in the solution variant: text (solution: |) or a list of text, heading and figure blocks. Required unless the part has a gap.",
+                "description": "The worked solution, shown only in the solution variant: text (solution: |) or a list of text, heading, figure, table and note blocks. Required unless the part has a gap.",
                 "anyOf": [
                   {
                     "type": "string",
@@ -948,6 +1194,114 @@
                           ],
                           "additionalProperties": false,
                           "description": "A figure in a solution: { src, alt, caption, width, styled, source, license }, without an id."
+                        },
+                        "table": {
+                          "type": "object",
+                          "properties": {
+                            "head": {
+                              "minItems": 1,
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "minLength": 1,
+                                "description": "A column's head (inline text); with transpose, a row's label. A head holds no gap."
+                              },
+                              "description": "The column heads, one per column (inline text each); with transpose, the label of each row."
+                            },
+                            "rows": {
+                              "minItems": 1,
+                              "type": "array",
+                              "items": {
+                                "minItems": 1,
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "description": "A cell: inline text, written as a string ('1.0', not 1.0, which loses its zero). A cell is never empty: write a dash, '–', for a value that was not measured, or a gap, {{answer}}, for a value to fill in, which prints as an empty cell."
+                                },
+                                "description": "One row: a cell per head entry, in the head's order."
+                              },
+                              "description": "The rows: lists of cells, each as long as head. With transpose, each row is printed as a column."
+                            },
+                            "caption": {
+                              "description": "The caption, printed after \"Table n\" above the table (inline text).",
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "align": {
+                              "description": "Per head entry: left (the default), center, right, or decimal (the cells align on their first . or ,). With transpose it still refers to head entries, which are then rows.",
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "enum": [
+                                  "left",
+                                  "center",
+                                  "right",
+                                  "decimal"
+                                ]
+                              }
+                            },
+                            "widths": {
+                              "description": "Per column: a share of the text column above 0 up to 1, or auto (as wide as its widest cell, the default). The shares add up to at most 1. Not with transpose.",
+                              "type": "array",
+                              "items": {
+                                "anyOf": [
+                                  {
+                                    "type": "number",
+                                    "exclusiveMinimum": 0,
+                                    "maximum": 1
+                                  },
+                                  {
+                                    "type": "string",
+                                    "const": "auto"
+                                  }
+                                ]
+                              }
+                            },
+                            "transpose": {
+                              "default": false,
+                              "description": "true prints each head entry as a row label with its values across, for a measurement series. Default false.",
+                              "type": "boolean"
+                            }
+                          },
+                          "required": [
+                            "head",
+                            "rows"
+                          ],
+                          "additionalProperties": false,
+                          "description": "A table in a solution: { head, rows, caption, align, widths, transpose }, without an id and without a number."
+                        },
+                        "note": {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "type": "string",
+                              "enum": [
+                                "definition",
+                                "rule",
+                                "formula",
+                                "example",
+                                "warning"
+                              ],
+                              "description": "What the note holds, printed as its label: definition, rule, formula, example or warning."
+                            },
+                            "title": {
+                              "description": "A title after the kind's label (inline text).",
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "text": {
+                              "type": "string",
+                              "minLength": 1,
+                              "description": "The note's content: paragraphs, lists and display math. Write it as a block scalar (text: |)."
+                            }
+                          },
+                          "required": [
+                            "kind",
+                            "text"
+                          ],
+                          "additionalProperties": false,
+                          "description": "A note in a solution: { kind, title, text }, without an id."
                         }
                       },
                       "additionalProperties": false,
@@ -966,9 +1320,19 @@
                           "required": [
                             "figure"
                           ]
+                        },
+                        {
+                          "required": [
+                            "table"
+                          ]
+                        },
+                        {
+                          "required": [
+                            "note"
+                          ]
                         }
                       ],
-                      "description": "A block of a worked solution: text, heading or figure. Blocks in a solution take no id and no number."
+                      "description": "A block of a worked solution: text, heading, figure, table or note. Blocks in a solution take no id and no number."
                     },
                     "description": "A worked solution as blocks."
                   }
@@ -1139,6 +1503,124 @@
             ],
             "additionalProperties": false,
             "description": "A numbered figure, centred: { id, src, alt, caption, width, styled, source, license }; src and alt are required."
+          },
+          "table": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+                "description": "A stable key such as pendulum or part-b: lower case letters, digits and single hyphens, starting with a letter; unique in the document. main is reserved."
+              },
+              "head": {
+                "minItems": 1,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "A column's head (inline text); with transpose, a row's label. A head holds no gap."
+                },
+                "description": "The column heads, one per column (inline text each); with transpose, the label of each row."
+              },
+              "rows": {
+                "minItems": 1,
+                "type": "array",
+                "items": {
+                  "minItems": 1,
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "A cell: inline text, written as a string ('1.0', not 1.0, which loses its zero). A cell is never empty: write a dash, '–', for a value that was not measured, or a gap, {{answer}}, for a value to fill in, which prints as an empty cell."
+                  },
+                  "description": "One row: a cell per head entry, in the head's order."
+                },
+                "description": "The rows: lists of cells, each as long as head. With transpose, each row is printed as a column."
+              },
+              "caption": {
+                "description": "The caption, printed after \"Table n\" above the table (inline text).",
+                "type": "string",
+                "minLength": 1
+              },
+              "align": {
+                "description": "Per head entry: left (the default), center, right, or decimal (the cells align on their first . or ,). With transpose it still refers to head entries, which are then rows.",
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "left",
+                    "center",
+                    "right",
+                    "decimal"
+                  ]
+                }
+              },
+              "widths": {
+                "description": "Per column: a share of the text column above 0 up to 1, or auto (as wide as its widest cell, the default). The shares add up to at most 1. Not with transpose.",
+                "type": "array",
+                "items": {
+                  "anyOf": [
+                    {
+                      "type": "number",
+                      "exclusiveMinimum": 0,
+                      "maximum": 1
+                    },
+                    {
+                      "type": "string",
+                      "const": "auto"
+                    }
+                  ]
+                }
+              },
+              "transpose": {
+                "default": false,
+                "description": "true prints each head entry as a row label with its values across, for a measurement series. Default false.",
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "head",
+              "rows"
+            ],
+            "additionalProperties": false,
+            "description": "A numbered table whose head repeats on every page it spans: { id, head, rows, caption, align, widths, transpose }; head and rows are required. Cells are strings: quote numbers, \"1.0\"."
+          },
+          "note": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+                "description": "A stable key such as pendulum or part-b: lower case letters, digits and single hyphens, starting with a letter; unique in the document. main is reserved."
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "definition",
+                  "rule",
+                  "formula",
+                  "example",
+                  "warning"
+                ],
+                "description": "What the note holds, printed as its label: definition, rule, formula, example or warning."
+              },
+              "title": {
+                "description": "A title after the kind's label (inline text).",
+                "type": "string",
+                "minLength": 1
+              },
+              "text": {
+                "type": "string",
+                "minLength": 1,
+                "description": "The note's content: paragraphs, lists and display math. Write it as a block scalar (text: |)."
+              }
+            },
+            "required": [
+              "kind",
+              "text"
+            ],
+            "additionalProperties": false,
+            "description": "A highlighted box: { id, kind, title, text }; kind and text are required. A note cannot be referred to."
           }
         },
         "additionalProperties": false,
@@ -1167,9 +1649,19 @@
             "required": [
               "figure"
             ]
+          },
+          {
+            "required": [
+              "table"
+            ]
+          },
+          {
+            "required": [
+              "note"
+            ]
           }
         ],
-        "description": "A block or part in reading order: text, heading, break, part or figure, each as a map with that one key."
+        "description": "A block or part in reading order: text, heading, break, part, figure, table or note, each as a map with that one key."
       }
     }
   },

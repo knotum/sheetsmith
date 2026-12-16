@@ -1,0 +1,19 @@
+# expect: lint/unknown-reference 17:34
+schema: 1
+kind: worksheet
+title: A pendulum
+subject: physics
+level: { from: 9 }
+topic: Oscillations
+items:
+  - note:
+      id: timing
+      kind: warning
+      text: |
+        Time ten swings, not one.
+  - part:
+      id: period
+      prompt: |
+        Estimate the period as [@timing] says.
+      solution: |
+        About two seconds.

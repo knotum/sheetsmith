@@ -79,6 +79,39 @@ export const pdfText = async (file: string): Promise<string> =>
 export const footerTexts = (file: string, margin: Margin): Promise<string[]> =>
   pageTexts(file, (baseline, bottom) => baseline < bottom + margin.bottom * MM);
 
+/** A run of text as pdf.js reads it: its page (from 1), its start and baseline in points, its width. */
+export interface TextRun {
+  readonly page: number;
+  readonly str: string;
+  readonly x: number;
+  readonly y: number;
+  readonly width: number;
+}
+
+/**
+ * Every run of the PDF `file` that holds more than whitespace, page by page in reading order. Typst writes the text
+ * of each box as runs of its own, so the parts of a decimal cell (before and from the separator) are two runs.
+ */
+export async function textRuns(file: string): Promise<TextRun[]> {
+  const pdf = await getDocumentProxy(new Uint8Array(readFileSync(file)));
+  try {
+    const runs: TextRun[] = [];
+    for (let number = 1; number <= pdf.numPages; number++) {
+      const { items } = await (await pdf.getPage(number)).getTextContent();
+      for (const { str, transform, width } of items as (TextItem & {
+        width: number;
+      })[]) {
+        if (str.trim() === "") continue;
+        const [, , , , x = 0, y = 0] = transform;
+        runs.push({ page: number, str, x, y, width });
+      }
+    }
+    return runs;
+  } finally {
+    await pdf.loadingTask.destroy();
+  }
+}
+
 /** A text as its words: every run of whitespace is one break, so line ends and spaces compare alike. */
 export const words = (text: string): string[] =>
   text.split(/\s+/).filter((word) => word !== "");

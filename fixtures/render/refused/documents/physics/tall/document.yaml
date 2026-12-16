@@ -1,0 +1,83 @@
+# A table row, a table head and a note, each taller than a page (slice B4): a table breaks between its rows and a note
+# never, so each fails with layout/oversize, the row at its cells, the head at its list and the note at its map, in
+# every variant that prints them. The row after the tall head is pushed down by it, and is not reported.
+schema: 1
+kind: worksheet
+title: A row and a note taller than a page
+subject: physics
+level: { from: 9 }
+topic: Oscillations
+items:
+  - table:
+      head: [Count, Swings]
+      widths: [0.1, auto]
+      rows:
+        - ['swing swing swing swing swing swing swing swing swing swing swing swing swing swing swing swing swing swing swing swing swing swing swing swing swing swing swing swing swing swing swing swing swing swing swing swing swing swing swing swing swing swing swing swing swing swing swing swing swing swing swing swing swing swing swing swing swing swing swing swing', '60']
+  - table:
+      head: ['swing swing swing swing swing swing swing swing swing swing swing swing swing swing swing swing swing swing swing swing swing swing swing swing swing swing swing swing swing swing swing swing swing swing swing swing swing swing swing swing swing swing swing swing swing swing swing swing swing swing swing swing swing swing swing swing swing swing swing swing', 'Count']
+      widths: [0.1, auto]
+      rows:
+        - ['swing', '1']
+  - note:
+      kind: example
+      text: |
+            - Swing 1.
+            - Swing 2.
+            - Swing 3.
+            - Swing 4.
+            - Swing 5.
+            - Swing 6.
+            - Swing 7.
+            - Swing 8.
+            - Swing 9.
+            - Swing 10.
+            - Swing 11.
+            - Swing 12.
+            - Swing 13.
+            - Swing 14.
+            - Swing 15.
+            - Swing 16.
+            - Swing 17.
+            - Swing 18.
+            - Swing 19.
+            - Swing 20.
+            - Swing 21.
+            - Swing 22.
+            - Swing 23.
+            - Swing 24.
+            - Swing 25.
+            - Swing 26.
+            - Swing 27.
+            - Swing 28.
+            - Swing 29.
+            - Swing 30.
+            - Swing 31.
+            - Swing 32.
+            - Swing 33.
+            - Swing 34.
+            - Swing 35.
+            - Swing 36.
+            - Swing 37.
+            - Swing 38.
+            - Swing 39.
+            - Swing 40.
+            - Swing 41.
+            - Swing 42.
+            - Swing 43.
+            - Swing 44.
+            - Swing 45.
+            - Swing 46.
+            - Swing 47.
+            - Swing 48.
+            - Swing 49.
+            - Swing 50.
+            - Swing 51.
+            - Swing 52.
+            - Swing 53.
+            - Swing 54.
+            - Swing 55.
+            - Swing 56.
+            - Swing 57.
+            - Swing 58.
+            - Swing 59.
+            - Swing 60.

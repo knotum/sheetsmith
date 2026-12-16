@@ -689,7 +689,7 @@ node the renderer cannot draw yet fails with `render/not-implemented`. Each slic
 - _Check:_ `--png` of a table fixture over a page break.
 - _Tests:_ schema rows; gap cells in the leak test.
 - _Acceptance criteria:_
-  - [ ] A table longer than a page repeats its header; transposed and decimal-aligned tables render.
+  - [x] A table longer than a page repeats its header; transposed and decimal-aligned tables render.
 
 **B5 - Figures.** _(after B3)_
 

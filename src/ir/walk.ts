@@ -5,6 +5,11 @@
  * (`src/render/math.ts`) - names the field as the author wrote it.
  *
  * A part's `answer`, `hints` and `mistakes` are never rendered (spec: _Part fields_) and are not walked.
+ *
+ * Every node is visited in the order the package draws it, which is also the order in which the key lists a part's gap
+ * answers and in which the layout check matches drawn gaps to the IR's (`src/render/layout.ts`): a table's caption,
+ * which stands above it, first, then its head and its rows cell by cell - with `transpose`, head entry by head entry,
+ * each with its values across; a note's title before its text.
  */
 import type { Path } from "../schema/validate.ts";
 import type {
@@ -14,7 +19,13 @@ import type {
   TextRoot,
 } from "../text/nodes.ts";
 import { problemPath } from "./paths.ts";
-import type { Ir, IrItem, IrSolutionItem, IrWorkField } from "./schema.ts";
+import type {
+  Ir,
+  IrItem,
+  IrSolutionItem,
+  IrTable,
+  IrWorkField,
+} from "./schema.ts";
 
 /** One thing the renderer draws, with the path of the field that holds it in the document file. */
 export type IrVisit =
@@ -88,6 +99,16 @@ function* inItem(
     case "figure":
       yield { kind: "figure", path: [...path, "figure"] };
       return;
+    case "table":
+      yield* inTable(item, [...path, "table"]);
+      return;
+    case "note": {
+      const at = [...path, "note"];
+      if (item.title !== undefined)
+        yield* inInline(item.title, [...at, "title"]);
+      yield* inText(item.text, [...at, "text"]);
+      return;
+    }
     case "break":
       return;
     case "part": {
@@ -99,9 +120,12 @@ function* inItem(
         if (field.label !== undefined) yield* inInline(field.label, fieldAt);
         yield { kind: "field", field, path: fieldAt };
       }
-      // A text solution and a list of solution blocks are one list in the IR; the field is the solution.
-      for (const block of item.solution ?? []) {
-        if (block.type === "figure") {
+      // A text solution and a list of solution blocks are one list in the IR; the field is the solution. A table or a
+      // note can only stand in a list, so it is named by its entry.
+      for (const [index, block] of (item.solution ?? []).entries()) {
+        if (block.type === "table" || block.type === "note") {
+          yield* inItem(block, [...at, "solution", index]);
+        } else if (block.type === "figure") {
           yield { kind: "figure", path: [...at, "solution"] };
         } else if (block.type === "text") {
           yield* inText(block.content, [...at, "solution"]);
@@ -111,6 +135,39 @@ function* inItem(
         yield* inInline(item.result, [...at, "result"]);
       }
       return;
+    }
+  }
+}
+
+/**
+ * A table's caption, then its head entries and its cells row by row; transposed, each head entry with its values,
+ * as the table is printed.
+ */
+function* inTable(
+  table: Omit<IrTable, "id" | "number">,
+  path: Path,
+): Generator<IrVisit> {
+  if (table.caption !== undefined) {
+    yield* inInline(table.caption, [...path, "caption"]);
+  }
+  const cell = (row: number, entry: number, value: InlineRoot) =>
+    inInline(value, [...path, "rows", row, entry]);
+  if (table.transpose) {
+    for (const [entry, head] of table.head.entries()) {
+      yield* inInline(head, [...path, "head", entry]);
+      for (const [row, cells] of table.rows.entries()) {
+        const value = cells[entry];
+        if (value !== undefined) yield* cell(row, entry, value);
+      }
+    }
+    return;
+  }
+  for (const [entry, head] of table.head.entries()) {
+    yield* inInline(head, [...path, "head", entry]);
+  }
+  for (const [row, cells] of table.rows.entries()) {
+    for (const [entry, value] of cells.entries()) {
+      yield* cell(row, entry, value);
     }
   }
 }

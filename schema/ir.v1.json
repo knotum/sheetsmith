@@ -547,6 +547,112 @@
                                   "styled"
                                 ],
                                 "additionalProperties": false
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "type": {
+                                    "type": "string",
+                                    "const": "table"
+                                  },
+                                  "head": {
+                                    "minItems": 1,
+                                    "type": "array",
+                                    "items": {
+                                      "$ref": "#/$defs/inline_text"
+                                    }
+                                  },
+                                  "rows": {
+                                    "minItems": 1,
+                                    "type": "array",
+                                    "items": {
+                                      "minItems": 1,
+                                      "type": "array",
+                                      "items": {
+                                        "$ref": "#/$defs/inline_text"
+                                      }
+                                    }
+                                  },
+                                  "caption": {
+                                    "$ref": "#/$defs/inline_text"
+                                  },
+                                  "align": {
+                                    "minItems": 1,
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string",
+                                      "enum": [
+                                        "left",
+                                        "center",
+                                        "right",
+                                        "decimal"
+                                      ]
+                                    },
+                                    "description": "Per head entry; left where the author gave none."
+                                  },
+                                  "widths": {
+                                    "description": "Per column: a share of the text column above 0 up to 1, or auto (as wide as its widest cell, the default). The shares add up to at most 1. Not with transpose.",
+                                    "type": "array",
+                                    "items": {
+                                      "anyOf": [
+                                        {
+                                          "type": "number",
+                                          "exclusiveMinimum": 0,
+                                          "maximum": 1
+                                        },
+                                        {
+                                          "type": "string",
+                                          "const": "auto"
+                                        }
+                                      ]
+                                    }
+                                  },
+                                  "transpose": {
+                                    "default": false,
+                                    "description": "true prints each head entry as a row label with its values across, for a measurement series. Default false.",
+                                    "type": "boolean"
+                                  }
+                                },
+                                "required": [
+                                  "type",
+                                  "head",
+                                  "rows",
+                                  "align",
+                                  "transpose"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "type": {
+                                    "type": "string",
+                                    "const": "note"
+                                  },
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                      "definition",
+                                      "rule",
+                                      "formula",
+                                      "example",
+                                      "warning"
+                                    ],
+                                    "description": "What the note holds, printed as its label: definition, rule, formula, example or warning."
+                                  },
+                                  "title": {
+                                    "$ref": "#/$defs/inline_text"
+                                  },
+                                  "text": {
+                                    "$ref": "#/$defs/text"
+                                  }
+                                },
+                                "required": [
+                                  "type",
+                                  "kind",
+                                  "text"
+                                ],
+                                "additionalProperties": false
                               }
                             ]
                           }
@@ -710,6 +816,129 @@
                         "width",
                         "styled",
                         "number"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "type": {
+                          "type": "string",
+                          "const": "table"
+                        },
+                        "head": {
+                          "minItems": 1,
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/$defs/inline_text"
+                          }
+                        },
+                        "rows": {
+                          "minItems": 1,
+                          "type": "array",
+                          "items": {
+                            "minItems": 1,
+                            "type": "array",
+                            "items": {
+                              "$ref": "#/$defs/inline_text"
+                            }
+                          }
+                        },
+                        "caption": {
+                          "$ref": "#/$defs/inline_text"
+                        },
+                        "align": {
+                          "minItems": 1,
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "enum": [
+                              "left",
+                              "center",
+                              "right",
+                              "decimal"
+                            ]
+                          },
+                          "description": "Per head entry; left where the author gave none."
+                        },
+                        "widths": {
+                          "description": "Per column: a share of the text column above 0 up to 1, or auto (as wide as its widest cell, the default). The shares add up to at most 1. Not with transpose.",
+                          "type": "array",
+                          "items": {
+                            "anyOf": [
+                              {
+                                "type": "number",
+                                "exclusiveMinimum": 0,
+                                "maximum": 1
+                              },
+                              {
+                                "type": "string",
+                                "const": "auto"
+                              }
+                            ]
+                          }
+                        },
+                        "transpose": {
+                          "default": false,
+                          "description": "true prints each head entry as a row label with its values across, for a measurement series. Default false.",
+                          "type": "boolean"
+                        },
+                        "id": {
+                          "type": "string",
+                          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+                          "description": "A stable key such as pendulum or part-b: lower case letters, digits and single hyphens, starting with a letter; unique in the document. main is reserved."
+                        },
+                        "number": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 9007199254740991,
+                          "description": "Tables are numbered in document order, from 1, apart from figures."
+                        }
+                      },
+                      "required": [
+                        "type",
+                        "head",
+                        "rows",
+                        "align",
+                        "transpose",
+                        "number"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "type": {
+                          "type": "string",
+                          "const": "note"
+                        },
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "definition",
+                            "rule",
+                            "formula",
+                            "example",
+                            "warning"
+                          ],
+                          "description": "What the note holds, printed as its label: definition, rule, formula, example or warning."
+                        },
+                        "title": {
+                          "$ref": "#/$defs/inline_text"
+                        },
+                        "text": {
+                          "$ref": "#/$defs/text"
+                        },
+                        "id": {
+                          "type": "string",
+                          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+                          "description": "A stable key such as pendulum or part-b: lower case letters, digits and single hyphens, starting with a letter; unique in the document. main is reserved."
+                        }
+                      },
+                      "required": [
+                        "type",
+                        "kind",
+                        "text"
                       ],
                       "additionalProperties": false
                     }
@@ -1256,6 +1485,129 @@
                         "width",
                         "styled",
                         "number"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "type": {
+                          "type": "string",
+                          "const": "table"
+                        },
+                        "head": {
+                          "minItems": 1,
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/$defs/student_inline_text"
+                          }
+                        },
+                        "rows": {
+                          "minItems": 1,
+                          "type": "array",
+                          "items": {
+                            "minItems": 1,
+                            "type": "array",
+                            "items": {
+                              "$ref": "#/$defs/student_inline_text"
+                            }
+                          }
+                        },
+                        "caption": {
+                          "$ref": "#/$defs/student_inline_text"
+                        },
+                        "align": {
+                          "minItems": 1,
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "enum": [
+                              "left",
+                              "center",
+                              "right",
+                              "decimal"
+                            ]
+                          },
+                          "description": "Per head entry; left where the author gave none."
+                        },
+                        "widths": {
+                          "description": "Per column: a share of the text column above 0 up to 1, or auto (as wide as its widest cell, the default). The shares add up to at most 1. Not with transpose.",
+                          "type": "array",
+                          "items": {
+                            "anyOf": [
+                              {
+                                "type": "number",
+                                "exclusiveMinimum": 0,
+                                "maximum": 1
+                              },
+                              {
+                                "type": "string",
+                                "const": "auto"
+                              }
+                            ]
+                          }
+                        },
+                        "transpose": {
+                          "default": false,
+                          "description": "true prints each head entry as a row label with its values across, for a measurement series. Default false.",
+                          "type": "boolean"
+                        },
+                        "id": {
+                          "type": "string",
+                          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+                          "description": "A stable key such as pendulum or part-b: lower case letters, digits and single hyphens, starting with a letter; unique in the document. main is reserved."
+                        },
+                        "number": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 9007199254740991,
+                          "description": "Tables are numbered in document order, from 1, apart from figures."
+                        }
+                      },
+                      "required": [
+                        "type",
+                        "head",
+                        "rows",
+                        "align",
+                        "transpose",
+                        "number"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "type": {
+                          "type": "string",
+                          "const": "note"
+                        },
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "definition",
+                            "rule",
+                            "formula",
+                            "example",
+                            "warning"
+                          ],
+                          "description": "What the note holds, printed as its label: definition, rule, formula, example or warning."
+                        },
+                        "title": {
+                          "$ref": "#/$defs/student_inline_text"
+                        },
+                        "text": {
+                          "$ref": "#/$defs/student_text"
+                        },
+                        "id": {
+                          "type": "string",
+                          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+                          "description": "A stable key such as pendulum or part-b: lower case letters, digits and single hyphens, starting with a letter; unique in the document. main is reserved."
+                        }
+                      },
+                      "required": [
+                        "type",
+                        "kind",
+                        "text"
                       ],
                       "additionalProperties": false
                     }

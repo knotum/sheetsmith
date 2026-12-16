@@ -3,7 +3,7 @@
  * than the text area run off the bottom of the page without a warning (verified), so the renderer wraps every
  * unbreakable unit in a block with a start and an end marker (`typst/src/markers.typ`), and the CLI reads them back
  * after layout: a unit whose end lies below the text area, or on another page than its start, fails the build with
- * `layout/oversize` and the id of its part.
+ * `layout/oversize` at its place in the document.
  *
  * The markers are read with `typst eval --in build/<slug>/render.typ`, with the same arguments as the compile:
  * Typst lays the document out as it would for the PDF and evaluates the package's `layout-report()` against the
@@ -15,22 +15,36 @@
  * unit that a later change might let break.
  *
  * Units in phase A: a part's prompt with its first work field (field 0; only the field's first 30 mm when it is
- * taller than 120 mm) and every further field up to 120 mm (field n). Notes, figures, table rows and side blocks
- * join with their slices.
+ * taller than 120 mm) and every further field up to 120 mm (field n), named by the part's id. Slice B4 adds a note and
+ * a table row, named by the block's place in the IR (`blockAt` in `src/ir/paths.ts`) and, for a row, its index among
+ * the printed rows; every cell of a row is a unit with the row's name, and a table's head, which Typst lays out again
+ * on every page the table spans, brings its markers along each time. So a name may occur more than once: its markers
+ * are paired in order, each start with the next end, and a unit that does not fit is reported once. Figures and side
+ * blocks join with slice B5. A table cell's start marker also gives the cell's position, the room for its content
+ * within the inset and, for content that cannot break (a number of a decimal column), its width: Typst sets content
+ * wider than its cell past the cell's edges, over the next cell or off the page, without a warning, and `measure`
+ * cannot tell, as it returns at most the width it is given. `wideCellDiagnostics` fails such a number with
+ * `layout/oversize` at the cell, and a column that is left no room or ends right of the text area: Typst gives an
+ * auto column no width at the text area's edge when the shares in `widths` leave it no room. A long word or a formula wider than its column is not
+ * caught yet.
  *
  * Gaps (slice B2) carry markers too, at the top left and the bottom right corner of each blank and slot
  * (`typst/src/gaps.typ`): `gapBoxes` reads their size and place back, which is how the render tests check the gap
  * widths and the gap line pitch (spec: _Test contract_, "Gap sizes and the gap line pitch"). A blank or slot is never
  * broken across lines, so one wider than the rest of its line moves to the next, and one wider than the text column
- * runs off the right edge of the page, again without a warning: `wideGaps` finds every box that ends right of the
- * text area, and the build fails it with `layout/oversize` at the field that holds the gap (`wideGapDiagnostics`).
- * The markers carry no place in the document; the gaps a variant draws are matched to them in document order.
+ * runs off the right edge of the page, again without a warning: the build fails every box that ends right of the text
+ * area, and every box in a table cell that runs past the cell's room, with `layout/oversize` at the field that holds
+ * the gap (`wideGapDiagnostics`). The gap markers carry no place in the document; the gaps a variant draws are matched
+ * to them in the order the package draws them, which `walkIr` follows (a table's caption first; a transposed table
+ * head entry by head entry with its values). A table cell that is exactly one gap is an empty box with the gap's
+ * markers, so it is one gap box like any other, and a table's head, which is drawn again on every page, holds no gap
+ * (`lint/gap-in-table-head`), so every gap of the IR is drawn exactly once.
  */
 import { z } from "zod";
 
 import type { Diagnostic, SourceLocation } from "../errors.ts";
 import type { Ir } from "../ir/schema.ts";
-import { partPaths } from "../ir/paths.ts";
+import { blockAt, partPaths, type MarkedBlock } from "../ir/paths.ts";
 import { walkIr } from "../ir/walk.ts";
 import type { Path } from "../schema/validate.ts";
 import type { Variant } from "../schema/shared.ts";
@@ -39,14 +53,34 @@ import { packageSpec } from "./stage.ts";
 /** The code `typst eval` runs in the laid-out document: the package's report of its markers. */
 export const LAYOUT_EXPRESSION = `{ import "${packageSpec}": layout-report; layout-report() }`;
 
-const marker = z.strictObject({
+/** Where a unit marker lies. */
+const position = {
   edge: z.enum(["start", "end"]),
-  part: z.string(),
-  field: z.int().min(0),
   page: z.int().min(1),
-  /** From the top of the page, in points. */
+  /** From the left and the top of the page, in points. */
+  x: z.number(),
   y: z.number(),
-});
+};
+
+/** What a unit is: one of a part's (`markers.typ`), or a note or a table row, by the block's place in the IR. */
+const partUnit = { part: z.string(), field: z.int().min(0) };
+const blockUnit = {
+  block: z.array(z.int().min(0)).min(2).max(3),
+  row: z.int().min(0).optional(),
+  /**
+   * A table cell's start marker: its printed column, its inset at either side and the width left for its content,
+   * and the width of content that cannot break (a number of a decimal column), in points.
+   */
+  column: z.int().min(0).optional(),
+  inset: z.number().optional(),
+  room: z.number().optional(),
+  least: z.number().optional(),
+};
+
+const marker = z.union([
+  z.strictObject({ ...position, ...partUnit }),
+  z.strictObject({ ...position, ...blockUnit }),
+]);
 
 const gapMarker = z.strictObject({
   edge: z.enum(["start", "end"]),
@@ -76,44 +110,66 @@ export function parseLayoutReport(stdout: string): LayoutReport {
   return layoutReportSchema.parse(JSON.parse(stdout));
 }
 
+/**
+ * A unit: a part's prompt with its first field (`field` 0) or its field n, or a note or a table's printed row `row`
+ * (from 0, the head row first unless the table is transposed) at the place `block` in the IR.
+ */
+export type Unit =
+  | { readonly part: string; readonly field: number }
+  | { readonly block: readonly number[]; readonly row?: number };
+
 /** A unit that does not fit: its end lies below the text area, or on another page than its start. */
 export interface Overflow {
-  readonly part: string;
-  /** 0: the part's prompt with its first field; n: its field n. */
-  readonly field: number;
+  readonly unit: Unit;
   readonly split: boolean;
 }
+
+/** The unit a marker belongs to. */
+const unitOf = (marker: LayoutReport["units"][number]): Unit =>
+  "part" in marker
+    ? { part: marker.part, field: marker.field }
+    : {
+        block: marker.block,
+        ...(marker.row === undefined ? {} : { row: marker.row }),
+      };
 
 /** Typst's positions are floating point; a unit that ends exactly at the bottom edge fits. */
 const TOLERANCE_PT = 0.01;
 
 /**
- * Every unit of `report` that does not fit, in document order.
+ * Every unit of `report` that does not fit, once each, in document order. A unit's markers are paired in order, each
+ * end with the earliest start of the same unit that is still open: a row's cells and a repeated head share a name.
  *
  * @throws {Error} for a marker without its partner: the package emits both in one block, so it is a bug
  */
 export function overflows(report: LayoutReport): Overflow[] {
-  const key = (unit: { part: string; field: number }) =>
-    JSON.stringify([unit.part, unit.field]);
-  const starts = new Map(
-    report.units
-      .filter((unit) => unit.edge === "start")
-      .map((unit) => [key(unit), unit]),
-  );
-  const ends = report.units.filter((unit) => unit.edge === "end");
-  if (ends.length !== starts.size) {
+  const open = new Map<string, LayoutReport["units"][number][]>();
+  const found = new Map<string, Overflow>();
+  for (const marker of report.units) {
+    const unit = unitOf(marker);
+    const key = JSON.stringify(unit);
+    const starts = open.get(key) ?? [];
+    open.set(key, starts);
+    if (marker.edge === "start") {
+      starts.push(marker);
+      continue;
+    }
+    const start = starts.shift();
+    if (start === undefined) {
+      throw new Error(`a layout marker without its start: ${key}`);
+    }
+    const split = marker.page !== start.page;
+    if (
+      (split || marker.y > report.area.bottom + TOLERANCE_PT) &&
+      !found.has(key)
+    ) {
+      found.set(key, { unit, split });
+    }
+  }
+  if ([...open.values()].some((starts) => starts.length > 0)) {
     throw new Error("the layout markers do not pair up");
   }
-  return ends.flatMap((end) => {
-    const start = starts.get(key(end));
-    if (start === undefined) {
-      throw new Error(`a layout marker without its start: ${key(end)}`);
-    }
-    const split = end.page !== start.page;
-    return split || end.y > report.area.bottom + TOLERANCE_PT
-      ? [{ part: end.part, field: end.field, split }]
-      : [];
-  });
+  return [...found.values()];
 }
 
 /** A gap's blank or slot as laid out, in points: its top left corner, its width and its height. */
@@ -157,7 +213,11 @@ export function gapBoxes(report: LayoutReport): GapBox[] {
   return boxes;
 }
 
-/** `layout/oversize` for each overflow, at the part (or field) in the document; `locate` maps a path in the file. */
+/**
+ * `layout/oversize` for each overflow, at the part (or field), the note or the table row in the document; `locate`
+ * maps a path in the file. Once a table's head does not fit, only the head is reported: every row after it is pushed
+ * down by it, and a row would be reported that is not too tall itself.
+ */
 export function oversizeDiagnostics(
   found: readonly Overflow[],
   ir: Ir,
@@ -165,12 +225,41 @@ export function oversizeDiagnostics(
   locate: (path: Path) => SourceLocation,
 ): Diagnostic[] {
   const paths = partPaths(ir);
-  return found.map(({ part, field, split }) => {
+  const tallHeads = new Set(
+    found.flatMap(({ unit }) =>
+      "block" in unit &&
+      (unit.row ?? 0) === 0 &&
+      blockAt(ir, unit.block).block.type === "table"
+        ? [JSON.stringify(unit.block)]
+        : [],
+    ),
+  );
+  return found.flatMap(({ unit, split }) => {
+    const problem = split ? "breaks across pages" : "is taller than a page";
+    if ("block" in unit) {
+      const { block, path } = blockAt(ir, unit.block);
+      const pushedDown =
+        block.type === "table" &&
+        !block.transpose &&
+        (unit.row ?? 0) > 0 &&
+        tallHeads.has(JSON.stringify(unit.block));
+      return pushedDown
+        ? []
+        : [
+            blockOversize(
+              block,
+              path,
+              unit.row,
+              `${problem} in ${variant}`,
+              locate,
+            ),
+          ];
+    }
+    const { part, field } = unit;
     const partPath = paths.get(part);
     if (partPath === undefined) {
       throw new Error(`a layout marker names the unknown part "${part}"`);
     }
-    const problem = split ? "breaks across pages" : "is taller than a page";
     return field === 0
       ? {
           code: "layout/oversize",
@@ -187,18 +276,207 @@ export function oversizeDiagnostics(
   });
 }
 
-/**
- * A box may end this far right of the text area: a gap of width `line` ends at its edge, give or take Typst's
- * floating point, and nothing narrower than a hair can be seen.
- */
-const GAP_TOLERANCE_PT = 0.1;
-
-/** The index, in document order, of every gap box of `report` that ends right of the text area. */
-export function wideGaps(report: LayoutReport): number[] {
-  return gapBoxes(report).flatMap((box, index) =>
-    box.x + box.width > report.area.right + GAP_TOLERANCE_PT ? [index] : [],
-  );
+/** How a message names a table or note: "table 1", with its id when it has one, or where it stands. */
+function blockName(block: MarkedBlock): string {
+  const id = "id" in block && block.id !== undefined ? ` "${block.id}"` : "";
+  if (block.type === "note") return `the note${id}`;
+  return "number" in block
+    ? `table ${block.number}${id}`
+    : "the table in a solution";
 }
+
+/**
+ * `layout/oversize` for a note, or for the printed row `row` of a table, at `path` in the file; `problem` says what is
+ * wrong with it. A table's row is reported at its list of cells; the head row, and with `transpose` a printed row,
+ * which is a head entry with its values, at the head entry.
+ */
+function blockOversize(
+  block: MarkedBlock,
+  path: Path,
+  row: number | undefined,
+  problem: string,
+  locate: (path: Path) => SourceLocation,
+): Diagnostic {
+  const name = blockName(block);
+  if (block.type === "note") {
+    return {
+      code: "layout/oversize",
+      message: `${name} ${problem}`,
+      hint: "A note is printed on one page: shorten its text, or split it into two notes, or a note and a text item.",
+      location: locate(path),
+    };
+  }
+  const at = row ?? 0;
+  if (block.transpose) {
+    return {
+      code: "layout/oversize",
+      message: `the row of head entry ${at + 1} of ${name} ${problem}`,
+      hint: "A transposed table prints each head entry as a row with its values across, and breaks between these rows, never inside one: shorten the values, or split the table into two.",
+      location: locate([...path, "head", at]),
+    };
+  }
+  const [what, rowPath]: [string, Path] =
+    at === 0
+      ? [`the head of ${name}`, [...path, "head"]]
+      : [`row ${at} of ${name}`, [...path, "rows", at - 1]];
+  return {
+    code: "layout/oversize",
+    message: `${what} ${problem}`,
+    hint: "A table breaks between its rows, never inside one: shorten the cells of this row, or give a narrow column more of the width (widths).",
+    location: locate(rowPath),
+  };
+}
+
+/**
+ * A box may end this far right of the text area, or a cell's content be this much wider than its column: a gap of
+ * width `line` ends at the edge, give or take Typst's floating point, and nothing narrower than a hair can be seen.
+ */
+const WIDTH_TOLERANCE_PT = 0.1;
+
+/** A table, numbered or in a solution. */
+type MarkedTable = Extract<MarkedBlock, { type: "table" }>;
+
+/** A table cell as laid out, by its printed row and column; in points, from the left of the page. */
+interface CellBox {
+  readonly block: readonly number[];
+  readonly row: number;
+  readonly column: number;
+  /** The left and right edges of the room for its content, within the cell's inset. */
+  readonly left: number;
+  readonly right: number;
+  readonly least?: number;
+}
+
+/** Every table cell of `report`, once each (a repeated head is laid out again on every page), in document order. */
+function cellBoxes(report: LayoutReport): CellBox[] {
+  const found = new Map<string, CellBox>();
+  for (const marker of report.units) {
+    if (!("block" in marker) || marker.column === undefined) continue;
+    const { block, row = 0, column, x, inset = 0, room = 0, least } = marker;
+    const key = JSON.stringify([block, row, column]);
+    if (found.has(key)) continue;
+    const left = x + inset;
+    found.set(key, {
+      block,
+      row,
+      column,
+      left,
+      right: left + room,
+      ...(least === undefined ? {} : { least }),
+    });
+  }
+  return [...found.values()];
+}
+
+/**
+ * The table that `cell` belongs to, and the head entry or cell as written in the file that it prints: a printed
+ * row and column, turned back for a transposed table and counted without the head row or column.
+ */
+function cellAt(
+  ir: Ir,
+  cell: CellBox,
+): {
+  readonly table: MarkedTable;
+  readonly entry: number;
+  readonly what: string;
+  readonly path: Path;
+} {
+  const { block, path } = blockAt(ir, cell.block);
+  if (block.type !== "table") {
+    throw new Error(`a cell marker names a note: ${JSON.stringify(cell)}`);
+  }
+  const [entry, row] = block.transpose
+    ? [cell.row, cell.column - 1]
+    : [cell.column, cell.row - 1];
+  const table = blockName(block);
+  return row < 0
+    ? {
+        table: block,
+        entry,
+        what: `head entry ${entry + 1} of ${table}`,
+        path: [...path, "head", entry],
+      }
+    : {
+        table: block,
+        entry,
+        what: `cell ${entry + 1} of row ${row + 1} of ${table}`,
+        path: [...path, "rows", row, entry],
+      };
+}
+
+/** How a hint tells the author to make room in a table: a transposed table's rows share the width. */
+const roomInTable = (table: MarkedTable): string =>
+  table.transpose
+    ? "A transposed table has a column per row, so its rows share the width: shorten the values, or split the table into two."
+    : "Shorten the cell, or give its column more of the width (widths).";
+
+/** Points in millimetres, rounded, for a message. */
+const mm = (points: number): string => ((points * 25.4) / 72).toFixed(0);
+
+/**
+ * `layout/oversize` for each printed column of a table in `report` that is left no room or runs past the right edge
+ * of the text area, and for each decimal column whose numbers are wider than its cells, at its first cell that does
+ * so. Typst sets both without a warning: a table whose fixed widths leave no room for its auto columns
+ * (`widths: [0.5, 0.5, auto]`) gives them no width at the text area's right edge, and sets their text in the margin
+ * up to the page's edge, one word per line (verified with Typst 0.15.1); a number that cannot break runs past its
+ * cell, over the next cell or off the page. Each column is reported once: the cells of a printed column share its edges, and the numbers of a
+ * head entry share one width. A gap in a cell is checked with the gaps (`wideGapDiagnostics`).
+ */
+export function wideCellDiagnostics(
+  report: LayoutReport,
+  ir: Ir,
+  variant: Variant,
+  locate: (path: Path) => SourceLocation,
+): Diagnostic[] {
+  const reported = new Set<string>();
+  const once = (key: unknown): boolean => {
+    const text = JSON.stringify(key);
+    if (reported.has(text)) return false;
+    reported.add(text);
+    return true;
+  };
+  return cellBoxes(report).flatMap((cell): Diagnostic[] => {
+    const room = cell.right - cell.left;
+    const { table, entry, what, path } = cellAt(ir, cell);
+    const past = cell.right - report.area.right;
+    // A column with no room is drawn at the text area's right edge, its content in the margin.
+    const squeezed = room <= WIDTH_TOLERANCE_PT;
+    if (
+      (squeezed || past > WIDTH_TOLERANCE_PT) &&
+      once(["edge", cell.block, cell.column])
+    ) {
+      return [
+        {
+          code: "layout/oversize",
+          message: squeezed
+            ? `${what} is left no room in the text column in ${variant}`
+            : `${what} runs ${mm(past)} mm past the right edge of the text column in ${variant}`,
+          hint:
+            table.widths?.[entry] === "auto"
+              ? "The shares in widths leave this auto column no room, so its text is set in the margin: give the other columns less of the width, or give every column a share."
+              : `A table is at most as wide as the text column, and each column needs room within its insets. ${roomInTable(table)}`,
+          location: locate(path),
+        },
+      ];
+    }
+    if (cell.least === undefined || cell.least <= room + WIDTH_TOLERANCE_PT) {
+      return [];
+    }
+    if (!once(["decimal", cell.block, entry])) return [];
+    return [
+      {
+        code: "layout/oversize",
+        message: `the numbers of head entry ${entry + 1} of ${blockName(table)} are ${mm(cell.least)} mm wide, wider than their cells (${mm(room)} mm), in ${variant}`,
+        hint: `The numbers of a decimal column share one width and are never broken. ${roomInTable(table)}`,
+        location: locate(path),
+      },
+    ];
+  });
+}
+
+/** Whether `path` is a table cell's, in a row: a head holds no gap (`lint/gap-in-table-head`). */
+const inCell = (path: Path): boolean =>
+  path.some((key, index) => key === "table" && path[index + 1] === "rows");
 
 /**
  * The path in the file of the field that holds each gap `variant` draws as a blank or slot, in document order: every
@@ -223,9 +501,12 @@ function blankPaths(ir: Ir, variant: Variant): Path[] {
 }
 
 /**
- * `layout/oversize` for each gap of `report` that runs off the page, at the field that holds it.
+ * `layout/oversize` for each gap of `report` that does not fit where it stands, at the field that holds it: one in a
+ * table cell runs past either edge of the cell's room (a right-aligned cell overflows to the left), any other past the
+ * right edge of the text area. A table cell that is exactly one gap is drawn no wider than its cell.
  *
- * @throws {Error} when the variant drew another number of gaps than the IR holds for it: a bug in Sheetsmith
+ * @throws {Error} when the variant drew another number of gaps than the IR holds for it, or a gap in a cell has no
+ * cell: a bug in Sheetsmith
  */
 export function wideGapDiagnostics(
   report: LayoutReport,
@@ -240,17 +521,41 @@ export function wideGapDiagnostics(
       `${ir.slug}, ${variant}: ${boxes.length} gaps drawn, ${paths.length} in the IR`,
     );
   }
-  return wideGaps(report).map((index) => {
-    const box = boxes[index];
+  const cells = new Map(
+    cellBoxes(report).map((cell) => {
+      const at = cellAt(ir, cell);
+      return [JSON.stringify(at.path), { ...cell, ...at }];
+    }),
+  );
+  return boxes.flatMap((box, index) => {
     const at = paths[index];
-    if (box === undefined || at === undefined) {
-      throw new Error(`no gap at ${index}`);
+    if (at === undefined) throw new Error(`no gap at ${index}`);
+    const width = `a gap ${mm(box.width)} mm wide`;
+    if (!inCell(at)) {
+      if (box.x + box.width <= report.area.right + WIDTH_TOLERANCE_PT) {
+        return [];
+      }
+      return {
+        code: "layout/oversize",
+        message: `${width} runs off the right edge of the page in ${variant}`,
+        hint: "A gap is never broken across lines, so it must fit the text column, less the space of a part's label: make it narrower, or write width=line for the rest of the line.",
+        location: locate(at),
+      };
     }
-    const width = (box.width * 25.4) / 72;
+    const cell = cells.get(JSON.stringify(at));
+    if (cell === undefined) {
+      throw new Error(`no table cell drawn for the gap at ${index}`);
+    }
+    if (
+      box.x >= cell.left - WIDTH_TOLERANCE_PT &&
+      box.x + box.width <= cell.right + WIDTH_TOLERANCE_PT
+    ) {
+      return [];
+    }
     return {
       code: "layout/oversize",
-      message: `a gap ${width.toFixed(0)} mm wide runs off the right edge of the page in ${variant}`,
-      hint: "A gap is never broken across lines, so it must fit the text column, less the space of a part's label: make it narrower, or write width=line for the rest of the line.",
+      message: `${width} in ${cell.what} is wider than its column (${mm(cell.right - cell.left)} mm) in ${variant}`,
+      hint: `A gap is never broken across lines. Make it narrower, or a cell that is exactly one gap, which is drawn as wide as its cell at most. ${roomInTable(cell.table)}`,
       location: locate(at),
     };
   });

@@ -7,14 +7,16 @@
  * credits line is `"{license} · {authors}"` in every locale.
  *
  * The renderer reads the strings by their dotted key (`variant.solution`), the same key a token template names as
- * `{t.variant.solution}`; `localeKeys` lists them. Slices add keys as they print new strings: references, figures,
- * tables and note kinds come with phase B; the words of references (`problem`, `figure`, `table`) with slice B3.
+ * `{t.variant.solution}`; `localeKeys` lists them. Slices add keys as they print new strings: the words of references
+ * (`problem`, `figure`, `table`) came with slice B3, the labels of note kinds (`note.<kind>`) with slice B4; `table`
+ * also starts a table's caption ("Table 1").
  *
  * `decimal` is the language's decimal separator, which the normaliser prints for `\num{…}` in formulas
  * (`src/math/normalise.ts`); a locale states it rather than a table in the code, so a new language brings it along.
  */
 import { z } from "zod";
 
+import { noteKinds } from "../schema/note.ts";
 import { variants } from "../schema/shared.ts";
 import { headerField } from "../schema/shared.ts";
 import { templateString } from "../theme/template.ts";
@@ -44,8 +46,16 @@ export const localeSchema = z
       '"Figure", before a figure\'s number in a reference to it.',
     ),
     table: phrase.describe(
-      '"Table", before a table\'s number in a reference to it.',
+      '"Table", before a table\'s number in its caption and in a reference to it.',
     ),
+    note: z
+      .strictObject(
+        Object.fromEntries(noteKinds.map((name) => [name, phrase])) as Record<
+          (typeof noteKinds)[number],
+          typeof phrase
+        >,
+      )
+      .describe("The label of each kind of note, printed in the note's box."),
     given: phrase.describe('"Given", before the given values.'),
     page: phrase.describe('"Page", in the footer.'),
     decimal: z

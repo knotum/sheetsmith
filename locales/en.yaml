@@ -10,6 +10,12 @@ variant:
 problem: Problem
 figure: Figure
 table: Table
+note:
+  definition: Definition
+  rule: Rule
+  formula: Formula
+  example: Example
+  warning: Warning
 given: Given
 page: Page
 decimal: "."
