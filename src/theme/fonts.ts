@@ -55,14 +55,18 @@ function readFace(
     });
   }
   const name = tables.get("name");
-  return {
-    families: name === undefined ? [] : familyNames(data, name.offset),
-    math: tables.has("MATH"),
-  };
+  const families = name === undefined ? [] : familyNames(data, name.offset);
+  return families === undefined
+    ? undefined
+    : { families, math: tables.has("MATH") };
 }
 
-/** The family names in the `name` table at `table`: Unicode and Windows records in UTF-16BE, Macintosh in Roman. */
-function familyNames(data: Buffer, table: number): string[] {
+/**
+ * The family names in the `name` table at `table`: Unicode and Windows records in UTF-16BE, Macintosh in Roman.
+ * Nothing when the table's header lies outside the file (a truncated or corrupt font), so the file counts as no font.
+ */
+function familyNames(data: Buffer, table: number): string[] | undefined {
+  if (table + 6 > data.length) return undefined;
   const count = data.readUInt16BE(table + 2);
   const strings = table + data.readUInt16BE(table + 4);
   const names = new Set<string>();

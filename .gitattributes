@@ -1,0 +1,10 @@
+# Text files are stored and checked out with LF: Prettier expects LF, and the YAML lint reports a CR as
+# `yaml/control-character`.
+* text=auto eol=lf
+
+# Fixtures keep their exact bytes, whatever a checkout setting says.
+fixtures/** -text
+
+# Vendored packages and font licences keep the bytes their upstream ships.
+vendor/** -text
+themes/*/fonts/** -text
