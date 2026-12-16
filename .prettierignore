@@ -1,0 +1,10 @@
+# Markdown is wrapped by hand at 120 columns; the spec's tables stay as written.
+*.md
+# Fixtures are inputs: negative fixtures depend on their exact bytes and positions.
+fixtures/
+# Generated or vendored.
+pnpm-lock.yaml
+schema/
+vendor/
+build/
+.cache/

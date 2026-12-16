@@ -1,13 +1,43 @@
 {
-    "name": "sheetsmith",
-    "version": "0.0.0",
-    "description": "Teaching sheets from YAML: worksheets, tests, answer keys. Work in progress.",
-    "license": "MIT",
-    "repository": {
-        "type": "git",
-        "url": "git+https://github.com/knotum/sheetsmith.git"
-    },
-    "files": [
-        "README.md"
-    ]
+  "name": "sheetsmith",
+  "version": "0.0.0",
+  "description": "Teaching sheets from YAML: worksheets, tests, answer keys. Work in progress.",
+  "license": "MIT",
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/knotum/sheetsmith.git"
+  },
+  "packageManager": "pnpm@12.25.1",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "bin": {
+    "sheetsmith": "./bin/sheetsmith.mjs",
+    "smith": "./bin/sheetsmith.mjs"
+  },
+  "files": [
+    "README.md",
+    "bin/",
+    "src/"
+  ],
+  "scripts": {
+    "sheetsmith": "node bin/sheetsmith.mjs",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "format": "prettier --write --no-error-on-unmatched-pattern package.json tsconfig.json renovate.json \"*.config.{mjs,ts}\" \"{bin,src,test,themes,locales,.github}/**/*.{ts,mjs,json,yaml,yml}\"",
+    "format:check": "prettier --check --no-error-on-unmatched-pattern package.json tsconfig.json renovate.json \"*.config.{mjs,ts}\" \"{bin,src,test,themes,locales,.github}/**/*.{ts,mjs,json,yaml,yml}\"",
+    "test": "vitest run --project logic",
+    "test:render": "vitest run --project render"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^22.20.8",
+    "eslint": "^10.17.0",
+    "globals": "^17.15.0",
+    "prettier": "^3.10.3",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.76.0",
+    "vitest": "^5.1.2"
+  }
 }
