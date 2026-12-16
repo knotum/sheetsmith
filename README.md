@@ -29,11 +29,27 @@ document with `# yaml-language-server: $schema=<relative path to it>` for comple
 that later versions add (tables, notes, further work fields, the page budget `max_pages`) are reported as
 `schema/not-in-this-slice`.
 
+Text fields follow a small, closed grammar: paragraphs separated by a blank line, flat lists (`- ` or `1. ` at the
+start of a line), `**strong**`, `*emphasis*`, `` `code` ``, `$math$` in LaTeX, display math (a line `$$ … $$`, or the
+lines between two lines that are exactly `$$`), gaps `{{answer}}` and `{{answer | width=l}}` (`s`, `m`, `l`, `line` or
+a length), references `[@id]` and links `[text](https://…)`. A backslash makes ASCII punctuation literal (`\$`, `\*`,
+`\{`, `\\`); every other `$` delimits math. `result`, `heading`, captions, field labels and `given` hold one paragraph:
+no blank line, list or display math. Anything else from Markdown or Typst (headings, HTML, tables, images, `#`
+code, `_emphasis_`) is a `text/*` error at its line and column, and so is `{{` inside math, where a text gap would
+print its answer (a gap in a formula is `\gap{…}`, which comes with math gaps). Write text with more than one
+paragraph, a list or display math in a literal block scalar (`|`): a folded (`>`), plain or quoted scalar joins its
+lines, so a blank line there, or a line that would start a list item, display math or a construct outside the grammar,
+is a `text/folded-scalar` error.
+
 `sheetsmith check [slug]` finds the content root (the nearest directory upwards with `sheetsmith.config.yaml`, or
 `--root <dir>`), loads the config and every document, and prints each error as `path:line:col code message` with a
 `hint:` line below; `--format json` prints the same as JSON. It exits with 1 on any error, else 0. Besides the
-schema it checks that ids are unique (`main` is reserved for the problem of an `items` document), that figure files
-exist and carry `source` and `license`, and that every part has a `solution` unless it has a gap.
+schema and the text grammar it checks that ids are unique (`main` is reserved for the problem of an `items`
+document), that figure files exist and carry `source` and `license`, and that every part has a `solution` unless it
+has a gap. A check without errors writes each document's intermediate representation (IR) to `build/<slug>/ir.json`
+in the content root (`--format json` names each file): the document after defaults, numbering and parsing, as the
+renderer reads it. A check with errors removes the IR an earlier check left for the documents it checked.
+[`schema/ir.v1.json`](schema/ir.v1.json) describes it; it is no stable interface before the web phase.
 
 YAML is read as YAML 1.2 and linted: no control characters other than line feeds (tabs only inside a block scalar),
 no backslash or `$` in double quotes, no comment after unquoted text, no anchors, aliases or tags. Text with colons,

@@ -6,11 +6,12 @@
  * Each field's `.describe()` text is its documentation in the generated JSON Schema (editor completion) and the hint
  * of an error about it, so the help an author sees in the editor and in `sheetsmith check` is one text.
  */
-import { isMap, isNode, isScalar, isSeq, type Node } from "yaml";
+import { isMap, isNode, isScalar, isSeq, type Node, type Scalar } from "yaml";
 import { z } from "zod";
 
 import { byLocation, type Diagnostic, type SourceLocation } from "../errors.ts";
 import type { YamlFile } from "../yaml/load.ts";
+import { sourceOffset } from "../yaml/scalar.ts";
 import { laterKeys, listOf } from "./one-key.ts";
 
 export type Validated<T> =
@@ -66,6 +67,26 @@ export function locatePath(
       ? keyNode(nodeAt(yaml, path.slice(0, -1)), last)
       : (nodeAt(yaml, path) ?? nodeAt(yaml, path.slice(0, -1)));
   return yaml.locate(node?.range?.[0] ?? 0);
+}
+
+/**
+ * The place of the character at `valueOffset` in the string value at `path`: inside a block scalar, past its
+ * indentation and folded line breaks. Used for errors that are found in a loaded value, such as the text grammar's.
+ */
+export function locateInValue(
+  yaml: YamlFile,
+  path: Path,
+  valueOffset: number,
+): SourceLocation {
+  const node = scalarAt(yaml, path);
+  if (node === undefined) return locatePath(yaml, path);
+  return yaml.locate(sourceOffset(node, yaml.source, valueOffset));
+}
+
+/** The scalar node at `path`, if the value there is one. */
+export function scalarAt(yaml: YamlFile, path: Path): Scalar | undefined {
+  const node = nodeAt(yaml, path);
+  return isScalar(node) ? node : undefined;
 }
 
 function describeIssue(

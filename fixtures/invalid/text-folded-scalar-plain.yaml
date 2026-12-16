@@ -1,0 +1,15 @@
+# expect: text/folded-scalar 13:9
+schema: 1
+kind: worksheet
+title: A pendulum
+subject: physics
+level: { from: 9 }
+topic: Oscillations
+items:
+  - part:
+      id: period
+      prompt: Estimate the time of one full swing.
+
+        Then time ten swings and divide by ten.
+      solution: |
+        About 2 s.

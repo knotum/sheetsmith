@@ -618,7 +618,7 @@ node the renderer cannot draw yet fails with `render/not-implemented`. Each slic
 - _Tests:_ grammar table (`test.each`) incl. escapes, unpaired `$`, display math forms, inline-only fields; every
   fixture IR validates against `ir.v1.json`.
 - _Acceptance criteria:_
-  - [ ] Every construct of the grammar table and every escape has a row; text outside the grammar fails with a
+  - [x] Every construct of the grammar table and every escape has a row; text outside the grammar fails with a
     `text/*` code at the right position.
 
 **A5 - Page frame and default theme.** _(after A1, A4)_

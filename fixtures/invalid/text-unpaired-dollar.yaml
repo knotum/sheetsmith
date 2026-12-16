@@ -1,0 +1,15 @@
+# expect: text/unpaired-dollar 13:23
+schema: 1
+kind: worksheet
+title: A pendulum
+subject: physics
+level: { from: 9 }
+topic: Oscillations
+items:
+  - part:
+      id: period
+      prompt: |
+        A pendulum swings back and forth.
+        Its period is $T = 2\pi \sqrt{l/g}.
+      solution: |
+        About 2 s.

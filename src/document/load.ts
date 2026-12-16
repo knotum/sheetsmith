@@ -1,29 +1,43 @@
 /**
- * Loads one document: YAML with positions and lint (`src/yaml/`), the document schema, the document lint, then the
- * shorthand expansion. As in the YAML loader, a layer runs only when the one before found nothing, so an author
- * never sees a lint finding about a value the schema already rejected.
- *
- * The result is what later stages read: slice A4 builds the IR from a `NormalisedDocument`.
+ * Loads one document and builds its IR: YAML with positions and lint (`src/yaml/`), the document schema, then the
+ * document lint and the IR builder with the text grammar (`src/ir/`). As in the YAML loader, a layer runs only when
+ * the one before found nothing, so an author never sees a lint finding about a value the schema already rejected.
+ * The lint and the text grammar read a valid document independently, so their errors are reported together.
  */
+import path from "node:path";
+
 import { byLocation } from "../errors.ts";
+import { buildIr, documentDefaults } from "../ir/build.ts";
+import type { Ir } from "../ir/schema.ts";
 import { documentSchema } from "../schema/document.ts";
 import { validate, type Validated } from "../schema/validate.ts";
 import { loadYamlFile } from "../yaml/load.ts";
 import { lintDocument, type LintContext } from "./lint.ts";
-import { normalise, type NormalisedDocument } from "./normalise.ts";
+import { normalise } from "./normalise.ts";
 
-/** Loads, validates, lints and normalises the document `file` (an absolute path). */
+/** What loading knows beyond the file; without a part, the rules and values that need it fall back. */
+export interface DocumentContext extends LintContext {
+  /** The document's slug; without it, the name of the folder the file lies in. */
+  readonly slug?: string | undefined;
+}
+
+/** Loads, validates and lints the document `file` (an absolute path) and builds its IR. */
 export function loadDocument(
   file: string,
-  context: LintContext = {},
-): Validated<NormalisedDocument> {
+  context: DocumentContext = {},
+): Validated<Ir> {
   const loaded = loadYamlFile(file);
   if (!loaded.ok) return loaded;
   const validated = validate(documentSchema, loaded.yaml, "schema");
   if (!validated.ok) return validated;
   const findings = lintDocument(validated.value, loaded.yaml, context);
-  if (findings.length > 0) {
-    return { ok: false, diagnostics: findings.sort(byLocation) };
-  }
-  return { ok: true, value: normalise(validated.value) };
+  const folder = path.dirname(file);
+  const built = buildIr(normalise(validated.value), loaded.yaml, {
+    slug: context.slug ?? path.basename(folder),
+    root: context.root ?? folder,
+    defaults: documentDefaults(context.config),
+  });
+  if (built.ok && findings.length === 0) return built;
+  const diagnostics = [...findings, ...(built.ok ? [] : built.diagnostics)];
+  return { ok: false, diagnostics: diagnostics.sort(byLocation) };
 }

@@ -1,0 +1,18 @@
+# expect: text/folded-scalar 11:7
+schema: 1
+kind: worksheet
+title: A pendulum
+subject: physics
+level: { from: 9 }
+topic: Oscillations
+items:
+  - text: >
+      Count the swings of the weight:
+      - one swing to the left
+      - one swing to the right
+  - part:
+      id: period
+      prompt: |
+        Estimate the time of one full swing.
+      solution: |
+        About 2 s.

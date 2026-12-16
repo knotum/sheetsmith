@@ -1,0 +1,12 @@
+# expect: text/gap-width 12:36
+schema: 1
+kind: worksheet
+title: A pendulum
+subject: physics
+level: { from: 9 }
+topic: Oscillations
+items:
+  - part:
+      id: length
+      prompt: A longer string makes
+        the swing {{slower | width=xl}}.

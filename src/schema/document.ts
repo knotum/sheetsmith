@@ -22,7 +22,7 @@ import type { RefinementParams } from "./validate.ts";
 import { id, inline, plain, text } from "./values.ts";
 
 /** `{ label, value }`: a given quantity, such as "Length" and "1.0 m". */
-const given = z
+export const given = z
   .array(
     z.strictObject({
       label: inline.describe("What is given, such as Length (inline text)."),
@@ -100,7 +100,7 @@ const LATER_DOCUMENT_FIELDS: Readonly<Record<string, LaterKey>> = {
 };
 
 /** The document's fields apart from its content (`problems` or `items`). */
-const documentFields = {
+export const documentFields = {
   schema: z
     .literal(1)
     .describe("The format version: 1. Every document starts with schema: 1."),

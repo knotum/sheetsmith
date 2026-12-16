@@ -25,7 +25,7 @@ const CODE_AND_WORD_BANK: LaterKey = {
 };
 
 /** The figure keys (spec: _Figure keys_). `source` and `license` are required unless a script lies beside `src`. */
-const figureShape = {
+export const figureShape = {
   id: id.optional(),
   src: z
     .string()
@@ -106,7 +106,7 @@ export const solutionItem = oneKeyObject({
  * The answer spec (spec: _Answer spec_): experimental, so it is checked for shape only and never rendered. One of
  * `value` (with `unit` and `tolerance`), `choice` or `expr`.
  */
-const answer = oneKeyObject({
+export const answer = oneKeyObject({
   noun: "answer",
   types: {
     value: z
