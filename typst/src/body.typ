@@ -8,7 +8,7 @@
 // are drawn as a problem's are, in their column, each with its index among them after the block's place.
 
 #import "tokens.typ": paint, rule, size
-#import "text.typ": inline-text, not-implemented, text-blocks
+#import "text.typ": inline-text, not-implemented, sub-heading, text-blocks
 #import "part.typ": part
 #import "table.typ": table-with-caption
 #import "note.typ": note-block
@@ -45,9 +45,21 @@
   block(width: 100%, above: size(theme.space.block), sticky: short, body)
 }
 
+/// The outline levels of the headings in a problem after `items` (slice B6; PDF/UA-1 lets no level be skipped, so a
+/// heading is one level below the heading it belongs to): a heading item stays at `levels.item`, one below the
+/// problem's header; a solution's headings are one below the last heading before their part - the heading item once
+/// one came before it (also in a side block's column), the problem's header until then.
+#let levels-after(levels, items) = {
+  let heading-in(item) = (
+    item.type == "heading" or (item.type == "side" and item.items.any(entry => entry.type == "heading"))
+  )
+  if items.any(heading-in) { (item: levels.item, solution: levels.item + 1) } else { levels }
+}
+
 /// One item of a problem, or of a side block's column; `at` is its place in the IR, `(problem index, item index)`,
-/// with its index among the side block's items after them; `figure-bytes` reads a staged figure (figure.typ).
-#let problem-item(item, ir, mode, theme, at, figure-bytes) = {
+/// with its index among the side block's items after them; `figure-bytes` reads a staged figure (figure.typ);
+/// `levels` are the outline levels of headings at its place (`levels-after`).
+#let problem-item(item, ir, mode, theme, at, figure-bytes, levels) = {
   let gutter = size(theme.space.label-gutter)
   if item.type == "text" {
     context-text(item, theme)
@@ -57,18 +69,26 @@
     block(
       above: size(theme.space.part) + size(theme.space.paragraph),
       sticky: true,
-      pad(left: gutter, heading(level: 3, inline-text(item.content, theme))),
+      pad(left: gutter, sub-heading(levels.item, item.content, theme)),
     )
   } else if item.type == "break" {
     if mode in item.variants { pagebreak(weak: true) }
   } else if item.type == "part" {
-    part(item, ir, mode, theme, at, figure-bytes)
+    part(item, ir, mode, theme, at, figure-bytes, levels.solution)
   } else if item.type == "figure" {
     figure-block(item, ir, theme, at, figure-bytes, size(theme.space.block), indent: gutter)
   } else if item.type == "figures" {
     figure-row(item, ir, theme, at, figure-bytes, size(theme.space.block), indent: gutter)
   } else if item.type == "side" {
-    let draw-item(entry, index) = problem-item(entry, ir, mode, theme, at + (index,), figure-bytes)
+    let draw-item(entry, index) = problem-item(
+      entry,
+      ir,
+      mode,
+      theme,
+      at + (index,),
+      figure-bytes,
+      levels-after(levels, item.items.slice(0, index)),
+    )
     side-block(item, ir, theme, at, figure-bytes, draw-item)
   } else if item.type == "table" {
     pad(left: gutter, table-with-caption(item, ir, theme, at, size(theme.space.block)))
@@ -115,8 +135,12 @@
     }
     if not meta.shorthand { problem-header(problem, ir, theme) }
     if "given" in problem { given-row(problem.given, ir, theme, indent: size(theme.space.label-gutter)) }
+    // The problem's header is level 2, below the title; a document written with items has none, and its headings
+    // stand right below the title.
+    let first = if meta.shorthand { 2 } else { 3 }
     for (item-index, item) in problem.items.enumerate() {
-      problem-item(item, ir, mode, theme, (index, item-index), figure-bytes)
+      let levels = levels-after((item: first, solution: first), problem.items.slice(0, item-index))
+      problem-item(item, ir, mode, theme, (index, item-index), figure-bytes, levels)
     }
   }
 }

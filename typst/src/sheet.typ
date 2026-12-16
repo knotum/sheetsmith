@@ -72,8 +72,8 @@
   show heading: set block(above: size(theme.space.block), below: size(theme.space.paragraph))
   show heading.where(level: 1): set text(size: size(theme.size.h1), weight: "bold")
   show heading.where(level: 2): set text(size: size(theme.size.h2), weight: "bold")
-  // Level 3: headings inside a problem; level 4: headings inside a solution.
-  show heading.where(level: 3).or(heading.where(level: 4)): set text(size: size(theme.size.label), weight: "semibold")
+  // Headings inside a problem and a solution set their own size and weight (text.typ, sub-heading): their level
+  // follows the structure around them, their look does not.
 
   area-marker(theme)
   if student { header-fields(ir, theme) }

@@ -1,0 +1,28 @@
+# The fixed strings of German documents (docs/specs/core.md, Locales). Every key is required; src/locale/schema.ts
+# describes them. A string may use the placeholders of token templates, but not {t.…}.
+kind:
+  worksheet: Arbeitsblatt
+variant:
+  write: Mit Schreibraum
+  compact: Kompakt
+  solution: Lösung
+  key: Lösungsschlüssel
+# A part's label: {label} stands for its letters, so "{label})" prints "a)".
+part: "{label})"
+problem: Aufgabe
+figure: Abbildung
+table: Tabelle
+note:
+  definition: Definition
+  rule: Regel
+  formula: Formel
+  example: Beispiel
+  warning: Achtung
+given: Gegeben
+page: Seite
+decimal: ","
+credits: "{license} · {authors}"
+header:
+  name: Name
+  date: Datum
+  class: Klasse

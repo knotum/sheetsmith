@@ -8,15 +8,16 @@
  * - a part: "1 b)", or "b)" in a document written with `items`, whose one problem has no number on the page;
  * - a figure: "Figure 2"; a table: "Table 1".
  *
- * The words come from the document's locale (`problem`, `figure`, `table` in `locales/<lang>.yaml`); a no-break
- * space joins the parts of a form, so "Figure" and its number, or "1" and "b)", never fall on two lines. The form is
- * decided here once and the IR carries it as `label`: Typst prints it as it is, and so can any later reader.
+ * The words and the form of a part's label come from the document's locale (`problem`, `figure`, `table`, `part` in
+ * `locales/<lang>.yaml`); a no-break space joins the parts of a form, so "Figure" and its number, or "1" and "b)",
+ * never fall on two lines. The form is decided here once and the IR carries it as `label`: Typst prints it as it is, and so can any later reader.
  *
  * An id that names no target is `lint/unknown-reference`, reported at the id: one nothing has, the reserved `main`
  * (the problem of an `items` document, which has no header to refer to), and the id of anything that is no target -
  * a note, or a code listing once those exist (slice C1) - since only targets are registered.
  */
 import { MAIN_PROBLEM_ID } from "../document/normalise.ts";
+import { partLabel } from "../locale/schema.ts";
 import { fail, type ReferenceResolver } from "../text/syntax.ts";
 import type { Target } from "./numbering.ts";
 
@@ -25,7 +26,7 @@ const NO_BREAK_SPACE = "\u00a0";
 
 /**
  * The resolver of a document's references. `labels` are the locale strings of the document's language (`problem`,
- * `figure`, `table`); `shorthand` says whether the document was written with `items`.
+ * `figure`, `table`, `part`); `shorthand` says whether the document was written with `items`.
  */
 export function referenceResolver(
   targets: ReadonlyMap<string, Target>,
@@ -45,11 +46,11 @@ function printed(
   labels: Readonly<Record<string, string>>,
   shorthand: boolean,
 ): string {
+  // A locale that failed to load is reported on its own, and the document fails with it.
   if (target.kind === "part") {
-    const label = `${target.label})`;
+    const label = partLabel(labels.part ?? "{label}", target.label);
     return shorthand ? label : `${target.problem}${NO_BREAK_SPACE}${label}`;
   }
-  // A locale that failed to load is reported on its own, and the document fails with it.
   const word = labels[target.kind] ?? target.kind;
   return `${word}${NO_BREAK_SPACE}${target.number}`;
 }

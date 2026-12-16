@@ -1,0 +1,145 @@
+# yaml-language-server: $schema=../../../../../schema/document.v1.json
+# Reference example 1 in German (slice B6): example-1 in its own words, with the German locale - decimal commas in
+# table cells and from \num in formulas, „…“ typed as quotes, ß and umlauts. The wording is synthetic and short.
+schema: 1
+kind: worksheet
+lang: de
+title: Das Federpendel
+subject: physics
+level: { from: 10, to: 11 }
+topic: Schwingungen
+unit: Mechanik
+difficulty: standard
+duration: 45
+tags: [Schwingung, Feder, Periodendauer, Energie]
+authors: [Sheetsmith contributors]
+header_fields: [name, date, class]
+lead: |
+  Ein Körper hängt an einer Feder. Nach unten gezogen und losgelassen, schwingt er um seine Ruhelage auf und ab.
+  Auf diesem Blatt benennst du die Kraft hinter der Bewegung, misst die Schwingung und verfolgst ihre Energie.
+given:
+  - label: Fallbeschleunigung
+    value: $g = \num{9.81}\unit{m/s^2}$
+problems:
+  - id: setup
+    title: Der Aufbau
+    items:
+      - side:
+          figure:
+            id: sketch
+            src: figures/pendulum.svg
+            alt: Ein Körper hängt an einer Feder an einem Stativ. Eine gestrichelte Linie zeigt die Ruhelage, ein Pfeil die Auslenkung s darunter.
+            caption: Ein Körper an einer Feder, um $s$ nach unten gezogen.
+            width: 0.8
+            source: Gezeichnet für die Referenzbeispiele von Sheetsmith
+            license: MIT
+          items:
+            - text: |
+                [@sketch] zeigt das Federpendel. Der Körper wird um $s$ nach unten gezogen und losgelassen.
+            - part:
+                id: force
+                prompt: |
+                  Die Feder zieht den Körper mit der {{Rückstellkraft}} zur Ruhelage zurück. Je weiter
+                  die Feder gedehnt ist, desto {{stärker | width=s}} zieht sie.
+            - part:
+                id: constant
+                prompt: |
+                  Eine Kraft von $F = \num{0.5}\unit{N}$ dehnt die Feder um $s = 5\unit{cm}$. Ihre
+                  Federkonstante ist $D = \gap{\frac{F}{s}} = \gap[s]{10}\unit{N/m}$.
+      - part:
+          id: direction
+          prompt: |
+            Erkläre, warum der Körper nicht in der Ruhelage stehen bleibt, sondern weiterschwingt.
+          work: { lines: 3, label: 'Weil:' }
+          solution: |
+            In der Ruhelage ist der Körper am schnellsten. Dort wirkt keine Kraft auf ihn, also bewegt er
+            sich weiter und wird erst langsamer, wenn die Feder gegen ihn drückt oder zieht.
+          result: Er behält seine Geschwindigkeit in der Ruhelage.
+  - id: timing
+    title: Die Schwingung messen
+    source: Ausgedachte Messung
+    given:
+      - label: Federkonstante
+        value: $D$ wie in [@constant] bestimmt
+    items:
+      - text: |
+          Für vier Körper wird die Zeit für zehn Perioden gemessen. [@series] enthält die Messwerte. Eine
+          Periode ist die Zeit für eine ganze Schwingung, „nach unten und zurück“.
+      - table:
+          id: series
+          caption: Zehn Perioden für vier Massen
+          head: ['Masse $m$ in kg', 'Zeit $10\,T$ in s', 'Periode $T$ in s']
+          align: [decimal, decimal, decimal]
+          rows:
+            - ['0,10', '6,3', '0,63']
+            - ['0,20', '8,9', '0,89']
+            - ['0,40', '12,6', '{{1,26}}']
+            - ['0,80', '17,8', '1,78']
+      - part:
+          id: trend
+          prompt: |
+            Beschreibe, wie sich die Periode ändert, wenn die Masse viermal so groß ist.
+          work: { lines: 2 }
+          solution:
+            - text: |
+                Vergleiche die Zeilen von [@series] für $\num{0.20}\unit{kg}$ und $\num{0.80}\unit{kg}$: Die
+                Periode wächst von $\num{0.89}\unit{s}$ auf $\num{1.78}\unit{s}$.
+            - table:
+                head: [Masse, Periode]
+                rows:
+                  - ['mal vier', 'mal zwei']
+          result: Die Periode verdoppelt sich.
+      - note:
+          kind: formula
+          title: Periode eines Federpendels
+          text: |
+            $$ T = 2\pi \sqrt{\frac{m}{D}} $$
+      - part:
+          id: predict
+          prompt: |
+            Berechne mit der Formel und deiner Federkonstante aus [@constant] die Periode für
+            $m = \num{0.20}\unit{kg}$ und vergleiche sie mit [@series].
+          work: { box: 35mm, label: 'Rechnung:' }
+          solution:
+            - heading: Werte einsetzen
+            - text: |
+                $$ T = 2\pi \sqrt{\frac{\num{0.20}\unit{kg}}{10\unit{N/m}}} \approx \num{0.889}\unit{s} $$
+
+                Die gemessene Periode von $\num{0.89}\unit{s}$ stimmt auf zwei Stellen überein.
+          result: $T \approx \num{0.89}\unit{s}$, wie gemessen.
+          answer: { value: '0.89', unit: s, tolerance: 2% }
+          hints:
+            - |
+              Setze die Masse in Kilogramm ein, nicht in Gramm.
+          mistakes:
+            - |
+              Die Wurzel über dem Bruch vergessen.
+  - id: energy
+    title: Energie
+    items:
+      - text: |
+          Während der Körper schwingt, wechselt seine Energie die Form:
+
+          - in der gedehnten Feder ist sie Spannenergie,
+          - im bewegten Körper ist sie Bewegungsenergie.
+      - part:
+          id: elastic
+          prompt: |
+            Die Spannenergie einer um $s$ gedehnten Feder ist
+
+            $$ E = \gap[30mm]{\tfrac{1}{2} D s^2} $$
+
+            und in der Ruhelage ist sie ganz umgewandelt in {{kinetische Energie | width=line}}
+          answer: { expr: 'D*s^2/2' }
+      - part:
+          id: fastest
+          prompt: |
+            Wo ist der Körper am schnellsten? Nutze deine Antworten zu [@direction] und [@elastic].
+          work: { lines: 3 }
+          solution: |
+            Der Körper ist in der Ruhelage am schnellsten: Dort ist die Feder entspannt, also ist die ganze
+            Energie Bewegungsenergie.
+
+            - Am tiefsten und am höchsten Punkt steht er kurz still.
+            - Auf dem Weg dazwischen wird er zur Mitte hin schneller.
+          result: In der Ruhelage, in der Mitte der Schwingung.

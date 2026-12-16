@@ -16,11 +16,12 @@
 #import "tokens.typ": size
 #import "text.typ": inline-text
 #import "math.typ": formula
+#import "part.typ": part-label
 
 /// "1 a)", or "a)" in a document written with items; joined with a no-break space, as a reference to the part prints
 /// it (`src/ir/references.ts`).
 #let key-label(problem, item, ir) = {
-  if ir.meta.shorthand { item.label + ")" } else { str(problem.number) + "\u{a0}" + item.label + ")" }
+  if ir.meta.shorthand { part-label(item, ir) } else { str(problem.number) + "\u{a0}" + part-label(item, ir) }
 }
 
 /// The figure and the items of a side block in reading order: the left column, then the right.

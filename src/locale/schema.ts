@@ -11,6 +11,11 @@
  * (`problem`, `figure`, `table`) came with slice B3, the labels of note kinds (`note.<kind>`) with slice B4; `table`
  * also starts a table's caption ("Table 1").
  *
+ * `part` is the form of a part's label, with `{label}` for its letters (a, b, …, aa): "{label})" prints "a)" beside
+ * the prompt and in the key, and a reference to the part prints it after the problem's number ("1 b)"), as a
+ * reference to a figure prints its number after the word. The form is the only locale string with a placeholder of
+ * its own; it is filled in for each part, so it is no phrase and a token template cannot name it (`phraseKeys`).
+ *
  * `decimal` is the language's decimal separator, which the normaliser prints for `\num{…}` in formulas
  * (`src/math/normalise.ts`); a locale states it rather than a table in the code, so a new language brings it along.
  */
@@ -23,6 +28,12 @@ import { templateString } from "../theme/template.ts";
 
 /** A fixed string: never empty; its placeholders are checked like a template's, without `{t.…}`. */
 const phrase = templateString().min(1);
+
+/** The locale keys whose string is a form with a placeholder of its own, not a phrase. */
+const FORM_KEYS: ReadonlySet<string> = new Set(["part"]);
+
+/** The placeholder of the part form. */
+const PART_LABEL = "{label}";
 
 export const localeSchema = z
   .strictObject({
@@ -38,6 +49,12 @@ export const localeSchema = z
       )
       .describe(
         "The name of each variant, in the title block and footer of solution and key.",
+      ),
+    part: z
+      .string()
+      .regex(/^[^{}]*\{label\}[^{}]*$/)
+      .describe(
+        'The form of a part\'s label: {label} once, for its letters, and no other braces; "{label})" prints "a)".',
       ),
     problem: phrase.describe(
       '"Problem", before a problem\'s number in its header and in a reference to it.',
@@ -80,6 +97,15 @@ export type Locale = z.output<typeof localeSchema>;
 
 /** Every key of a locale, dotted (`variant.solution`), in the schema's order. */
 export const localeKeys: ReadonlySet<string> = new Set(keysOf(localeSchema));
+
+/** The keys a token template may name as `{t.<key>}`: every key but the forms, whose placeholders it cannot fill. */
+export const phraseKeys: ReadonlySet<string> = new Set(
+  [...localeKeys].filter((key) => !FORM_KEYS.has(key)),
+);
+
+/** The label of a part as the locale's form prints it: `form` "{label})" and `label` "b" give "b)". */
+export const partLabel = (form: string, label: string): string =>
+  form.replace(PART_LABEL, label);
 
 function keysOf(schema: z.ZodType, prefix = ""): string[] {
   if (!(schema instanceof z.ZodObject)) return [prefix.slice(0, -1)];

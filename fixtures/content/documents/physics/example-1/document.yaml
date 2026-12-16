@@ -1,0 +1,147 @@
+# yaml-language-server: $schema=../../../../../schema/document.v1.json
+# Reference example 1 (slice B6): a synthetic worksheet written for Sheetsmith that uses the format of phases A and B
+# together - problems and parts, given values, text and formulas, gaps of every kind, references, a table, a note, a
+# figure with sentinel colours beside the text, work fields, solutions, results, an answer, hints and mistakes. Its
+# German twin, example-1-de, says the same in German.
+schema: 1
+kind: worksheet
+lang: en
+title: The spring pendulum
+subject: physics
+level: { from: 10, to: 11 }
+topic: Oscillations
+unit: Mechanics
+difficulty: standard
+duration: 45
+tags: [oscillation, spring, period, energy]
+authors: [Sheetsmith contributors]
+header_fields: [name, date, class]
+lead: |
+  A body hangs from a spring. Pulled down and let go, it moves up and down about its rest position. In this
+  worksheet you name the force behind the motion, time the oscillation and follow its energy.
+given:
+  - label: Gravitational acceleration
+    value: $g = \num{9.81}\unit{m/s^2}$
+problems:
+  - id: setup
+    title: The set-up
+    items:
+      - side:
+          figure:
+            id: sketch
+            src: figures/pendulum.svg
+            alt: A body hangs from a spring fixed to a stand. A dashed line marks its rest position, an arrow its deflection s below it.
+            caption: A body on a spring, pulled down by $s$.
+            width: 0.8
+            source: Drawn for the Sheetsmith reference examples
+            license: MIT
+          items:
+            - text: |
+                [@sketch] shows the spring pendulum. The body is pulled down by $s$ and let go.
+            - part:
+                id: force
+                prompt: |
+                  The spring pulls the body back towards its rest position with the
+                  {{restoring force}}. The more the spring is stretched, the {{stronger | width=s}} it pulls.
+            - part:
+                id: constant
+                prompt: |
+                  A force of $F = \num{0.5}\unit{N}$ stretches the spring by $s = 5\unit{cm}$. Its spring
+                  constant is $D = \gap{\frac{F}{s}} = \gap[s]{10}\unit{N/m}$.
+      - part:
+          id: direction
+          prompt: |
+            Explain why the body does not stop at its rest position but moves on past it.
+          work: { lines: 3, label: 'Because:' }
+          solution: |
+            At the rest position the body is at its fastest. No force acts on it there, so it keeps moving
+            and only slows down once the spring pushes or pulls against it.
+          result: It keeps its speed through the rest position.
+  - id: timing
+    title: Timing the oscillation
+    source: Synthetic measurement
+    given:
+      - label: Spring constant
+        value: $D$ as found in [@constant]
+    items:
+      - text: |
+          The time of ten periods is taken for four bodies. [@series] lists the readings. One period is the
+          time of one full swing, “down and back up”.
+      - table:
+          id: series
+          caption: Ten periods for four masses
+          head: ['Mass $m$ in kg', 'Time $10\,T$ in s', 'Period $T$ in s']
+          align: [decimal, decimal, decimal]
+          rows:
+            - ['0.10', '6.3', '0.63']
+            - ['0.20', '8.9', '0.89']
+            - ['0.40', '12.6', '{{1.26}}']
+            - ['0.80', '17.8', '1.78']
+      - part:
+          id: trend
+          prompt: |
+            Describe how the period changes when the mass is four times as large.
+          work: { lines: 2 }
+          solution:
+            - text: |
+                Compare the rows of [@series] for $\num{0.20}\unit{kg}$ and $\num{0.80}\unit{kg}$: the
+                period grows from $\num{0.89}\unit{s}$ to $\num{1.78}\unit{s}$.
+            - table:
+                head: [Mass, Period]
+                rows:
+                  - ['times four', 'times two']
+          result: The period doubles.
+      - note:
+          kind: formula
+          title: Period of a spring pendulum
+          text: |
+            $$ T = 2\pi \sqrt{\frac{m}{D}} $$
+      - part:
+          id: predict
+          prompt: |
+            Use the formula and your spring constant from [@constant] to work out the period for
+            $m = \num{0.20}\unit{kg}$, and compare it with [@series].
+          work: { box: 35mm, label: 'Working:' }
+          solution:
+            - heading: Inserting the values
+            - text: |
+                $$ T = 2\pi \sqrt{\frac{\num{0.20}\unit{kg}}{10\unit{N/m}}} \approx \num{0.889}\unit{s} $$
+
+                The measured period of $\num{0.89}\unit{s}$ agrees to two digits.
+          result: $T \approx \num{0.89}\unit{s}$, as measured.
+          answer: { value: '0.89', unit: s, tolerance: 2% }
+          hints:
+            - |
+              Insert the mass in kilograms, not in grams.
+          mistakes:
+            - |
+              Forgetting the square root over the fraction.
+  - id: energy
+    title: Energy
+    items:
+      - text: |
+          While the body oscillates, its energy changes form:
+
+          - in the stretched spring it is elastic energy,
+          - in the moving body it is energy of motion.
+      - part:
+          id: elastic
+          prompt: |
+            The elastic energy of a spring stretched by $s$ is
+
+            $$ E = \gap[30mm]{\tfrac{1}{2} D s^2} $$
+
+            and at the rest position all of it has become {{kinetic energy | width=line}}
+          answer: { expr: 'D*s^2/2' }
+      - part:
+          id: fastest
+          prompt: |
+            Where is the body fastest? Use your answers to [@direction] and [@elastic].
+          work: { lines: 3 }
+          solution: |
+            The body is fastest at the rest position: there the spring is relaxed, so all of the energy is
+            kinetic.
+
+            - At the lowest and highest point it stops for an instant.
+            - On the way between them it speeds up towards the middle.
+          result: At the rest position, in the middle of the swing.
