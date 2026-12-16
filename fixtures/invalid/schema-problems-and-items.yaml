@@ -1,0 +1,15 @@
+# expect: schema/problems-and-items 13:1
+schema: 1
+kind: worksheet
+title: A pendulum
+subject: physics
+level: { from: 9 }
+topic: Oscillations
+problems:
+  - id: swing
+    items:
+      - text: |
+          A pendulum swings back and forth.
+items:
+  - text: |
+      A pendulum swings back and forth.

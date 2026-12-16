@@ -606,7 +606,7 @@ node the renderer cannot draw yet fails with `render/not-implemented`. Each slic
 - _Check:_ none visible.
 - _Tests:_ negative fixtures for the schema and lint codes.
 - _Acceptance criteria:_
-  - [ ] A document with both `problems` and `items`, an unknown key, a missing required field and a wrong type each
+  - [x] A document with both `problems` and `items`, an unknown key, a missing required field and a wrong type each
     fail with their code and position.
   - [ ] The generated JSON Schema gives completion in VS Code for a fixture (checked by hand once; noted in the PR).
 

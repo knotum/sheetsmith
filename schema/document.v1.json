@@ -1,0 +1,1198 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "schema": {
+      "type": "number",
+      "const": 1,
+      "description": "The format version: 1. Every document starts with schema: 1."
+    },
+    "kind": {
+      "type": "string",
+      "const": "worksheet",
+      "description": "The document type: worksheet. More kinds come with later versions of the format."
+    },
+    "lang": {
+      "description": "The document's language: a BCP 47 tag such as en or de-CH. Default: the config's lang.",
+      "type": "string",
+      "pattern": "^[a-z]{2,3}(?:-[A-Za-z0-9]{1,8})*$"
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The title, printed as written; also the PDF's title."
+    },
+    "subject": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+      "description": "The subject: a key of the config's subjects, equal to the subject folder the document lies in."
+    },
+    "level": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "from": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991,
+              "description": "The first school year, such as 9."
+            },
+            "to": {
+              "description": "The last school year, if more than one, such as 10.",
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            },
+            "school": {
+              "description": "The kind of school, if it matters, as printed.",
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "from"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "string",
+          "const": "uni"
+        }
+      ],
+      "description": "The target level: { from: 9 }, { from: 9, to: 10, school: … } in school years, or uni."
+    },
+    "topic": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The topic, printed in the running header."
+    },
+    "unit": {
+      "description": "An optional third eyebrow segment, such as \"Optics\".",
+      "type": "string",
+      "minLength": 1
+    },
+    "difficulty": {
+      "description": "For filtering: basic, standard or advanced.",
+      "type": "string",
+      "enum": [
+        "basic",
+        "standard",
+        "advanced"
+      ]
+    },
+    "duration": {
+      "description": "The expected working time in whole minutes.",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+    },
+    "tags": {
+      "description": "Search terms, as a list of text.",
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "authors": {
+      "description": "The authors' names for the credits line, as a list.",
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "license": {
+      "description": "The content licence: an SPDX id such as CC-BY-NC-SA-4.0, or proprietary. Default: the config's license.",
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9.+-]*$"
+    },
+    "publish": {
+      "description": "Variants copied to the publish directory: write, compact, solution, key. Default: the config's publish; [] publishes nothing.",
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "write",
+          "compact",
+          "solution",
+          "key"
+        ]
+      }
+    },
+    "default_variant": {
+      "description": "The student variant a download page offers first: write (the default) or compact.",
+      "type": "string",
+      "enum": [
+        "write",
+        "compact"
+      ]
+    },
+    "header_fields": {
+      "description": "The fill-in line on page 1: a list of name, date, class. Default: the config's, else the theme's.",
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "name",
+          "date",
+          "class"
+        ]
+      }
+    },
+    "params": {
+      "description": "Named values for figure scripts and lint: name: { value: \"2.50\", unit: m }. A name starts with a letter and holds letters, digits and _.",
+      "type": "object",
+      "propertyNames": {
+        "type": "string",
+        "pattern": "^[A-Za-z][A-Za-z0-9_]*$"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "value": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The value as text, so its digits stay as written: quote numbers, \"2.50\"."
+          },
+          "unit": {
+            "description": "Its unit, such as m.",
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "value"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "lead": {
+      "description": "An intro paragraph below the title. Write it as a block scalar (lead: |).",
+      "type": "string",
+      "minLength": 1
+    },
+    "given": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "description": "What is given, such as Length (inline text)."
+          },
+          "value": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Its value, such as 1.0 m (inline text)."
+          }
+        },
+        "required": [
+          "label",
+          "value"
+        ],
+        "additionalProperties": false
+      },
+      "description": "Given values: a list of { label, value } (inline text each)."
+    },
+    "meta": {
+      "description": "Free data for other tools; rendering ignores it.",
+      "type": "object",
+      "propertyNames": {
+        "type": "string"
+      },
+      "additionalProperties": {}
+    },
+    "problems": {
+      "description": "Numbered problems, each { id, items }. Use either problems or items.",
+      "minItems": 1,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+            "description": "The problem's stable key: lower case letters, digits and single hyphens, unique in the document. main is reserved."
+          },
+          "title": {
+            "description": "Shown after the number: \"Problem 1 · Rod pendulum\".",
+            "type": "string",
+            "minLength": 1
+          },
+          "source": {
+            "description": "Attribution, right-aligned in the problem header (printed as written).",
+            "type": "string",
+            "minLength": 1
+          },
+          "given": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "label": {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "What is given, such as Length (inline text)."
+                },
+                "value": {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "Its value, such as 1.0 m (inline text)."
+                }
+              },
+              "required": [
+                "label",
+                "value"
+              ],
+              "additionalProperties": false
+            },
+            "description": "Given values: a list of { label, value } (inline text each)."
+          },
+          "items": {
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "text": {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "A text block: paragraphs, lists and display math. Write it as a block scalar (text: |)."
+                },
+                "heading": {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "A sub-heading inside the problem (inline text)."
+                },
+                "break": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "enum": [
+                      "write",
+                      "compact",
+                      "solution",
+                      "key"
+                    ]
+                  },
+                  "description": "A page break in the listed variants: write, compact, solution, key; [] breaks in every variant."
+                },
+                "part": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+                      "description": "The part's stable key, never its label letter: the letters follow the order of the parts. Lower case letters, digits and single hyphens, unique in the document."
+                    },
+                    "prompt": {
+                      "type": "string",
+                      "minLength": 1,
+                      "description": "The task text; it may hold gaps ({{answer}}). Write it as a block scalar (prompt: |)."
+                    },
+                    "work": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "lines": {
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "minimum": 1,
+                                  "maximum": 9007199254740991
+                                },
+                                {
+                                  "type": "string",
+                                  "const": "fill"
+                                }
+                              ],
+                              "description": "Writing lines: how many (a whole number of at least 1), or fill to reach the bottom margin. The pitch comes from the theme."
+                            },
+                            "box": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "pattern": "^(\\d+(?:\\.\\d+)?)(mm|cm)$"
+                                },
+                                {
+                                  "type": "string",
+                                  "const": "fill"
+                                }
+                              ],
+                              "description": "An empty box: its height as a length such as 40mm or 4cm, or fill to reach the bottom margin."
+                            },
+                            "label": {
+                              "description": "A bold lead-in such as \"Observation:\", at the start of the first writing line or above the area.",
+                              "type": "string",
+                              "minLength": 1
+                            }
+                          },
+                          "additionalProperties": false,
+                          "oneOf": [
+                            {
+                              "required": [
+                                "lines"
+                              ]
+                            },
+                            {
+                              "required": [
+                                "box"
+                              ]
+                            }
+                          ],
+                          "description": "A writing space: { lines: 4 } or { box: 40mm }, optionally with a label. Only the last field of a part may be fill."
+                        },
+                        {
+                          "minItems": 1,
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "lines": {
+                                "anyOf": [
+                                  {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "maximum": 9007199254740991
+                                  },
+                                  {
+                                    "type": "string",
+                                    "const": "fill"
+                                  }
+                                ],
+                                "description": "Writing lines: how many (a whole number of at least 1), or fill to reach the bottom margin. The pitch comes from the theme."
+                              },
+                              "box": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "pattern": "^(\\d+(?:\\.\\d+)?)(mm|cm)$"
+                                  },
+                                  {
+                                    "type": "string",
+                                    "const": "fill"
+                                  }
+                                ],
+                                "description": "An empty box: its height as a length such as 40mm or 4cm, or fill to reach the bottom margin."
+                              },
+                              "label": {
+                                "description": "A bold lead-in such as \"Observation:\", at the start of the first writing line or above the area.",
+                                "type": "string",
+                                "minLength": 1
+                              }
+                            },
+                            "additionalProperties": false,
+                            "oneOf": [
+                              {
+                                "required": [
+                                  "lines"
+                                ]
+                              },
+                              {
+                                "required": [
+                                  "box"
+                                ]
+                              }
+                            ],
+                            "description": "A writing space: { lines: 4 } or { box: 40mm }, optionally with a label. Only the last field of a part may be fill."
+                          }
+                        }
+                      ],
+                      "description": "Writing space of the part: one field such as { lines: 4 } or { box: 40mm }, or a list of them. Only the last may be fill."
+                    },
+                    "solution": {
+                      "description": "The worked solution, shown only in the solution variant: text (solution: |) or a list of text, heading and figure blocks. Required unless the part has a gap.",
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        {
+                          "minItems": 1,
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "text": {
+                                "type": "string",
+                                "minLength": 1,
+                                "description": "A text block: paragraphs, lists and display math. Write it as a block scalar (text: |)."
+                              },
+                              "heading": {
+                                "type": "string",
+                                "minLength": 1,
+                                "description": "A sub-heading inside the problem (inline text)."
+                              },
+                              "figure": {
+                                "type": "object",
+                                "properties": {
+                                  "src": {
+                                    "type": "string",
+                                    "pattern": "^(?!\\/)[^\\\\:]+\\.(?:svg|png|jpg)$",
+                                    "description": "The image file, relative to the document folder with forward slashes: an .svg, .png or .jpg such as figures/pendulum.svg."
+                                  },
+                                  "alt": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "description": "What the figure shows, for screen readers and the PDF's text layer. It is printed into student sheets, so it must not state an answer."
+                                  },
+                                  "caption": {
+                                    "description": "The caption below the figure (inline text).",
+                                    "type": "string",
+                                    "minLength": 1
+                                  },
+                                  "width": {
+                                    "default": 0.6,
+                                    "description": "The figure's width: a fraction of the column above 0 up to 1, or a length such as 60mm. Default 0.6.",
+                                    "anyOf": [
+                                      {
+                                        "type": "number",
+                                        "exclusiveMinimum": 0,
+                                        "maximum": 1
+                                      },
+                                      {
+                                        "type": "string",
+                                        "pattern": "^(\\d+(?:\\.\\d+)?)(mm|cm)$"
+                                      }
+                                    ]
+                                  },
+                                  "styled": {
+                                    "default": true,
+                                    "description": "Whether the figure takes the theme's colours and fonts (true, the default). false allows other colours; sentinel colours are still replaced.",
+                                    "type": "boolean"
+                                  },
+                                  "source": {
+                                    "description": "Where the figure comes from (attribution). Required unless a script with the same name and .py lies beside src.",
+                                    "type": "string",
+                                    "minLength": 1
+                                  },
+                                  "license": {
+                                    "description": "The figure's licence: an SPDX id such as CC-BY-4.0, or proprietary. Required unless a script with the same name and .py lies beside src.",
+                                    "type": "string",
+                                    "pattern": "^[A-Za-z0-9][A-Za-z0-9.+-]*$"
+                                  }
+                                },
+                                "required": [
+                                  "src",
+                                  "alt"
+                                ],
+                                "additionalProperties": false,
+                                "description": "A figure in a solution: { src, alt, caption, width, styled, source, license }, without an id."
+                              }
+                            },
+                            "additionalProperties": false,
+                            "oneOf": [
+                              {
+                                "required": [
+                                  "text"
+                                ]
+                              },
+                              {
+                                "required": [
+                                  "heading"
+                                ]
+                              },
+                              {
+                                "required": [
+                                  "figure"
+                                ]
+                              }
+                            ],
+                            "description": "A block of a worked solution: text, heading or figure. Blocks in a solution take no id and no number."
+                          },
+                          "description": "A worked solution as blocks."
+                        }
+                      ]
+                    },
+                    "result": {
+                      "description": "The final line, highlighted in the solution variant and listed in the key (inline text).",
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "answer": {
+                      "type": "object",
+                      "properties": {
+                        "value": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            {
+                              "type": "number"
+                            }
+                          ],
+                          "description": "A numeric answer, best quoted to keep its digits: \"81e-6\"."
+                        },
+                        "choice": {
+                          "type": "string",
+                          "minLength": 1,
+                          "description": "The key of the correct choice, such as b."
+                        },
+                        "expr": {
+                          "type": "string",
+                          "minLength": 1,
+                          "description": "An expression such as \"3/4*x\"."
+                        },
+                        "unit": {
+                          "description": "The unit of value, such as m.",
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "tolerance": {
+                          "description": "The accepted deviation of value, such as 3%.",
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            {
+                              "type": "number"
+                            }
+                          ]
+                        }
+                      },
+                      "additionalProperties": false,
+                      "oneOf": [
+                        {
+                          "required": [
+                            "value"
+                          ]
+                        },
+                        {
+                          "required": [
+                            "choice"
+                          ]
+                        },
+                        {
+                          "required": [
+                            "expr"
+                          ]
+                        }
+                      ],
+                      "description": "Experimental and never rendered: { value, unit, tolerance }, { choice } or { expr }. Checked for shape only."
+                    },
+                    "hints": {
+                      "description": "Experimental and never rendered: hints for the part.",
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "minLength": 1
+                      }
+                    },
+                    "mistakes": {
+                      "description": "Experimental and never rendered: common mistakes for the part.",
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "minLength": 1
+                      }
+                    },
+                    "page_break": {
+                      "description": "Start the part on a new page in these variants: write, compact, solution, key.",
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "write",
+                          "compact",
+                          "solution",
+                          "key"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "prompt"
+                  ],
+                  "additionalProperties": false,
+                  "description": "A part (a, b, c) of the problem: id and prompt, optionally work, solution and result."
+                },
+                "figure": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+                      "description": "A stable key such as pendulum or part-b: lower case letters, digits and single hyphens, starting with a letter; unique in the document. main is reserved."
+                    },
+                    "src": {
+                      "type": "string",
+                      "pattern": "^(?!\\/)[^\\\\:]+\\.(?:svg|png|jpg)$",
+                      "description": "The image file, relative to the document folder with forward slashes: an .svg, .png or .jpg such as figures/pendulum.svg."
+                    },
+                    "alt": {
+                      "type": "string",
+                      "minLength": 1,
+                      "description": "What the figure shows, for screen readers and the PDF's text layer. It is printed into student sheets, so it must not state an answer."
+                    },
+                    "caption": {
+                      "description": "The caption below the figure (inline text).",
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "width": {
+                      "default": 0.6,
+                      "description": "The figure's width: a fraction of the column above 0 up to 1, or a length such as 60mm. Default 0.6.",
+                      "anyOf": [
+                        {
+                          "type": "number",
+                          "exclusiveMinimum": 0,
+                          "maximum": 1
+                        },
+                        {
+                          "type": "string",
+                          "pattern": "^(\\d+(?:\\.\\d+)?)(mm|cm)$"
+                        }
+                      ]
+                    },
+                    "styled": {
+                      "default": true,
+                      "description": "Whether the figure takes the theme's colours and fonts (true, the default). false allows other colours; sentinel colours are still replaced.",
+                      "type": "boolean"
+                    },
+                    "source": {
+                      "description": "Where the figure comes from (attribution). Required unless a script with the same name and .py lies beside src.",
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "license": {
+                      "description": "The figure's licence: an SPDX id such as CC-BY-4.0, or proprietary. Required unless a script with the same name and .py lies beside src.",
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9][A-Za-z0-9.+-]*$"
+                    }
+                  },
+                  "required": [
+                    "src",
+                    "alt"
+                  ],
+                  "additionalProperties": false,
+                  "description": "A numbered figure, centred: { id, src, alt, caption, width, styled, source, license }; src and alt are required."
+                }
+              },
+              "additionalProperties": false,
+              "oneOf": [
+                {
+                  "required": [
+                    "text"
+                  ]
+                },
+                {
+                  "required": [
+                    "heading"
+                  ]
+                },
+                {
+                  "required": [
+                    "break"
+                  ]
+                },
+                {
+                  "required": [
+                    "part"
+                  ]
+                },
+                {
+                  "required": [
+                    "figure"
+                  ]
+                }
+              ],
+              "description": "A block or part in reading order: text, heading, break, part or figure, each as a map with that one key."
+            },
+            "description": "Blocks and parts in reading order: text, heading, break, part, figure. Context between two parts is a text item between them."
+          }
+        },
+        "required": [
+          "id",
+          "items"
+        ],
+        "additionalProperties": false,
+        "description": "A numbered problem: id and items, optionally title, source and given."
+      }
+    },
+    "items": {
+      "description": "Shorthand for a single problem without a header: its blocks and parts. Use either problems or items.",
+      "minItems": 1,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "description": "A text block: paragraphs, lists and display math. Write it as a block scalar (text: |)."
+          },
+          "heading": {
+            "type": "string",
+            "minLength": 1,
+            "description": "A sub-heading inside the problem (inline text)."
+          },
+          "break": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "write",
+                "compact",
+                "solution",
+                "key"
+              ]
+            },
+            "description": "A page break in the listed variants: write, compact, solution, key; [] breaks in every variant."
+          },
+          "part": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+                "description": "The part's stable key, never its label letter: the letters follow the order of the parts. Lower case letters, digits and single hyphens, unique in the document."
+              },
+              "prompt": {
+                "type": "string",
+                "minLength": 1,
+                "description": "The task text; it may hold gaps ({{answer}}). Write it as a block scalar (prompt: |)."
+              },
+              "work": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "lines": {
+                        "anyOf": [
+                          {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 9007199254740991
+                          },
+                          {
+                            "type": "string",
+                            "const": "fill"
+                          }
+                        ],
+                        "description": "Writing lines: how many (a whole number of at least 1), or fill to reach the bottom margin. The pitch comes from the theme."
+                      },
+                      "box": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "pattern": "^(\\d+(?:\\.\\d+)?)(mm|cm)$"
+                          },
+                          {
+                            "type": "string",
+                            "const": "fill"
+                          }
+                        ],
+                        "description": "An empty box: its height as a length such as 40mm or 4cm, or fill to reach the bottom margin."
+                      },
+                      "label": {
+                        "description": "A bold lead-in such as \"Observation:\", at the start of the first writing line or above the area.",
+                        "type": "string",
+                        "minLength": 1
+                      }
+                    },
+                    "additionalProperties": false,
+                    "oneOf": [
+                      {
+                        "required": [
+                          "lines"
+                        ]
+                      },
+                      {
+                        "required": [
+                          "box"
+                        ]
+                      }
+                    ],
+                    "description": "A writing space: { lines: 4 } or { box: 40mm }, optionally with a label. Only the last field of a part may be fill."
+                  },
+                  {
+                    "minItems": 1,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "lines": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 9007199254740991
+                            },
+                            {
+                              "type": "string",
+                              "const": "fill"
+                            }
+                          ],
+                          "description": "Writing lines: how many (a whole number of at least 1), or fill to reach the bottom margin. The pitch comes from the theme."
+                        },
+                        "box": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "pattern": "^(\\d+(?:\\.\\d+)?)(mm|cm)$"
+                            },
+                            {
+                              "type": "string",
+                              "const": "fill"
+                            }
+                          ],
+                          "description": "An empty box: its height as a length such as 40mm or 4cm, or fill to reach the bottom margin."
+                        },
+                        "label": {
+                          "description": "A bold lead-in such as \"Observation:\", at the start of the first writing line or above the area.",
+                          "type": "string",
+                          "minLength": 1
+                        }
+                      },
+                      "additionalProperties": false,
+                      "oneOf": [
+                        {
+                          "required": [
+                            "lines"
+                          ]
+                        },
+                        {
+                          "required": [
+                            "box"
+                          ]
+                        }
+                      ],
+                      "description": "A writing space: { lines: 4 } or { box: 40mm }, optionally with a label. Only the last field of a part may be fill."
+                    }
+                  }
+                ],
+                "description": "Writing space of the part: one field such as { lines: 4 } or { box: 40mm }, or a list of them. Only the last may be fill."
+              },
+              "solution": {
+                "description": "The worked solution, shown only in the solution variant: text (solution: |) or a list of text, heading and figure blocks. Required unless the part has a gap.",
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  {
+                    "minItems": 1,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "text": {
+                          "type": "string",
+                          "minLength": 1,
+                          "description": "A text block: paragraphs, lists and display math. Write it as a block scalar (text: |)."
+                        },
+                        "heading": {
+                          "type": "string",
+                          "minLength": 1,
+                          "description": "A sub-heading inside the problem (inline text)."
+                        },
+                        "figure": {
+                          "type": "object",
+                          "properties": {
+                            "src": {
+                              "type": "string",
+                              "pattern": "^(?!\\/)[^\\\\:]+\\.(?:svg|png|jpg)$",
+                              "description": "The image file, relative to the document folder with forward slashes: an .svg, .png or .jpg such as figures/pendulum.svg."
+                            },
+                            "alt": {
+                              "type": "string",
+                              "minLength": 1,
+                              "description": "What the figure shows, for screen readers and the PDF's text layer. It is printed into student sheets, so it must not state an answer."
+                            },
+                            "caption": {
+                              "description": "The caption below the figure (inline text).",
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "width": {
+                              "default": 0.6,
+                              "description": "The figure's width: a fraction of the column above 0 up to 1, or a length such as 60mm. Default 0.6.",
+                              "anyOf": [
+                                {
+                                  "type": "number",
+                                  "exclusiveMinimum": 0,
+                                  "maximum": 1
+                                },
+                                {
+                                  "type": "string",
+                                  "pattern": "^(\\d+(?:\\.\\d+)?)(mm|cm)$"
+                                }
+                              ]
+                            },
+                            "styled": {
+                              "default": true,
+                              "description": "Whether the figure takes the theme's colours and fonts (true, the default). false allows other colours; sentinel colours are still replaced.",
+                              "type": "boolean"
+                            },
+                            "source": {
+                              "description": "Where the figure comes from (attribution). Required unless a script with the same name and .py lies beside src.",
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "license": {
+                              "description": "The figure's licence: an SPDX id such as CC-BY-4.0, or proprietary. Required unless a script with the same name and .py lies beside src.",
+                              "type": "string",
+                              "pattern": "^[A-Za-z0-9][A-Za-z0-9.+-]*$"
+                            }
+                          },
+                          "required": [
+                            "src",
+                            "alt"
+                          ],
+                          "additionalProperties": false,
+                          "description": "A figure in a solution: { src, alt, caption, width, styled, source, license }, without an id."
+                        }
+                      },
+                      "additionalProperties": false,
+                      "oneOf": [
+                        {
+                          "required": [
+                            "text"
+                          ]
+                        },
+                        {
+                          "required": [
+                            "heading"
+                          ]
+                        },
+                        {
+                          "required": [
+                            "figure"
+                          ]
+                        }
+                      ],
+                      "description": "A block of a worked solution: text, heading or figure. Blocks in a solution take no id and no number."
+                    },
+                    "description": "A worked solution as blocks."
+                  }
+                ]
+              },
+              "result": {
+                "description": "The final line, highlighted in the solution variant and listed in the key (inline text).",
+                "type": "string",
+                "minLength": 1
+              },
+              "answer": {
+                "type": "object",
+                "properties": {
+                  "value": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      {
+                        "type": "number"
+                      }
+                    ],
+                    "description": "A numeric answer, best quoted to keep its digits: \"81e-6\"."
+                  },
+                  "choice": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "The key of the correct choice, such as b."
+                  },
+                  "expr": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "An expression such as \"3/4*x\"."
+                  },
+                  "unit": {
+                    "description": "The unit of value, such as m.",
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "tolerance": {
+                    "description": "The accepted deviation of value, such as 3%.",
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      {
+                        "type": "number"
+                      }
+                    ]
+                  }
+                },
+                "additionalProperties": false,
+                "oneOf": [
+                  {
+                    "required": [
+                      "value"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "choice"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "expr"
+                    ]
+                  }
+                ],
+                "description": "Experimental and never rendered: { value, unit, tolerance }, { choice } or { expr }. Checked for shape only."
+              },
+              "hints": {
+                "description": "Experimental and never rendered: hints for the part.",
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "mistakes": {
+                "description": "Experimental and never rendered: common mistakes for the part.",
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "page_break": {
+                "description": "Start the part on a new page in these variants: write, compact, solution, key.",
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "write",
+                    "compact",
+                    "solution",
+                    "key"
+                  ]
+                }
+              }
+            },
+            "required": [
+              "id",
+              "prompt"
+            ],
+            "additionalProperties": false,
+            "description": "A part (a, b, c) of the problem: id and prompt, optionally work, solution and result."
+          },
+          "figure": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+                "description": "A stable key such as pendulum or part-b: lower case letters, digits and single hyphens, starting with a letter; unique in the document. main is reserved."
+              },
+              "src": {
+                "type": "string",
+                "pattern": "^(?!\\/)[^\\\\:]+\\.(?:svg|png|jpg)$",
+                "description": "The image file, relative to the document folder with forward slashes: an .svg, .png or .jpg such as figures/pendulum.svg."
+              },
+              "alt": {
+                "type": "string",
+                "minLength": 1,
+                "description": "What the figure shows, for screen readers and the PDF's text layer. It is printed into student sheets, so it must not state an answer."
+              },
+              "caption": {
+                "description": "The caption below the figure (inline text).",
+                "type": "string",
+                "minLength": 1
+              },
+              "width": {
+                "default": 0.6,
+                "description": "The figure's width: a fraction of the column above 0 up to 1, or a length such as 60mm. Default 0.6.",
+                "anyOf": [
+                  {
+                    "type": "number",
+                    "exclusiveMinimum": 0,
+                    "maximum": 1
+                  },
+                  {
+                    "type": "string",
+                    "pattern": "^(\\d+(?:\\.\\d+)?)(mm|cm)$"
+                  }
+                ]
+              },
+              "styled": {
+                "default": true,
+                "description": "Whether the figure takes the theme's colours and fonts (true, the default). false allows other colours; sentinel colours are still replaced.",
+                "type": "boolean"
+              },
+              "source": {
+                "description": "Where the figure comes from (attribution). Required unless a script with the same name and .py lies beside src.",
+                "type": "string",
+                "minLength": 1
+              },
+              "license": {
+                "description": "The figure's licence: an SPDX id such as CC-BY-4.0, or proprietary. Required unless a script with the same name and .py lies beside src.",
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9.+-]*$"
+              }
+            },
+            "required": [
+              "src",
+              "alt"
+            ],
+            "additionalProperties": false,
+            "description": "A numbered figure, centred: { id, src, alt, caption, width, styled, source, license }; src and alt are required."
+          }
+        },
+        "additionalProperties": false,
+        "oneOf": [
+          {
+            "required": [
+              "text"
+            ]
+          },
+          {
+            "required": [
+              "heading"
+            ]
+          },
+          {
+            "required": [
+              "break"
+            ]
+          },
+          {
+            "required": [
+              "part"
+            ]
+          },
+          {
+            "required": [
+              "figure"
+            ]
+          }
+        ],
+        "description": "A block or part in reading order: text, heading, break, part or figure, each as a map with that one key."
+      }
+    }
+  },
+  "required": [
+    "schema",
+    "kind",
+    "title",
+    "subject",
+    "level",
+    "topic"
+  ],
+  "additionalProperties": false,
+  "oneOf": [
+    {
+      "required": [
+        "problems"
+      ]
+    },
+    {
+      "required": [
+        "items"
+      ]
+    }
+  ],
+  "description": "A Sheetsmith document: schema, kind, title, subject, level, topic, and either problems or items."
+}

@@ -1,0 +1,21 @@
+# expect: schema/unknown-key 17:13
+schema: 1
+kind: worksheet
+title: A pendulum
+subject: physics
+level: { from: 9 }
+topic: Oscillations
+items:
+  - part:
+      id: path
+      prompt: |
+        Sketch the path of the weight.
+      solution:
+        - text: |
+            The weight moves on an arc.
+        - figure:
+            id: arc
+            src: figures/slit.svg
+            alt: An arc.
+            source: Drawn for the Sheetsmith fixtures
+            license: MIT

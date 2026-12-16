@@ -1,0 +1,15 @@
+# expect: schema/not-in-this-slice 13:15
+schema: 1
+kind: worksheet
+title: A pendulum
+subject: physics
+level: { from: 9 }
+topic: Oscillations
+items:
+  - part:
+      id: sketch
+      prompt: |
+        Sketch the pendulum at its turning points.
+      work: { dots: 60mm }
+      solution: |
+        Both turning points lie at the same height.

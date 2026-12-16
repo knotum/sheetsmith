@@ -1,7 +1,7 @@
 /**
  * Validates a loaded YAML file against a zod schema and reports every issue at its place in the file: zod knows the
- * path of a wrong value, the YAML document knows where that path is. The config (`config/*`) uses it now; the
- * document schema (`schema/*`) will use the same mapping.
+ * path of a wrong value, the YAML document knows where that path is. The config (`config/*`) and the document schema
+ * (`schema/*`) both use it.
  *
  * Each field's `.describe()` text is its documentation in the generated JSON Schema (editor completion) and the hint
  * of an error about it, so the help an author sees in the editor and in `sheetsmith check` is one text.
@@ -9,29 +9,37 @@
 import { isMap, isNode, isScalar, isSeq, type Node } from "yaml";
 import { z } from "zod";
 
-import { byLocation, type Diagnostic } from "../errors.ts";
+import { byLocation, type Diagnostic, type SourceLocation } from "../errors.ts";
 import type { YamlFile } from "../yaml/load.ts";
+import { laterKeys, listOf } from "./one-key.ts";
 
 export type Validated<T> =
   | { readonly ok: true; readonly value: T }
   | { readonly ok: false; readonly diagnostics: readonly Diagnostic[] };
 
-type Path = readonly (string | number)[];
+/** A path into a loaded YAML file: map keys and list indices. */
+export type Path = readonly (string | number)[];
 
 /**
- * The `params` of a custom issue that a schema refinement raises: its code within the area, and optionally the
- * sibling key it conflicts with. The error then points at whichever of the two the author wrote last, so a value that
- * clashes with a default points at the value the author wrote.
+ * The `params` of a custom issue that a schema refinement raises: its code within the area, optionally the sibling
+ * key it conflicts with, whether it points at the key rather than the value, and its own hint.
+ *
+ * With `sameAs` the error points at whichever of the two the author wrote last, so a value that clashes with a
+ * default or an earlier key points at the one written second. Without `hint`, the hint is the description of the
+ * field that holds the refined value.
  */
 export interface RefinementParams {
   readonly code: string;
   readonly sameAs?: string;
+  readonly at?: "key";
+  readonly hint?: string;
 }
 
 /**
  * Validates `yaml` against `schema`. Errors are `<area>/unknown-key`, `<area>/missing-field` or `<area>/wrong-type`
- * (a value of the wrong type, outside an enumeration, or of the wrong form). A refinement names its own code in its
- * issue's `params` (see `RefinementParams`).
+ * (a value of the wrong type, outside an enumeration, or of the wrong form), and `<area>/not-in-this-slice` for a
+ * key that a later slice adds (`one-key.ts`). A refinement names its own code in its issue's `params`
+ * (`RefinementParams`).
  */
 export function validate<Schema extends z.ZodType>(
   schema: Schema,
@@ -46,6 +54,20 @@ export function validate<Schema extends z.ZodType>(
   return { ok: false, diagnostics };
 }
 
+/** The place of the value at `path`, or of its key with `key: true`; a map's own place when the key is absent. */
+export function locatePath(
+  yaml: YamlFile,
+  path: Path,
+  options: { readonly key?: boolean } = {},
+): SourceLocation {
+  const last = path.at(-1);
+  const node =
+    options.key === true && last !== undefined
+      ? keyNode(nodeAt(yaml, path.slice(0, -1)), last)
+      : (nodeAt(yaml, path) ?? nodeAt(yaml, path.slice(0, -1)));
+  return yaml.locate(node?.range?.[0] ?? 0);
+}
+
 function describeIssue(
   issue: z.core.$ZodIssue,
   schema: z.ZodType,
@@ -55,7 +77,6 @@ function describeIssue(
   const path: Path = issue.path.map((key) =>
     typeof key === "number" ? key : String(key),
   );
-  const { document } = yaml;
   const at = (
     node: Node | undefined,
     code: string,
@@ -69,10 +90,31 @@ function describeIssue(
   });
 
   if (issue.code === "unrecognized_keys") {
-    const allowed = Object.keys(objectShape(schemaAt(schema, path)) ?? {});
+    const target = objectAt(schema, path);
+    const map = nodeAt(yaml, path);
+    const allowed = allowedKeys(target);
+    // A key of a later slice is reported as such; the other unknown keys of the same map are then most likely that
+    // type's options, so they are left out rather than reported as typos.
+    const later = target === undefined ? undefined : laterKeys.get(target);
+    const laterFound = issue.keys.flatMap((key) => {
+      const entry = later?.[key];
+      return entry === undefined || !Object.hasOwn(later ?? {}, key)
+        ? []
+        : [{ key, ...entry }];
+    });
+    if (laterFound.length > 0) {
+      return laterFound.map(({ key, slice, what }) =>
+        at(
+          keyNode(map, key),
+          "not-in-this-slice",
+          `"${key}" is not available in this version of Sheetsmith`,
+          `It is planned with ${what} (slice ${slice} of docs/specs/core.md). Remove it for now; the keys allowed here are: ${allowed.join(", ")}.`,
+        ),
+      );
+    }
     return issue.keys.map((key) =>
       at(
-        keyNode(document.getIn(path, true), key),
+        keyNode(map, key),
         "unknown-key",
         `unknown key "${key}"${within(path)}`,
         `Remove it or correct its spelling; the keys allowed here are: ${allowed.join(", ")}.`,
@@ -82,8 +124,44 @@ function describeIssue(
 
   const parentPath = path.slice(0, -1);
   const last = path.at(-1);
-  const parent = document.getIn(parentPath, true);
+  const parent = nodeAt(yaml, parentPath);
+  const node = nodeAt(yaml, path);
   const hint = nearestDescription(schema, path) ?? issue.message;
+
+  // An absent key fails a union in every branch at once, so it is caught before the union is looked into.
+  const missing = (): Diagnostic[] => [
+    at(
+      parent,
+      "missing-field",
+      `missing required key "${String(last)}"${within(parentPath)}`,
+      `Add it. ${hint}`,
+    ),
+  ];
+  const isMissing = last !== undefined && !yaml.document.hasIn(path);
+
+  if (issue.code === "invalid_union") {
+    if (isMissing) return missing();
+    // A union such as "text or a list of items": the branch whose kind matches the value says what is wrong inside.
+    const branch = matchingBranch(issue.errors);
+    if (branch !== undefined) {
+      return branch.flatMap((inner) =>
+        describeIssue(
+          { ...inner, path: [...issue.path, ...inner.path] },
+          schema,
+          yaml,
+          area,
+        ),
+      );
+    }
+    return [
+      at(
+        node ?? parent,
+        "wrong-type",
+        `${subjectOf(path)} cannot be ${found(node)}`,
+        hint,
+      ),
+    ];
+  }
 
   if (issue.code === "invalid_key" && last !== undefined) {
     return [
@@ -98,38 +176,59 @@ function describeIssue(
 
   if (issue.code === "custom") {
     const params = issue.params as RefinementParams | undefined;
-    const candidates = [
+    // The written place of the refined value, or of the sibling it clashes with, whichever comes later.
+    const candidates: Path[] = [
       path,
       ...(params?.sameAs === undefined ? [] : [[...parentPath, params.sameAs]]),
-    ].map((candidate) => nodeOrUndefined(document.getIn(candidate, true)));
-    const written = candidates
-      .filter((node) => node !== undefined)
-      .sort((a, b) => (b.range?.[0] ?? 0) - (a.range?.[0] ?? 0));
+    ];
+    const start = (candidate: Path): number =>
+      nodeAt(yaml, candidate)?.range?.[0] ?? -1;
+    const chosen =
+      candidates
+        .filter((candidate) => start(candidate) >= 0)
+        .sort((a, b) => start(b) - start(a))[0] ?? path;
+    const chosenLast = chosen.at(-1);
+    const target =
+      params?.at === "key" && chosenLast !== undefined
+        ? keyNode(nodeAt(yaml, chosen.slice(0, -1)), chosenLast)
+        : (nodeAt(yaml, chosen) ?? parent);
     return [
       at(
-        written[0] ?? nodeOrUndefined(parent),
+        target,
         params?.code ?? "wrong-type",
         issue.message,
         // A refinement is about the field as a whole, which its description explains.
-        nearestDescription(schema, parentPath) ?? hint,
+        params?.hint ?? nearestDescription(schema, parentPath) ?? hint,
       ),
     ];
   }
 
-  if (last !== undefined && !document.hasIn(path)) {
-    return [
-      at(
-        nodeOrUndefined(parent),
-        "missing-field",
-        `missing required key "${String(last)}"${within(parentPath)}`,
-        `Add it. ${hint}`,
-      ),
-    ];
-  }
+  if (isMissing) return missing();
 
-  const node =
-    nodeOrUndefined(document.getIn(path, true)) ?? nodeOrUndefined(parent);
-  return [at(node, "wrong-type", wrongValue(issue, path, node), hint)];
+  return [
+    at(
+      node ?? parent,
+      "wrong-type",
+      wrongValue(issue, path, node),
+      quoteHint(hint, issue, node, schemaAt(schema, path)),
+    ),
+  ];
+}
+
+/**
+ * The branch of a failed union to report: one whose failure is not that the value has the wrong kind at its root (a
+ * map where text was expected, say). With several, the one with the fewest issues; with none, the union itself is
+ * reported.
+ */
+function matchingBranch(
+  branches: readonly (readonly z.core.$ZodIssue[])[],
+): readonly z.core.$ZodIssue[] | undefined {
+  const wrongKind = (issue: z.core.$ZodIssue): boolean =>
+    issue.path.length === 0 &&
+    (issue.code === "invalid_type" || issue.code === "invalid_value");
+  return branches
+    .filter((branch) => !branch.some(wrongKind))
+    .sort((a, b) => a.length - b.length)[0];
 }
 
 /** What is wrong with a value, in the words of a YAML author. */
@@ -138,22 +237,26 @@ function wrongValue(
   path: Path,
   node: Node | undefined,
 ): string {
-  const subject = path.length === 0 ? "the file" : `"${label(path)}"`;
+  const subject = subjectOf(path);
   switch (issue.code) {
     case "invalid_type":
       return `${subject} must be ${EXPECTED[issue.expected] ?? issue.expected}, not ${found(node)}`;
     case "invalid_value":
-      return `${subject} must be one of ${issue.values.map(String).join(", ")}, not ${found(node)}`;
+      return `${subject} must be ${listOf(issue.values.map(String))}, not ${found(node)}`;
     case "invalid_format":
       return `${subject} has the wrong form: ${found(node)}`;
     case "too_small":
-      // `.min(1)` on text or a list, the only bound the schemas set so far.
-      if (
-        (issue.origin === "string" || issue.origin === "array") &&
-        Number(issue.minimum) === 1 &&
-        issue.inclusive !== false
-      ) {
+      if (issue.origin === "number") {
+        return `${subject} must be ${issue.inclusive === false ? "above" : "at least"} ${String(issue.minimum)}, not ${found(node)}`;
+      }
+      // `.min(1)` on text or a list, the only other lower bound the schemas set.
+      if (Number(issue.minimum) === 1 && issue.inclusive !== false) {
         return `${subject} must not be empty`;
+      }
+      return `${subject} is not valid: ${issue.message}`;
+    case "too_big":
+      if (issue.origin === "number") {
+        return `${subject} must be ${issue.inclusive === false ? "below" : "at most"} ${String(issue.maximum)}, not ${found(node)}`;
       }
       return `${subject} is not valid: ${issue.message}`;
     default:
@@ -170,6 +273,28 @@ const EXPECTED: Readonly<Record<string, string>> = {
   int: "a whole number",
   boolean: "true or false",
 };
+
+/**
+ * A number or `true` where text belongs loads as a number or a boolean, and `2.50` loses its zero on the way: the
+ * hint says to quote it, when the quoted text would be valid there (an id must still start with a letter).
+ */
+function quoteHint(
+  hint: string,
+  issue: z.core.$ZodIssue,
+  node: Node | undefined,
+  field: z.ZodType | undefined,
+): string {
+  // Not for a union: quoting `level: 5` or `box: 40` would not make them valid.
+  const expectsText =
+    issue.code === "invalid_type" && issue.expected === "string";
+  if (!expectsText || !isScalar(node)) return hint;
+  if (typeof node.value !== "number" && typeof node.value !== "boolean") {
+    return hint;
+  }
+  const quoted = node.source ?? String(node.value);
+  if (field?.safeParse(quoted).success !== true) return hint;
+  return `${hint} Text that looks like a number or true/false needs quotes: '${quoted}'.`;
+}
 
 /** The YAML value at a path as an author sees it: its text, or its kind for collections. */
 function found(node: Node | undefined): string {
@@ -189,11 +314,22 @@ const label = (path: Path): string =>
     )
     .join("");
 
+const subjectOf = (path: Path): string =>
+  path.length === 0 ? "the file" : `"${label(path)}"`;
+
 const within = (path: Path): string =>
   path.length === 0 ? "" : ` in "${label(path)}"`;
 
 const nodeOrUndefined = (value: unknown): Node | undefined =>
   isNode(value) ? value : undefined;
+
+/** The node at `path`; the document's root for the empty path. */
+function nodeAt(yaml: YamlFile, path: Path): Node | undefined {
+  const { document } = yaml;
+  return nodeOrUndefined(
+    path.length === 0 ? document.contents : document.getIn(path, true),
+  );
+}
 
 /** The key node of `key` in the map `collection`; the map itself when the key is not found. */
 function keyNode(collection: unknown, key: string | number): Node | undefined {
@@ -204,24 +340,38 @@ function keyNode(collection: unknown, key: string | number): Node | undefined {
   return nodeOrUndefined(pair?.key) ?? collection;
 }
 
-/** The schema that validates the value at `path`, with its wrappers (default, optional) still on. */
-function schemaAt(schema: z.ZodType, path: Path): z.ZodType | undefined {
-  let current: z.ZodType | undefined = schema;
-  for (const key of path) {
-    const inner = unwrap(current);
-    if (inner instanceof z.ZodObject) {
-      current = Object.hasOwn(inner.shape, key)
-        ? (inner.shape[key] as z.ZodType)
-        : undefined;
-    } else if (inner instanceof z.ZodRecord) {
-      current = inner.valueType as z.ZodType;
-    } else if (inner instanceof z.ZodArray) {
-      current = inner.element as z.ZodType;
-    } else {
-      return undefined;
+/**
+ * The schema that validates the value at `path`, with its wrappers (default, optional) still on. Through a union it
+ * follows the first branch in which the path exists.
+ */
+function schemaAt(
+  schema: z.ZodType | undefined,
+  path: Path,
+): z.ZodType | undefined {
+  const [key, ...rest] = path;
+  if (key === undefined) return schema;
+  const inner = unwrap(schema);
+  if (inner instanceof z.ZodUnion) {
+    for (const option of inner.options as readonly z.ZodType[]) {
+      const found = schemaAt(option, path);
+      if (found !== undefined) return found;
     }
+    return undefined;
   }
-  return current;
+  if (inner instanceof z.ZodObject) {
+    return typeof key === "string" && Object.hasOwn(inner.shape, key)
+      ? schemaAt(inner.shape[key] as z.ZodType, rest)
+      : undefined;
+  }
+  if (inner instanceof z.ZodRecord) {
+    return schemaAt(inner.valueType as z.ZodType, rest);
+  }
+  if (inner instanceof z.ZodArray) {
+    return typeof key === "number"
+      ? schemaAt(inner.element as z.ZodType, rest)
+      : undefined;
+  }
+  return undefined;
 }
 
 /** A schema without its default, optional and nullable wrappers. */
@@ -237,11 +387,22 @@ function unwrap(schema: z.ZodType | undefined): z.ZodType | undefined {
   return current;
 }
 
-function objectShape(
-  schema: z.ZodType | undefined,
-): Record<string, unknown> | undefined {
-  const inner = unwrap(schema);
-  return inner instanceof z.ZodObject ? inner.shape : undefined;
+/**
+ * The object schema of the map at `path`. Under a union (a field or a list of fields, say) it is the union's object
+ * branch: only that branch can have reported an unknown key of the map.
+ */
+function objectAt(schema: z.ZodType, path: Path): z.ZodObject | undefined {
+  const inner = unwrap(schemaAt(schema, path));
+  if (inner instanceof z.ZodObject) return inner;
+  if (!(inner instanceof z.ZodUnion)) return undefined;
+  return (inner.options as readonly z.ZodType[])
+    .map(unwrap)
+    .find((option) => option instanceof z.ZodObject);
+}
+
+/** The keys a map may hold at this place. */
+function allowedKeys(schema: z.ZodType | undefined): readonly string[] {
+  return schema instanceof z.ZodObject ? Object.keys(schema.shape) : [];
 }
 
 /** The description of the field at `path`, or of its nearest described ancestor (a list's, for its items). */

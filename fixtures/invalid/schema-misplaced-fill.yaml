@@ -1,0 +1,17 @@
+# expect: schema/misplaced-fill 14:18
+schema: 1
+kind: worksheet
+title: A pendulum
+subject: physics
+level: { from: 9 }
+topic: Oscillations
+items:
+  - part:
+      id: period
+      prompt: |
+        Estimate the time of one full swing.
+      work:
+        - lines: fill
+        - box: 30mm
+      solution: |
+        About two seconds.

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="120mm" height="50mm" viewBox="0 0 120 50">
+  <!-- A wall with a slit at x = 40 and a screen at x = 110; a ray passes through the slit. Sentinel colours (spec: Figures). -->
+  <line x1="40" y1="2" x2="40" y2="22" stroke="#ff00f1" stroke-width="1.2"/>
+  <line x1="40" y1="28" x2="40" y2="48" stroke="#ff00f1" stroke-width="1.2"/>
+  <line x1="110" y1="2" x2="110" y2="48" stroke="#ff00f1" stroke-width="1.2"/>
+  <line x1="5" y1="25" x2="110" y2="25" stroke="#ff00f2" stroke-width="0.6"/>
+</svg>

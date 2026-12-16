@@ -1,0 +1,14 @@
+# expect: lint/duplicate-id 10:11
+schema: 1
+kind: worksheet
+title: A pendulum
+subject: physics
+level: { from: 9 }
+topic: Oscillations
+items:
+  - part:
+      id: main
+      prompt: |
+        Estimate the time of one full swing.
+      solution: |
+        About two seconds.

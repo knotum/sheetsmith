@@ -1,7 +1,7 @@
 /**
  * `sheetsmith check` without the printing: find the content root, load its config, find its documents and load each
- * one. Every error found is collected, so one run reports all of them. Later slices add the document schema, the
- * text grammar and the formula lint to `checkDocument`.
+ * one (YAML, schema, document lint). Every error found is collected, so one run reports all of them. Later slices
+ * add the text grammar and the formula lint to the document loader (`src/document/load.ts`).
  */
 import { SheetsmithError, type Diagnostic } from "./errors.ts";
 import type { Config } from "./config/schema.ts";
@@ -11,7 +11,8 @@ import {
   type DocumentEntry,
 } from "./config/discover.ts";
 import { loadConfig } from "./config/load.ts";
-import { loadYamlFile } from "./yaml/load.ts";
+import type { LintContext } from "./document/lint.ts";
+import { loadDocument } from "./document/load.ts";
 
 export interface CheckOptions {
   /** The working directory: where the search for the content root starts. */
@@ -64,13 +65,25 @@ export function checkContent(options: CheckOptions): CheckReport {
     diagnostics: [
       ...(config.ok ? [] : config.diagnostics),
       ...discovered.diagnostics,
-      ...documents.flatMap((entry) => checkDocument(entry.file)),
+      ...documents.flatMap((entry) =>
+        checkDocument(entry.file, {
+          root,
+          config: config.ok ? config.value : undefined,
+          subjectFolder: entry.subject,
+        }),
+      ),
     ],
   };
 }
 
-/** Checks one document file (an absolute path). */
-export function checkDocument(file: string): readonly Diagnostic[] {
-  const loaded = loadYamlFile(file);
+/**
+ * Checks one document file (an absolute path). Without a context (a lone file, as the negative fixtures are), the
+ * rules that need the content root or the config are skipped.
+ */
+export function checkDocument(
+  file: string,
+  context: LintContext = {},
+): readonly Diagnostic[] {
+  const loaded = loadDocument(file, context);
   return loaded.ok ? [] : loaded.diagnostics;
 }

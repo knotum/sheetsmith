@@ -1,0 +1,142 @@
+/**
+ * Maps that are told apart by which key they hold, not by a `type` field: an item (`- text: …`, `- part: …`), a work
+ * field (`{ lines: 4 }`) and an answer spec (`{ choice: b }`). The spec writes them this way because it reads best in
+ * YAML; this module turns that shape into one zod schema per kind:
+ *
+ * - exactly one type key, plus the kind's options (`label` on a field): none is `schema/missing-field`, two are
+ *   `schema/several-types` at the one written second (usually an item that lost its `- `);
+ * - the type keys of later slices are listed in `laterKeys`, so the validator reports them as
+ *   `schema/not-in-this-slice` instead of `schema/unknown-key`. A slice enables a type by moving it from `later` to
+ *   `types` where the kind is defined; nothing else changes.
+ *
+ * The generated JSON Schema states the rule as `oneOf` (one `required` key each), so an editor flags a second type
+ * key too. A later type key is simply not allowed there: in this version of the format it does not exist.
+ */
+import { z } from "zod";
+
+import type { RefinementParams } from "./validate.ts";
+
+/** A key that a later slice of the spec adds. */
+export interface LaterKey {
+  /** The slice that adds it, such as `B4`. */
+  readonly slice: string;
+  /** What it is, for the message: "tables". */
+  readonly what: string;
+}
+
+/**
+ * The object schemas whose unknown keys may be keys of later slices, with those keys. The validator looks the object
+ * schema up here (`src/schema/validate.ts`).
+ */
+export const laterKeys = new WeakMap<
+  z.ZodType,
+  Readonly<Record<string, LaterKey>>
+>();
+
+/** The output of a one-key map: exactly one of the type keys, with its value, plus the options. */
+export type OneKey<
+  Types extends z.ZodRawShape,
+  Options extends z.ZodRawShape,
+> = {
+  [K in keyof Types]: { [P in K]: z.output<Types[P]> };
+}[keyof Types] &
+  z.output<z.ZodObject<Options, z.core.$strict>>;
+
+/** What an author writes for a one-key map. */
+export type OneKeyInput<
+  Types extends z.ZodRawShape,
+  Options extends z.ZodRawShape,
+> = {
+  [K in keyof Types]: { [P in K]: z.input<Types[P]> };
+}[keyof Types] &
+  z.input<z.ZodObject<Options, z.core.$strict>>;
+
+export interface OneKeySpec<
+  Types extends z.ZodRawShape,
+  Options extends z.ZodRawShape,
+> {
+  /** The kind in messages: "item", "work field". */
+  readonly noun: string;
+  /** The type keys of this slice and their values. */
+  readonly types: Types;
+  /** Keys every type may carry, such as a field's `label`; each schema is already optional. */
+  readonly options: Options;
+  /** The type keys of later slices. */
+  readonly later: Readonly<Record<string, LaterKey>>;
+  /** The editor documentation of the map, and the hint of errors about it. */
+  readonly description: string;
+  /** How to write two of them, where a list allows it: added to the hint of `schema/several-types`. */
+  readonly twoOfThem?: string;
+}
+
+/** A map with exactly one type key of `spec.types`, plus `spec.options`. */
+export function oneKeyObject<
+  Types extends z.ZodRawShape,
+  Options extends z.ZodRawShape,
+>(
+  spec: OneKeySpec<Types, Options>,
+): z.ZodType<OneKey<Types, Options>, OneKeyInput<Types, Options>> {
+  const typeKeys = Object.keys(spec.types);
+  const optionalTypes = Object.fromEntries(
+    Object.entries(spec.types).map(([key, schema]) => [
+      key,
+      (schema as z.ZodType).optional(),
+    ]),
+  );
+  const listed = listOf(typeKeys);
+  const optionKeys = Object.keys(spec.options);
+  const rule = `Each ${spec.noun} is a map with exactly one of the keys ${listed}${
+    optionKeys.length === 0 ? "" : `, and optionally ${listOf(optionKeys)}`
+  }.`;
+
+  const schema = z
+    .strictObject({ ...optionalTypes, ...spec.options })
+    .superRefine(
+      (value, context) => {
+        const present = typeKeys.filter((key) => key in value);
+        const [first, second] = present;
+        if (first === undefined) {
+          context.addIssue({
+            code: "custom",
+            message: `this ${spec.noun} has none of the keys ${listed}`,
+            params: {
+              code: "missing-field",
+              hint: rule,
+            } satisfies RefinementParams,
+          });
+        } else if (second !== undefined) {
+          context.addIssue({
+            code: "custom",
+            path: [second],
+            message: `"${first}" and "${second}" cannot share one ${spec.noun}`,
+            params: {
+              code: "several-types",
+              // At whichever of the two the author wrote second, whatever their order in `types`.
+              sameAs: first,
+              at: "key",
+              hint:
+                spec.twoOfThem === undefined
+                  ? rule
+                  : `${rule} ${spec.twoOfThem}`,
+            } satisfies RefinementParams,
+          });
+        }
+      },
+      // Only a map whose keys are all known and valid: an unknown or later key already has its own error.
+      { when: (payload) => payload.issues.length === 0 },
+    )
+    .meta({ oneOf: typeKeys.map((key) => ({ required: [key] })) })
+    .describe(spec.description);
+  laterKeys.set(schema, spec.later);
+  // The refinement guarantees exactly one type key, which the object's own type cannot express.
+  return schema as unknown as z.ZodType<
+    OneKey<Types, Options>,
+    OneKeyInput<Types, Options>
+  >;
+}
+
+/** "a, b or c". */
+export function listOf(words: readonly string[]): string {
+  if (words.length < 2) return words.join("");
+  return `${words.slice(0, -1).join(", ")} or ${words.at(-1) ?? ""}`;
+}

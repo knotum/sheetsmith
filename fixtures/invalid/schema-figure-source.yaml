@@ -1,0 +1,12 @@
+# expect: schema/missing-field 10:7
+schema: 1
+kind: worksheet
+title: A pendulum
+subject: physics
+level: { from: 9 }
+topic: Oscillations
+items:
+  - figure:
+      src: figures/slit.svg
+      alt: A ray of light passes through a slit.
+      license: MIT
