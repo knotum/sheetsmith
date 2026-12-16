@@ -23,6 +23,7 @@
     "schema/",
     "src/",
     "themes/",
+    "!themes/_*",
     "toolchain.json",
     "typst/",
     "vendor/"
