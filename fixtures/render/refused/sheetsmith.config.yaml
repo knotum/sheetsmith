@@ -1,0 +1,4 @@
+tool: 0.0.0
+theme: default
+lang: en
+subjects: { physics: { en: Physics } }

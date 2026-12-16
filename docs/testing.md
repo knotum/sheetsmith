@@ -47,9 +47,11 @@ What the tests guard, on which layer, and how to run them. The rules for adding 
   test that builds an IR loads the shipped locales, so a broken one fails them all. `fixtures/content/` is the fixture content repository; `just verify` runs
   `sheetsmith check` on it, so a lint rule that flags valid content fails the loop. Its documents cover the phase-A
   format: `slit` uses `problems` with every phase-A item and field, `pendulum` the `items` shorthand, `line` every
-  construct of the text grammar in fields of both text classes, and `spring` everything the renderer draws since
+  construct of the text grammar in fields of both text classes, `spring` everything the renderer draws since
   slice A5 (a lead with a list, given values, problem titles and sources, headings, breaks, strong, emphasis, code
-  and a link). A clean check writes their IR to `fixtures/content/build/` (ignored by git).
+  and a link), and `ramp` what slice A6 adds (work fields with and without labels, a box, two fields in one part, a
+  part without work, solutions as text and as blocks, results, and an answer, hints and mistakes that no variant
+  prints; in `write`, its part 1 c) does not fit below 1 b) with its first field and starts the next page). A clean check writes their IR to `fixtures/content/build/` (ignored by git).
   Every fixture config pins `tool:` to the version in `package.json`, as a content repository must: a version bump
   changes the `tool:` line of `fixtures/content/`, of each `fixtures/render/*/` and of each
   `fixtures/invalid/config/*/` in the same commit (`fixtures/invalid/config/tool-version/` excepted, which pins
@@ -73,15 +75,36 @@ What the tests guard, on which layer, and how to run them. The rules for adding 
   (E-19). Run `pnpm sheetsmith setup` once first. Render tests then run offline: the runner gives Typst no network,
   so a package that is not in `vendor/` fails instead of being downloaded.
   - **Tree-equals-PDF** (`test/build.render.test.ts`): `sheetsmith build` of `fixtures/content/` once; for
-    `pendulum` and `spring` in every variant, the PDF's body text (between the theme's top and bottom margin, so
-    without the running header and the footer) equals, word by word, the text the IR gives for that variant. The
-    expected text is written in the test from the spec's tables, not taken from the renderer. `line` (math, gaps,
-    references) and `slit` (a figure) must fail with `render/not-implemented`, until slices B1-B5 draw them, and
-    keep only their `ir.json`: a PDF that an earlier build left (the test writes one first) is removed.
+    `pendulum`, `ramp` and `spring` in every variant, the PDF's body text (between the theme's top and bottom margin,
+    so without the running header and the footer) equals, word by word, the text the IR gives for that variant:
+    field labels in `write` only, solutions and results in `solution`, the key's lines ("1 a)" and the result) in
+    `key`, answers, hints and mistakes nowhere. The expected text is written in the test from the spec's tables, not
+    taken from the renderer. `line` (math, gaps, references) and `slit` (a figure) must fail with
+    `render/not-implemented`, until slices B1-B5 draw them, and keep only their `ir.json`: a PDF that an earlier
+    build left (the test writes one first) is removed.
   - **Footer** (same file): the footer of `spring` on every page, in every variant: the expanded credits template,
     the variant's name in `solution` and `key` only, the revision stamp and "Page n / N".
+  - **Page breaking** (same file): in `ramp`'s `write`, the prompt of 1 c) is on page 2, not at the foot of page 1,
+    where it would fit without its first field. No row of the test contract names it: it is the evidence for slice
+    A6's acceptance criterion "a normal part never splits from its first field".
+  - **Same input, same bytes** (same file): `ramp` built a second time gives byte-identical PDFs in every variant.
+    The PDF's dates come from `--creation-timestamp` (the revision stamp's date), which was checked once by hand in
+    the PDF (`/CreationDate`, `xmp:CreateDate`).
   - **Nothing silently lost** (same file): `fixtures/render/missing-font/` is a content root whose theme names
-    font families its `fonts/` does not hold; its build fails with `typst/warning` and leaves no PDF.
+    font families its `fonts/` does not hold; its build fails with `typst/warning` at the font token in the theme's
+    `tokens.json` and leaves no PDF. `fixtures/render/refused/` holds `oversize`, a part whose prompt with its first
+    field is taller than a page (`layout/oversize` at the part in `write`, which leaves no PDF, while its other
+    variants build), and `fill`, a field of size `fill` (`render/not-implemented` until slice C2).
+  - **Leak test** (`test/leak.render.test.ts`): `fixtures/render/leak/` is a document whose solution, result,
+    answer, hints and mistakes carry sentinel words (`QX…`). Each variant's PDF must contain none of those it may not
+    show (spec: _Rules of the arc_) - not in the text layer (pdf.js through the fonts' ToUnicode maps, whitespace
+    removed) and not in the bytes (the file and every inflated stream, searched as ASCII, UTF-16BE and both in hex) -
+    and the staged student IR none at all. Typst writes page text as glyph ids, which only the text layer reads;
+    the outline, the tags, the metadata and link targets are PDF strings, literal for ASCII and UTF-16BE hex
+    otherwise. So the last test shows that the searches work where the sentinels belong: the solution's text and
+    result in the `solution` text layer, its two headings in its bytes (one ASCII literal, one UTF-16BE hex), the
+    result in the `key`. Gap answers join the test with slice B2; until then only the student IR holds gaps (see
+    IR). A change to the projection, the leak rules or the variant templates gets a mutation probe in its PR.
 
 ## Test contract
 

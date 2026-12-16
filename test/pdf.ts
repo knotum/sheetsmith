@@ -3,8 +3,16 @@
  * of knotum Site's `packages/documents/src/pdf-reader.ts`: the text of a horizontal band of each page, by the
  * baseline of each text run. The body lies between the top and the bottom margin, so the running header and the
  * footer stay out of a comparison with the document's text; the footer lies below the bottom margin.
+ *
+ * For the leak test it also reads a PDF as bytes (`pdfBytes`, `foundForms`). Typst 0.15.1 writes the text of a page
+ * as glyph ids, which only the font's ToUnicode map turns back into characters: that is what the text layer
+ * (pdf.js) reads, and no byte search can. Everything else Typst writes as PDF strings - the outline (bookmarks of
+ * headings), the structure tree of the tagged PDF, alt text, link targets, the document information - an ASCII
+ * string as a literal `(…)`, any other as UTF-16BE in hex `<FEFF…>`, and the XMP metadata as UTF-8 (verified). Most
+ * of it lies in Flate-compressed streams, so the bytes are searched after inflating every stream.
  */
 import { readFileSync } from "node:fs";
+import { inflateSync } from "node:zlib";
 import { getDocumentProxy } from "unpdf";
 
 /** Millimetres in PDF points. */
@@ -50,16 +58,22 @@ async function pageTexts(
   }
 }
 
-/** The body text of every page of the PDF `file`, in order: between the top and the bottom margin. */
-export async function bodyText(file: string, margin: Margin): Promise<string> {
-  const pages = await pageTexts(
+/** The body text of each page of the PDF `file`, in order: between the top and the bottom margin. */
+export const bodyPages = (file: string, margin: Margin): Promise<string[]> =>
+  pageTexts(
     file,
     (baseline, bottom, top) =>
       baseline > bottom + margin.bottom * MM &&
       baseline < top - margin.top * MM,
   );
-  return pages.join("\n");
-}
+
+/** The body text of the PDF `file`, its pages in order. */
+export const bodyText = async (file: string, margin: Margin): Promise<string> =>
+  (await bodyPages(file, margin)).join("\n");
+
+/** The whole text layer of the PDF `file`: every page, header and footer included. */
+export const pdfText = async (file: string): Promise<string> =>
+  (await pageTexts(file, () => true)).join("\n");
 
 /** The footer text of each page of the PDF `file`: below the bottom margin. */
 export const footerTexts = (file: string, margin: Margin): Promise<string[]> =>
@@ -68,3 +82,33 @@ export const footerTexts = (file: string, margin: Margin): Promise<string[]> =>
 /** A text as its words: every run of whitespace is one break, so line ends and spaces compare alike. */
 export const words = (text: string): string[] =>
   text.split(/\s+/).filter((word) => word !== "");
+
+/** The bytes of the PDF `file` as Latin-1 text: the file itself, then every stream that inflates, inflated. */
+export function pdfBytes(file: string): string {
+  const pdf = readFileSync(file);
+  const raw = pdf.toString("latin1");
+  const parts = [raw];
+  for (const match of raw.matchAll(/stream\r?\n/g)) {
+    const start = match.index + match[0].length;
+    const end = raw.indexOf("endstream", start);
+    try {
+      parts.push(inflateSync(pdf.subarray(start, end)).toString("latin1"));
+    } catch {
+      // Not Flate-compressed (or not a stream at all): its bytes are in the file as they are.
+    }
+  }
+  return parts.join("\n");
+}
+
+/** The forms of `text` that `bytes` (from `pdfBytes`) contains: as ASCII, as UTF-16BE, and either in hex. */
+export function foundForms(bytes: string, text: string): string[] {
+  const ascii = Buffer.from(text, "latin1");
+  const utf16 = Buffer.from(text, "utf16le").swap16();
+  const lower = bytes.toLowerCase();
+  return [
+    { form: "ASCII", found: bytes.includes(ascii.toString("latin1")) },
+    { form: "UTF-16BE", found: bytes.includes(utf16.toString("latin1")) },
+    { form: "ASCII in hex", found: lower.includes(ascii.toString("hex")) },
+    { form: "UTF-16BE in hex", found: lower.includes(utf16.toString("hex")) },
+  ].flatMap(({ form, found }) => (found ? [form] : []));
+}

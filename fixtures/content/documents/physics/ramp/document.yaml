@@ -1,0 +1,76 @@
+# yaml-language-server: $schema=../../../../../schema/document.v1.json
+schema: 1
+kind: worksheet
+title: A cart on a ramp
+subject: physics
+level: { from: 8, to: 9 }
+topic: Motion
+unit: Mechanics
+authors: [Sheetsmith fixtures]
+lead: |
+  A small cart rolls down a straight ramp. A ruler lies beside the ramp.
+problems:
+  - id: roll
+    title: Down the ramp
+    items:
+      - part:
+          id: faster
+          prompt: |
+            Watch the cart roll down. Describe how its speed changes.
+          work: { lines: 3, label: 'Answer:' }
+          solution: |
+            The cart starts slowly and gets faster all the way down.
+          result: It gets faster.
+      - part:
+          id: draw
+          prompt: |
+            Draw the ramp and the cart on it, seen from the side.
+          work: { box: 100mm, label: 'Sketch:' }
+          solution: |
+            A slope with the cart on it and an arrow pointing down the slope.
+      # In write, this part does not fit below the sketch: its prompt moves to the next page with its first field.
+      - part:
+          id: arrows
+          prompt: |
+            Mark where the cart is fastest.
+          work: { lines: 6 }
+          solution: |
+            Its speed grows all the way down, so it is fastest where the ramp ends.
+          result: At the foot of the ramp.
+  - id: measure
+    title: Timing the run
+    source: Synthetic example
+    given:
+      - label: Length of the ramp
+        value: 1.2 m
+    items:
+      - text: |
+          Let the cart roll from the top three times and time each run.
+      - part:
+          id: times
+          prompt: |
+            Write down your three times and their mean.
+          work:
+            - lines: 2
+              label: 'Times:'
+            - box: 25mm
+              label: 'Mean:'
+          solution:
+            - heading: Taking the mean
+            - text: |
+                Add the three times and divide the sum by three.
+          result: The mean is about 1.5 s.
+          answer: { value: '1.5', unit: s, tolerance: 10% }
+          hints:
+            - |
+              Start every run at the same mark.
+          mistakes:
+            - |
+              Dividing the sum by two.
+      - part:
+          id: steeper
+          prompt: |
+            Predict what changes when the ramp is steeper.
+          solution: |
+            The cart gets faster sooner, so the run takes less time.
+          result: The run takes less time.

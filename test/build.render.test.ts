@@ -1,26 +1,29 @@
 /**
- * Contracts (docs/testing.md): "The PDF shows the document's text in order" (tree-equals-PDF, slice A5) and
- * "Nothing silently lost" (a refused document, a Typst warning, a missing font). The fixture content root is built once with the pinned Typst; every PDF's body text
- * (between the theme's top and bottom margin) must equal the text its IR gives for that variant, word by word. A
- * document with a node the renderer cannot draw yet must fail with `render/not-implemented` and leave no PDF, not
- * even one of an earlier build.
+ * Contracts (docs/testing.md): "The PDF shows the document's text in order" (tree-equals-PDF, slice A5), "Same
+ * input, same bytes" (slice A6) and "Nothing silently lost" (a refused document, a Typst warning, a missing font, an
+ * oversize part). The fixture content root is built once with the pinned Typst; every PDF's body text (between the
+ * theme's top and bottom margin) must equal the text its IR gives for that variant, word by word. A document with a
+ * node the renderer cannot draw yet must fail with `render/not-implemented` and leave no PDF, not even one of an
+ * earlier build.
  *
  * The expected text is written here from the spec's tables (_Page layout_, _Output variants_), not taken from the
  * renderer: header fields in the student variants, the eyebrow (kind · subject · unit, or the variant's name), the
- * title, then - except in the key - the lead, the given values and each problem's header, given values and items.
- * The footer of every page holds the expanded credits template, the variant's name in solution and key only, the
- * revision stamp and the page counters.
+ * title, then - except in the key - the lead, the given values and each problem's header, given values and items: a
+ * part's label and prompt, then the labels of its work fields in write, its solution and result in solution. The key
+ * has one line per part with a result after the title: "1 a)" (or "a)") and the result. Answers, hints and mistakes
+ * are in no variant. The footer of every page holds the expanded credits template, the variant's name in solution
+ * and key only, the revision stamp and the page counters.
  */
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { beforeAll, expect, it } from "vitest";
 
-import type { Ir, IrItem } from "../src/ir/schema.ts";
+import type { Ir, IrItem, IrSolutionItem } from "../src/ir/schema.ts";
 import { toolPaths } from "../src/paths.ts";
 import { buildContent, type BuildReport } from "../src/render/build.ts";
 import { variants, type Variant } from "../src/schema/shared.ts";
 import type { InlineNode, InlineRoot, TextRoot } from "../src/text/nodes.ts";
-import { bodyText, footerTexts, words } from "./pdf.ts";
+import { bodyPages, bodyText, footerTexts, words } from "./pdf.ts";
 
 const root = path.join(toolPaths.themes, "..", "fixtures", "content");
 const tokens = JSON.parse(
@@ -51,7 +54,7 @@ const inline = (nodes: readonly InlineNode[]): string =>
     .map((node) => {
       if (node.type === "text" || node.type === "code") return node.value;
       if ("children" in node) return inline(node.children);
-      throw new Error(`${node.type} is not rendered in slice A5`);
+      throw new Error(`${node.type} is not rendered in slice A6`);
     })
     .join("");
 const inlineText = (root: InlineRoot): string => inline(root.children);
@@ -64,7 +67,7 @@ const text = (root: TextRoot): string[] =>
           `${block.ordered ? `${index + 1}.` : "•"} ${inline(item)}`,
       );
     }
-    throw new Error("display math is not rendered in slice A5");
+    throw new Error("display math is not rendered in slice A6");
   });
 const given = (entries: Ir["meta"]["given"], labels: Ir["labels"]) =>
   entries === undefined
@@ -75,11 +78,24 @@ const given = (entries: Ir["meta"]["given"], labels: Ir["labels"]) =>
           ({ label, value }) => `${inlineText(label)}: ${inlineText(value)}`,
         ),
       ];
-const item = (entry: IrItem): string[] => {
+const block = (entry: IrItem | IrSolutionItem): string[] => {
   if (entry.type === "text") return text(entry.content);
   if (entry.type === "heading") return [inlineText(entry.content)];
-  if (entry.type === "part") return [`${entry.label})`, ...text(entry.prompt)];
   return [];
+};
+const item = (entry: IrItem, variant: Variant): string[] => {
+  if (entry.type !== "part") return block(entry);
+  const lines = [`${entry.label})`, ...text(entry.prompt)];
+  if (variant === "write") {
+    for (const { label } of entry.work) {
+      if (label !== undefined) lines.push(inlineText(label));
+    }
+  }
+  if (variant === "solution") {
+    lines.push(...(entry.solution ?? []).flatMap(block));
+    if (entry.result !== undefined) lines.push(inlineText(entry.result));
+  }
+  return lines;
 };
 
 function expected(ir: Ir, variant: Variant): string {
@@ -94,7 +110,16 @@ function expected(ir: Ir, variant: Variant): string {
     ? [labels[`kind.${meta.kind}`], labels.subject, meta.unit]
     : [labels[`variant.${variant}`]];
   lines.push(eyebrow.filter(Boolean).join(" · ").toUpperCase(), meta.title);
-  if (variant === "key") return lines.join("\n");
+  if (variant === "key") {
+    for (const problem of ir.problems) {
+      for (const entry of problem.items) {
+        if (entry.type !== "part" || entry.result === undefined) continue;
+        const number = meta.shorthand ? "" : `${problem.number} `;
+        lines.push(`${number}${entry.label})`, inlineText(entry.result));
+      }
+    }
+    return lines.join("\n");
+  }
   lines.push(...(meta.lead === undefined ? [] : text(meta.lead)));
   lines.push(...given(meta.given, labels));
   for (const problem of ir.problems) {
@@ -106,12 +131,12 @@ function expected(ir: Ir, variant: Variant): string {
       );
     }
     lines.push(...given(problem.given, labels));
-    lines.push(...problem.items.flatMap(item));
+    lines.push(...problem.items.flatMap((entry) => item(entry, variant)));
   }
   return lines.join("\n");
 }
 
-const rendered = ["pendulum", "spring"];
+const rendered = ["pendulum", "ramp", "spring"];
 
 it.each(
   rendered.flatMap((slug) => variants.map((variant) => ({ slug, variant }))),
@@ -199,12 +224,88 @@ it("a theme whose fonts/ lacks a family it names fails with typst/warning and le
   expect(new Set(failed.diagnostics.map(({ code }) => code))).toEqual(
     new Set(["typst/warning"]),
   );
-  expect(failed.diagnostics.map(({ message }) => message).join("\n")).toContain(
-    "unknown font family: no such sans",
+  // Reported at the font token that names the family, not inside Sheetsmith's package.
+  expect(failed.diagnostics).toContainEqual(
+    expect.objectContaining({
+      message: expect.stringContaining(
+        '"no such sans" of the token font.body',
+      ) as string,
+      location: {
+        file: path.join(fixture, "theme", "tokens.json"),
+        line: 8,
+        column: 21,
+      },
+    }),
   );
   expect(
     readdirSync(path.join(fixture, "build", "pendulum")).filter((file) =>
       file.endsWith(".pdf"),
     ),
   ).toEqual([]);
+});
+
+// ramp's part 1 c) would fit below the sketch of 1 b) with its prompt alone, not with its six writing lines: in write
+// the prompt moves to the next page with them (spec: _Page breaking_).
+it("ramp, write: a part that does not fit below another starts on the next page with its first field", async () => {
+  const output = report.outputs.find(
+    (candidate) => candidate.slug === "ramp" && candidate.variant === "write",
+  );
+  const pages = await bodyPages(output?.pdf ?? "", margin);
+  const prompt = "Mark where the cart is fastest.";
+  expect(pages.map((page) => words(page).join(" ").includes(prompt))).toEqual([
+    false,
+    true,
+  ]);
+});
+
+it("two builds of ramp give the same bytes in every variant", async () => {
+  const first = report.outputs
+    .filter((output) => output.slug === "ramp")
+    .map((output) => readFileSync(output.pdf));
+  expect(first).toHaveLength(variants.length);
+  const again = await buildContent({
+    cwd: root,
+    slug: "ramp",
+    variants,
+    png: false,
+  });
+  expect(again.diagnostics).toEqual([]);
+  expect(again.outputs.map((output) => readFileSync(output.pdf))).toEqual(
+    first,
+  );
+});
+
+// fixtures/render/refused/: oversize, whose part is taller than a page with its first field, and fill, whose field of
+// size fill comes with slice C2. Neither may leave a PDF of a failed variant; oversize's other variants have no field
+// and build.
+it("an oversize part fails with layout/oversize and its id, a fill field with render/not-implemented", async () => {
+  const fixture = path.join(root, "..", "render", "refused");
+  const built = await buildContent({ cwd: fixture, variants, png: false });
+  const found = built.diagnostics.map(({ code, message, location }) => ({
+    code,
+    message,
+    at: `${path.relative(fixture, location?.file ?? "")}:${location?.line ?? 0}:${location?.column ?? 0}`,
+  }));
+  expect(found).toEqual([
+    {
+      code: "render/not-implemented",
+      message: expect.stringContaining("a work field of size fill") as string,
+      at: "documents/physics/fill/document.yaml:15:11",
+    },
+    {
+      code: "layout/oversize",
+      message: expect.stringContaining(
+        'part "series" does not fit in write',
+      ) as string,
+      at: "documents/physics/oversize/document.yaml:10:7",
+    },
+  ]);
+  expect(
+    built.outputs.map(({ slug, variant }) => `${slug}, ${variant}`),
+  ).toEqual(["oversize, compact", "oversize, solution", "oversize, key"]);
+  expect(
+    readdirSync(path.join(fixture, "build", "oversize")).filter((file) =>
+      file.endsWith(".pdf"),
+    ),
+  ).not.toContain("oversize.pdf");
 });

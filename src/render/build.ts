@@ -4,11 +4,15 @@
  * `build/`, and render each requested variant with the pinned Typst into `build/<slug>/<slug><suffix>.pdf` (and,
  * with `png`, one PNG per page for review).
  *
- * Errors are collected like the check's: a document the renderer cannot draw yet (`render/not-implemented`), or
- * whose render makes Typst warn, fails on its own, and the other documents still build. A check error or a broken
- * theme stops the build before anything is rendered. A variant whose render failed leaves no PDF behind, and a
- * document that is not rendered at all (a check error, a broken theme, `render/not-implemented`) keeps no staged
- * file, PDF or PNG of an earlier build.
+ * Each variant is laid out first with `typst eval`, which reports Typst's diagnostics and the layout markers
+ * (`layout.ts`); only a clean layout is compiled into the PDF (and the PNGs), with the same arguments, so the PDF is
+ * the document that was checked.
+ *
+ * Errors are collected like the check's: a document the renderer cannot draw yet (`render/not-implemented`), whose
+ * render makes Typst warn (`typst/warning`) or that has a unit taller than a page (`layout/oversize`), fails on its
+ * own, and the other documents still build. A check error or a broken theme stops the build before anything is
+ * rendered. A variant whose render failed leaves no PDF behind, and a document that is not rendered at all (a check
+ * error, a broken theme, `render/not-implemented`) keeps no staged file, PDF or PNG of an earlier build.
  */
 import { readdirSync, rmSync } from "node:fs";
 import path from "node:path";
@@ -20,11 +24,17 @@ import type { Diagnostic, SourceLocation } from "../errors.ts";
 import type { Ir } from "../ir/schema.ts";
 import { buildDir, removeIr, writeIr } from "../ir/write.ts";
 import { toolPaths } from "../paths.ts";
-import { locatePath } from "../schema/validate.ts";
+import { locatePath, type Path } from "../schema/validate.ts";
 import type { Variant } from "../schema/shared.ts";
 import { loadTheme, type Theme } from "../theme/load.ts";
-import { loadYamlFile } from "../yaml/load.ts";
+import { loadYamlFile, type YamlResult } from "../yaml/load.ts";
 import { typstDiagnostics } from "./diagnostics.ts";
+import {
+  LAYOUT_EXPRESSION,
+  overflows,
+  oversizeDiagnostics,
+  parseLayoutReport,
+} from "./layout.ts";
 import { revisionOf, type Revision } from "./revision.ts";
 import {
   packagesDir,
@@ -84,7 +94,11 @@ export async function buildContent(
   }
   for (const ir of report.irs) writeIr(root, ir);
 
-  const theme = loadTheme(config.theme, root, configPlace(root, ["theme"]));
+  const theme = loadTheme(
+    config.theme,
+    root,
+    placeIn(path.join(root, CONFIG_FILE))(["theme"]),
+  );
   if (!theme.ok) {
     for (const { slug } of report.documents) removeRendered(root, slug);
     return { root, outputs: [], diagnostics: theme.diagnostics };
@@ -96,17 +110,15 @@ export async function buildContent(
   for (const [index, ir] of report.irs.entries()) {
     const entry = report.documents[index];
     if (entry === undefined) throw new Error("an IR without its document");
+    const locate = placeIn(entry.file);
     const unsupported = unsupportedNodes(ir);
     if (unsupported.length > 0) {
-      const yaml = loadYamlFile(entry.file);
       for (const { what, slice, path: at } of unsupported) {
         diagnostics.push({
           code: "render/not-implemented",
           message: `${what} cannot be rendered by this version of Sheetsmith`,
           hint: `It is drawn from slice ${slice} of docs/specs/core.md on; sheetsmith check accepts it already. Remove it to build this document now.`,
-          location: yaml.ok
-            ? locatePath(yaml.yaml, at)
-            : { file: entry.file, line: 1, column: 1 },
+          location: locate(at),
         });
       }
       removeRendered(root, ir.slug);
@@ -118,6 +130,7 @@ export async function buildContent(
       png: options.png,
       suffixes: config.suffixes,
       revision: revisionOf(path.dirname(entry.file)),
+      locate,
     });
     outputs.push(...rendered.outputs);
     diagnostics.push(...rendered.diagnostics);
@@ -125,11 +138,16 @@ export async function buildContent(
   return { root, outputs, diagnostics };
 }
 
-/** The place of `at` in the content root's config, for an error about a config value. */
-function configPlace(root: string, at: readonly string[]): SourceLocation {
-  const file = path.join(root, CONFIG_FILE);
-  const yaml = loadYamlFile(file);
-  return yaml.ok ? locatePath(yaml.yaml, at) : { file, line: 1, column: 1 };
+/**
+ * Places a path of the YAML file `file` (the config, or a document) for an error the build finds after the check:
+ * the file is loaded once, on the first error; should it no longer load, the error is placed at its start.
+ */
+function placeIn(file: string): (at: Path) => SourceLocation {
+  let yaml: YamlResult | undefined;
+  return (at) => {
+    yaml ??= loadYamlFile(file);
+    return yaml.ok ? locatePath(yaml.yaml, at) : { file, line: 1, column: 1 };
+  };
 }
 
 interface RenderOptions {
@@ -138,6 +156,8 @@ interface RenderOptions {
   readonly png: boolean;
   readonly suffixes: Config["suffixes"];
   readonly revision: Revision | undefined;
+  /** Places a path of the document file. */
+  readonly locate: (at: Path) => SourceLocation;
 }
 
 /** Stages one document and renders its variants, side by side. */
@@ -193,11 +213,34 @@ async function renderDocument(
         "--input",
         `mode=${variant}`,
       ];
-      const what = `${ir.slug}, ${variant}`;
-      const found = typstDiagnostics(
-        await runTypst(["compile", ...args, staged.entry, pdf]),
-        what,
-      );
+      const run = { what: `${ir.slug}, ${variant}`, theme };
+      // Lay out and check first; compile only what passed.
+      const laidOut = await runTypst([
+        "eval",
+        ...args,
+        "--in",
+        staged.entry,
+        LAYOUT_EXPRESSION,
+      ]);
+      const found = typstDiagnostics(laidOut, run);
+      if (found.length === 0) {
+        found.push(
+          ...oversizeDiagnostics(
+            overflows(parseLayoutReport(laidOut.stdout)),
+            ir,
+            variant,
+            options.locate,
+          ),
+        );
+      }
+      if (found.length === 0) {
+        found.push(
+          ...typstDiagnostics(
+            await runTypst(["compile", ...args, staged.entry, pdf]),
+            run,
+          ),
+        );
+      }
       if (found.length === 0 && options.png) {
         found.push(
           ...typstDiagnostics(
@@ -211,7 +254,7 @@ async function renderDocument(
               staged.entry,
               path.join(dir, `${name}-{0p}.png`),
             ]),
-            what,
+            run,
           ),
         );
       }

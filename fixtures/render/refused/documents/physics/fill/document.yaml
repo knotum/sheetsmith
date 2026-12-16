@@ -1,0 +1,17 @@
+# A field of size fill: drawn from slice C2 on, refused before that with render/not-implemented at the field.
+schema: 1
+kind: worksheet
+title: A spring to the end of the page
+subject: physics
+level: { from: 9 }
+topic: Forces
+items:
+  - part:
+      id: stretch
+      prompt: |
+        Describe how the spring stretches.
+      work:
+        - lines: 2
+        - box: fill
+      solution: |
+        It gets longer with every weight.
