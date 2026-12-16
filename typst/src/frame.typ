@@ -87,5 +87,8 @@
       ),
     )
   }
+  // Not sticky, unlike other headings: the title stays on the first page, even when the body's first unit moves to
+  // the next one with the sticky blocks before it (problem header, given values, a short text).
+  show heading: set block(sticky: false)
   heading(level: 1, meta.title)
 }

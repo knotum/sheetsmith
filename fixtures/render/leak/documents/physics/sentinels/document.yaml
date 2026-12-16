@@ -1,0 +1,40 @@
+# The leak test (test/leak.render.test.ts): every word starting with QX is a sentinel that names where it sits.
+# Solution headings are printed as PDF strings too (the outline): QXHEADASCII as a literal string, and the heading
+# with an en dash as UTF-16BE in hex, so the byte search is shown to find both forms.
+schema: 1
+kind: worksheet
+title: A pendulum for the leak test
+subject: physics
+level: { from: 9 }
+topic: Oscillations
+problems:
+  - id: swing
+    title: A swinging weight
+    items:
+      - part:
+          id: period
+          prompt: |
+            Time ten swings of the pendulum.
+          work: { lines: 2, label: 'Time:' }
+          solution: |
+            Ten swings take about 20 s. QXSOLTEXT
+
+            - Start the watch at a turning point. QXSOLLIST
+          result: About 20 s. QXRESULT
+          answer: { value: QXANSWER, unit: QXUNIT }
+          hints:
+            - |
+              Count the swings aloud. QXHINT
+          mistakes:
+            - |
+              Counting half swings. QXMISTAKE
+      - part:
+          id: longer
+          prompt: |
+            Say what changes with a longer string.
+          work: { box: 30mm }
+          solution:
+            - heading: A longer string QXHEADASCII
+            - heading: Step – QXHEADUTF
+            - text: |
+                Each swing takes longer.

@@ -1,42 +1,55 @@
-// The body of a sheet: the lead, the given values and the problems with their items. Problem content is inset by
-// the token space.label-gutter; part labels sit in that inset, problem headers start at the edge.
+// The body of a sheet in write, compact and solution: the lead, the given values and the problems with their items.
+// Problem content is inset by the token space.label-gutter; part labels sit in that inset, problem headers start at
+// the edge. The key has no body (key.typ).
 //
-// Work fields, solutions and results are drawn by slice A6, and figures by slice B5; the CLI refuses a figure
-// before Typst runs.
+// Figures are drawn by slice B5; the CLI refuses a figure before Typst runs.
 
 #import "tokens.typ": paint, rule, size
 #import "text.typ": inline-text, not-implemented, text-blocks
+#import "part.typ": part
 
-/// "Given  Wavelength: 600 nm   Slit width: 0.1 mm": the given values of the document or of a problem.
-#let given-row(given, ir, theme) = block(
+/// "Given  Wavelength: 600 nm   Slit width: 0.1 mm": the given values of the document or of a problem, indented by
+/// `indent`. Like every block that introduces what follows, it is sticky: it moves to the next page with the next
+/// block instead of staying alone at the foot of a page (spec: Page breaking).
+#let given-row(given, ir, theme, indent: 0pt) = block(
   above: size(theme.space.block),
-  [
+  sticky: true,
+  pad(left: indent, [
     #text(weight: "semibold", ir.labels.given)
     #h(size(theme.space.paragraph))
     #given.map(entry => box[#inline-text(entry.label): #inline-text(entry.value)]).join(h(size(theme.space.block)))
-  ],
+  ]),
 )
 
-/// A part: its label in the gutter, its prompt beside it. Starts on a new page in the variants of `page_break`.
-#let part(item, mode, theme) = {
-  if mode in item.page_break { pagebreak(weak: true) }
-  block(
-    above: size(theme.space.part),
-    grid(
-      columns: (size(theme.space.label-gutter), 1fr),
-      text(size: size(theme.size.label), weight: "semibold", item.label + ")"), text-blocks(item.prompt),
-    ),
-  )
+/// A text item at most this share of the text area high keeps to the block after it (`context-text`).
+#let sticky-share = 1 / 6
+
+/// A text item: the context of the parts after it. A short one is sticky like a heading, so it moves to the next page
+/// with the part it introduces instead of staying alone at the foot of a page. A long one is not: a sticky block moves
+/// as a whole, so a long text would leave most of a page blank and drag the headers before it along, where the spec
+/// wants long text to break between lines (Page breaking). Its height is measured at the width of the text area.
+#let context-text(item, theme) = context {
+  let body = pad(left: size(theme.space.label-gutter), text-blocks(item.content))
+  let margin = theme.page.margin
+  let width = page.width - size(margin.left) - size(margin.right)
+  let area = page.height - size(margin.top) - size(margin.bottom)
+  let short = measure(width: width, body).height <= area * sticky-share
+  block(above: size(theme.space.block), sticky: short, body)
 }
 
 /// One item of a problem.
 #let problem-item(item, mode, theme) = {
   let gutter = size(theme.space.label-gutter)
   if item.type == "text" {
-    block(above: size(theme.space.block), pad(left: gutter, text-blocks(item.content)))
+    context-text(item, theme)
   } else if item.type == "heading" {
     // A heading introduces the parts after it: more space above it than below, so it sits closer to what follows.
-    block(above: size(theme.space.part) + size(theme.space.paragraph), pad(left: gutter, heading(level: 3, inline-text(item.content))))
+    // The heading's own stickiness ends at the pad around it, so the wrapping block carries it.
+    block(
+      above: size(theme.space.part) + size(theme.space.paragraph),
+      sticky: true,
+      pad(left: gutter, heading(level: 3, inline-text(item.content))),
+    )
   } else if item.type == "break" {
     if mode in item.variants { pagebreak(weak: true) }
   } else if item.type == "part" {
@@ -47,7 +60,9 @@
 }
 
 /// "Problem 1 · Title" with the source right-aligned in muted text; no header in a document written with items.
-#let problem-header(problem, ir, theme) = grid(
+/// The heading's own stickiness ends at the grid around it, so the header is a sticky block: it moves to the next
+/// page with the problem's first unit instead of staying alone at the foot of a page.
+#let problem-header(problem, ir, theme) = block(sticky: true, grid(
   columns: (1fr, auto),
   column-gutter: size(theme.space.block),
   align: (left + bottom, right + bottom),
@@ -57,7 +72,7 @@
   if "source" in problem {
     text(size: size(theme.size.small), fill: paint(theme.color.text-muted), problem.source)
   },
-)
+))
 
 /// The lead, the document's given values and every problem; space and a hairline between problems.
 #let body(ir, mode, theme) = {
@@ -68,6 +83,8 @@
   if "given" in meta { given-row(meta.given, ir, theme) }
   for (index, problem) in ir.problems.enumerate() {
     if index > 0 {
+      // Not sticky: when the next problem moves to a new page, the hairline closes the page it is on; carried along,
+      // it would sit as a second rule right below the running header's.
       block(
         above: size(theme.space.problem),
         below: size(theme.space.block),
@@ -77,7 +94,7 @@
       v(size(theme.space.problem), weak: true)
     }
     if not meta.shorthand { problem-header(problem, ir, theme) }
-    if "given" in problem { pad(left: size(theme.space.label-gutter), given-row(problem.given, ir, theme)) }
+    if "given" in problem { given-row(problem.given, ir, theme, indent: size(theme.space.label-gutter)) }
     for item in problem.items { problem-item(item, mode, theme) }
   }
 }

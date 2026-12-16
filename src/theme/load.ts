@@ -25,6 +25,8 @@ export const TOKENS_FILE = "tokens.json";
 export interface Theme {
   /** The tokens: what Typst receives as `build/theme.json`. */
   readonly tokens: Tokens;
+  /** `tokens.json` with positions, so an error about a token, such as Typst's about a font, names its line. */
+  readonly tokensFile: YamlFile;
   /** The theme's directory. */
   readonly dir: string;
   /** Its `fonts/`, the only fonts Typst may use, if the theme has one. */
@@ -61,7 +63,8 @@ export function loadTheme(
   return {
     ok: true,
     value: {
-      tokens: loaded.value,
+      tokens: loaded.value.tokens,
+      tokensFile: loaded.value.yaml,
       dir,
       fontDir: existing("fonts"),
       assetDir: existing("assets"),
@@ -85,7 +88,9 @@ function builtInThemes(): string[] {
 }
 
 /** Reads one `tokens.json` and checks it against the token schema. */
-function loadTokensFile(file: string): Validated<Tokens> {
+function loadTokensFile(
+  file: string,
+): Validated<{ tokens: Tokens; yaml: YamlFile }> {
   const source = readFileSync(file, "utf8");
   const locate = locator(file, source);
   try {
@@ -103,7 +108,10 @@ function loadTokensFile(file: string): Validated<Tokens> {
   }
   const document = parseDocument(source, { version: "1.2" });
   const yaml: YamlFile = { file, source, document, locate };
-  return validate(tokensSchema, yaml, "theme");
+  const tokens = validate(tokensSchema, yaml, "theme");
+  return tokens.ok
+    ? { ok: true, value: { tokens: tokens.value, yaml } }
+    : tokens;
 }
 
 function failed(diagnostic: Diagnostic): {

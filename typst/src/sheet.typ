@@ -5,6 +5,8 @@
 #import "tokens.typ": paint, size
 #import "frame.typ": header-fields, page-footer, page-header, title-block
 #import "body.typ": body
+#import "key.typ": key
+#import "markers.typ": area-marker
 
 #let variants = ("write", "compact", "solution", "key")
 #let papers = (a4: "a4", letter: "us-letter")
@@ -62,10 +64,11 @@
   show heading: set block(above: size(theme.space.block), below: size(theme.space.paragraph))
   show heading.where(level: 1): set text(size: size(theme.size.h1), weight: "bold")
   show heading.where(level: 2): set text(size: size(theme.size.h2), weight: "bold")
-  show heading.where(level: 3): set text(size: size(theme.size.label), weight: "semibold")
+  // Level 3: headings inside a problem; level 4: headings inside a solution.
+  show heading.where(level: 3).or(heading.where(level: 4)): set text(size: size(theme.size.label), weight: "semibold")
 
+  area-marker(theme)
   if student { header-fields(ir, theme) }
   title-block(ir, mode, theme)
-  // The key shows the title block only; its lines of results and gap answers come with slice A6.
-  if mode != "key" { body(ir, mode, theme) }
+  if mode == "key" { key(ir, theme) } else { body(ir, mode, theme) }
 }

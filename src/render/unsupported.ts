@@ -1,17 +1,17 @@
 /**
  * What this version of the renderer cannot draw yet (spec: _Requirements_, "an IR node the renderer cannot draw yet
  * fails with `render/not-implemented`"). The text grammar and the schema accept the whole phase-A format, so
- * `sheetsmith check` passes a document with math, gaps, references or figures; `sheetsmith build` refuses it here,
- * in Node and before Typst runs, rather than leaving the node out of the PDF. Each slice that draws a node removes
- * it from `LATER`.
+ * `sheetsmith check` passes a document with math, gaps, references, figures or a field of size `fill`;
+ * `sheetsmith build` refuses it here, in Node and before Typst runs, rather than leaving the node out of the PDF.
+ * Each slice that draws a node removes it from `LATER`.
  *
  * The IR keeps no source positions, so a finding names the field that holds the node, as the author wrote it: its
  * path in the document file. A part's `answer`, `hints` and `mistakes` are never rendered (spec: _Part fields_) and
- * are not looked at. Work fields, solutions and results are drawn by slice A6; their text is checked here already,
- * so a document never builds without what it says.
+ * are not looked at. Work fields, their labels, solutions and results are drawn since slice A6.
  */
 import type { Path } from "../schema/validate.ts";
 import type { InlineNode, InlineRoot, TextRoot } from "../text/nodes.ts";
+import { problemPath } from "../ir/paths.ts";
 import type { Ir, IrItem, IrSolutionItem } from "../ir/schema.ts";
 
 /** A node type this renderer cannot draw, with what the author calls it and the slice that draws it. */
@@ -21,6 +21,7 @@ const LATER: Readonly<Record<string, { what: string; slice: string }>> = {
   gap: { what: "a gap ({{…}})", slice: "B2" },
   ref: { what: "a reference ([@…])", slice: "B3" },
   figure: { what: "a figure", slice: "B5" },
+  fill: { what: "a work field of size fill", slice: "C2" },
 };
 
 /** A node the renderer cannot draw, found in the field at `path` of the document file. */
@@ -80,9 +81,14 @@ export function unsupportedNodes(ir: Ir): Unsupported[] {
       case "part": {
         const at = [...path, "part"];
         inText(item.prompt, [...at, "prompt"]);
-        for (const field of item.work) {
-          if (field.label !== undefined) inInline(field.label, [...at, "work"]);
-        }
+        item.work.forEach((field, index) => {
+          // A single field is written as a map, not a list: its path falls back to `work`.
+          const fieldAt = [...at, "work", index];
+          if (field.label !== undefined) inInline(field.label, fieldAt);
+          if ((field.type === "lines" ? field.lines : field.box) === "fill") {
+            report("fill", fieldAt);
+          }
+        });
         // A text solution and a list of solution blocks are one list in the IR; the field is the solution.
         for (const block of item.solution ?? []) {
           if (block.type === "figure") report("figure", [...at, "solution"]);
@@ -99,7 +105,7 @@ export function unsupportedNodes(ir: Ir): Unsupported[] {
   if (ir.meta.lead !== undefined) inText(ir.meta.lead, ["lead"]);
   inGiven(ir.meta.given, []);
   ir.problems.forEach((problem, index) => {
-    const at: Path = ir.meta.shorthand ? [] : ["problems", index];
+    const at = problemPath(ir, index);
     inGiven(problem.given, at);
     problem.items.forEach((item, itemIndex) => {
       inItem(item, [...at, "items", itemIndex]);

@@ -648,9 +648,9 @@ node the renderer cannot draw yet fails with `render/not-implemented`. Each slic
 - _Check:_ `--png` of a fixture with prompts, solutions and results in `write`, `compact`, `solution` and `key`.
 - _Tests:_ leak test; oversize fixture fails with `layout/oversize`; two builds give the same bytes.
 - _Acceptance criteria:_
-  - [ ] `write` and `compact` contain none of the solution, result, answer, hints or mistakes sentinels.
-  - [ ] An oversize part fails with its id; a normal part never splits from its first field.
-  - [ ] Two builds of the same fixture are byte-identical.
+  - [x] `write` and `compact` contain none of the solution, result, answer, hints or mistakes sentinels.
+  - [x] An oversize part fails with its id; a normal part never splits from its first field.
+  - [x] Two builds of the same fixture are byte-identical.
 
 ### Phase B - Math, gaps, references, tables, figures, locales
 

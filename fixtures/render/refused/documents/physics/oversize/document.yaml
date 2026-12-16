@@ -1,0 +1,40 @@
+# A part whose prompt with its first field is taller than a page: write fails with layout/oversize at the part.
+schema: 1
+kind: worksheet
+title: A long series
+subject: physics
+level: { from: 9 }
+topic: Forces
+items:
+  - part:
+      id: series
+      prompt: |
+            Hang up to 24 weights on the spring and write down:
+
+            - the length with 1 weights,
+            - the length with 2 weights,
+            - the length with 3 weights,
+            - the length with 4 weights,
+            - the length with 5 weights,
+            - the length with 6 weights,
+            - the length with 7 weights,
+            - the length with 8 weights,
+            - the length with 9 weights,
+            - the length with 10 weights,
+            - the length with 11 weights,
+            - the length with 12 weights,
+            - the length with 13 weights,
+            - the length with 14 weights,
+            - the length with 15 weights,
+            - the length with 16 weights,
+            - the length with 17 weights,
+            - the length with 18 weights,
+            - the length with 19 weights,
+            - the length with 20 weights,
+            - the length with 21 weights,
+            - the length with 22 weights,
+            - the length with 23 weights,
+            - the length with 24 weights,
+      work: { box: 120mm, label: 'Graph:' }
+      solution: |
+        Each weight adds the same length.

@@ -66,12 +66,26 @@ that touched the document's folder, with `+` for uncommitted changes (a folder n
 `HEAD` with `+`), or `SHEETSMITH_REVISION` and `SHEETSMITH_DATE` outside git. The fill-in line (`header_fields`)
 is on page 1 of `write` and `compact`.
 
-This version draws text, lists, strong, emphasis, code and links, headings, breaks, problem headers, given values
-and part prompts. A document with math, gaps, references or figures fails with `render/not-implemented` at the
-field that holds them, and leaves no PDF of an earlier build. Work fields, solutions, results and the key's lines
-are not drawn yet: `solution` shows the prompts without their solutions, `key` only its title block, and `write`
-has no writing space, so these PDFs are not complete. Any Typst warning fails the build and leaves no PDF for that
-variant.
+This version draws text, lists, strong, emphasis, code and links, headings, breaks, problem headers, given values,
+parts and their work fields. What a variant shows: `write` the prompts and the writing space - `lines` (rows one
+`field.line-pitch` apart) and `box` (an empty, rounded box), each with its bold `label` (above a box; on the first
+line, or above the lines when wider than half the column); `compact` the prompts only; `solution` the prompts, each
+followed by its solution and its `result`, highlighted; `key` the title block and one line per part with a result,
+"1 a)" (or "a)" in a document written with `items`) and the result. `answer`, `hints` and `mistakes` are printed in
+no variant. `break` and `page_break` apply to every variant they list, the key included: there the next line starts
+a new page, also when the part with the `page_break` has no line of its own. A document with math, gaps, references
+or figures fails with `render/not-implemented` at the field that holds them, and so does a field of size `fill` (it
+comes with the page budget); such a document leaves no PDF of an earlier build.
+
+A part's prompt and its first field are never split across pages (only the first 30 mm of a field taller than 120 mm
+stay with the prompt), and a further field up to 120 mm is never split either; a taller field breaks between its
+writing lines, or anywhere in a box. A problem header, a heading, given values and a short text item (up to a sixth
+of the text area high) move to the next page with what follows them instead of staying alone at the foot of a page;
+a longer text breaks between its lines. Each variant is laid out first (`typst eval`) and only then compiled: a part
+whose prompt and first field are taller than a page fails with `layout/oversize` at the part, and any Typst warning
+with `typst/warning` (a font family that the theme's `fonts/` does not hold is reported at its font token in
+`tokens.json`); the failed variant leaves no PDF. The PDF's creation date is the stamp's date (or 1970-01-01 without
+a stamp), never the clock, so two builds of the same input give the same bytes.
 
 The theme is `themes/<name>/`: `tokens.json` (every colour, font, size and space), `fonts/` and `assets/`.
 `default` is built in: Source Sans 3, Source Code Pro and Libertinus Math, all under the SIL Open Font License 1.1
