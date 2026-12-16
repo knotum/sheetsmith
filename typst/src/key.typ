@@ -16,9 +16,10 @@
 #import "text.typ": inline-text
 #import "math.typ": formula
 
-/// "1 a)", or "a)" in a document written with items.
+/// "1 a)", or "a)" in a document written with items; joined with a no-break space, as a reference to the part prints
+/// it (`src/ir/references.ts`).
 #let key-label(problem, item, ir) = {
-  if ir.meta.shorthand { item.label + ")" } else { str(problem.number) + " " + item.label + ")" }
+  if ir.meta.shorthand { item.label + ")" } else { str(problem.number) + "\u{a0}" + item.label + ")" }
 }
 
 /// The answers of the gaps in `value` (any part of the IR), in document order, by owner: `(owner: (answer, …))`, a

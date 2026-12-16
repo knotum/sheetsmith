@@ -48,7 +48,7 @@ const margin = {
   bottom: Number.parseFloat(tokens.page.margin.bottom),
 };
 
-const refused = ["line", "slit"];
+const refused = ["slit"];
 
 let report: BuildReport;
 beforeAll(async () => {
@@ -69,6 +69,7 @@ const inline = (nodes: readonly InlineNode[], variant: Variant): string =>
     .map((node) => {
       if (node.type === "text" || node.type === "code") return node.value;
       if (node.type === "gap") return gapText(node.answer, variant);
+      if (node.type === "ref") return node.label;
       if ("children" in node) return inline(node.children, variant);
       throw new Error(`${node.type} is not rendered in slice A6`);
     })
@@ -185,7 +186,7 @@ function expected(ir: Ir, variant: Variant): string {
   return lines.join("\n");
 }
 
-const rendered = ["pendulum", "ramp", "spring", "rope"];
+const rendered = ["pendulum", "ramp", "spring", "rope", "lever"];
 
 it.each(
   rendered.flatMap((slug) => variants.map((variant) => ({ slug, variant }))),
@@ -244,20 +245,21 @@ const place = (location: SourceLocation | undefined): string =>
     ? ""
     : `${path.relative(root, location.file)}:${location.line}:${location.column}`;
 
-it("only the documents with references or figures fail, with render/not-implemented and no PDF", () => {
+it("only the document with a figure fails, with render/not-implemented and no PDF", () => {
   expect(
     [...new Set(report.outputs.map((output) => output.slug))].sort(),
-  ).toEqual([...rendered, "fall", "coil"].sort());
+  ).toEqual([...rendered, "fall", "coil", "line"].sort());
   expect(new Set(report.diagnostics.map(({ code }) => code))).toEqual(
     new Set(["render/not-implemented"]),
   );
   const at = report.diagnostics.map(({ location }) => place(location));
-  // The first field of each: the reference in line's last prompt, the figure item in slit.
-  expect(at).toContain("documents/maths/line/document.yaml:59:19");
-  expect(at).toContain("documents/physics/slit/document.yaml:23:11");
-  expect(
-    at.every((where) => /\/(line|slit)\/document\.yaml:/.test(where)),
-  ).toBe(true);
+  // The figures of slit, also the one in a solution; their references are drawn (slice B3), the figures are not yet
+  // (slice B5).
+  expect(at).toEqual(
+    ["23:11", "48:11", "62:13", "75:11"].map(
+      (place) => `documents/physics/slit/document.yaml:${place}`,
+    ),
+  );
   for (const slug of refused) {
     expect(readdirSync(path.join(root, "build", slug))).toEqual(["ir.json"]);
   }

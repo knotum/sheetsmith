@@ -30,7 +30,7 @@ problems:
       - part:
           id: spread
           prompt: |
-            Name what the light does when it passes the edges of the slit.
+            Look at [@slit-sketch]. Name what the light does when it passes the edges of the slit.
           work: { lines: 2, label: 'Answer:' }
           solution: |
             It bends round the edges and spreads out behind the slit.
@@ -44,6 +44,12 @@ problems:
     items:
       - text: |
           The screen shows a bright band in the middle and weaker bands on both sides.
+      - figure:
+          src: figures/slit.svg
+          alt: The same wall, slit and screen, seen from above.
+          caption: The slit from above.
+          source: Drawn for the Sheetsmith fixtures
+          license: MIT
       - part:
           id: narrower
           prompt: |
@@ -56,13 +62,26 @@ problems:
             - heading: A narrower slit
             - text: |
                 The middle band gets wider and its edges move apart.
+            - figure:
+                src: figures/slit.svg
+                alt: A narrower slit with a wider band of light on the screen.
+                source: Drawn for the Sheetsmith fixtures
+                license: MIT
           page_break: [compact]
       - heading: Going further
       - break: [write]
+      # Figure 3 (slice B3): the figure without an id above counts, the one in the solution of narrower does not.
+      - figure:
+          id: narrow-slit
+          src: figures/slit.svg
+          alt: A wall with a narrower slit and a screen behind it.
+          caption: A narrower slit.
+          source: Drawn for the Sheetsmith fixtures
+          license: MIT
       - part:
           id: explain
           prompt: |
-            Explain the change in your own words.
+            Explain the change in your own words, using [@narrow-slit].
           work: { box: 4cm }
           solution: |
             A narrower slit spreads the light over a wider angle.

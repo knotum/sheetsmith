@@ -1629,12 +1629,29 @@
             },
             "target": {
               "type": "string",
-              "minLength": 1
+              "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+              "description": "The id of the problem, part, figure or table referred to."
+            },
+            "kind": {
+              "type": "string",
+              "enum": [
+                "problem",
+                "part",
+                "figure",
+                "table"
+              ]
+            },
+            "label": {
+              "type": "string",
+              "minLength": 1,
+              "description": "The reference as printed, the same in every variant: \"Problem 1\", \"1 b)\" (\"b)\" in a document written with items), \"Figure 2\", \"Table 1\"; a no-break space joins its words."
             }
           },
           "required": [
             "type",
-            "target"
+            "target",
+            "kind",
+            "label"
           ],
           "additionalProperties": false
         },
@@ -2011,12 +2028,29 @@
             },
             "target": {
               "type": "string",
-              "minLength": 1
+              "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+              "description": "The id of the problem, part, figure or table referred to."
+            },
+            "kind": {
+              "type": "string",
+              "enum": [
+                "problem",
+                "part",
+                "figure",
+                "table"
+              ]
+            },
+            "label": {
+              "type": "string",
+              "minLength": 1,
+              "description": "The reference as printed, the same in every variant: \"Problem 1\", \"1 b)\" (\"b)\" in a document written with items), \"Figure 2\", \"Table 1\"; a no-break space joins its words."
             }
           },
           "required": [
             "type",
-            "target"
+            "target",
+            "kind",
+            "label"
           ],
           "additionalProperties": false
         },

@@ -17,7 +17,9 @@
  * and its math nodes refuse `\gap` and `\gapanswer`, so such a key or formula fails the schema rather than reaching
  * Typst. `form` says which one a file holds, and the renderer refuses a full IR for a student variant.
  *
- * Not a stable public interface before the web phase; slice B3 adds the kind and label of references.
+ * Numbers, part labels and references are resolved once (slice B3, `numbering.ts`, `references.ts`): a reference
+ * carries its target's kind and its printed form, which the student form keeps unchanged, so every variant prints
+ * the same numbers. Not a stable public interface before the web phase.
  */
 import { z } from "zod";
 

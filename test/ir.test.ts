@@ -15,6 +15,7 @@ import { checkContent } from "../src/check.ts";
 import { gapsOf } from "../src/ir/gaps.ts";
 import { studentIr } from "../src/ir/student.ts";
 import { toolDir } from "../src/paths.ts";
+import type { InlineNode } from "../src/text/nodes.ts";
 
 const schema = JSON.parse(
   readFileSync(path.join(toolDir, "schema", "ir.v1.json"), "utf8"),
@@ -112,4 +113,43 @@ it.each([
   expect(
     gaps.filter((gap) => gap.answer === answer).map((gap) => gap.owner),
   ).toEqual([owner]);
+});
+
+type Reference = Extract<InlineNode, { type: "ref" }>;
+
+/** Every reference in `value` (any part of an IR, in either form), in document order. */
+const referencesIn = (value: unknown): Reference[] => {
+  if (Array.isArray(value)) return value.flatMap(referencesIn);
+  if (typeof value !== "object" || value === null) return [];
+  if ("type" in value && value.type === "ref") return [value as Reference];
+  return Object.values(value).flatMap(referencesIn);
+};
+
+// Slice B3, _Tests_ "reference rows" (spec: _Ids and references_): each kind of target and its printed form, written
+// from the fixtures by hand - a problem, parts in a document with problems (also one further down) and in one written
+// with items, figures (Figure 3 in slit counts the figure without an id before it across problems, not the one in a
+// solution). Every reference to the target prints the same in the full IR and in the student form, which keeps the
+// references of everything it keeps. Tables come with slice B4; ids that name nothing (also main) have negative
+// fixtures (lint-unknown-reference.yaml, lint-reference-main.yaml). That the PDF of every variant prints these forms
+// follows from the tree-equals-PDF rows, which read each reference's label from the IR.
+it.each([
+  ["line", "slope", "problem", "Problem\u00a01"],
+  ["lever", "balance", "problem", "Problem\u00a01"],
+  ["lever", "moment", "part", "1\u00a0a)"],
+  ["lever", "shift", "part", "2\u00a0a)"],
+  ["pendulum", "period", "part", "a)"],
+  ["slit", "slit-sketch", "figure", "Figure\u00a01"],
+  ["slit", "narrow-slit", "figure", "Figure\u00a03"],
+])("in %s, [@%s] is a %s printed %j", (slug, target, kind, label) => {
+  const ir = report.irs.find((candidate) => candidate.slug === slug);
+  expect(ir).toBeDefined();
+  for (const form of ir === undefined ? [] : [ir, studentIr(ir)]) {
+    const found = referencesIn(form).filter(
+      (reference) => reference.target === target,
+    );
+    expect(found.length).toBeGreaterThan(0);
+    expect(
+      new Set(found.map((reference) => `${reference.kind} ${reference.label}`)),
+    ).toEqual(new Set([`${kind} ${label}`]));
+  }
 });

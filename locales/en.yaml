@@ -8,6 +8,8 @@ variant:
   solution: Solution
   key: Answer key
 problem: Problem
+figure: Figure
+table: Table
 given: Given
 page: Page
 decimal: "."

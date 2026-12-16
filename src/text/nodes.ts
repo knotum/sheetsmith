@@ -171,10 +171,27 @@ const studentGapNode = z.strictObject({
   width: gapWidth,
 });
 
-/** `[@id]`. Slice B3 resolves the target and adds its `kind` and printed `label`. */
+/** What a reference may point to (spec: _Ids and references_); a note or a code listing is none of them. */
+export const referenceKinds = ["problem", "part", "figure", "table"] as const;
+
+/**
+ * `[@id]`, resolved by the normaliser (`src/ir/references.ts`): the target's id, its kind, and the reference as
+ * printed. The label is part of the IR, so every variant and every later reader prints the same text; it holds no
+ * answer, so the student form keeps it unchanged.
+ */
 const refNode = z.strictObject({
   type: z.literal("ref"),
-  target: z.string().min(1),
+  target: z
+    .string()
+    .regex(idPattern)
+    .describe("The id of the problem, part, figure or table referred to."),
+  kind: z.enum(referenceKinds),
+  label: z
+    .string()
+    .min(1)
+    .describe(
+      'The reference as printed, the same in every variant: "Problem 1", "1 b)" ("b)" in a document written with items), "Figure 2", "Table 1"; a no-break space joins its words.',
+    ),
 });
 
 /** An https address without whitespace or angle brackets: the address of a link. */
@@ -311,3 +328,8 @@ export type MathGapWidth = z.output<typeof mathGapWidth>;
 export type MathGap = z.output<typeof mathGap>;
 /** What the normaliser writes for a formula beside its `type`. */
 export type MathFields = Omit<Extract<InlineNode, { type: "math" }>, "type">;
+/** What the normaliser writes for a reference beside its `type` and `target`. */
+export type ResolvedReference = Omit<
+  Extract<InlineNode, { type: "ref" }>,
+  "type" | "target"
+>;

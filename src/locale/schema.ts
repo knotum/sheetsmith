@@ -8,7 +8,7 @@
  *
  * The renderer reads the strings by their dotted key (`variant.solution`), the same key a token template names as
  * `{t.variant.solution}`; `localeKeys` lists them. Slices add keys as they print new strings: references, figures,
- * tables and note kinds come with phase B.
+ * tables and note kinds come with phase B; the words of references (`problem`, `figure`, `table`) with slice B3.
  *
  * `decimal` is the language's decimal separator, which the normaliser prints for `\num{…}` in formulas
  * (`src/math/normalise.ts`); a locale states it rather than a table in the code, so a new language brings it along.
@@ -37,7 +37,15 @@ export const localeSchema = z
       .describe(
         "The name of each variant, in the title block and footer of solution and key.",
       ),
-    problem: phrase.describe('"Problem", before a problem\'s number.'),
+    problem: phrase.describe(
+      '"Problem", before a problem\'s number in its header and in a reference to it.',
+    ),
+    figure: phrase.describe(
+      '"Figure", before a figure\'s number in a reference to it.',
+    ),
+    table: phrase.describe(
+      '"Table", before a table\'s number in a reference to it.',
+    ),
     given: phrase.describe('"Given", before the given values.'),
     page: phrase.describe('"Page", in the footer.'),
     decimal: z

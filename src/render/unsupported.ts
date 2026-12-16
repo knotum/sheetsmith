@@ -1,9 +1,9 @@
 /**
  * What this version of the renderer cannot draw yet (spec: _Requirements_, "an IR node the renderer cannot draw yet
  * fails with `render/not-implemented`"). The text grammar and the schema accept the whole phase-A format, so
- * `sheetsmith check` passes a document with references, figures or a field of size `fill`; `sheetsmith build`
- * refuses it here, in Node and before Typst runs, rather than leaving the node out of the PDF. Each slice that draws
- * a node removes it from `LATER`: formulas came with slice B1, text and math gaps with slice B2.
+ * `sheetsmith check` passes a document with figures or a field of size `fill`; `sheetsmith build` refuses it here,
+ * in Node and before Typst runs, rather than leaving the node out of the PDF. Each slice that draws a node removes
+ * it from `LATER`: formulas came with slice B1, text and math gaps with slice B2, references with slice B3.
  *
  * The IR keeps no source positions, so a finding names the field that holds the node, as the author wrote it: its
  * path in the document file (`src/ir/walk.ts`).
@@ -14,7 +14,6 @@ import { walkIr, type IrVisit } from "../ir/walk.ts";
 
 /** A node type this renderer cannot draw, with what the author calls it and the slice that draws it. */
 const LATER: Readonly<Record<string, { what: string; slice: string }>> = {
-  ref: { what: "a reference ([@…])", slice: "B3" },
   figure: { what: "a figure", slice: "B5" },
   fill: { what: "a work field of size fill", slice: "C2" },
 };

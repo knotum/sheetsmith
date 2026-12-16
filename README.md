@@ -75,8 +75,9 @@ to `\Huge` are `math/style` errors, since the theme sets colours and sizes.
 `--root <dir>`), loads the config and every document, and prints each error as `path:line:col code message` with a
 `hint:` line below; `--format json` prints the same as JSON. It exits with 1 on any error, else 0. Besides the schema
 and the text grammar it checks that ids are unique (`main` is reserved for the problem of an `items` document), that
-figure files exist and carry `source` and `license`, and that every part has a `solution` unless it owns a gap
-(`lint/missing-solution`). A check without errors writes each document's intermediate representation (IR) to
+figure files exist and carry `source` and `license`, that every part has a `solution` unless it owns a gap
+(`lint/missing-solution`), and that every reference `[@id]` names a problem, part or figure of the document
+(`lint/unknown-reference`, at the id; `main` and, once they exist, notes and code listings cannot be referred to). A check without errors writes each document's intermediate representation (IR) to
 `build/<slug>/ir.json` in the content root (`--format json` names each file): the document after defaults, numbering and
 parsing, as the renderer reads it. A check with errors removes the IR an earlier check left for the documents it
 checked. [`schema/ir.v1.json`](schema/ir.v1.json) describes it; it is no stable interface before the web phase.
@@ -96,8 +97,8 @@ touched the document's folder, with `+` for uncommitted changes (a folder no com
 `+`), or `SHEETSMITH_REVISION` and `SHEETSMITH_DATE` outside git. The fill-in line (`header_fields`) is on page 1 of
 `write` and `compact`.
 
-This version draws text, lists, strong, emphasis, code and links, formulas, gaps, headings, breaks, problem headers,
-given values, parts and their work fields. What a variant shows: `write` the prompts and the writing space - `lines`
+This version draws text, lists, strong, emphasis, code and links, formulas, gaps, references, headings, breaks,
+problem headers, given values, parts and their work fields. What a variant shows: `write` the prompts and the writing space - `lines`
 (rows one `field.line-pitch` apart) and `box` (an empty, rounded box), each with its bold `label` (above a box; on the
 first line, or above the lines when wider than half the column); `compact` the prompts only; `solution` the prompts,
 each followed by its solution and its `result`, highlighted; `key` the title block and one line per owner with something
@@ -112,10 +113,18 @@ its width (`field.gap-s`, `-m`, `-l`, or the length written); `line` takes the r
 and what follows starts the next line (in a given value, which is set as one piece, it is as long as `field.gap-s`). A math gap is an empty slot of its width, never smaller than `field.gap-math-min`
 (12 × 8 mm), in a fraction and an exponent too. A paragraph or list with a gap has lines at least `space.gap-line-pitch`
 (8 mm) apart. An equation's alt text in the PDF is its LaTeX: with slots in place of the answers in `write` and
-`compact`, with the answers in `solution` and `key`. A document with references or figures fails with
-`render/not-implemented` at the field that holds them, and so does a field of size `fill` (it comes with the page
-budget); such a document leaves no PDF of an earlier build. A gap is never broken across lines, so one wider than the
-text column would run off the page: it fails the build with `layout/oversize` at its field.
+`compact`, with the answers in `solution` and `key`. A document with figures fails with `render/not-implemented` at
+the field that holds them, and so does a field of size `fill` (it comes with the page budget); such a document leaves
+no PDF of an earlier build. A gap is never broken across lines, so one wider than the text column would run off the
+page: it fails the build with `layout/oversize` at its field.
+
+A reference `[@id]` prints its target's number, the same in every variant: "Problem 1", "1 b)" for a part ("b)" in a
+document written with `items`) and "Figure 2", with the words from the locale and a no-break space inside, so a form
+never breaks across lines. It may point forward. Problems are numbered from 1, parts lettered from a in each problem,
+and figures numbered from 1 across the document in the order they stand; a figure in a solution has no number, since
+the solution is printed in one variant only. The normaliser decides every number and form once and writes them into
+the IR (`kind` and `label` of each reference). A reference to a figure resolves already, although figures themselves
+are drawn by a later version.
 
 Formulas are set by the Typst package [mitex](https://github.com/mitex-rs/mitex) 0.2.8 (Apache-2.0), which the tool
 vendors in `vendor/preview/mitex/0.2.8/` and never downloads, in the theme's math font (`font.math`), with the LaTeX

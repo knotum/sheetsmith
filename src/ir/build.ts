@@ -8,9 +8,11 @@
  * (`src/schema/values.ts`), and `textOf` and `inlineOf` accept only their own, so the type checker fails a builder
  * that parses a field with the wrong class or forgets one.
  *
- * Numbering: problems from 1 in document order; parts a, b, c, restarting in every problem; figures from 1 across
- * the whole document (spec: _Ids and references_). Figures inside a solution take no number: a solution is printed
- * only in one variant, and numbers must be identical in every variant.
+ * Numbering and references (slice B3, spec: _Ids and references_): problems, part labels and figure numbers are
+ * assigned once, from the document's structure, before any text is parsed (`numbering.ts`); the builder writes what
+ * that walk assigned, and the reference resolver (`references.ts`) reads the same numbers for every `[@id]`, so a
+ * reference prints the number its target carries, also when it points forward. A reference to an id that names no
+ * target is `lint/unknown-reference`, at the id, like a grammar error.
  *
  * Formulas: the grammar hands every formula to the formula handler of `src/math/` (slice B1), which normalises it in
  * the document's language (its decimal separator comes from the locale), lints it with KaTeX and resolves its math
@@ -54,6 +56,8 @@ import { parseInlineText, parseText } from "../text/parse.ts";
 import type { GapPolicy, ParseOptions } from "../text/syntax.ts";
 import type { YamlFile } from "../yaml/load.ts";
 import { foldedLines } from "../yaml/scalar.ts";
+import { numberDocument, type Numbering } from "./numbering.ts";
+import { referenceResolver } from "./references.ts";
 import {
   IR_VERSION,
   type Ir,
@@ -125,7 +129,7 @@ export function buildIr(
   yaml: YamlFile,
   options: IrOptions,
 ): Validated<Ir> {
-  const builder = new IrBuilder(yaml, options);
+  const builder = new IrBuilder(yaml, options, numberDocument(document));
   const ir = builder.document(document);
   return builder.diagnostics.length === 0
     ? { ok: true, value: ir }
@@ -137,20 +141,32 @@ class IrBuilder {
   private readonly yaml: YamlFile;
   private readonly options: IrOptions;
   private readonly folder: string;
-  private figures = 0;
-  /** How text is parsed: with the formula handler for the document's language, once the locale is loaded. */
+  /** The numbers and labels of the document, assigned before any text is parsed. */
+  private readonly numbering: Numbering;
+  /**
+   * How text is parsed: with the formula handler for the document's language and the document's reference resolver,
+   * once the locale is loaded and the document numbered.
+   */
   private parse: ParseOptions = {};
 
-  constructor(yaml: YamlFile, options: IrOptions) {
+  constructor(yaml: YamlFile, options: IrOptions, numbering: Numbering) {
     this.yaml = yaml;
     this.options = options;
+    this.numbering = numbering;
     this.folder = path.dirname(yaml.file);
   }
 
   document(document: NormalisedDocument): Ir {
     const lang = document.lang ?? this.options.defaults.lang;
     const labels = this.labels(lang, document.subject);
-    this.parse = { formula: formulaHandler(decimalOf(labels)) };
+    this.parse = {
+      formula: formulaHandler(decimalOf(labels)),
+      references: referenceResolver(
+        this.numbering.targets,
+        labels,
+        document.shorthand,
+      ),
+    };
     const meta = this.meta(document, lang);
     return {
       ir: IR_VERSION,
@@ -159,11 +175,7 @@ class IrBuilder {
       meta,
       labels,
       problems: document.problems.map((problem, index) =>
-        this.problem(
-          problem,
-          index,
-          document.shorthand ? [] : ["problems", index],
-        ),
+        this.problem(problem, document.shorthand ? [] : ["problems", index]),
       ),
     };
   }
@@ -220,13 +232,12 @@ class IrBuilder {
   }
 
   /** `at` is the problem's path in the file: `[]` for the `items` shorthand, whose problem is the document. */
-  private problem(problem: Problem, index: number, at: Path): IrProblem {
-    let parts = 0;
+  private problem(problem: Problem, at: Path): IrProblem {
     // Gaps before the problem's first part belong to the problem; from each part on, to that part.
     let owner: GapPolicy = { owner: problem.id };
     return {
       id: problem.id,
-      number: index + 1,
+      number: this.numbering.problemNumber(problem),
       ...optional("title", problem.title),
       ...optional("source", problem.source),
       ...optional(
@@ -235,12 +246,7 @@ class IrBuilder {
       ),
       items: problem.items.map((item, itemIndex) => {
         if ("part" in item) owner = { owner: item.part.id };
-        return this.item(
-          item,
-          [...at, "items", itemIndex],
-          () => partLabel(++parts),
-          owner,
-        );
+        return this.item(item, [...at, "items", itemIndex], owner);
       }),
     };
   }
@@ -257,12 +263,7 @@ class IrBuilder {
   }
 
   /** `gaps` owns the gaps of the item: its part, or the part or problem before it. */
-  private item(
-    item: Item,
-    at: Path,
-    nextLabel: () => string,
-    gaps: GapPolicy,
-  ): IrItem {
+  private item(item: Item, at: Path, gaps: GapPolicy): IrItem {
     if ("text" in item) {
       return {
         type: "text",
@@ -282,22 +283,22 @@ class IrBuilder {
       };
     }
     if ("part" in item) {
-      return this.part(item.part, [...at, "part"], nextLabel(), gaps);
+      return this.part(item.part, [...at, "part"], gaps);
     }
     return {
       ...this.figure(item.figure, [...at, "figure"], gaps),
       ...optional("id", item.figure.id),
-      number: ++this.figures,
+      number: this.numbering.figureNumber(item.figure),
     };
   }
 
   /** `gaps` owns the gaps of the part's prompt and field labels: the part itself. */
-  private part(part: Part, at: Path, label: string, gaps: GapPolicy): IrPart {
+  private part(part: Part, at: Path, gaps: GapPolicy): IrPart {
     const { solution, result, hints, mistakes } = part;
     return {
       type: "part",
       id: part.id,
-      label,
+      label: this.numbering.partLabel(part),
       prompt: this.textOf(part.prompt, [...at, "prompt"], gaps),
       work: workFields(part.work).map((field, index) =>
         this.field(
@@ -445,15 +446,6 @@ class IrBuilder {
  */
 function decimalOf(labels: Readonly<Record<string, string>>): DecimalSeparator {
   return labels.decimal === "," ? "," : ".";
-}
-
-/** a, b, …, z, aa, ab, …: the label of the `n`th part of a problem (from 1). */
-export function partLabel(n: number): string {
-  let label = "";
-  for (let rest = n; rest > 0; rest = Math.floor((rest - 1) / 26)) {
-    label = String.fromCharCode(97 + ((rest - 1) % 26)) + label;
-  }
-  return label;
 }
 
 /** `{ key: value }`, or nothing for an absent value: the IR leaves out what has no value. */

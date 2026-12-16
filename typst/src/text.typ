@@ -2,9 +2,10 @@
 // never markup, so nothing an author writes is read as Typst (E-05): quotes stay as typed, `#` and `*` stay
 // characters.
 //
-// Formulas are drawn by math.typ, gaps by gaps.typ; both need the theme, so every function here takes it. References
-// come with slice B3: the CLI refuses a document that holds one before Typst runs (render/not-implemented); the panic
-// below only guards that promise.
+// Formulas are drawn by math.typ, gaps by gaps.typ; both need the theme, so every function here takes it. A reference
+// arrives resolved (src/ir/references.ts): its label is the printed form ("Problem 1", "1 b)", "Figure 2"), the same
+// in every variant, set as plain text like the words around it. A node the CLI refuses before Typst runs
+// (render/not-implemented) never reaches the package; the panic below only guards that promise.
 
 #import "math.typ": formula
 #import "gaps.typ": block-has-gap, pitched, text-gap
@@ -32,6 +33,8 @@
     formula(node, theme)
   } else if type == "gap" {
     text-gap(node, theme, boxed: boxed)
+  } else if type == "ref" {
+    node.label
   } else {
     not-implemented(type)
   }
