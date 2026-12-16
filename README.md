@@ -74,9 +74,9 @@ has no writing space, so these PDFs are not complete. Any Typst warning fails th
 variant.
 
 The theme is `themes/<name>/`: `tokens.json` (every colour, font, size and space), `fonts/` and `assets/`.
-`default` is built in: Source Sans 3 and Source Code Pro, both under the SIL Open Font License 1.1 (licence files
-beside the fonts). Its math font, Libertinus Math, is not shipped yet; it comes with math rendering (slice B1). A theme sets every token; Typst uses only the fonts in the theme's `fonts/`, so a font family
-that is not there fails the build. The footer's tokens are templates: `{page}`, `{pages}`, `{title}`, `{topic}`,
+`default` is built in: Source Sans 3, Source Code Pro and Libertinus Math, all under the SIL Open Font License 1.1
+(licence files beside the fonts). A theme sets every token; Typst uses only the fonts in the theme's `fonts/`, so a
+font family that is not there fails the build. The footer's tokens are templates: `{page}`, `{pages}`, `{title}`, `{topic}`,
 `{subject}`, `{license}`, `{authors}`, `{variant}` and `{t.<key>}` for a string of the locale; an unknown
 placeholder fails the build. Fixed strings come from [`locales/en.yaml`](locales/en.yaml); a `lang` without a
 locale is an error.
