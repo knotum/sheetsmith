@@ -19,14 +19,16 @@
   "files": [
     "README.md",
     "bin/",
-    "src/"
+    "src/",
+    "toolchain.json",
+    "vendor/"
   ],
   "scripts": {
     "sheetsmith": "node bin/sheetsmith.mjs",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "format": "prettier --write --no-error-on-unmatched-pattern package.json tsconfig.json renovate.json \"*.config.{mjs,ts}\" \"{bin,src,test,themes,locales,.github}/**/*.{ts,mjs,json,yaml,yml}\"",
-    "format:check": "prettier --check --no-error-on-unmatched-pattern package.json tsconfig.json renovate.json \"*.config.{mjs,ts}\" \"{bin,src,test,themes,locales,.github}/**/*.{ts,mjs,json,yaml,yml}\"",
+    "format": "prettier --write --no-error-on-unmatched-pattern package.json tsconfig.json renovate.json toolchain.json \"*.config.{mjs,ts}\" \"{bin,src,test,themes,locales,.github}/**/*.{ts,mjs,json,yaml,yml}\"",
+    "format:check": "prettier --check --no-error-on-unmatched-pattern package.json tsconfig.json renovate.json toolchain.json \"*.config.{mjs,ts}\" \"{bin,src,test,themes,locales,.github}/**/*.{ts,mjs,json,yaml,yml}\"",
     "test": "vitest run --project logic",
     "test:render": "vitest run --project render"
   },

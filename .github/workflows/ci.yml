@@ -41,5 +41,25 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      # Only the tarball of the pinned Typst (toolchain.json) is cached, never the extracted binary: setup hashes the
+      # restored tarball against the pin and extracts it on every run. The cache is saved right after setup, so a
+      # red suite does not cost the next run a download.
+      - name: Restore the pinned Typst tarball
+        id: typst-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .cache/typst-*/typst-*.tar.xz
+          key: typst-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('toolchain.json') }}
+
+      - name: Set up the pinned Typst
+        run: pnpm sheetsmith setup
+
+      - name: Save the pinned Typst tarball
+        if: steps.typst-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .cache/typst-*/typst-*.tar.xz
+          key: ${{ steps.typst-cache.outputs.cache-primary-key }}
+
       - name: Run the full suite
         run: just check
