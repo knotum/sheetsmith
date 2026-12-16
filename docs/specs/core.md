@@ -708,7 +708,7 @@ node the renderer cannot draw yet fails with `render/not-implemented`. Each slic
 - _Tests:_ font test (every `pdffonts` name without subset prefix is a file of the theme's `fonts/`); glyph fixture
   (Greek, µ, Ω, °, −, ×, ·, „“, ß survive `pdftotext`, one font).
 - _Acceptance criteria:_
-  - [ ] Example 1 builds in all variants without warnings and passes the leak test.
+  - [x] Example 1 builds in all variants without warnings and passes the leak test.
   - [ ] One fixture passes PDF/UA-1 (`--pdf-standard ua-1`); the veraPDF check is run locally and noted in the PR.
 
 ### Phase C - Remaining fields, themes, page review _(needs the maintainer)_

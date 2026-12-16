@@ -37,9 +37,15 @@
  * place of the sentinels, and its PDFs embed the theme's fonts. A figure, a figure row or a side block taller than a
  * page, and a gap wider than its column, fail with `layout/oversize` (`tall`, `narrow`); a figure whose font the theme
  * lacks with `render/missing-font` (`foreign`), and one Typst cannot read with `render/figure-file` (`broken`).
+ *
+ * Locales and fonts (slice B6): every font a PDF of the fixture content root embeds is a file of the theme's `fonts/`;
+ * `glyphs`, in German, keeps Greek letters, µ, Ω, °, −, ×, ·, „“ and ß in its text layer, set in the body font with
+ * no fallback font; reference example 1 in German (`example-1-de`) aligns its decimal columns on the decimal comma,
+ * and both languages of the example build with Typst holding them to PDF/UA-1.
  */
 import {
   cpSync,
+  existsSync,
   mkdirSync,
   mkdtempSync,
   readdirSync,
@@ -69,6 +75,7 @@ import type { InlineNode, InlineRoot, TextRoot } from "../src/text/nodes.ts";
 import {
   bodyPages,
   bodyText,
+  embeddedFonts,
   footerTexts,
   pdfBytes,
   pdfText,
@@ -359,8 +366,80 @@ it("every document of the fixture content root builds, figures too (slice B5)", 
   expect(
     [...new Set(report.outputs.map((output) => output.slug))].sort(),
   ).toEqual(
-    [...rendered, "fall", "coil", "line", "stretch", "sketches"].sort(),
+    [
+      ...rendered,
+      ...["fall", "coil", "line", "stretch", "sketches"],
+      ...["example-1", "example-1-de", "glyphs"],
+    ].sort(),
   );
+});
+
+// Spec, slice B6 _Tests_: every font a PDF embeds, without its subset prefix, is a file of the theme's fonts/ - so no
+// font came from anywhere else. Every PDF of the fixture content root, all with the default theme.
+it("every font the PDFs embed is a file of the theme's fonts/", () => {
+  const fonts = path.join(toolPaths.themes, "default", "fonts");
+  const embedded = new Set(
+    report.outputs.flatMap(({ pdf }) => embeddedFonts(pdf)),
+  );
+  expect(embedded.size).toBeGreaterThan(0);
+  expect(
+    [...embedded].filter(
+      (name) =>
+        !existsSync(path.join(fonts, `${name}.ttf`)) &&
+        !existsSync(path.join(fonts, `${name}.otf`)),
+    ),
+  ).toEqual([]);
+});
+
+// Spec, slice B6 _Tests_: the glyph fixture's characters survive into the text layer, set in one font. The header,
+// footer, eyebrow and title hold · and ß as well, so the test looks for fragments of the body that hold each glyph
+// (whitespace removed, so a line break cannot hide one). glyphs has no formula and no code, so a PDF that embeds a font
+// outside the body family (Source Sans 3: regular text, the semibold eyebrow, the bold title) set some glyph in a
+// fallback font, which Typst does without a warning. The key prints the title block only.
+const glyphFragments = [
+  "α β γ δ λ π φ ω Δ Σ Ω",
+  "50 µm",
+  "12 Ω",
+  "−5 °C",
+  "3 cm × 4 cm",
+  "2 N · m",
+  "„Messen“ heißt",
+];
+it.each(["write", "compact", "solution"] as const)(
+  "glyphs, %s: Greek, µ, Ω, °, −, ×, ·, „“ and ß are in the body's text layer, in the body font",
+  async (variant) => {
+    const output = report.outputs.find(
+      (candidate) =>
+        candidate.slug === "glyphs" && candidate.variant === variant,
+    );
+    const squeeze = (text: string) => text.replace(/\s+/g, "");
+    const text = squeeze(await pdfText(output?.pdf ?? ""));
+    expect(
+      glyphFragments.filter((fragment) => !text.includes(squeeze(fragment))),
+    ).toEqual([]);
+    expect(embeddedFonts(output?.pdf ?? "")).toEqual([
+      "SourceSans3-Bold",
+      "SourceSans3-Regular",
+      "SourceSans3-Semibold",
+    ]);
+  },
+);
+
+// Spec, slice B6: the decimal separator is the locale's, and a decimal column aligns on it (_Table keys_: on the first
+// . or ,). The B4 table test guards ".", so only the German twin of reference example 1 is read here: its Table 1 has
+// three decimal columns with eleven numbers that have decimals (one cell is a gap); pdf.js reads each as two runs, the
+// part from the comma on starting with it. Aligned, those runs start at one place per column; a column that split its
+// numbers only at "." would have no such run.
+it("example-1-de, write: the decimal columns align on the decimal comma", async () => {
+  const output = report.outputs.find(
+    (candidate) =>
+      candidate.slug === "example-1-de" && candidate.variant === "write",
+  );
+  const decimals = (await textRuns(output?.pdf ?? "")).filter(({ str }) =>
+    /^,\d+$/.test(str),
+  );
+  expect(decimals).toHaveLength(11);
+  expect(new Set(decimals.map(({ x }) => x.toFixed(2)))).toHaveLength(3);
 });
 
 // Spec, slice B5 _Tests_: the theme switch restyles the figures. sketches is built once more in a content root of its
@@ -461,8 +540,9 @@ it.each(themes)(
   },
 );
 
-// Spec, slice B1 _Tests_: no LaTeX reaches the page; and no gap syntax, text or math (slice B2).
-it.each(["fall", "coil"])(
+// Spec, slice B1 _Tests_: no LaTeX reaches the page; and no gap syntax, text or math (slice B2). Reference example 1
+// (slice B6) in both languages, for B1's acceptance: every formula of the reference examples renders.
+it.each(["fall", "coil", "example-1", "example-1-de"])(
   "%s, every variant: the PDF text holds no \\, $ or {{",
   async (slug) => {
     const outputs = report.outputs.filter((output) => output.slug === slug);
@@ -784,3 +864,24 @@ it("coil, write: a paragraph with gaps has a line pitch of 8 mm", () => {
     0.5,
   );
 });
+
+// Spec, slice B6 _Acceptance_: one fixture passes PDF/UA-1. Reference example 1 is built in both languages with Typst
+// enforcing the standard (--pdf-standard ua-1), which fails the build on what it can check, such as an equation or an
+// image without alt text; the PDF declares the standard in its metadata. The full check is veraPDF's, run by hand.
+it.each(["example-1", "example-1-de"])(
+  "%s builds in every variant as PDF/UA-1",
+  async (slug) => {
+    const built = await buildContent({
+      cwd: root,
+      slug,
+      variants,
+      png: false,
+      pdfStandard: "ua-1",
+    });
+    expect(built.diagnostics).toEqual([]);
+    expect(built.outputs.map(({ variant }) => variant)).toEqual(variants);
+    for (const { pdf } of built.outputs) {
+      expect(pdfBytes(pdf)).toMatch(/<pdfuaid:part>1<\/pdfuaid:part>/);
+    }
+  },
+);

@@ -7,6 +7,8 @@ variant:
   compact: Compact
   solution: Solution
   key: Answer key
+# A part's label: {label} stands for its letters, so "{label})" prints "a)".
+part: "{label})"
 problem: Problem
 figure: Figure
 table: Table

@@ -64,6 +64,8 @@ export interface BuildOptions {
   readonly paper?: Config["paper"] | undefined;
   /** Also write every page as a PNG at 144 ppi, for review (E-19). */
   readonly png: boolean;
+  /** A PDF standard Typst enforces on the PDFs (not the PNGs); none by default. */
+  readonly pdfStandard?: PdfStandard | undefined;
 }
 
 /** One rendered variant. */
@@ -81,6 +83,14 @@ export interface BuildReport {
   readonly outputs: readonly BuildOutput[];
   readonly diagnostics: readonly Diagnostic[];
 }
+
+/**
+ * The PDF standards a build may ask Typst to enforce (slice B6): PDF/UA-1, the accessible PDF, whose rules Typst
+ * checks while it writes the file and fails on, such as an equation or an image without alt text. Only what a test
+ * holds the package to is offered; the default build enforces none (spec: _Render pipeline_, step 3).
+ */
+export const pdfStandards = ["ua-1"] as const;
+export type PdfStandard = (typeof pdfStandards)[number];
 
 /** The resolution of review pages (spec: _CLI_, `--png`). */
 const PNG_PPI = "144";
@@ -150,6 +160,7 @@ export async function buildContent(
       variants: options.variants,
       paper: options.paper ?? config.paper,
       png: options.png,
+      pdfStandard: options.pdfStandard,
       suffixes: config.suffixes,
       revision: revisionOf(path.dirname(entry.file)),
       locate,
@@ -176,6 +187,7 @@ interface RenderOptions {
   readonly variants: readonly Variant[];
   readonly paper: Config["paper"];
   readonly png: boolean;
+  readonly pdfStandard: PdfStandard | undefined;
   readonly suffixes: Config["suffixes"];
   readonly revision: Revision | undefined;
   /** Places a path of the document file. */
@@ -262,7 +274,15 @@ async function renderDocument(
       if (found.length === 0) {
         found.push(
           ...typstDiagnostics(
-            await runTypst(["compile", ...args, staged.entry, pdf]),
+            await runTypst([
+              "compile",
+              ...args,
+              ...(options.pdfStandard === undefined
+                ? []
+                : ["--pdf-standard", options.pdfStandard]),
+              staged.entry,
+              pdf,
+            ]),
             run,
           ),
         );

@@ -58,8 +58,8 @@ What the tests guard, on which layer, and how to run them. The rules for adding 
   grammar table (below). Not guarded, because a fixture cannot express them: the errors without a place in a file
   (`config/not-found`, `config/unknown-slug`, `render/revision` from the environment variables, `typst/error`,
   a failed Typst run, which a theme that passed its schema reaches only through a bug in Sheetsmith's package), `yaml/unreadable` (file permissions do not
-  survive git), and the `locale/*` codes, which report an error in the tool's own `locales/*.yaml`: every logic
-  test that builds an IR loads the shipped locales, so a broken one fails them all. `fixtures/content/` is the fixture content repository; `just verify` runs
+  survive git), and the `locale/*` codes, which report an error in the tool's own `locales/*.yaml`: the locale rows
+  below load every shipped locale, so a broken or incomplete one fails them. `fixtures/content/` is the fixture content repository; `just verify` runs
   `sheetsmith check` on it, so a lint rule that flags valid content fails the loop. Its documents cover the phase-A
   format: `slit` uses `problems` with every phase-A item and field (and references to two of its figures, with a figure
   without an id and one in a solution between them), `pendulum` the
@@ -86,7 +86,16 @@ What the tests guard, on which layer, and how to run them. The rules for adding 
   note in a solution; and `sketches` what slice B5 adds: a figure, a row of three (one with `styled: false`), a
   figure in a solution, a PNG, and two side blocks, the figure on the right and on the left, with parts that own gaps
   and a gap in a caption; its SVGs write sentinel colours and fonts as attributes, in `style` attributes, in a style
-  sheet and in the `font` shorthand. A clean check writes their IR
+  sheet and in the `font` shorthand; and (slice B6) `example-1`, reference example 1, a synthetic worksheet that uses
+  much of the format of phases A and B together (problems and parts, given values, text with a bulleted list and
+  formulas with `\num` and `\unit`, text gaps of the default size, `s` and `line`, math gaps with and without a width,
+  a gap cell, references to a figure, a table and parts, a decimal table, a `formula` note, an SVG figure with
+  sentinel colours in a side block, work fields with labels, solutions as text and as blocks with a heading and a
+  table, results, an answer, hints and mistakes; not in it: an `l` or explicit-length text gap, a heading item,
+  emphasis, code, links, ordered lists, breaks, a figure row, a PNG, a transposed table, the other note kinds and a
+  reference to a problem), `example-1-de` the same
+  in German (`lang: de`: decimal commas in cells and from `\num`, „…“ typed as quotes), and `glyphs`, German text
+  with Greek letters, µ, Ω, °, −, ×, ·, „“ and ß and no formula. A clean check writes their IR
   to `fixtures/content/build/` (ignored by git).
   Every fixture config pins `tool:` to the version in `package.json`, as a content repository must: a version bump
   changes the `tool:` line of `fixtures/content/`, of each `fixtures/render/*/` and of each
@@ -107,7 +116,7 @@ What the tests guard, on which layer, and how to run them. The rules for adding 
     `math/*` error at its offset in the text value, with a hint: KaTeX strict on an unknown command (inline, display, on
     a formula's second line, after a replaced `µ`, `µ` after a backslash) and unbalanced braces, a `\gap` width without
     its `]`, `\num` without braces or with a comma, a comma between digits (bare and as `{,}`) in a language with a
-    decimal comma (no shipped locale has one before slice B6, so this rule has rows and no fixture), a macro definition;
+    decimal comma (with the fixture `math-decimal-comma.yaml`, `lang: de`, since slice B6), a macro definition;
     `math/text` for a heading marker, a list marker, a label, an escape, `µ` and `\num` in a text argument and a text
     command without braces, its message naming the command (E-05: mitex hands the argument to Typst as markup);
     `math/unsupported` for a command, an environment, a length, a font switch with nothing after it, a `\mathscr` of
@@ -122,6 +131,12 @@ What the tests guard, on which layer, and how to run them. The rules for adding 
   - **Token templates** (`src/theme/template.test.ts`): one `test.each` table of templates and values with their
     expansion, written by hand: an empty value removes its placeholder and one adjacent " · " (an empty licence,
     no authors, both, an empty `{variant}`), and the page counters stay counters.
+  - **Locales** (`src/locale/locale.test.ts`, slice B6): one row per file of `locales/` loads it as the build does
+    and finds exactly the keys of the locale schema (`src/locale/schema.ts`, closed, every key required), so a shipped
+    locale that lacks a key of another, or has one no other has, fails the suite (spec: _Locales_). One table of
+    language tags and the locale each uses, written by hand: a region falls back to its language (`de-CH` and `de-AT`
+    to `de`, `en-GB` to `en`), and a language without a locale has none (`fr`, `fr-CH`), which the schema refuses at
+    the author's `lang` (`schema-unknown-locale.yaml`, `config/unknown-locale`).
   - **Sentinels** (`src/svg/sentinels.test.ts`, slice B5): one `test.each` table of SVG snippets and the values
     `lint/sentinel` finds in them, at their offsets: a fill, a stroke in a `style` attribute, a colour in a style
     sheet, a font family, a fallback family after a sentinel, the `font` shorthand, a gradient's fallback colour,
@@ -156,7 +171,9 @@ What the tests guard, on which layer, and how to run them. The rules for adding 
     a note's id (`lint-reference-note.yaml`), each reported at the id. Not guarded yet, because the schema rejects
     the item until its slice: a reference to a code listing (slice C1), which must be `lint/unknown-reference`.
 - **Render** (Vitest with the pinned Typst, `*.render.test.ts`): builds fixture documents and reads the PDFs back -
-  text, bytes, fonts and layout markers - with `unpdf` (`test/pdf.ts`). Never pixels: the look is checked by hand
+  text, bytes, fonts and layout markers - with `unpdf` (`test/pdf.ts`; the text as the PDF maps it, without pdf.js's
+  Unicode normalisation, which would read µ as μ; fonts by the `/FontName` of their descriptors, as `pdffonts` would
+  list them, since poppler is no dependency). Never pixels: the look is checked by hand
   (E-19). Run `pnpm sheetsmith setup` once first. Render tests then run offline: the runner gives Typst no network,
   so a package that is not in `vendor/` fails instead of being downloaded.
   - **Tree-equals-PDF** (`test/build.render.test.ts`): `sheetsmith build` of `fixtures/content/` once; for
@@ -177,14 +194,14 @@ What the tests guard, on which layer, and how to run them. The rules for adding 
     block's figure like any other, a side block read left column first. Every fixture builds without an error.
   - **Theme switch** (same file, slice B5): `sketches` is built with the default theme and, in a temporary content root
     whose config names it, with `_test`. For each, the staged `pendulum.svg` holds the theme's text, series and grid
-    colours and its body and math families (written in the test from the two `tokens.json` files), its root the
-    body family and the text colour as defaults (a label that names no fill takes the theme's text colour), and no
-    sentinel;
+    colours and its body and math families (written in the test from the two `tokens.json` files), its root the body
+    family and the text colour as defaults (a label that names no fill takes the theme's text colour), and no sentinel;
     the staged `plain.svg` (`styled: false`) holds the theme's text colour for its one sentinel; and the PDF embeds
-    exactly the theme's fonts (Source Sans 3 in `_test` only for `plain.svg`, which names it). The source SVGs are
-    never written.
-  - **Formulas** (same file): `fall` and `coil` build in every variant, and no PDF's text holds `\`, `$` or `{{`
-    (spec, slices B1 and B2), with the vendored mitex (`vendor/preview/mitex/0.2.8/`) and the default theme's math font
+    exactly the theme's fonts (Source Sans 3 in `_test` only for `plain.svg`, which names it). The source SVGs are never
+    written.
+  - **Formulas** (same file): `fall`, `coil` and (slice B6) reference example 1, `example-1` and `example-1-de`, build
+    in every variant, and no PDF's text holds `\`, `$` or `{{` (spec, slices B1 and B2), with the vendored mitex
+    (`vendor/preview/mitex/0.2.8/`) and the default theme's math font
     (`themes/default/fonts/LibertinusMath-Regular.otf`); a missing one fails the suite.
   - **Gap sizes** (same file): the layout markers at the corners of each blank and slot of `coil`'s `write` (read
     back with `typst eval`, as for `layout/oversize`) give each gap's width within 0.5 mm of the spec's size (s 25,
@@ -197,6 +214,18 @@ What the tests guard, on which layer, and how to run them. The rules for adding 
     right edge for the integer parts of all forty readings, which a left- or right-aligned column of 1.25, 2.5 and 5
     would not give; and the transposed Table 2 reads row by row, each head entry followed by its values. The look of
     tables and notes (rules, fill, insets, caption) is checked by hand.
+  - **Locales and fonts** (same file, slice B6): every font that a PDF of the fixture content root embeds, without its
+    subset prefix, is a file of the default theme's `fonts/` (`<name>.ttf` or `.otf`). `glyphs` keeps Greek letters, µ,
+    Ω, °, −, ×, ·, „“ and ß in the text layer of `write`, `compact` and `solution` - checked as fragments of the body
+    ("50 µm", "2 N · m", „Messen“ heißt), since the header, footer and title hold · and ß as well - and embeds Source
+    Sans 3 only (regular, semibold, bold): it has no formula and no code, so any other font would be a fallback for a
+    glyph the body font lacks, which Typst sets without a warning. Table 1 of `example-1-de` has eleven decimal numbers
+    in three decimal columns; pdf.js reads each as two runs, the second starting with the decimal comma, and those runs
+    start at one place per column (the decimal point is the _Tables_ row's). `example-1` and `example-1-de` build in
+    every variant with `--pdf-standard ua-1`, Typst's own PDF/UA-1 check (it fails, for example, on an equation or image
+    without alt text, or on a skipped heading level), and declare the standard in their metadata. veraPDF, the full
+    PDF/UA-1 check, is not part of the suite: it is run by hand on such a build (`pnpm sheetsmith build example-1 --root
+    fixtures/content --pdf-standard ua-1`, then `verapdf --flavour ua1` on its PDFs).
   - **Footer** (same file): the footer of `spring` on every page, in every variant: the expanded credits template,
     the variant's name in `solution` and `key` only, the revision stamp and "Page n / N".
   - **Page breaking** (same file): in `ramp`'s `write`, the prompt of 1 c) is on page 2, not at the foot of page 1,
@@ -256,6 +285,15 @@ What the tests guard, on which layer, and how to run them. The rules for adding 
     its equation; the positive control finds them in the `solution` text layer (but for the label's, which only
     `write` prints), the math gaps' in its bytes, and all in the `key`. A change to the projection, the leak rules,
     the gap resolution or the variant templates gets a mutation probe in its PR.
+
+    Reference example 1 (slice B6) is held to the same rules in both languages, built in a temporary content root of
+    its own. Its answers are plain words, so the test names each by a phrase only that answer holds, written from the
+    fixtures by hand and long enough not to match by chance in the bytes: solution texts (a heading and a table cell
+    among them), results, text gaps' answers, the answer spec, a hint and a mistake, found in the text layer, and the
+    LaTeX of the solution's formula and of math gaps' answers, found in the bytes (the alt text). No variant holds a
+    needle it may not show, the student IR holds none, and the positive controls find the solution's, the results' and
+    the gaps' needles in `solution`, the results' and the gaps' in `key`, and the answer spec's, the hint's and the
+    mistake's in the full IR. Its mutation probes are recorded in the test file.
 
 ## Test contract
 

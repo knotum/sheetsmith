@@ -1,11 +1,12 @@
 /**
- * `sheetsmith build [slug] [--root <dir>] [--variant <v>]… [--paper a4|letter] [--png]`: checks, stages and renders
- * the content root's documents (or one) into `build/<slug>/<slug><suffix>.pdf` (spec: _CLI_). Prints every written
- * file relative to the working directory, then every error as `sheetsmith check` does. Exit code 1 on any error.
+ * `sheetsmith build [slug] [--root <dir>] [--variant <v>]… [--paper a4|letter] [--png] [--pdf-standard ua-1]`: checks,
+ * stages and renders the content root's documents (or one) into `build/<slug>/<slug><suffix>.pdf` (spec: _CLI_).
+ * Prints every written file relative to the working directory, then every error as `sheetsmith check` does. Exit code
+ * 1 on any error. `--pdf-standard ua-1` has Typst hold the PDFs to PDF/UA-1 (slice B6), for a check with veraPDF.
  */
 import { parseArgs } from "node:util";
 
-import { buildContent } from "../render/build.ts";
+import { buildContent, pdfStandards } from "../render/build.ts";
 import { variant as variantSchema, variants } from "../schema/shared.ts";
 import { configSchema } from "../config/schema.ts";
 import { count, displayPath, formatDiagnostic } from "./report.ts";
@@ -48,6 +49,7 @@ function parseBuildArgs(args: readonly string[]) {
         variant: { type: "string", multiple: true },
         paper: { type: "string" },
         png: { type: "boolean", default: false },
+        "pdf-standard": { type: "string" },
       },
       allowPositionals: true,
       strict: true,
@@ -79,6 +81,15 @@ function parseBuildArgs(args: readonly string[]) {
       `--paper must be one of ${paperSchema.options.join(", ")}, not "${values.paper ?? ""}"`,
     );
   }
+  const pdfStandard = values["pdf-standard"];
+  if (
+    pdfStandard !== undefined &&
+    !pdfStandards.some((standard) => standard === pdfStandard)
+  ) {
+    throw new UsageError(
+      `--pdf-standard must be one of ${pdfStandards.join(", ")}, not "${pdfStandard}"`,
+    );
+  }
   return {
     slug: positionals[0],
     root: values.root,
@@ -89,5 +100,6 @@ function parseBuildArgs(args: readonly string[]) {
         : variants.filter((name) => chosen.includes(name)),
     paper: paper?.data,
     png: values.png,
+    pdfStandard: pdfStandards.find((standard) => standard === pdfStandard),
   };
 }

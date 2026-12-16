@@ -1,0 +1,21 @@
+# yaml-language-server: $schema=../../../../../schema/document.v1.json
+# The glyph fixture (slice B6): characters a physics text in German needs - Greek letters, the micro sign, the ohm's
+# omega, degrees, the minus sign, times, the middle dot, German quotes and ß - typed as text, not in formulas. Each
+# must reach the PDF's text layer and be set in the body font: the render test finds no other font in the PDF, so no
+# glyph came from a fallback font. No formula and no code, which are set in fonts of their own.
+schema: 1
+kind: worksheet
+lang: de
+title: Zeichen im Fließtext
+subject: physics
+level: { from: 9 }
+topic: Messwerte
+items:
+  - text: |
+      Griechisch: α β γ δ λ π φ ω Δ Σ Ω.
+
+      Der Draht ist 50 µm dick und hat einen Widerstand von 12 Ω.
+
+      Bei −5 °C misst die Platte 3 cm × 4 cm, das Drehmoment ist 2 N · m.
+
+      „Messen“ heißt: ablesen, notieren, vergleichen.

@@ -12,7 +12,7 @@
  */
 import { z } from "zod";
 
-import { localeKeys } from "../locale/schema.ts";
+import { phraseKeys } from "../locale/schema.ts";
 import { headerField } from "../schema/shared.ts";
 import { templateString } from "./template.ts";
 
@@ -35,7 +35,7 @@ const family = z
     "A font family name, as the font file states it; the file lies in the theme's fonts/ (TTF or OTF).",
   );
 
-const template = templateString(localeKeys)
+const template = templateString(phraseKeys)
   .min(1)
   .describe(
     "A token template: text with {page}, {pages}, {title}, {topic}, {subject}, {license}, {authors}, {variant} and {t.<locale key>}; an empty value removes its placeholder and an adjacent ' · '.",

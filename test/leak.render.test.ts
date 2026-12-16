@@ -31,10 +31,24 @@
  * Mutation probe (slice B5): appending a figure's full caption, as JSON, to its alt text in the student form (`figure`
  * in `src/ir/student.ts`) keeps every gap and leaks QXGAPCAPTION into the student IR and the alt text of write and
  * compact: the write and compact rows and the student IR test fail (3 failed, 3 passed).
+ *
+ * Slice B6 holds reference example 1, a worksheet in plain words, to the same rules in both languages (`example-1`,
+ * `example-1-de`). Its answers are no sentinels, so each is named by a phrase only its answer holds, long enough not
+ * to match by chance in the bytes (a short number would match a coordinate there): prose, found in the text layer,
+ * and the LaTeX of answers in formulas, found in the bytes, where the equations' alt text lies. The positive controls
+ * find each needle where it belongs: solutions, results and gaps in the solution, results and gaps in the key, and the
+ * answer, hints and mistakes, which no variant prints, in the full IR.
+ *
+ * Mutation probes (slice B6), each keeping every gap, so the build passes: keeping each text gap in the student form
+ * and adding its answer after it as text (`inlines` in `src/ir/student.ts`), and writing each math gap's answer after
+ * its slot in `tex_blank` (`src/math/gaps.ts`, as in slice B2). Each makes the write and compact rows and the student
+ * IR test fail for the sentinel document and for both languages of example 1 (9 failed, 7 passed); the example's rows
+ * name the text gaps' answers in the text layer, and the math gaps' LaTeX in the bytes.
  */
-import { readFileSync } from "node:fs";
+import { cpSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
 import path from "node:path";
-import { beforeAll, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { toolDir } from "../src/paths.ts";
 import { buildContent, type BuildReport } from "../src/render/build.ts";
@@ -104,10 +118,11 @@ async function occurrences(
   pdf: string,
   texts: readonly string[],
 ): Promise<string[]> {
-  const layer = (await pdfText(pdf)).replace(/\s+/g, "");
+  const squeeze = (text: string) => text.replace(/\s+/g, "");
+  const layer = squeeze(await pdfText(pdf));
   const bytes = pdfBytes(pdf);
   return texts.flatMap((text) => [
-    ...(layer.includes(text) ? [`${text} in the text layer`] : []),
+    ...(layer.includes(squeeze(text)) ? [`${text} in the text layer`] : []),
     ...foundForms(bytes, text).map((form) => `${text} in the bytes as ${form}`),
   ]);
 }
@@ -166,5 +181,141 @@ it("the same searches find the sentinels where they belong", async () => {
     expect.arrayContaining(
       sentinels.gaps.map((text) => `${text} in the text layer`),
     ),
+  );
+});
+
+/**
+ * Reference example 1 (slice B6): per language, phrases that only one answer holds, by the part key that holds it,
+ * written from the fixture by hand. Prose is found in the text layer; the LaTeX of a formula's answer in the bytes,
+ * as the equation's alt text, after the backslash that the PDF string escapes.
+ */
+const examples: readonly {
+  slug: string;
+  needles: Readonly<Record<Kind, readonly string[]>>;
+}[] = [
+  {
+    slug: "example-1",
+    needles: {
+      solution: [
+        "keeps moving and only slows down",
+        "Inserting the values",
+        "the period grows from",
+        "times two",
+        "approx 0.889",
+      ],
+      result: [
+        "It keeps its speed through",
+        "The period doubles",
+        "in the middle of the swing",
+      ],
+      answer: ["D*s^2/2"],
+      hints: ["Insert the mass in kilograms"],
+      mistakes: ["Forgetting the square root"],
+      gaps: [
+        "restoring force",
+        "stronger",
+        "kinetic energy",
+        "frac{F}{s}",
+        "tfrac{1}{2} D s^2",
+      ],
+    },
+  },
+  {
+    slug: "example-1-de",
+    needles: {
+      solution: [
+        "bewegt er sich weiter und wird erst langsamer",
+        "Werte einsetzen",
+        "Periode wächst von",
+        "mal zwei",
+        String.raw`mathord{,}889`,
+      ],
+      result: [
+        "Er behält seine Geschwindigkeit",
+        "Die Periode verdoppelt sich",
+        "in der Mitte der Schwingung",
+      ],
+      answer: ["D*s^2/2"],
+      hints: ["Setze die Masse in Kilogramm ein"],
+      mistakes: ["Die Wurzel über dem Bruch vergessen"],
+      gaps: [
+        "Rückstellkraft",
+        "stärker",
+        "kinetische Energie",
+        "frac{F}{s}",
+        "tfrac{1}{2} D s^2",
+      ],
+    },
+  },
+];
+
+describe("reference example 1", () => {
+  // A content root of its own (the fixture content's config and the two documents), so this file never stages into
+  // fixtures/content/build/ while the build test renders there.
+  const content = mkdtempSync(path.join(tmpdir(), "sheetsmith-leak-"));
+  const fixtures = path.join(toolDir, "fixtures", "content");
+  let built: BuildReport;
+  beforeAll(async () => {
+    cpSync(
+      path.join(fixtures, "sheetsmith.config.yaml"),
+      path.join(content, "sheetsmith.config.yaml"),
+    );
+    for (const { slug } of examples) {
+      const folder = path.join("documents", "physics", slug);
+      cpSync(path.join(fixtures, folder), path.join(content, folder), {
+        recursive: true,
+      });
+    }
+    built = await buildContent({ cwd: content, variants, png: false });
+  });
+  afterAll(() => {
+    rmSync(content, { recursive: true, force: true });
+  });
+  const pdf = (slug: string, variant: Variant) =>
+    built.outputs.find(
+      (output) => output.slug === slug && output.variant === variant,
+    )?.pdf ?? "";
+
+  it.each(
+    examples.flatMap(({ slug, needles }) =>
+      variants.map((variant) => ({ slug, needles, variant })),
+    ),
+  )(
+    "$slug, $variant: holds no answer it may not show",
+    async ({ slug, needles, variant }) => {
+      expect(built.diagnostics).toEqual([]);
+      const texts = forbidden[variant].flatMap((kind) => needles[kind]);
+      expect(await occurrences(pdf(slug, variant), texts)).toEqual([]);
+    },
+  );
+
+  // Positive controls: the student IR holds no needle, the PDFs that show an answer hold its needle, and the answer
+  // spec's, the hint's and the mistake's, which no PDF shows, are spelt as in the full IR.
+  it.each(examples)(
+    "$slug: the student IR holds no needle, the solution and the key hold theirs",
+    async ({ slug, needles }) => {
+      const read = (file: string) =>
+        readFileSync(path.join(content, "build", slug, file), "utf8");
+      const student = read("ir.student.json");
+      const all = Object.values(needles).flat();
+      expect(all.filter((needle) => student.includes(needle))).toEqual([]);
+      const missing = async (variant: Variant, kinds: readonly Kind[]) => {
+        const texts = kinds.flatMap((kind) => needles[kind]);
+        const found = await occurrences(pdf(slug, variant), texts);
+        return texts.filter(
+          (text) => !found.some((entry) => entry.startsWith(`${text} in`)),
+        );
+      };
+      expect(await missing("solution", ["solution", "result", "gaps"])).toEqual(
+        [],
+      );
+      expect(await missing("key", ["result", "gaps"])).toEqual([]);
+      const full = read("ir.json");
+      expect(
+        [...needles.answer, ...needles.hints, ...needles.mistakes].filter(
+          (needle) => !full.includes(needle),
+        ),
+      ).toEqual([]);
+    },
   );
 });

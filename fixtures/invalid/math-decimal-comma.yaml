@@ -1,0 +1,15 @@
+# expect: math/decimal-comma 13:29
+schema: 1
+kind: worksheet
+lang: de
+title: Ein Pendel
+subject: physics
+level: { from: 9 }
+topic: Schwingungen
+items:
+  - part:
+      id: period
+      prompt: |
+        Der Faden ist $l = 1,5\unit{m}$ lang. Schätze die Periodendauer.
+      solution: |
+        Etwa 2,5 s.

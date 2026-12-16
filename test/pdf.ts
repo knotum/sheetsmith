@@ -4,6 +4,9 @@
  * baseline of each text run. The body lies between the top and the bottom margin, so the running header and the
  * footer stay out of a comparison with the document's text; the footer lies below the bottom margin.
  *
+ * The text is read as the PDF maps it, without pdf.js's Unicode normalisation (`disableNormalization`), which would
+ * turn the micro sign µ into the Greek letter μ: the glyph test (slice B6) must see the characters the author typed.
+ *
  * For the leak test it also reads a PDF as bytes (`pdfBytes`, `foundForms`). Typst 0.15.1 writes the text of a page
  * as glyph ids, which only the font's ToUnicode map turns back into characters: that is what the text layer
  * (pdf.js) reads, and no byte search can. Everything else Typst writes as PDF strings - the outline (bookmarks of
@@ -44,7 +47,9 @@ async function pageTexts(
     for (let number = 1; number <= pdf.numPages; number++) {
       const page = await pdf.getPage(number);
       const [, bottom, , top] = page.view as [number, number, number, number];
-      const { items } = await page.getTextContent();
+      const { items } = await page.getTextContent({
+        disableNormalization: true,
+      });
       pages.push(
         (items as TextItem[])
           .filter(({ transform }) => keep(transform[5] ?? 0, bottom, top))
@@ -97,7 +102,9 @@ export async function textRuns(file: string): Promise<TextRun[]> {
   try {
     const runs: TextRun[] = [];
     for (let number = 1; number <= pdf.numPages; number++) {
-      const { items } = await (await pdf.getPage(number)).getTextContent();
+      const { items } = await (
+        await pdf.getPage(number)
+      ).getTextContent({ disableNormalization: true });
       for (const { str, transform, width } of items as (TextItem & {
         width: number;
       })[]) {
@@ -144,4 +151,16 @@ export function foundForms(bytes: string, text: string): string[] {
     { form: "ASCII in hex", found: lower.includes(ascii.toString("hex")) },
     { form: "UTF-16BE in hex", found: lower.includes(utf16.toString("hex")) },
   ].flatMap(({ form, found }) => (found ? [form] : []));
+}
+
+/**
+ * The fonts the PDF `file` embeds, by the name of each font program (`/FontName` of its descriptor) without the
+ * subset prefix (`ABCDEF+`): the names the spec's font test reads with `pdffonts`, here without poppler. A composite
+ * font's own `/BaseFont` adds its encoding (`-Identity-H`); its descriptor names the font program alone.
+ */
+export function embeddedFonts(file: string): string[] {
+  const names = pdfBytes(file).matchAll(
+    /\/FontName\s*\/(?:[A-Z]{6}\+)?([^\s/[\]<>()]+)/g,
+  );
+  return [...new Set([...names].map(([, name = ""]) => name))].sort();
 }

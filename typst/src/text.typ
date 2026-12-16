@@ -7,6 +7,7 @@
 // in every variant, set as plain text like the words around it. A node the CLI refuses before Typst runs
 // (render/not-implemented) never reaches the package; the panic below only guards that promise.
 
+#import "tokens.typ": size
 #import "math.typ": formula
 #import "gaps.typ": block-has-gap, pitched, text-gap
 
@@ -54,6 +55,14 @@
   } else { inline-node(node, theme, boxed: boxed) }
   nodes.enumerate().map(((index, node)) => shown(index, node)).join()
 }
+
+/// A heading inside a problem or a solution at `level` of the document's outline, which body.typ decides from the
+/// structure around it (PDF/UA-1 lets no level be skipped). It is set in size.label and semibold at every level, so
+/// its look does not change with its level: the content's own text style overrides the heading's show rules.
+#let sub-heading(level, root, theme) = heading(
+  level: level,
+  text(size: size(theme.size.label), weight: "semibold", inlines(root.children, theme)),
+)
 
 /// A value of the text class `inline`: one paragraph's content; `boxed` where it is set in a box (inline-node).
 #let inline-text(root, theme, boxed: false) = inlines(root.children, theme, boxed: boxed)

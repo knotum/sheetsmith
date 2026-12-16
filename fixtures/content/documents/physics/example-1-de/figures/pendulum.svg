@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="50mm" height="62mm" viewBox="0 0 50 62">
+  <!-- A spring pendulum, drawn for reference example 1 with sentinel colours and fonts (spec: Figures): a body on a
+       spring, its rest position as a dashed grid line and its deflection s as an arrow. The labels are symbols, the
+       same in every language. -->
+  <rect x="4" y="2" width="34" height="3" fill="#ff00f1"/>
+  <polyline points="21,5 21,10 14,13 28,18 14,23 28,28 14,33 28,38 21,41 21,46" fill="none" stroke="#ff00f2"
+    stroke-width="0.8"/>
+  <rect x="13" y="46" width="16" height="12" fill="#ff00f5" stroke="#ff00f1" stroke-width="0.4"/>
+  <line x1="6" y1="36" x2="44" y2="36" stroke="#ff00f4" stroke-width="0.3" stroke-dasharray="1.5 1.5"/>
+  <line x1="38" y1="36" x2="38" y2="43" stroke="#ff00f3" stroke-width="0.6"/>
+  <path d="M 36 43 L 38 46 L 40 43 Z" fill="#ff00f3"/>
+  <text x="41" y="43" font-family="SS-Math" font-size="5" fill="#ff00f3">s</text>
+  <text x="18" y="54" font-family="SS-Math" font-size="5" fill="#ffffff">m</text>
+  <text x="30" y="22" font-family="SS-Math" font-size="5" fill="#ff00f1">D</text>
+</svg>
