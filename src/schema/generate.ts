@@ -13,10 +13,12 @@ import { z } from "zod";
 
 import { configSchema } from "../config/schema.ts";
 import { toolDir } from "../paths.ts";
+import { documentSchema } from "./document.ts";
 
 /** The generated files by name, below `schema/`. */
 const SCHEMAS: Readonly<Record<string, z.ZodType>> = {
   "config.v1.json": configSchema,
+  "document.v1.json": documentSchema,
 };
 
 const schemaDir = path.join(toolDir, "schema");

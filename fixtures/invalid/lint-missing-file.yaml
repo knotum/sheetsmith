@@ -1,0 +1,13 @@
+# expect: lint/missing-file 10:12
+schema: 1
+kind: worksheet
+title: A pendulum
+subject: physics
+level: { from: 9 }
+topic: Oscillations
+items:
+  - figure:
+      src: figures/pendulum.svg
+      alt: A weight hangs on a string.
+      source: Drawn for the Sheetsmith fixtures
+      license: MIT

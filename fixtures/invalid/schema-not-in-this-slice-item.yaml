@@ -1,0 +1,11 @@
+# expect: schema/not-in-this-slice 9:5
+schema: 1
+kind: worksheet
+title: A pendulum
+subject: physics
+level: { from: 9 }
+topic: Oscillations
+items:
+  - table:
+      head: [Length, Period]
+      rows: [['1.0 m', '2.0 s']]

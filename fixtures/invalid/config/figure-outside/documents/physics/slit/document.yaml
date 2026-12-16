@@ -1,0 +1,13 @@
+# expect: lint/missing-file 10:12
+schema: 1
+kind: worksheet
+title: A single slit
+subject: physics
+level: { from: 9 }
+topic: Waves
+items:
+  - figure:
+      src: ../../../../../figures/slit.svg
+      alt: A wall with a narrow slit and a screen behind it.
+      source: Drawn for the Sheetsmith fixtures
+      license: MIT

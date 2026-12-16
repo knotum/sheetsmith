@@ -1,0 +1,68 @@
+# yaml-language-server: $schema=../../../../../schema/document.v1.json
+schema: 1
+kind: worksheet
+title: Light through a single slit
+subject: physics
+level: { from: 10, to: 11 }
+topic: Waves
+unit: Optics
+difficulty: standard
+duration: 30
+tags: [diffraction, slit]
+authors: [Sheetsmith fixtures]
+lead: |
+  Light passes through a narrow slit in a wall and falls on a screen.
+given:
+  - label: Wavelength
+    value: 600 nm
+problems:
+  - id: setup
+    title: The set-up
+    items:
+      - figure:
+          id: slit-sketch
+          src: figures/slit.svg
+          alt: A wall with a narrow slit, a screen behind it and a ray of light coming from the left.
+          caption: A slit in front of a screen.
+          width: 0.5
+          source: Drawn for the Sheetsmith fixtures
+          license: MIT
+      - part:
+          id: spread
+          prompt: |
+            Name what the light does when it passes the edges of the slit.
+          work: { lines: 2, label: 'Answer:' }
+          solution: |
+            It bends round the edges and spreads out behind the slit.
+          result: It spreads out.
+  - id: pattern
+    title: The pattern on the screen
+    source: Synthetic example
+    given:
+      - label: Slit width
+        value: 0.1 mm
+    items:
+      - text: |
+          The screen shows a bright band in the middle and weaker bands on both sides.
+      - part:
+          id: narrower
+          prompt: |
+            Describe what happens to the middle band when the slit gets narrower.
+          work:
+            - lines: 3
+            - box: 30mm
+              label: 'Sketch:'
+          solution:
+            - heading: A narrower slit
+            - text: |
+                The middle band gets wider and its edges move apart.
+          page_break: [compact]
+      - heading: Going further
+      - break: [write]
+      - part:
+          id: explain
+          prompt: |
+            Explain the change in your own words.
+          work: { box: 4cm }
+          solution: |
+            A narrower slit spreads the light over a wider angle.

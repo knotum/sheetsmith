@@ -1,0 +1,7 @@
+# expect: schema/missing-field 2:1
+schema: 1
+kind: worksheet
+title: A pendulum
+subject: physics
+level: { from: 9 }
+topic: Oscillations

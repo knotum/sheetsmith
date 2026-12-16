@@ -1,0 +1,18 @@
+# expect: lint/missing-solution 14:5
+schema: 1
+kind: worksheet
+title: A pendulum
+subject: physics
+level: { from: 9 }
+topic: Oscillations
+items:
+  - part:
+      id: length
+      prompt: |
+        A longer string makes the swing {{slower}}.
+      work: { lines: 1 }
+  - part:
+      id: period
+      prompt: |
+        Estimate the time of one full swing.
+      work: { lines: 3 }

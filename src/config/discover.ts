@@ -8,12 +8,13 @@ import { readdirSync, statSync } from "node:fs";
 import path from "node:path";
 
 import { SheetsmithError, type Diagnostic } from "../errors.ts";
+import { isFile } from "../files.ts";
 import { CONFIG_FILE } from "./load.ts";
 
 /** A document found in the content root. */
 export interface DocumentEntry {
   readonly slug: string;
-  /** The subject folder; A3 checks that it equals the document's `subject`. */
+  /** The subject folder; the document lint checks that it equals the document's `subject`. */
   readonly subject: string;
   /** The absolute path of its `document.yaml`. */
   readonly file: string;
@@ -125,10 +126,6 @@ export function discoverDocuments(root: string): {
   }
   return { documents, diagnostics };
 }
-
-/** Whether `file` exists and is a regular file (or a link to one), not a directory. */
-const isFile = (file: string): boolean =>
-  statSync(file, { throwIfNoEntry: false })?.isFile() ?? false;
 
 const isYaml = (name: string): boolean => /\.ya?ml$/i.test(name);
 

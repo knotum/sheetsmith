@@ -1,0 +1,10 @@
+# expect: schema/wrong-type 6:16
+schema: 1
+kind: worksheet
+title: A pendulum
+subject: physics
+level: { from: nine }
+topic: Oscillations
+items:
+  - text: |
+      A pendulum swings back and forth.

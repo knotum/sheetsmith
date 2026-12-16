@@ -18,9 +18,14 @@ What the tests guard, on which layer, and how to run them. The rules for adding 
   stub release, a temporary pin and cache, and a stub `fetch`). Negative fixtures live in `fixtures/invalid/`; each
   must produce exactly the one error its first line names, `# expect: <code> <line>:<column>`, with a hint.
   `test/invalid.test.ts` runs them all from one table:
-  - `fixtures/invalid/<name>.yaml` is checked as a document.
-  - `fixtures/invalid/config/<name>/` is a content root, checked as a whole from inside it, for config and discovery
-    errors; the expect line sits in the file the error points to (`sheetsmith.config.yaml`, or a `document.yaml`).
+  - `fixtures/invalid/<name>.yaml` is checked as a document on its own, without a config: the YAML layer, the
+    schema (`schema-*.yaml`) and the document lint (`lint-*.yaml`). A file a fixture refers to, such as a figure,
+    lies in `fixtures/invalid/figures/`.
+  - `fixtures/invalid/config/<name>/` is a content root, checked as a whole from inside it, for errors that need one:
+    config and discovery errors, and the document's subject against the config and its folder
+    (`lint/unknown-subject`, `lint/subject-folder`), and a figure outside the root, by its path or by a symbolic
+    link (`lint/missing-file`, fixtures `config/figure-outside` and `config/figure-symlink`); the expect line sits in
+    the file the error points to (`sheetsmith.config.yaml`, or a `document.yaml`).
     Each also runs through `sheetsmith check`, which must exit with 1 and print `path:line:col code message` and a
     `hint:` line.
 
@@ -28,7 +33,8 @@ What the tests guard, on which layer, and how to run them. The rules for adding 
   A new error code gets a fixture there, not a new test. Not guarded, because a fixture cannot express them: the
   errors without a place in a file (`config/not-found`, `config/unknown-slug`) and `yaml/unreadable` (file
   permissions do not survive git). `fixtures/content/` is the fixture content repository; `just verify` runs
-  `sheetsmith check` on it, so a lint rule that flags valid content fails the loop.
+  `sheetsmith check` on it, so a lint rule that flags valid content fails the loop. Its documents cover the phase-A
+  format: `slit` uses `problems` with every phase-A item and field, `pendulum` the `items` shorthand.
   Every fixture config pins `tool:` to the version in `package.json`, as a content repository must: a version bump
   changes the `tool:` line of `fixtures/content/` and of each `fixtures/invalid/config/*/` in the same commit
   (`fixtures/invalid/config/tool-version/` excepted, which pins another version on purpose).
