@@ -681,7 +681,7 @@ node the renderer cannot draw yet fails with `render/not-implemented`. Each slic
 - _Check:_ none visible beyond the fixture pages.
 - _Tests:_ reference rows incl. `lint/unknown-reference`.
 - _Acceptance criteria:_
-  - [ ] Numbers and references are identical in all variants.
+  - [x] Numbers and references are identical in all variants.
 
 **B4 - Tables and notes.** _(after B3)_
 

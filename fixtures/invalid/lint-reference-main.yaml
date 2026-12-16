@@ -1,0 +1,20 @@
+# expect: lint/unknown-reference 18:44
+schema: 1
+kind: worksheet
+title: A pendulum
+subject: physics
+level: { from: 9 }
+topic: Oscillations
+items:
+  - part:
+      id: period
+      prompt: |
+        Estimate the time of one full swing.
+      solution: |
+        About two seconds.
+  - part:
+      id: length
+      prompt: |
+        Find the length of the string in [@main].
+      solution: |
+        One metre.

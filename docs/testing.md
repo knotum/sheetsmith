@@ -46,7 +46,9 @@ What the tests guard, on which layer, and how to run them. The rules for adding 
   survive git), and the `locale/*` codes, which report an error in the tool's own `locales/*.yaml`: every logic
   test that builds an IR loads the shipped locales, so a broken one fails them all. `fixtures/content/` is the fixture content repository; `just verify` runs
   `sheetsmith check` on it, so a lint rule that flags valid content fails the loop. Its documents cover the phase-A
-  format: `slit` uses `problems` with every phase-A item and field, `pendulum` the `items` shorthand, `line` every
+  format: `slit` uses `problems` with every phase-A item and field (and references to two of its figures, with a figure
+  without an id and one in a solution between them), `pendulum` the
+  `items` shorthand (with a reference to a part), `line` every
   construct of the text grammar in fields of both text classes, `spring` everything the renderer draws since
   slice A5 (a lead with a list, given values, problem titles and sources, headings, breaks, strong, emphasis, code
   and a link), and `ramp` what slice A6 adds (work fields with and without labels, a box, two fields in one part, a
@@ -57,7 +59,9 @@ What the tests guard, on which layer, and how to run them. The rules for adding 
   class, a length and `line`, two `line` gaps in a row, math gaps with and without a width, in a fraction, in an
   exponent and in display math, a gap in a field label, gaps before the first part and in several parts), and `rope`
   text gaps only, so the key's answers can be read as text (a problem's own gap before its first part, a part with a
-  result and gaps, a part with gaps only, a break in the key before a problem's own gap). A clean check writes their IR
+  result and gaps, a part with gaps only, a break in the key before a problem's own gap), and `lever` what slice B3
+  adds, in text only: references to a problem and to parts, one pointing forward to a later problem, in a text item, a
+  prompt, a field label, a solution and a result. A clean check writes their IR
   to `fixtures/content/build/` (ignored by git).
   Every fixture config pins `tool:` to the version in `package.json`, as a content repository must: a version bump
   changes the `tool:` line of `fixtures/content/`, of each `fixtures/render/*/` and of each
@@ -100,20 +104,30 @@ What the tests guard, on which layer, and how to run them. The rules for adding 
     letters "gap" (`\\gap`, no command) must pass. The ownership rows name each gap of `coil` by its answer and the
     owner the spec gives it (_Gaps_, "Ownership"), written from the fixture by hand. The gap lint rules
     (`lint/gap-in-solution`, `lint/gap-outside-problem`, `lint/gap-in-string`) have one negative fixture each.
+    The reference rows (slice B3) name each kind of target the fixtures hold and its printed form, written by hand: a
+    problem ("Problem 1", in `line` and `lever`), a part in a document with problems ("1 a)"; "2 a)" for a forward
+    reference in `lever`) and in one written with `items` ("a)", `pendulum`), figures ("Figure 1" and "Figure 3",
+    `slit`: figures count across problems, a figure without an id counts, a figure in a solution does not); every
+    reference to the target has that form in the full IR and in the student form. `lint/unknown-reference` has two
+    negative fixtures, an id nothing has (`lint-unknown-reference.yaml`) and `main` (`lint-reference-main.yaml`),
+    each reported at the id. Not guarded yet, because the schema rejects the items until their slices: a reference to
+    a table (slice B4) and to a note or a code listing (slices B4 and C1), which must be `lint/unknown-reference`;
+    each slice adds its row or fixture.
 - **Render** (Vitest with the pinned Typst, `*.render.test.ts`): builds fixture documents and reads the PDFs back -
   text, bytes, fonts and layout markers - with `unpdf` (`test/pdf.ts`). Never pixels: the look is checked by hand
   (E-19). Run `pnpm sheetsmith setup` once first. Render tests then run offline: the runner gives Typst no network,
   so a package that is not in `vendor/` fails instead of being downloaded.
   - **Tree-equals-PDF** (`test/build.render.test.ts`): `sheetsmith build` of `fixtures/content/` once; for
-    `pendulum`, `ramp`, `spring` and `rope` in every variant, the PDF's body text (between the theme's top and bottom
+    `pendulum`, `ramp`, `spring`, `rope` and `lever` in every variant, the PDF's body text (between the theme's top and bottom
     margin, so without the running header and the footer) equals, word by word, the text the IR gives for that variant:
     field labels in `write` only, solutions and results in `solution`, the key's lines ("1 a)" and the result) in `key`,
     answer specs, hints and mistakes nowhere. With `rope` (slice B2) a text gap prints nothing in `write` and `compact`
     and its answer in `solution`, and the key has a line "1" for a problem's own gaps and, per part, the result and its
     gaps' answers in document order, separated by "; ". The expected text is written in the test from the spec's tables,
-    not taken from the renderer. `line` (references) and `slit` (a figure) must fail with `render/not-implemented`,
-    until slices B3-B5 draw them, and keep only their `ir.json`: a PDF that an earlier build left (the test writes one
-    first) is removed.
+    not taken from the renderer. A reference prints its label from the IR (slice B3), and the reference rows above pin
+    those labels by hand, so together they show that numbers and references are identical in all variants (B3's
+    acceptance). `slit` (figures) must fail with `render/not-implemented` at each figure, until slice B5 draws them, and keep only its `ir.json`: a PDF that an
+    earlier build left (the test writes one first) is removed; every other fixture, `line` included, builds.
   - **Formulas** (same file): `fall` and `coil` build in every variant, and no PDF's text holds `\`, `$` or `{{`
     (spec, slices B1 and B2), with the vendored mitex (`vendor/preview/mitex/0.2.8/`) and the default theme's math font
     (`themes/default/fonts/LibertinusMath-Regular.otf`); a missing one fails the suite.

@@ -10,8 +10,14 @@ import type { BlockNode, InlineNode } from "./nodes.ts";
 import { parseInlineText, parseText } from "./parse.ts";
 import type { ParseOptions } from "./syntax.ts";
 
-/** Every gap of these values belongs to the part "p". */
-const options: ParseOptions = { gaps: { owner: "p" } };
+/**
+ * Every gap of these values belongs to the part "p", and every reference names figure 1: what a reference names is
+ * the resolver's (`src/ir/references.ts`), whose rows are in `test/ir.test.ts`.
+ */
+const options: ParseOptions = {
+  gaps: { owner: "p" },
+  references: () => ({ kind: "figure", label: "Figure 1" }),
+};
 
 const t = (value: string): InlineNode => ({ type: "text", value });
 const p = (...children: InlineNode[]): BlockNode => ({
@@ -111,7 +117,14 @@ describe("the text grammar parses", () => {
     [
       "a reference",
       "see [@fig-a]",
-      [p(t("see "), { type: "ref", target: "fig-a" })],
+      [
+        p(t("see "), {
+          type: "ref",
+          target: "fig-a",
+          kind: "figure",
+          label: "Figure 1",
+        }),
+      ],
     ],
     [
       "a link with emphasis in its text and brackets in its address",

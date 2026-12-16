@@ -15,6 +15,8 @@
  * - The answer of a gap is literal text: escapes work, markup does not, and math in it is an error (a formula
  *   answer is a math gap, `\gap{…}`). Its owner comes from the caller (`GapPolicy`), as does the error for a gap in
  *   a field that may hold none.
+ * - A reference's id must have the form of an id (`text/reference`); what it names, and how it prints, comes from
+ *   the caller (`ReferenceResolver`), which also reports an id that names nothing, at the id.
  */
 import { idPattern } from "../schema/shared.ts";
 import {
@@ -33,9 +35,11 @@ import {
   isEscapable,
   isWhitespace,
   quote,
+  unresolved,
   type FormulaHandler,
   type GapPolicy,
   type ParseOptions,
+  type ReferenceResolver,
 } from "./syntax.ts";
 
 /** An open `**`, `*` or `[`: where it starts and what it holds so far. */
@@ -80,6 +84,7 @@ class InlineParser {
   private readonly end: number;
   private readonly formula: FormulaHandler;
   private readonly gaps: GapPolicy | undefined;
+  private readonly references: ReferenceResolver;
   private index: number;
 
   constructor(
@@ -93,6 +98,7 @@ class InlineParser {
     this.end = end;
     this.formula = options.formula ?? asWritten;
     this.gaps = options.gaps;
+    this.references = options.references ?? unresolved;
     this.index = start;
   }
 
@@ -463,7 +469,7 @@ class InlineParser {
         "A reference is [@id] with the id of a problem, part or figure, such as [@pendulum]: lower case letters, digits and single hyphens, one id per brackets.",
       );
     }
-    this.add({ type: "ref", target }, at);
+    this.add({ type: "ref", target, ...this.references(target, at + 2) }, at);
     this.index = close + 1;
   }
 

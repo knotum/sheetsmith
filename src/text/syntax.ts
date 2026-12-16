@@ -7,7 +7,7 @@
  * Every such construct can still be written literally with a backslash escape.
  */
 import type { ErrorCode, Finding } from "../errors.ts";
-import type { MathFields } from "./nodes.ts";
+import type { MathFields, ResolvedReference } from "./nodes.ts";
 import type { SourceText } from "./source.ts";
 
 /**
@@ -53,11 +53,29 @@ export type FormulaHandler = (
   gaps: GapPolicy | undefined,
 ) => MathFields;
 
+/**
+ * What the parsers do with the id of a reference, `[@id]`, which starts at `offset` in the value: the IR holds what
+ * this returns beside the node's `type` and `target`. The normaliser passes the resolver of `src/ir/references.ts`,
+ * which knows every target of the document before any text is parsed and fails with `lint/unknown-reference` at
+ * `offset` through `fail` for an id that names none.
+ */
+export type ReferenceResolver = (
+  target: string,
+  offset: number,
+) => ResolvedReference;
+
 export interface ParseOptions {
   readonly formula?: FormulaHandler;
   /** Who owns the gaps of the value, or why it may hold none; see `GapPolicy`. */
   readonly gaps?: GapPolicy;
+  /** How a reference is resolved; every field the builder parses has one. */
+  readonly references?: ReferenceResolver;
 }
+
+/** A reference parsed without a resolver: every field the builder parses has one, so this is a bug. */
+export const unresolved: ReferenceResolver = (target) => {
+  throw new Error(`the reference [@${target}] was parsed without a resolver`);
+};
 
 /** A formula as written: the grammar's own reading, without normalisation, lint or gap resolution. */
 export const asWritten: FormulaHandler = (tex) => ({ tex: tex.text });

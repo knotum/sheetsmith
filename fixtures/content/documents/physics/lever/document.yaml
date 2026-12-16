@@ -1,0 +1,44 @@
+# yaml-language-server: $schema=../../../../../schema/document.v1.json
+# References (slice B3) in text only, so the tree-equals-PDF test reads each printed form: to a problem, to parts of
+# the same and of a later problem (a forward reference), in a text item, a prompt, a field label, a solution and a
+# result, so every variant prints some of them.
+schema: 1
+kind: worksheet
+title: Turning effects on a lever
+subject: physics
+level: { from: 8 }
+topic: Forces
+problems:
+  - id: balance
+    title: A balanced lever
+    items:
+      - text: |
+          A light rod rests on a pivot, with a weight on each side. [@shift] moves the pivot.
+      - part:
+          id: moment
+          prompt: |
+            A weight of 4 N hangs 0.5 m from the pivot. Find its turning effect.
+          work: { lines: 2 }
+          solution: |
+            The weight times its distance from the pivot: 4 N times 0.5 m.
+          result: 2 N m
+      - part:
+          id: other-side
+          prompt: |
+            Use [@moment] to find the weight that balances it 0.25 m from the pivot.
+          work: { lines: 2, label: 'As in [@moment]:' }
+          solution: |
+            Both turning effects are equal, so the weight is the 2 N m from [@moment] divided by 0.25 m.
+          result: 8 N, twice the weight in [@moment]
+  - id: pivot
+    title: Moving the pivot
+    items:
+      - text: |
+          Keep both weights of [@balance] where they hang.
+      - part:
+          id: shift
+          prompt: |
+            The pivot moves towards the heavier weight. Which side goes down? Compare with [@other-side].
+          solution: |
+            The lighter weight now has the longer distance, so its turning effect is larger.
+          result: the side of the lighter weight, unlike in [@other-side]
