@@ -1,0 +1,71 @@
+// `sheet`: one document in one variant (docs/specs/core.md, Render pipeline, step 3). It reads only its arguments:
+// the IR (the student form in write and compact, E-07), the variant, the theme tokens with the footer's
+// templates already expanded by the CLI, the paper size and the revision stamp.
+
+#import "tokens.typ": paint, size
+#import "frame.typ": header-fields, page-footer, page-header, title-block
+#import "body.typ": body
+
+#let variants = ("write", "compact", "solution", "key")
+#let papers = (a4: "a4", letter: "us-letter")
+
+/// Renders `ir` in the variant `mode`. `revision` and `date` are empty strings when there is no stamp.
+#let sheet(ir, mode, theme, paper, revision, date) = {
+  assert(ir.ir == 1, message: "sheetsmith: this package reads IR version 1, not " + str(ir.ir))
+  assert(mode in variants, message: "sheetsmith: unknown variant " + mode)
+  let student = mode in ("write", "compact")
+  // No answer in a student variant: the CLI hands write and compact the student form, which holds none. A full IR
+  // here is a bug in the CLI, and rendering it could print an answer.
+  assert(
+    (ir.form == "student") == student,
+    message: "sheetsmith: the " + mode + " variant needs the " + (if student { "student" } else { "full" }) + " IR",
+  )
+  let meta = ir.meta
+  let (lang, ..rest) = meta.lang.split("-")
+  let region = rest.find(part => part.len() == 2)
+
+  set document(title: meta.title, author: meta.at("authors", default: ()))
+  set page(
+    paper: papers.at(paper),
+    margin: (
+      left: size(theme.page.margin.left),
+      right: size(theme.page.margin.right),
+      top: size(theme.page.margin.top),
+      bottom: size(theme.page.margin.bottom),
+    ),
+    header: page-header(ir, theme),
+    footer: page-footer(ir, mode, theme, revision, date),
+  )
+  // A line box of exactly 1em, so the token size.leading is the distance between baselines.
+  set text(
+    font: theme.font.body,
+    size: size(theme.size.body),
+    fill: paint(theme.color.text),
+    lang: lang,
+    region: region,
+    hyphenate: theme.text.hyphenate,
+    top-edge: 0.8em,
+    bottom-edge: -0.2em,
+  )
+  set par(
+    justify: theme.text.justify,
+    leading: (theme.size.leading - 1) * 1em,
+    spacing: size(theme.space.paragraph),
+  )
+  set list(spacing: size(theme.space.paragraph) / 2)
+  set enum(spacing: size(theme.space.paragraph) / 2)
+  // Typst sets raw text in 0.8em of the text around it, and relative sizes multiply: 1.125em makes inline code 0.9em,
+  // close to the body's x-height in the default fonts.
+  show raw: set text(font: theme.font.mono, size: 1.125em)
+  show link: set text(fill: paint(theme.color.accent))
+  show heading: set text(font: theme.font.heading)
+  show heading: set block(above: size(theme.space.block), below: size(theme.space.paragraph))
+  show heading.where(level: 1): set text(size: size(theme.size.h1), weight: "bold")
+  show heading.where(level: 2): set text(size: size(theme.size.h2), weight: "bold")
+  show heading.where(level: 3): set text(size: size(theme.size.label), weight: "semibold")
+
+  if student { header-fields(ir, theme) }
+  title-block(ir, mode, theme)
+  // The key shows the title block only; its lines of results and gap answers come with slice A6.
+  if mode != "key" { body(ir, mode, theme) }
+}

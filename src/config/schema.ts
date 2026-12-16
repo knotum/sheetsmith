@@ -9,6 +9,7 @@
  */
 import { z } from "zod";
 
+import { localeTag } from "../locale/tag.ts";
 import {
   headerField,
   idPattern,
@@ -39,7 +40,7 @@ export const configSchema = z
       .describe(
         "A built-in theme name such as default, or the path of a theme directory such as ./themes/school.",
       ),
-    lang: languageTag
+    lang: localeTag
       .default("en")
       .describe(
         "The default language of documents: a BCP 47 tag such as en or de-CH.",

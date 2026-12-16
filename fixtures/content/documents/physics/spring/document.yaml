@@ -1,0 +1,61 @@
+# yaml-language-server: $schema=../../../../../schema/document.v1.json
+schema: 1
+kind: worksheet
+title: A weight on a spring
+subject: physics
+level: { from: 9, to: 10 }
+topic: Forces
+unit: Mechanics
+authors: [Sheetsmith fixtures]
+header_fields: [name, date, class]
+lead: |
+  A spring gets longer when a weight hangs on it. This sheet looks at **how far** it
+  stretches and *why* the steps stay the same.
+
+  You need:
+  - a spring and a ruler,
+  - three weights of 100 g each.
+given:
+  - label: Length without a weight
+    value: 10 cm
+  - label: One weight
+    value: 100 g
+problems:
+  - id: stretch
+    title: Stretching the spring
+    source: Synthetic example
+    given:
+      - label: Stretch with one weight
+        value: 2 cm
+    items:
+      - text: |
+          Hang the weights on the spring one after the other and read the length each time.
+      - part:
+          id: two-weights
+          prompt: |
+            Predict the length of the spring with two weights.
+          work: { lines: 2 }
+          solution: |
+            About 14 cm.
+          page_break: [solution]
+      - break: [compact]
+      - heading: Reading the lengths
+      - part:
+          id: steps
+          prompt: |
+            1. Write the three lengths in a list.
+            2. Compare the steps between them.
+          work: { lines: 3 }
+          solution: |
+            The steps are equal: each weight adds 2 cm.
+  - id: record
+    title: Writing it down
+    items:
+      - part:
+          id: columns
+          prompt: |
+            Save the lengths as `spring-data.csv` and name its columns. An example
+            is on [the example page](https://example.org/spring).
+          work: { lines: 3 }
+          solution: |
+            Two columns: the number of weights and the length.

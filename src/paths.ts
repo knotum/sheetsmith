@@ -23,4 +23,10 @@ export const toolPaths = {
    * network or a per-user cache.
    */
   vendor: path.join(toolDir, "vendor"),
+  /** The locales, one `<lang>.yaml` each (spec: _Locales_). */
+  locales: path.join(toolDir, "locales"),
+  /** The built-in themes, one directory each; a config's `theme: default` names `themes/default/`. */
+  themes: path.join(toolDir, "themes"),
+  /** The Typst package `@local/sheetsmith`, staged into each content root's `build/_packages/` before a render. */
+  typst: path.join(toolDir, "typst"),
 } as const;

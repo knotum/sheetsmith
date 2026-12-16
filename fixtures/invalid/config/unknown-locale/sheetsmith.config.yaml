@@ -1,0 +1,4 @@
+# expect: config/wrong-type 3:7
+tool: 0.0.0
+lang: xx
+subjects: { physics: { en: Physics } }

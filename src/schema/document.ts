@@ -9,15 +9,10 @@
  */
 import { z } from "zod";
 
+import { localeTag } from "../locale/tag.ts";
 import { items } from "./items.ts";
 import { laterKeys, type LaterKey } from "./one-key.ts";
-import {
-  headerField,
-  idPattern,
-  languageTag,
-  license,
-  variant,
-} from "./shared.ts";
+import { headerField, idPattern, license, variant } from "./shared.ts";
 import type { RefinementParams } from "./validate.ts";
 import { id, inline, plain, text } from "./values.ts";
 
@@ -109,7 +104,7 @@ export const documentFields = {
     .describe(
       "The document type: worksheet. More kinds come with later versions of the format.",
     ),
-  lang: languageTag
+  lang: localeTag
     .optional()
     .describe(
       "The document's language: a BCP 47 tag such as en or de-CH. Default: the config's lang.",

@@ -1,0 +1,10 @@
+# expect: lint/subject-name 5:10
+schema: 1
+kind: worksheet
+title: A pendulum
+subject: physics
+level: { from: 9 }
+topic: Oscillations
+items:
+  - text: |
+      A pendulum swings back and forth.

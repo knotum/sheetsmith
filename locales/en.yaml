@@ -1,0 +1,17 @@
+# The fixed strings of English documents (docs/specs/core.md, Locales). Every key is required; src/locale/schema.ts
+# describes them. A string may use the placeholders of token templates, but not {t.…}.
+kind:
+  worksheet: Worksheet
+variant:
+  write: Writing space
+  compact: Compact
+  solution: Solution
+  key: Answer key
+problem: Problem
+given: Given
+page: Page
+credits: "{license} · {authors}"
+header:
+  name: Name
+  date: Date
+  class: Class

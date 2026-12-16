@@ -6,6 +6,8 @@
  * - `lint/duplicate-id`: an id used twice among problems, parts and figures, or the reserved `main`. Tables, notes
  *   and code listings join the id space with their slices.
  * - `lint/unknown-subject`: `subject` is not a key of the config's `subjects`.
+ * - `lint/subject-name`: the config names the subject in no language the document's `lang` falls back to, so the
+ *   title block would have no name to print.
  * - `lint/subject-folder`: the document lies in another subject folder than its `subject` names.
  * - `lint/missing-file`: a figure's `src` is not a file, or lies outside the content root, by its path or by a
  *   symbolic link (Typst reads nothing outside it).
@@ -20,6 +22,7 @@ import path from "node:path";
 import type { Config } from "../config/schema.ts";
 import type { Diagnostic } from "../errors.ts";
 import { isFile } from "../files.ts";
+import { fallbacks, nameIn } from "../locale/tag.ts";
 import type { DocumentInput } from "../schema/document.ts";
 import { workFields } from "../schema/fields.ts";
 import {
@@ -171,6 +174,22 @@ function subjectFindings(
         "lint/unknown-subject",
         `the subject "${subject}" is not one of the config's subjects`,
         `Use one of the subjects in sheetsmith.config.yaml (${known.join(", ")}), or add "${subject}" there with its name per language.`,
+      ),
+    ];
+  }
+  const lang = document.lang ?? config?.lang;
+  const names = config?.subjects[subject];
+  if (
+    names !== undefined &&
+    lang !== undefined &&
+    nameIn(names, lang) === undefined
+  ) {
+    return [
+      at(
+        ["subject"],
+        "lint/subject-name",
+        `the subject "${subject}" has no name in the document's language "${lang}"`,
+        `The title block prints the subject's name: add ${fallbacks(lang).at(-1) ?? lang}: <name> to subjects.${subject} in sheetsmith.config.yaml.`,
       ),
     ];
   }
