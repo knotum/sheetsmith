@@ -11,18 +11,20 @@
  *   numbered nor referenced: a solution is printed in one variant only, and numbers must be identical in every
  *   variant.
  * - Tables (slice B4) are numbered the same way with a counter of their own: "Table 1" may follow "Figure 3".
+ * - The figures of a `figures` row (slice B5) count with the other figures where the row stands, from left to right,
+ *   and so does the figure of a `side` block; the parts beside it, in its `items`, are parts of its problem like any
+ *   other and take the next labels.
  *
  * Every variant reads the same IR (the student form is a projection that keeps every number), so numbers and
  * references are identical in all four variants by construction.
  *
- * Slices that add numbered or referable items add them to `numberDocument`, in document order: the figures inside a
- * `figures` row or a `side` block (slice B5) count with the other figures where they stand. Notes and code listings
- * join the id space but are no targets: a reference to one is `lint/unknown-reference` (`references.ts`), so they
- * are never added here.
+ * Slices that add numbered or referable items add them to `numberDocument`, in document order. Notes and code
+ * listings join the id space but are no targets: a reference to one is `lint/unknown-reference` (`references.ts`),
+ * so they are never added here.
  */
 import type { NormalisedDocument } from "../document/normalise.ts";
 import type { Problem } from "../schema/document.ts";
-import type { Figure, Part } from "../schema/items.ts";
+import type { Figure, Part, SidePart } from "../schema/items.ts";
 import type { Table } from "../schema/table.ts";
 
 /** What a reference may point to, with what its printed form needs. */
@@ -42,21 +44,21 @@ export interface Numbering {
   /** The number of `problem`, from 1. */
   problemNumber(problem: Problem): number;
   /** The label of `part`: a, b, c, … */
-  partLabel(part: Part): string;
-  /** The number of the figure item `figure`, from 1. */
+  partLabel(part: Part | SidePart): string;
+  /** The number of the figure `figure` (an item, or one of a row or a side block), from 1. */
   figureNumber(figure: Figure): number;
   /** The number of the table item `table`, from 1. */
   tableNumber(table: Table): number;
 }
 
 /**
- * Numbers every problem, part, figure item and table item of `document` in document order. The numbers are keyed by the
+ * Numbers every problem, part, figure and table item of `document` in document order. The numbers are keyed by the
  * document's own objects, which the IR builder reads afterwards, so there is no second count that could differ.
  */
 export function numberDocument(document: NormalisedDocument): Numbering {
   const targets = new Map<string, Target>();
   const problems = new Map<Problem, number>();
-  const parts = new Map<Part, string>();
+  const parts = new Map<Part | SidePart, string>();
   const figures = new Map<Figure, number>();
   const tables = new Map<Table, number>();
   // Ids are unique (`lint/duplicate-id`); should one repeat, the document fails anyway, and the first one counts.
@@ -69,15 +71,25 @@ export function numberDocument(document: NormalisedDocument): Numbering {
     problems.set(problem, number);
     if (!document.shorthand) register(problem.id, { kind: "problem", number });
     let partCount = 0;
+    const numberPart = (part: Part | SidePart): void => {
+      const label = partLabel(++partCount);
+      parts.set(part, label);
+      register(part.id, { kind: "part", problem: number, label });
+    };
+    const numberFigure = (figure: Figure): void => {
+      const figureNumber = figures.size + 1;
+      figures.set(figure, figureNumber);
+      register(figure.id, { kind: "figure", number: figureNumber });
+    };
     for (const item of problem.items) {
-      if ("part" in item) {
-        const label = partLabel(++partCount);
-        parts.set(item.part, label);
-        register(item.part.id, { kind: "part", problem: number, label });
-      } else if ("figure" in item) {
-        const figureNumber = figures.size + 1;
-        figures.set(item.figure, figureNumber);
-        register(item.figure.id, { kind: "figure", number: figureNumber });
+      if ("part" in item) numberPart(item.part);
+      else if ("figure" in item) numberFigure(item.figure);
+      else if ("figures" in item) item.figures.forEach(numberFigure);
+      else if ("side" in item) {
+        numberFigure(item.side.figure);
+        for (const entry of item.side.items) {
+          if ("part" in entry) numberPart(entry.part);
+        }
       } else if ("table" in item) {
         const tableNumber = tables.size + 1;
         tables.set(item.table, tableNumber);

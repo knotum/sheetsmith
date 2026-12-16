@@ -1,0 +1,12 @@
+schema: 1
+kind: worksheet
+title: A spring
+subject: physics
+level: { from: 9 }
+topic: Oscillations
+items:
+  - figure:
+      src: figures/spring.svg
+      alt: A block hangs from a spring.
+      source: Drawn for the Sheetsmith fixtures
+      license: MIT

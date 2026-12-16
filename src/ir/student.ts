@@ -6,6 +6,9 @@
  * variants receive only `tex_blank`"). Typst therefore never holds an answer while it renders a student variant, and
  * no template code decides whether one is printed.
  *
+ * Figure rows and side blocks (slice B5) are projected like the items they hold: a figure's caption like any inline
+ * text, and a part beside a side block's figure like every part, so it keeps no answer either.
+ *
  * The projection is typed against the student schema, and its result is parsed with that closed schema before it
  * is written, so a key that a later slice adds to the full IR fails here instead of reaching a student PDF. The
  * document fields (`meta`) are copied key by key for the same reason: the student schema lists them itself.
@@ -19,13 +22,18 @@ import type {
 import {
   studentIrSchema,
   type Ir,
+  type IrFigure,
   type IrItem,
   type IrMeta,
+  type IrPart,
+  type IrSideItem,
   type StudentIr,
 } from "./schema.ts";
 
 type StudentProblem = StudentIr["problems"][number];
 type StudentItem = StudentProblem["items"][number];
+type StudentFigure = StudentItem & { type: "figure" };
+type StudentSideItem = (StudentItem & { type: "side" })["items"][number];
 type StudentText = StudentProblem["items"][number] & { type: "text" };
 type StudentInlineRoot = (StudentItem & { type: "heading" })["content"];
 type StudentInline = StudentInlineRoot["children"][number];
@@ -102,16 +110,21 @@ function pick<Source extends object, Key extends keyof Source>(
 function item(entry: IrItem): StudentItem {
   switch (entry.type) {
     case "text":
-      return { type: "text", content: text(entry.content) };
     case "heading":
-      return { type: "heading", content: inline(entry.content) };
+    case "part":
+      return sideItem(entry);
     case "break":
       return entry;
-    case "figure": {
-      const { caption, ...figure } = entry;
+    case "figure":
+      return figure(entry);
+    case "figures":
+      return { type: "figures", figures: entry.figures.map(figure) };
+    case "side": {
+      const { figure: sideFigure, items, ...side } = entry;
       return {
-        ...figure,
-        ...(caption === undefined ? {} : { caption: inline(caption) }),
+        ...side,
+        figure: figure(sideFigure),
+        items: items.map(sideItem),
       };
     }
     case "table": {
@@ -132,22 +145,43 @@ function item(entry: IrItem): StudentItem {
         text: text(content),
       };
     }
-    case "part": {
-      // The answer keys are left behind by naming only what a student may see.
-      const { type, id, label, prompt, work, page_break } = entry;
-      return {
-        type,
-        id,
-        label,
-        prompt: text(prompt),
-        work: work.map(({ label: fieldLabel, ...field }) => ({
-          ...field,
-          ...(fieldLabel === undefined ? {} : { label: inline(fieldLabel) }),
-        })),
-        page_break,
-      };
-    }
   }
+}
+
+/** A text, a heading or a part: what a problem and a side block's column hold alike. */
+function sideItem(entry: IrSideItem): StudentSideItem {
+  switch (entry.type) {
+    case "text":
+      return { type: "text", content: text(entry.content) };
+    case "heading":
+      return { type: "heading", content: inline(entry.content) };
+    case "part":
+      return part(entry);
+  }
+}
+
+function figure(entry: IrFigure): StudentFigure {
+  const { caption, ...fields } = entry;
+  return {
+    ...fields,
+    ...(caption === undefined ? {} : { caption: inline(caption) }),
+  };
+}
+
+function part(entry: IrPart): StudentSideItem & { type: "part" } {
+  // The answer keys are left behind by naming only what a student may see.
+  const { type, id, label, prompt, work, page_break } = entry;
+  return {
+    type,
+    id,
+    label,
+    prompt: text(prompt),
+    work: work.map(({ label: fieldLabel, ...field }) => ({
+      ...field,
+      ...(fieldLabel === undefined ? {} : { label: inline(fieldLabel) }),
+    })),
+    page_break,
+  };
 }
 
 function givenOf(

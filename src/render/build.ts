@@ -10,8 +10,10 @@
  *
  * Errors are collected like the check's: a document the renderer cannot draw yet (`render/not-implemented`), whose
  * formulas lack the vendored mitex or the theme's math font (`render/missing-package`, `render/missing-font`, see
- * `math.ts`), whose render makes Typst warn (`typst/warning`) or that has a unit taller than a page or a gap wider
- * than the text column (`layout/oversize`), fails on its own, and the other documents still build. A check error or a
+ * `math.ts`), whose figures Typst cannot read (`render/figure-file`) or name a font family the theme does not have
+ * (`render/missing-font`, `figures.ts`), whose render makes Typst warn (`typst/warning`) or that has a unit taller
+ * than a page or a gap wider than the text column (`layout/oversize`), fails on its own, and the other documents
+ * still build. A check error or a
  * broken theme stops the build before anything is rendered. A variant whose render failed leaves no PDF behind, and a
  * document that is not rendered at all (a check error, a broken theme, `render/not-implemented`) keeps no staged
  * file, PDF or PNG of an earlier build.
@@ -40,6 +42,7 @@ import {
   wideGapDiagnostics,
   type LayoutReport,
 } from "./layout.ts";
+import { probeFigures, stageFigures } from "./figures.ts";
 import { mathCheck } from "./math.ts";
 import { revisionOf, type Revision } from "./revision.ts";
 import {
@@ -135,7 +138,11 @@ export async function buildContent(
     }
     const math = mathReadiness(ir, locate);
     diagnostics.push(...math.diagnostics);
-    if (!math.ready) {
+    const unreadable = await probeFigures(root, ir, locate);
+    const figures =
+      unreadable.length > 0 ? unreadable : stageFigures(root, ir, theme.value);
+    diagnostics.push(...figures);
+    if (!math.ready || figures.length > 0) {
       removeRendered(root, ir.slug);
       continue;
     }

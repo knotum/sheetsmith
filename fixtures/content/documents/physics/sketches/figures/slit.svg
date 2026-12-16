@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="80mm" height="50mm" viewBox="0 0 80 50">
+  <!-- A slit in a wall and a screen behind it; its label takes its font from the font shorthand. -->
+  <line x1="25" y1="4" x2="25" y2="22" stroke="#ff00f1" stroke-width="1"/>
+  <line x1="25" y1="28" x2="25" y2="46" stroke="#ff00f1" stroke-width="1"/>
+  <line x1="70" y1="4" x2="70" y2="46" stroke="#ff00f1" stroke-width="1"/>
+  <line x1="2" y1="25" x2="25" y2="25" stroke="#ff00f2" stroke-width="0.6"/>
+  <path d="M 25 25 L 70 12 M 25 25 L 70 38" stroke="#ff00f3" stroke-width="0.4" fill="none"/>
+  <text x="62" y="49" style="font: 4px SS-Body; fill: #ff00f1">screen</text>
+</svg>

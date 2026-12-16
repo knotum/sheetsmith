@@ -1,0 +1,17 @@
+# expect: schema/wrong-type 15:14
+schema: 1
+kind: worksheet
+title: A pendulum
+subject: physics
+level: { from: 9 }
+topic: Oscillations
+items:
+  - side:
+      figure:
+        src: figures/slit.svg
+        alt: A slit in a wall.
+        source: Drawn for the Sheetsmith fixtures
+        license: MIT
+      ratio: 0.9
+      items:
+        - text: Light passes the slit.

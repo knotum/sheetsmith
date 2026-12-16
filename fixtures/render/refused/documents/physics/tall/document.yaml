@@ -81,3 +81,24 @@ items:
             - Swing 58.
             - Swing 59.
             - Swing 60.
+  # A figure taller than a page, and a side block whose part's lines make it taller than a page (slice B5): each fails
+  # with layout/oversize at its map in the variants that print it so tall, the side block only in write.
+  - figure:
+      src: figures/pole.svg
+      alt: A pole much higher than a page.
+      width: 1
+      source: Drawn for the Sheetsmith fixtures
+      license: MIT
+  - side:
+      figure:
+        src: figures/pole.svg
+        alt: A short pole.
+        width: 0.2
+        source: Drawn for the Sheetsmith fixtures
+        license: MIT
+      items:
+        - part:
+            id: count
+            prompt: Count the swings.
+            work: { lines: 30 }
+            solution: Sixty.

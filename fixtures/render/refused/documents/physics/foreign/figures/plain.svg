@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="40mm" height="20mm" viewBox="0 0 40 20">
+  <!-- A figure in its own colours that names a font no theme here has. -->
+  <line x1="2" y1="15" x2="38" y2="15" stroke="#268bd2"/>
+  <text x="2" y="10" font-family="'No Such Hand', 'No Such Serif'" font-size="5">length</text>
+</svg>

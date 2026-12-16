@@ -21,9 +21,11 @@
  *
  * Gaps (slice B2, spec: _Gaps_, "Ownership"): the builder reads every problem in document order, so it knows the owner
  * of each field's gaps before it parses the field (`GapPolicy`): the problem until its first part, then the nearest
- * preceding part - its prompt, its field labels and every block after it up to the next part. Slice B5 keeps the rule
- * for a part inside `side.items`: it becomes the owner where it stands. Fields that may hold no gap refuse them, with
- * the error at the gap:
+ * preceding part - its prompt, its field labels and every block after it up to the next part. A part inside a side
+ * block's `items` (slice B5) counts like any other: it becomes the owner where it stands, also of what follows the
+ * block. A side block is read in the order it is printed, its left column before its right one, so with the figure on
+ * the right (the default) the figure's caption comes after the items beside it. Fields that may hold no gap refuse
+ * them, with the error at the gap:
  *
  * - `lint/gap-in-solution`: a part's `solution` (its blocks, captions included), `result`, `hints` and `mistakes`.
  *   These hold the answers themselves or are never printed; a gap there would have no blank to fill in.
@@ -37,7 +39,8 @@
  *
  * Tables and notes (slice B4) are blocks like a text item: their cells, captions, titles and text take the gap policy
  * of where they stand, and in a solution they refuse gaps like every solution block. A table's `align` is written out
- * for every head entry, so the renderer reads one form.
+ * for every head entry, so the renderer reads one form. So are the figures of rows and side blocks (slice B5): a
+ * caption takes the gap policy of where it stands; a side block's `ratio` and `position` are written out.
  */
 import path from "node:path";
 
@@ -48,7 +51,14 @@ import { localeFor, nameIn } from "../locale/tag.ts";
 import type { Diagnostic, Finding, SourceLocation } from "../errors.ts";
 import type { Problem } from "../schema/document.ts";
 import { workFields, type WorkField } from "../schema/fields.ts";
-import type { Figure, Item, Part, SolutionItem } from "../schema/items.ts";
+import type {
+  Figure,
+  Item,
+  Part,
+  Side,
+  SideItem,
+  SolutionItem,
+} from "../schema/items.ts";
 import type { SolutionNote } from "../schema/note.ts";
 import {
   DEFAULT_ALIGN,
@@ -76,10 +86,13 @@ import { referenceResolver } from "./references.ts";
 import {
   IR_VERSION,
   type Ir,
+  type IrFigure,
   type IrItem,
   type IrMeta,
   type IrPart,
   type IrProblem,
+  type IrSide,
+  type IrSideItem,
   type IrSolutionItem,
   type IrWorkField,
 } from "./schema.ts";
@@ -96,6 +109,14 @@ export interface IrOptions {
   /** Figure paths in the IR are relative to this directory: the content root, or a lone file's folder. */
   readonly root: string;
   readonly defaults: DocumentDefaults;
+}
+
+/**
+ * The owner of the gaps that follow, as the builder reads a problem in document order: the problem until its first
+ * part, then each part from where it stands. A part moves it on, also inside a side block.
+ */
+interface Owner {
+  gaps: GapPolicy;
 }
 
 /** The fields of a part that hold its answers or are never printed: no gap there. */
@@ -261,7 +282,7 @@ class IrBuilder {
   /** `at` is the problem's path in the file: `[]` for the `items` shorthand, whose problem is the document. */
   private problem(problem: Problem, at: Path): IrProblem {
     // Gaps before the problem's first part belong to the problem; from each part on, to that part.
-    let owner: GapPolicy = { owner: problem.id };
+    const owner: Owner = { gaps: { owner: problem.id } };
     return {
       id: problem.id,
       number: this.numbering.problemNumber(problem),
@@ -269,12 +290,12 @@ class IrBuilder {
       ...optional("source", problem.source),
       ...optional(
         "given",
-        problem.given && this.given(problem.given, [...at, "given"], owner),
+        problem.given &&
+          this.given(problem.given, [...at, "given"], owner.gaps),
       ),
-      items: problem.items.map((item, itemIndex) => {
-        if ("part" in item) owner = { owner: item.part.id };
-        return this.item(item, [...at, "items", itemIndex], owner);
-      }),
+      items: problem.items.map((item, itemIndex) =>
+        this.item(item, [...at, "items", itemIndex], owner),
+      ),
     };
   }
 
@@ -289,28 +310,19 @@ class IrBuilder {
     }));
   }
 
-  /** `gaps` owns the gaps of the item: its part, or the part or problem before it. */
-  private item(item: Item, at: Path, gaps: GapPolicy): IrItem {
-    if ("text" in item) {
-      return {
-        type: "text",
-        content: this.textOf(item.text, [...at, "text"], gaps),
-      };
-    }
+  /** `owner` owns the gaps of the item: its part, or the part or problem before it; a part moves it on. */
+  private item(item: Item, at: Path, owner: Owner): IrItem {
+    if ("text" in item) return this.textItem(item.text, at, owner.gaps);
     if ("heading" in item) {
-      return {
-        type: "heading",
-        content: this.inlineOf(item.heading, [...at, "heading"], gaps),
-      };
+      return this.headingItem(item.heading, at, owner.gaps);
     }
+    if ("part" in item) return this.partItem(item.part, at, owner);
+    const gaps = owner.gaps;
     if ("break" in item) {
       return {
         type: "break",
         variants: item.break.length === 0 ? [...variants] : item.break,
       };
-    }
-    if ("part" in item) {
-      return this.part(item.part, [...at, "part"], gaps);
     }
     if ("table" in item) {
       return {
@@ -325,10 +337,70 @@ class IrBuilder {
         ...optional("id", item.note.id),
       };
     }
+    if ("figures" in item) {
+      return {
+        type: "figures",
+        figures: item.figures.map((figure, index) =>
+          this.numberedFigure(figure, [...at, "figures", index], gaps),
+        ),
+      };
+    }
+    if ("side" in item) return this.side(item.side, [...at, "side"], owner);
+    return this.numberedFigure(item.figure, [...at, "figure"], gaps);
+  }
+
+  /** An item of a side block's column: a text, a heading or a part, as in a problem. */
+  private sideItem(item: SideItem, at: Path, owner: Owner): IrSideItem {
+    if ("part" in item) return this.partItem(item.part, at, owner);
+    if ("text" in item) return this.textItem(item.text, at, owner.gaps);
+    return this.headingItem(item.heading, at, owner.gaps);
+  }
+
+  private textItem(
+    value: TextSource,
+    at: Path,
+    gaps: GapPolicy,
+  ): Extract<IrItem, { type: "text" }> {
+    return { type: "text", content: this.textOf(value, [...at, "text"], gaps) };
+  }
+
+  private headingItem(
+    value: InlineSource,
+    at: Path,
+    gaps: GapPolicy,
+  ): Extract<IrItem, { type: "heading" }> {
     return {
-      ...this.figure(item.figure, [...at, "figure"], gaps),
-      ...optional("id", item.figure.id),
-      number: this.numbering.figureNumber(item.figure),
+      type: "heading",
+      content: this.inlineOf(value, [...at, "heading"], gaps),
+    };
+  }
+
+  /** A part item: from here on, the part owns the gaps that follow. */
+  private partItem(part: Part, at: Path, owner: Owner): IrPart {
+    owner.gaps = { owner: part.id };
+    return this.part(part, [...at, "part"], owner.gaps);
+  }
+
+  /**
+   * A side block, read in the order it is printed: its left column, then its right one. Its parts move `owner` on, so
+   * a gap after the block belongs to its last part.
+   */
+  private side(side: Side, at: Path, owner: Owner): IrSide {
+    const figure = (): IrFigure =>
+      this.numberedFigure(side.figure, [...at, "figure"], owner.gaps);
+    const items = (): IrSideItem[] =>
+      side.items.map((entry, index) =>
+        this.sideItem(entry, [...at, "items", index], owner),
+      );
+    const left = side.position === "left";
+    const first = left ? figure() : items();
+    const second = left ? items() : figure();
+    return {
+      type: "side",
+      figure: (left ? first : second) as IrFigure,
+      items: (left ? second : first) as IrSideItem[],
+      ratio: side.ratio,
+      position: side.position,
     };
   }
 
@@ -415,6 +487,14 @@ class IrBuilder {
       if ("note" in item) {
         return this.note(item.note, [...itemAt, "note"], gaps);
       }
+      if ("figures" in item) {
+        return {
+          type: "figures",
+          figures: item.figures.map((figure, index) =>
+            this.figure(figure, [...itemAt, "figures", index], gaps),
+          ),
+        };
+      }
       return this.figure(item.figure, [...itemAt, "figure"], gaps);
     });
   }
@@ -465,6 +545,15 @@ class IrBuilder {
         note.title && this.inlineOf(note.title, [...at, "title"], gaps),
       ),
       text: this.textOf(note.text, [...at, "text"], gaps),
+    };
+  }
+
+  /** A numbered figure: an item, or one of a row or a side block. */
+  private numberedFigure(figure: Figure, at: Path, gaps: GapPolicy): IrFigure {
+    return {
+      ...this.figure(figure, at, gaps),
+      ...optional("id", figure.id),
+      number: this.numbering.figureNumber(figure),
     };
   }
 

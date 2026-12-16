@@ -7,6 +7,9 @@
 # alt text of their equation if it were not blanked.
 # Slice B4: gap cells in a table - a cell that is one gap, one with a size, a gap inside a cell's text and a math gap
 # (QXGAPCELL…) - and a table and a note in a solution (QXSOLTABLE, QXSOLNOTE).
+# Slice B5: a figure in a solution, its caption and alt text (QXSOLFIGCAPTION, QXSOLFIGALT), a gap in a figure's
+# caption (QXGAPCAPTION), and a side block with a gap in its figure's caption (QXGAPFIGSIDE) and a part beside it
+# with a gap, a solution and a result (QXGAPSIDE, QXSOLSIDE, QXRESSIDE).
 schema: 1
 kind: worksheet
 title: A pendulum for the leak test
@@ -65,3 +68,33 @@ problems:
                 kind: rule
                 text: |
                   A longer string swings more slowly. QXSOLNOTE
+            - figure:
+                src: figures/bob.svg
+                alt: The bob at rest. QXSOLFIGALT
+                caption: The bob hangs straight down. QXSOLFIGCAPTION
+                width: 0.2
+                source: Drawn for the Sheetsmith fixtures
+                license: MIT
+      - figure:
+          src: figures/bob.svg
+          alt: A bob on a string.
+          caption: The bob swings {{QXGAPCAPTION}} times a minute.
+          width: 0.2
+          source: Drawn for the Sheetsmith fixtures
+          license: MIT
+      - side:
+          figure:
+            src: figures/bob.svg
+            alt: The bob again.
+            caption: The string is {{QXGAPFIGSIDE}} long.
+            width: 0.6
+            source: Drawn for the Sheetsmith fixtures
+            license: MIT
+          items:
+            - part:
+                id: beside
+                prompt: |
+                  The bob is heaviest {{QXGAPSIDE}} the string.
+                solution: |
+                  It hangs at the end. QXSOLSIDE
+                result: At the end. QXRESSIDE

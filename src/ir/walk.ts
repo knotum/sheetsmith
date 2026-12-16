@@ -9,7 +9,10 @@
  * Every node is visited in the order the package draws it, which is also the order in which the key lists a part's gap
  * answers and in which the layout check matches drawn gaps to the IR's (`src/render/layout.ts`): a table's caption,
  * which stands above it, first, then its head and its rows cell by cell - with `transpose`, head entry by head entry,
- * each with its values across; a note's title before its text.
+ * each with its values across; a note's title before its text; a figure, then its caption below it; a figure row's
+ * figures, then their captions, left to right; a side block's left column, then its right one (Typst lays a grid out
+ * cell by cell in that order, and reports its markers so, verified with Typst 0.15.1). The IR builder reads a
+ * document in the same order, so a gap's owner is the part before it as printed (`build.ts`).
  */
 import type { Path } from "../schema/validate.ts";
 import type {
@@ -22,10 +25,17 @@ import { problemPath } from "./paths.ts";
 import type {
   Ir,
   IrItem,
+  IrSideItem,
   IrSolutionItem,
   IrTable,
   IrWorkField,
 } from "./schema.ts";
+
+/** A figure as every form and place holds it: an item, one of a row or a side block, or a solution's. */
+export type IrFigureFields = Omit<
+  Extract<IrSolutionItem, { type: "figure" }>,
+  "type"
+>;
 
 /** One thing the renderer draws, with the path of the field that holds it in the document file. */
 export type IrVisit =
@@ -34,14 +44,21 @@ export type IrVisit =
       readonly node: InlineNode | BlockNode;
       readonly path: Path;
     }
-  | { readonly kind: "figure"; readonly path: Path }
+  | {
+      readonly kind: "figure";
+      readonly figure: IrFigureFields;
+      readonly path: Path;
+    }
   | {
       readonly kind: "field";
       readonly field: IrWorkField;
       readonly path: Path;
     };
 
-/** Every text node (blocks and inline nodes, nested ones too), figure and work field of `ir`, in document order. */
+/**
+ * Every text node (blocks and inline nodes, nested ones too), figure and work field of `ir`, in the order the package
+ * draws them.
+ */
 export function* walkIr(ir: Ir): Generator<IrVisit> {
   if (ir.meta.lead !== undefined) yield* inText(ir.meta.lead, ["lead"]);
   yield* inGiven(ir.meta.given, []);
@@ -86,7 +103,7 @@ function* inGiven(given: Ir["meta"]["given"], path: Path): Generator<IrVisit> {
 }
 
 function* inItem(
-  item: IrItem | IrSolutionItem,
+  item: IrItem | IrSideItem | IrSolutionItem,
   path: Path,
 ): Generator<IrVisit> {
   switch (item.type) {
@@ -97,8 +114,32 @@ function* inItem(
       yield* inInline(item.content, [...path, "heading"]);
       return;
     case "figure":
-      yield { kind: "figure", path: [...path, "figure"] };
+      yield* inFigure(item, [...path, "figure"]);
       return;
+    case "figures": {
+      const at = [...path, "figures"];
+      // The images stand in the row's first grid row, the captions in its second.
+      for (const [index, figure] of item.figures.entries()) {
+        yield { kind: "figure", figure, path: [...at, index] };
+      }
+      for (const [index, figure] of item.figures.entries()) {
+        yield* inCaption(figure, [...at, index]);
+      }
+      return;
+    }
+    case "side": {
+      const at = [...path, "side"];
+      const figure = inFigure(item.figure, [...at, "figure"]);
+      const items = (function* () {
+        for (const [index, entry] of item.items.entries()) {
+          yield* inItem(entry, [...at, "items", index]);
+        }
+      })();
+      if (item.position === "left") yield* figure;
+      yield* items;
+      if (item.position === "right") yield* figure;
+      return;
+    }
     case "table":
       yield* inTable(item, [...path, "table"]);
       return;
@@ -120,22 +161,32 @@ function* inItem(
         if (field.label !== undefined) yield* inInline(field.label, fieldAt);
         yield { kind: "field", field, path: fieldAt };
       }
-      // A text solution and a list of solution blocks are one list in the IR; the field is the solution. A table or a
-      // note can only stand in a list, so it is named by its entry.
+      // A text solution and a list of solution blocks are one list in the IR; the field is the solution. Any other
+      // block can only stand in a list, so it is named by its entry.
       for (const [index, block] of (item.solution ?? []).entries()) {
-        if (block.type === "table" || block.type === "note") {
-          yield* inItem(block, [...at, "solution", index]);
-        } else if (block.type === "figure") {
-          yield { kind: "figure", path: [...at, "solution"] };
-        } else if (block.type === "text") {
+        if (block.type === "text") {
           yield* inText(block.content, [...at, "solution"]);
-        } else yield* inInline(block.content, [...at, "solution"]);
+        } else if (block.type === "heading") {
+          yield* inInline(block.content, [...at, "solution"]);
+        } else yield* inItem(block, [...at, "solution", index]);
       }
       if (item.result !== undefined) {
         yield* inInline(item.result, [...at, "result"]);
       }
       return;
     }
+  }
+}
+
+/** A figure at `path` (its map in the file), then its caption. */
+function* inFigure(figure: IrFigureFields, path: Path): Generator<IrVisit> {
+  yield { kind: "figure", figure, path };
+  yield* inCaption(figure, path);
+}
+
+function* inCaption(figure: IrFigureFields, path: Path): Generator<IrVisit> {
+  if (figure.caption !== undefined) {
+    yield* inInline(figure.caption, [...path, "caption"]);
   }
 }
 

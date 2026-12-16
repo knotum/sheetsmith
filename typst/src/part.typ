@@ -19,6 +19,7 @@
 #import "markers.typ": unit
 #import "table.typ": table-with-caption
 #import "note.typ": note-block
+#import "figure.typ": figure-block, figure-row
 
 /// The prompt with "a)" in the gutter beside its first line. A prompt that starts with a paragraph gets the label at
 /// the start of that paragraph, moved back into the gutter, so the label sits on the first line's baseline even when
@@ -68,8 +69,9 @@
 }
 
 /// One block of a worked solution. Its headings are one level below the problem's own (level 3). `at` is its place in
-/// the IR, `(problem index, item index, block index)`, which names the layout markers of a table or a note.
-#let solution-block(entry, ir, theme, at) = {
+/// the IR, the part's place with the block's index after it, which names the layout markers of a table, a note, a
+/// figure or a figure row; `figure-bytes` reads a staged figure (figure.typ).
+#let solution-block(entry, ir, theme, at, figure-bytes) = {
   let space = size(theme.space.paragraph)
   if entry.type == "text" {
     text-blocks(entry.content, theme)
@@ -79,6 +81,10 @@
     table-with-caption(entry, ir, theme, at, space)
   } else if entry.type == "note" {
     note-block(entry, ir, theme, at, space)
+  } else if entry.type == "figure" {
+    figure-block(entry, ir, theme, at, figure-bytes, space)
+  } else if entry.type == "figures" {
+    figure-row(entry, ir, theme, at, figure-bytes, space)
   } else {
     not-implemented(entry.type)
   }
@@ -88,7 +94,7 @@
 /// none (spec: Solution placement); in phase A every field follows the prompt, so both places are the same. The
 /// result follows it. A rule in the accent colour at the left sets them apart from the prompt; the prompt keeps
 /// to the start of its solution across a page break.
-#let solution-part(item, ir, theme, at) = {
+#let solution-part(item, ir, theme, at, figure-bytes) = {
   let solution = item.at("solution", default: ())
   let shown = solution.len() > 0 or "result" in item
   block(above: size(theme.space.part), sticky: shown, labelled(item, theme))
@@ -100,7 +106,7 @@
       stroke: (left: rule(theme.stroke.rule, theme.color.accent)),
       inset: (left: size(theme.space.paragraph)),
       {
-        for (index, entry) in solution.enumerate() { solution-block(entry, ir, theme, at + (index,)) }
+        for (index, entry) in solution.enumerate() { solution-block(entry, ir, theme, at + (index,), figure-bytes) }
         if "result" in item { par(highlighted(theme, inline-text(item.result, theme))) }
       },
     )),
@@ -108,13 +114,13 @@
 }
 
 /// A part in `mode` (write, compact or solution); it starts on a new page in the variants of its `page_break`. `at` is
-/// its place in the IR, `(problem index, item index)`.
-#let part(item, ir, mode, theme, at) = {
+/// its place in the IR (body.typ); `figure-bytes` reads the figures of its solution.
+#let part(item, ir, mode, theme, at, figure-bytes) = {
   if mode in item.page_break { pagebreak(weak: true) }
   if mode == "write" {
     write-part(item, theme)
   } else if mode == "solution" {
-    solution-part(item, ir, theme, at)
+    solution-part(item, ir, theme, at, figure-bytes)
   } else {
     block(above: size(theme.space.part), labelled(item, theme))
   }

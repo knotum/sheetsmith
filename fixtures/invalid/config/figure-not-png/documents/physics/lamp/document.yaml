@@ -1,0 +1,13 @@
+# expect: lint/figure-file 10:12
+schema: 1
+kind: worksheet
+title: A lamp
+subject: physics
+level: { from: 9 }
+topic: Light
+items:
+  - figure:
+      src: figures/lamp.png
+      alt: A lamp on a desk.
+      source: Drawn for the Sheetsmith fixtures
+      license: MIT

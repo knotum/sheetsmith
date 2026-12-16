@@ -1,0 +1,118 @@
+# yaml-language-server: $schema=../../../../../schema/document.v1.json
+# Figures (slice B5): a figure alone, a row of three, a figure in a solution, a photo, and two side blocks, one with
+# its figure on the right (the default) and one on the left. The SVGs write sentinel colours and fonts, so the theme
+# restyles them; plain.svg keeps its own (styled: false). Figures are numbered in document order, also in rows and
+# side blocks, and the parts beside a side block's figure own the gaps in them as any part does.
+schema: 1
+kind: worksheet
+title: Sketches of oscillations
+subject: physics
+level: { from: 9, to: 10 }
+topic: Oscillations
+problems:
+  - id: hanging
+    title: A pendulum and a spring
+    items:
+      - figure:
+          id: pendulum-sketch
+          src: figures/pendulum.svg
+          alt: A mass on a string hangs from a ceiling, pulled to the right by a small angle.
+          caption: A pendulum of length l with a mass m.
+          width: 0.45
+          source: Drawn for the Sheetsmith fixtures
+          license: MIT
+      - part:
+          id: name-parts
+          prompt: |
+            Name the two quantities marked in [@pendulum-sketch]: l is the {{length}} and m is the {{mass}}.
+          solution:
+            - text: |
+                The letters stand for the length of the string and the mass of the bob.
+            - figure:
+                src: figures/pendulum.svg
+                alt: The pendulum again, for the worked solution.
+                caption: The same pendulum.
+                width: 0.3
+                source: Drawn for the Sheetsmith fixtures
+                license: MIT
+          result: length and mass
+      - figures:
+          - id: slit-sketch
+            src: figures/slit.svg
+            alt: Light passes a slit and spreads out towards a screen.
+            caption: A slit.
+            width: 1
+            source: Drawn for the Sheetsmith fixtures
+            license: MIT
+          - id: spring-sketch
+            src: figures/spring.svg
+            alt: A block hangs from a spring fixed to a ceiling.
+            caption: A spring.
+            width: 0.6
+            source: Drawn for the Sheetsmith fixtures
+            license: MIT
+          - id: plain-graph
+            src: figures/plain.svg
+            alt: A curve that rises quickly at first and then more slowly.
+            caption: A graph in its own colours.
+            width: 1
+            styled: false
+            source: Drawn for the Sheetsmith fixtures
+            license: MIT
+      - part:
+          id: compare
+          prompt: |
+            Which of [@slit-sketch], [@spring-sketch] and [@plain-graph] shows something that oscillates?
+          work: { lines: 2 }
+          solution: |
+            The spring: the block moves up and down about its rest position.
+          result: '[@spring-sketch]'
+  - id: beside
+    title: Beside a figure
+    items:
+      - side:
+          figure:
+            id: spring-beside
+            src: figures/spring.svg
+            alt: The block on the spring, drawn next to the questions.
+            caption: A block on a spring.
+            width: 0.8
+            source: Drawn for the Sheetsmith fixtures
+            license: MIT
+          items:
+            - text: |
+                The block in [@spring-beside] is pulled down and let go.
+            - part:
+                id: motion
+                prompt: |
+                  The block moves {{up and down}} about its rest position.
+                work: { lines: 2, label: 'Why:' }
+                solution: |
+                  The spring pulls it back towards the rest position, and it overshoots.
+                result: up and down
+      - side:
+          position: left
+          ratio: 0.3
+          figure:
+            id: bands-photo
+            src: figures/bands.png
+            alt: A bright band in the middle and weaker bands on both sides.
+            caption: Bands of {{light | width=s}} on a screen.
+            width: 1
+            source: Drawn for the Sheetsmith fixtures
+            license: MIT
+          items:
+            - part:
+                id: bands
+                prompt: |
+                  The middle band in [@bands-photo] is the {{brightest | width=s}} one.
+                solution: |
+                  Most of the light goes straight through the slit.
+                result: the brightest
+      - part:
+          id: after
+          prompt: |
+            Draw a pendulum beside [@pendulum-sketch] that swings twice as slowly as the block of [@motion].
+          work: { box: 30mm }
+          solution: |
+            A pendulum four times as long swings twice as slowly.

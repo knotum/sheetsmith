@@ -2,7 +2,8 @@
 // something to show: "1 a)" ("a)" in a document written with items), then its result and the answers of the gaps it
 // owns, in document order. A problem that owns gaps of its own (before its first part) gets a line before its parts,
 // under its number; in a document written with items that line has no label. The texts of correct choices come with
-// slice C1. The key never shows a prompt, a solution, an answer spec, hints or mistakes.
+// slice C1. The key never shows a prompt, a solution, an answer spec, hints or mistakes. A part beside a side block's figure
+// is listed like any other, where the block is read (slice B5: the left column first).
 //
 // Visual details no token covers (decided in slice B2): the result and the answers follow each other on the line,
 // separated by semicolons (a middle dot read as a product beside formulas); a math gap's answer is set as a formula,
@@ -22,11 +23,16 @@
   if ir.meta.shorthand { item.label + ")" } else { str(problem.number) + "\u{a0}" + item.label + ")" }
 }
 
+/// The figure and the items of a side block in reading order: the left column, then the right.
+#let reading-order(side) = if side.position == "left" { (side.figure,) + side.items } else { side.items + (side.figure,) }
+
+/// A problem's items with each side block replaced by its figure and its items, in reading order.
+#let flat-items(items) = items.map(item => if item.type == "side" { reading-order(item) } else { (item,) }).join(())
+
 /// The answers of the gaps in `value` (any part of the IR), in document order, by owner: `(owner: (answer, …))`, a
 /// text gap's answer as `(text: …)`, a math gap's as `(tex: …)`. The IR's objects keep the document's order (a part's
 /// prompt comes before its fields' labels), so a walk over them meets the gaps as the document has them; a table is
-/// walked as it is printed. Answers sit
-/// only where gaps are allowed: the normaliser refuses a gap in a solution, a result, hints or mistakes.
+/// walked as it is printed, a side block as it is read. Answers sit only where gaps are allowed: the normaliser refuses a gap in a solution, a result, hints or mistakes.
 #let gap-answers(value, found: (:)) = {
   let add(found, owner, answer) = {
     found.insert(owner, found.at(owner, default: ()) + (answer,))
@@ -46,6 +52,9 @@
         range(value.head.len()).map(entry => value.rows.map(row => row.at(entry)))
       } else { value.rows }
       found = gap-answers((value.at("caption", default: ()), printed), found: found)
+    } else if value.at("type", default: none) == "side" {
+      // As the block is read (src/ir/walk.ts): the left column first, so the figure after the items by default.
+      found = gap-answers(reading-order(value), found: found)
     } else {
       for entry in value.values() { found = gap-answers(entry, found: found) }
     }
@@ -66,7 +75,7 @@
     let before = 0
     if owned.len() > 0 {
       if gap-answers(problem.at("given", default: ())).len() == 0 {
-        for item in problem.items {
+        for item in flat-items(problem.items) {
           if item.type == "part" or gap-answers(item).len() > 0 { break }
           if item.type == "break" and "key" in item.variants { pending = true }
           before += 1
@@ -76,7 +85,7 @@
       lines.push((label: label, shown: owned.map(answer-content), new-page: pending))
       pending = false
     }
-    for item in problem.items.slice(before) {
+    for item in flat-items(problem.items).slice(before) {
       if item.type == "break" {
         if "key" in item.variants { pending = true }
       } else if item.type == "part" {

@@ -1,0 +1,16 @@
+# A figure with styled: false whose label names only fonts the theme does not have (slice B5): Typst would set the
+# label in the body font without a warning, so the build fails with render/missing-font at the family in the SVG, and
+# no variant is rendered.
+schema: 1
+kind: worksheet
+title: A figure in a foreign font
+subject: physics
+level: { from: 9 }
+topic: Oscillations
+items:
+  - figure:
+      src: figures/plain.svg
+      alt: A line with the label length.
+      styled: false
+      source: Drawn for the Sheetsmith fixtures
+      license: MIT

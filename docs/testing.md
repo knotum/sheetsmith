@@ -24,8 +24,12 @@ What the tests guard, on which layer, and how to run them. The rules for adding 
   - `fixtures/invalid/config/<name>/` is a content root, checked as a whole from inside it, for errors that need one:
     config and discovery errors, and the document's subject against the config and its folder
     (`lint/unknown-subject`, `lint/subject-folder`), and a figure outside the root, by its path or by a symbolic
-    link (`lint/missing-file`, fixtures `config/figure-outside` and `config/figure-symlink`); the expect line sits in
-    the file the error points to (`sheetsmith.config.yaml`, or a `document.yaml`). A `lang` without a locale is a
+    link (`lint/missing-file`, fixtures `config/figure-outside` and `config/figure-symlink`), and a figure that writes
+    a colour other than a sentinel (`lint/sentinel`, `config/figure-sentinel`), and a figure file Typst could not
+    read (`lint/figure-file`: a `.png` that is no PNG, `config/figure-not-png`, and an SVG whose `<image>` refers to
+    another file, `config/figure-link`); the expect line sits in the file the
+    error points to (`sheetsmith.config.yaml`, a `document.yaml`, or an SVG, where it is an XML comment
+    `<!-- expect: <code> <line>:<column> -->`). A `lang` without a locale is a
     `schema/wrong-type` (`schema-unknown-locale.yaml`) or a `config/wrong-type` (`config/unknown-locale`), and a
     subject without a name in the document's language a `lint/subject-name` (`config/subject-name`).
     Each also runs through `sheetsmith check`, which must exit with 1 and print `path:line:col code message` and a
@@ -45,7 +49,11 @@ What the tests guard, on which layer, and how to run them. The rules for adding 
   widths that add up to more than 1 (`schema-table-widths.yaml`), a cell written as a number
   (`schema-table-cell-number.yaml`) or left empty (`schema-table-cell-empty.yaml`; one of only whitespace is
   `text/empty`, `text-table-cell-blank.yaml`) and an unknown note kind (`schema-note-kind.yaml`); a table's and a note's id
-  share the document's ids (`lint/duplicate-id`, `lint-duplicate-id-table-note.yaml`).
+  share the document's ids (`lint/duplicate-id`, `lint-duplicate-id-table-note.yaml`), and a problem's id that repeats
+  a part's of an earlier problem is reported at the later one (`lint-duplicate-id-later-problem.yaml`). Figure rows and side blocks
+  (slice B5) have one fixture per rule of their keys: a row of one figure (`schema-figures-count.yaml`), a `ratio`
+  out of range (`schema-side-ratio.yaml`) and an unknown `position` (`schema-side-position.yaml`), each
+  `schema/wrong-type`.
   A new error code gets a fixture there, not a new test - except a `text/*` code, which gets a row in the text
   grammar table (below). Not guarded, because a fixture cannot express them: the errors without a place in a file
   (`config/not-found`, `config/unknown-slug`, `render/revision` from the environment variables, `typst/error`,
@@ -75,7 +83,10 @@ What the tests guard, on which layer, and how to run them. The rules for adding 
   references to tables; a table and notes in a solution; a note of every kind, with and without a title; and `swing`
   the same in plain text only, for the tree-equals-PDF comparison: notes with and without a title, a numbered table
   with a caption that holds a gap, decimal cells, a gap cell and a gap after text, a transposed table, a table and a
-  note in a solution. A clean check writes their IR
+  note in a solution; and `sketches` what slice B5 adds: a figure, a row of three (one with `styled: false`), a
+  figure in a solution, a PNG, and two side blocks, the figure on the right and on the left, with parts that own gaps
+  and a gap in a caption; its SVGs write sentinel colours and fonts as attributes, in `style` attributes, in a style
+  sheet and in the `font` shorthand. A clean check writes their IR
   to `fixtures/content/build/` (ignored by git).
   Every fixture config pins `tool:` to the version in `package.json`, as a content repository must: a version bump
   changes the `tool:` line of `fixtures/content/`, of each `fixtures/render/*/` and of each
@@ -111,12 +122,25 @@ What the tests guard, on which layer, and how to run them. The rules for adding 
   - **Token templates** (`src/theme/template.test.ts`): one `test.each` table of templates and values with their
     expansion, written by hand: an empty value removes its placeholder and one adjacent " · " (an empty licence,
     no authors, both, an empty `{variant}`), and the page counters stay counters.
+  - **Sentinels** (`src/svg/sentinels.test.ts`, slice B5): one `test.each` table of SVG snippets and the values
+    `lint/sentinel` finds in them, at their offsets: a fill, a stroke in a `style` attribute, a colour in a style
+    sheet, a font family, a fallback family after a sentinel, the `font` shorthand, a gradient's fallback colour,
+    `currentColor`, a colour after a family quoted with `&quot;` (whose `;` ends no declaration) and an entity
+    declaration (its text could hold any markup) are found; sentinels in any case, `none`, `#ffffff`, `inherit`, a
+    gradient reference, the `font` shorthand with a keyword size and a colour outside a paint property are not. One
+    table of SVGs and their staged form with the default theme's values, written by hand: colours in attributes, a
+    family quoted in an attribute, a `style` attribute and a style sheet, a family between `&quot;` quotes, the body
+    family for a file whose text names none, and a sentinel outside a declaration left as it is. That a figure
+    with `styled: false` is not linted but still substituted is shown by `sketches` (it checks clean, and the render
+    test reads its staged `plain.svg`).
   - **IR** (`test/ir.test.ts`): the IR of every document in `fixtures/content/`, and its student form (what `write`
     and `compact` receive, without any answer), validates against the committed `schema/ir.v1.json`, read by Ajv rather
     than by the zod schema it is generated from; a student IR whose formula holds an answer (`\gapanswer` or an
     unresolved `\gap` in `tex`, or an answer beside `tex_blank`) must fail it, while one with a line break before the
     letters "gap" (`\\gap`, no command) must pass. The ownership rows name each gap of `coil` by its answer and the
-    owner the spec gives it (_Gaps_, "Ownership"), written from the fixture by hand. The gap lint rules
+    owner the spec gives it (_Gaps_, "Ownership"), written from the fixture by hand, and (slice B5) three gaps of
+    `sketches`: one beside a side block's figure belongs to the part there, and a caption of a figure on the left to
+    the part before the block, which is read first. The gap lint rules
     (`lint/gap-in-solution`, `lint/gap-outside-problem`, `lint/gap-in-string`, and from slice B4
     `lint/gap-in-table-head`) have one negative fixture each.
     The reference rows (slice B3) name each kind of target the fixtures hold and its printed form, written by hand: a
@@ -124,8 +148,10 @@ What the tests guard, on which layer, and how to run them. The rules for adding 
     reference in `lever`) and in one written with `items` ("a)", `pendulum`), figures ("Figure 1" and "Figure 3",
     `slit`: figures count across problems, a figure without an id counts, a figure in a solution does not); every
     reference to the target has that form in the full IR and in the student form; tables ("Table 1" and "Table 3",
-    `stretch`, slice B4: tables count across problems, a table in a solution does not), and one row gives the
-    numbers of all tables of `stretch` in the full IR and in the student form. `lint/unknown-reference` has three
+    `stretch`, slice B4: tables count across problems, a table in a solution does not), figures in `sketches` (slice
+    B5: "Figure 1" to "Figure 6" across a figure, a row, left to right, and two side blocks, the figure in a solution
+    not counted) and a part beside a side block's figure ("2 a)"), and one row gives the numbers of all tables of
+    `stretch` in the full IR and in the student form. `lint/unknown-reference` has three
     negative fixtures, an id nothing has (`lint-unknown-reference.yaml`), `main` (`lint-reference-main.yaml`) and
     a note's id (`lint-reference-note.yaml`), each reported at the id. Not guarded yet, because the schema rejects
     the item until its slice: a reference to a code listing (slice C1), which must be `lint/unknown-reference`.
@@ -134,7 +160,8 @@ What the tests guard, on which layer, and how to run them. The rules for adding 
   (E-19). Run `pnpm sheetsmith setup` once first. Render tests then run offline: the runner gives Typst no network,
   so a package that is not in `vendor/` fails instead of being downloaded.
   - **Tree-equals-PDF** (`test/build.render.test.ts`): `sheetsmith build` of `fixtures/content/` once; for
-    `pendulum`, `ramp`, `spring`, `rope`, `lever` and `swing` in every variant, the PDF's body text (between the theme's top and bottom
+    `pendulum`, `ramp`, `spring`, `rope`, `lever`, `swing` and `slit` in every variant, and the `key` of `sketches`
+    (its SVGs hold labels, which are in the text layer of every other variant), the PDF's body text (between the theme's top and bottom
     margin, so without the running header and the footer) equals, word by word, the text the IR gives for that variant:
     field labels in `write` only, solutions and results in `solution`, the key's lines ("1 a)" and the result) in `key`,
     answer specs, hints and mistakes nowhere. With `rope` (slice B2) a text gap prints nothing in `write` and `compact`
@@ -145,9 +172,17 @@ What the tests guard, on which layer, and how to run them. The rules for adding 
     acceptance). With `swing` (slice B4) a note prints its kind's label, " · " and its title, then its text; a table
     "Table n" and its caption above it, then its head and its rows, a transposed table each head entry with its values
     across; a gap cell prints nothing in `write` and `compact`; and the key lists the caption's answer before the
-    cells', as it is printed above the table. `slit` (figures) must fail with `render/not-implemented` at each
-    figure, until slice B5 draws them, and keep only its `ir.json`: a PDF that an
-    earlier build left (the test writes one first) is removed; every other fixture, `line` included, builds.
+    cells', as it is printed above the table. With `slit` (slice B5) a numbered figure prints "Figure n" and its
+    caption below it, a figure in a solution its caption only; with `sketches` the key lists a part beside a side
+    block's figure like any other, a side block read left column first. Every fixture builds without an error.
+  - **Theme switch** (same file, slice B5): `sketches` is built with the default theme and, in a temporary content root
+    whose config names it, with `_test`. For each, the staged `pendulum.svg` holds the theme's text, series and grid
+    colours and its body and math families (written in the test from the two `tokens.json` files), its root the
+    body family and the text colour as defaults (a label that names no fill takes the theme's text colour), and no
+    sentinel;
+    the staged `plain.svg` (`styled: false`) holds the theme's text colour for its one sentinel; and the PDF embeds
+    exactly the theme's fonts (Source Sans 3 in `_test` only for `plain.svg`, which names it). The source SVGs are
+    never written.
   - **Formulas** (same file): `fall` and `coil` build in every variant, and no PDF's text holds `\`, `$` or `{{`
     (spec, slices B1 and B2), with the vendored mitex (`vendor/preview/mitex/0.2.8/`) and the default theme's math font
     (`themes/default/fonts/LibertinusMath-Regular.otf`); a missing one fails the suite.
@@ -190,7 +225,15 @@ What the tests guard, on which layer, and how to run them. The rules for adding 
     `solution`: a column narrower than its numbers fails instead of printing each number on two lines, and a column
     without room instead of being set in the margin; the gaps are matched to the
     cells in the order Typst draws them, caption first, a transposed table head entry by head entry), and `fill`, a
-    field of size `fill` (`render/not-implemented` until slice C2).
+    field of size `fill` (`render/not-implemented` until slice C2), which keeps only its `ir.json`: a PDF that an
+    earlier build left (the test writes one first) is removed. Slice B5 adds to `tall` a figure taller than a page
+    (`layout/oversize` at the figure in `write`, `compact` and `solution`) and a side block whose part's lines make it
+    so (at the block, in `write` only); to `narrow` a gap wider than the items column of a side block and one in a
+    caption wider than its column of a figure row (at the prompt and at the caption, in `write` and `compact`; each
+    column is marked with its width); and `foreign`, a figure with `styled: false` whose label names only fonts the
+    theme lacks, which Typst would set in the body font without a warning (`render/missing-font` at the family in the
+    SVG, before Typst runs, no PDF, also none of an earlier build); and `broken`, a figure whose SVG is not
+    well-formed (`render/figure-file` at the place Typst's SVG reader names in it, no PDF either).
   - **Leak test** (`test/leak.render.test.ts`): `fixtures/render/leak/` is a document whose solution, result,
     answer, hints and mistakes carry sentinel words (`QX…`). Each variant's PDF must contain none of those it may not
     show (spec: _Rules of the arc_) - not in the text layer (pdf.js through the fonts' ToUnicode maps, whitespace
@@ -204,7 +247,11 @@ What the tests guard, on which layer, and how to run them. The rules for adding 
     well. Every gap's answer is a sentinel as well (`QXGAP…`): text gaps with and without a size, before the first
     part, in a prompt and in a field label, math gaps with and without a width, inline and in display math, and (slice
     B4) gap cells of a table: a whole cell, one with a size, a gap after text and a math gap. A table and a note in a
-    solution carry sentinels of the solution (`QXSOLTABLE`, `QXSOLNOTE`). None may
+    solution carry sentinels of the solution (`QXSOLTABLE`, `QXSOLNOTE`), and so do (slice B5) a figure in a solution,
+    its caption and its alt text, which is a PDF string (`QXSOLFIGCAPTION`, `QXSOLFIGALT`, found in the `solution`
+    text layer and bytes), and the solution and the result of a part beside a side block's figure (`QXSOLSIDE`,
+    `QXRESSIDE`); a gap in a figure's caption, in a side block's figure's caption and one beside a side block's figure
+    are gaps like any other (`QXGAPCAPTION`, `QXGAPFIGSIDE`, `QXGAPSIDE`). None may
     reach `write` or `compact`, in the text layer or in the bytes, where a math gap's answer would be the alt text of
     its equation; the positive control finds them in the `solution` text layer (but for the label's, which only
     `write` prints), the math gaps' in its bytes, and all in the `key`. A change to the projection, the leak rules,

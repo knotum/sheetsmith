@@ -1,6 +1,7 @@
 // `sheet`: one document in one variant (docs/specs/core.md, Render pipeline, step 3). It reads only its arguments:
 // the IR (the student form in write and compact, E-07), the variant, the theme tokens with the footer's
-// templates already expanded by the CLI, the paper size and the revision stamp.
+// templates already expanded by the CLI, the paper size, the revision stamp, and `figure-bytes`, the function of the
+// staged render.typ that reads a figure the CLI staged (figure.typ).
 
 #import "tokens.typ": paint, size
 #import "frame.typ": header-fields, page-footer, page-header, title-block
@@ -11,8 +12,9 @@
 #let variants = ("write", "compact", "solution", "key")
 #let papers = (a4: "a4", letter: "us-letter")
 
-/// Renders `ir` in the variant `mode`. `revision` and `date` are empty strings when there is no stamp.
-#let sheet(ir, mode, theme, paper, revision, date) = {
+/// Renders `ir` in the variant `mode`. `revision` and `date` are empty strings when there is no stamp; `figure-bytes`
+/// reads a figure by its path from the content root.
+#let sheet(ir, mode, theme, paper, revision, date, figure-bytes: none) = {
   assert(ir.ir == 1, message: "sheetsmith: this package reads IR version 1, not " + str(ir.ir))
   assert(mode in variants, message: "sheetsmith: unknown variant " + mode)
   let student = mode in ("write", "compact")
@@ -76,5 +78,5 @@
   area-marker(theme)
   if student { header-fields(ir, theme) }
   title-block(ir, mode, theme)
-  if mode == "key" { key(ir, theme) } else { body(ir, mode, theme) }
+  if mode == "key" { key(ir, theme) } else { body(ir, mode, theme, figure-bytes) }
 }

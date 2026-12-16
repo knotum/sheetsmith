@@ -19,8 +19,10 @@
  * a table row, named by the block's place in the IR (`blockAt` in `src/ir/paths.ts`) and, for a row, its index among
  * the printed rows; every cell of a row is a unit with the row's name, and a table's head, which Typst lays out again
  * on every page the table spans, brings its markers along each time. So a name may occur more than once: its markers
- * are paired in order, each start with the next end, and a unit that does not fit is reported once. Figures and side
- * blocks join with slice B5. A table cell's start marker also gives the cell's position, the room for its content
+ * are paired in order, each start with the next end, and a unit that does not fit is reported once. Slice B5 adds a
+ * figure with its caption, a figure row and a side block, named like a note; the parts beside a side block's figure
+ * keep their own units, and a unit inside one that is reported is not reported again (a part beside a figure, a note
+ * in its solution). A table cell's start marker also gives the cell's position, the room for its content
  * within the inset and, for content that cannot break (a number of a decimal column), its width: Typst sets content
  * wider than its cell past the cell's edges, over the next cell or off the page, without a warning, and `measure`
  * cannot tell, as it returns at most the width it is given. `wideCellDiagnostics` fails such a number with
@@ -33,8 +35,9 @@
  * widths and the gap line pitch (spec: _Test contract_, "Gap sizes and the gap line pitch"). A blank or slot is never
  * broken across lines, so one wider than the rest of its line moves to the next, and one wider than the text column
  * runs off the right edge of the page, again without a warning: the build fails every box that ends right of the text
- * area, and every box in a table cell that runs past the cell's room, with `layout/oversize` at the field that holds
- * the gap (`wideGapDiagnostics`). The gap markers carry no place in the document; the gaps a variant draws are matched
+ * area, every box in a table cell that runs past the cell's room, and (slice B5) every box in a column of a side block
+ * or a figure row that runs past the column, whose top left corner and width the package marks, with
+ * `layout/oversize` at the field that holds the gap (`wideGapDiagnostics`). The gap markers carry no place in the document; the gaps a variant draws are matched
  * to them in the order the package draws them, which `walkIr` follows (a table's caption first; a transposed table
  * head entry by head entry with its values). A table cell that is exactly one gap is an empty box with the gap's
  * markers, so it is one gap box like any other, and a table's head, which is drawn again on every page, holds no gap
@@ -65,7 +68,7 @@ const position = {
 /** What a unit is: one of a part's (`markers.typ`), or a note or a table row, by the block's place in the IR. */
 const partUnit = { part: z.string(), field: z.int().min(0) };
 const blockUnit = {
-  block: z.array(z.int().min(0)).min(2).max(3),
+  block: z.array(z.int().min(0)).min(2).max(4),
   row: z.int().min(0).optional(),
   /**
    * A table cell's start marker: its printed column, its inset at either side and the width left for its content,
@@ -92,11 +95,25 @@ const gapMarker = z.strictObject({
   y: z.number(),
 });
 
+/**
+ * The top left corner of a column of a side block (`items` or `figure`) or of a figure row (the figure's index), and
+ * its width, in points.
+ */
+const columnMarker = z.strictObject({
+  block: z.array(z.int().min(0)).min(2).max(4),
+  column: z.union([z.enum(["items", "figure"]), z.int().min(0)]),
+  room: z.number(),
+  page: z.int().min(1),
+  x: z.number(),
+  y: z.number(),
+});
+
 const layoutReportSchema = z.strictObject({
   /** The bottom and right edges of the text area, from the top and the left of the page, in points. */
   area: z.strictObject({ bottom: z.number(), right: z.number() }),
   units: z.array(marker),
   gaps: z.array(gapMarker),
+  columns: z.array(columnMarker),
 });
 
 export type LayoutReport = z.output<typeof layoutReportSchema>;
@@ -214,9 +231,10 @@ export function gapBoxes(report: LayoutReport): GapBox[] {
 }
 
 /**
- * `layout/oversize` for each overflow, at the part (or field), the note or the table row in the document; `locate`
+ * `layout/oversize` for each overflow, at the part (or field), the block or the table row in the document; `locate`
  * maps a path in the file. Once a table's head does not fit, only the head is reported: every row after it is pushed
- * down by it, and a row would be reported that is not too tall itself.
+ * down by it, and a row would be reported that is not too tall itself. A unit inside another that is reported - a part
+ * beside a side block's figure, a table in its solution - is not reported again.
  */
 export function oversizeDiagnostics(
   found: readonly Overflow[],
@@ -234,59 +252,96 @@ export function oversizeDiagnostics(
         : [],
     ),
   );
-  return found.flatMap(({ unit, split }) => {
-    const problem = split ? "breaks across pages" : "is taller than a page";
-    if ("block" in unit) {
-      const { block, path } = blockAt(ir, unit.block);
-      const pushedDown =
-        block.type === "table" &&
-        !block.transpose &&
-        (unit.row ?? 0) > 0 &&
-        tallHeads.has(JSON.stringify(unit.block));
-      return pushedDown
-        ? []
-        : [
-            blockOversize(
-              block,
-              path,
-              unit.row,
-              `${problem} in ${variant}`,
-              locate,
-            ),
-          ];
-    }
-    const { part, field } = unit;
-    const partPath = paths.get(part);
-    if (partPath === undefined) {
-      throw new Error(`a layout marker names the unknown part "${part}"`);
-    }
-    return field === 0
-      ? {
-          code: "layout/oversize",
-          message: `part "${part}" does not fit in ${variant}: its prompt with its first work field ${problem}`,
-          hint: "A part's prompt is printed on one page with its first field (only the first 30 mm of a field taller than 120 mm). Shorten the prompt (context before the part can be a text item of its own) or make the first field smaller.",
-          location: locate(partPath),
-        }
-      : {
-          code: "layout/oversize",
-          message: `part "${part}" does not fit in ${variant}: its work field ${field + 1} ${problem}`,
-          hint: "A work field up to 120 mm is never split across pages: make it smaller, or write it as two fields.",
-          location: locate([...partPath, "work", field]),
-        };
-  });
+  const reported = found.flatMap(
+    ({ unit, split }): { path: Path; diagnostic: Diagnostic }[] => {
+      const problem = split ? "breaks across pages" : "is taller than a page";
+      if ("block" in unit) {
+        const { block, path } = blockAt(ir, unit.block);
+        const pushedDown =
+          block.type === "table" &&
+          !block.transpose &&
+          (unit.row ?? 0) > 0 &&
+          tallHeads.has(JSON.stringify(unit.block));
+        if (pushedDown) return [];
+        const diagnostic = blockOversize(
+          block,
+          path,
+          unit.row,
+          `${problem} in ${variant}`,
+          locate,
+        );
+        return [{ path, diagnostic }];
+      }
+      const { part, field } = unit;
+      const partPath = paths.get(part);
+      if (partPath === undefined) {
+        throw new Error(`a layout marker names the unknown part "${part}"`);
+      }
+      const diagnostic: Diagnostic =
+        field === 0
+          ? {
+              code: "layout/oversize",
+              message: `part "${part}" does not fit in ${variant}: its prompt with its first work field ${problem}`,
+              hint: "A part's prompt is printed on one page with its first field (only the first 30 mm of a field taller than 120 mm). Shorten the prompt (context before the part can be a text item of its own) or make the first field smaller.",
+              location: locate(partPath),
+            }
+          : {
+              code: "layout/oversize",
+              message: `part "${part}" does not fit in ${variant}: its work field ${field + 1} ${problem}`,
+              hint: "A work field up to 120 mm is never split across pages: make it smaller, or write it as two fields.",
+              location: locate([...partPath, "work", field]),
+            };
+      return [{ path: partPath, diagnostic }];
+    },
+  );
+  return reported
+    .filter(({ path }) => !reported.some((outer) => isInside(path, outer.path)))
+    .map(({ diagnostic }) => diagnostic);
 }
 
-/** How a message names a table or note: "table 1", with its id when it has one, or where it stands. */
-function blockName(block: MarkedBlock): string {
-  const id = "id" in block && block.id !== undefined ? ` "${block.id}"` : "";
-  if (block.type === "note") return `the note${id}`;
-  return "number" in block
-    ? `table ${block.number}${id}`
-    : "the table in a solution";
-}
+/** Whether the path `inner` lies strictly inside the path `outer`. */
+const isInside = (inner: Path, outer: Path): boolean =>
+  inner.length > outer.length &&
+  outer.every((key, index) => inner[index] === key);
 
 /**
- * `layout/oversize` for a note, or for the printed row `row` of a table, at `path` in the file; `problem` says what is
+ * How a message names a marked block: "table 1" or "figure 2", with its id when it has one, or where it stands; a
+ * figure row and a side block by the figures they hold.
+ */
+function blockName(block: MarkedBlock): string {
+  const id = "id" in block && block.id !== undefined ? ` "${block.id}"` : "";
+  switch (block.type) {
+    case "note":
+      return `the note${id}`;
+    case "figures": {
+      const numbers = block.figures.flatMap((figure) =>
+        "number" in figure ? [figure.number] : [],
+      );
+      return numbers.length === 0
+        ? "the figure row in a solution"
+        : `the row of figures ${numbers.join(", ")}`;
+    }
+    case "side":
+      return `the side block of figure ${block.figure.number}`;
+    default:
+      return "number" in block
+        ? `${block.type} ${block.number}${id}`
+        : `the ${block.type} in a solution`;
+  }
+}
+
+/** What to do about a block that does not fit on a page; a table's rows have their own hints. */
+const OVERSIZE_HINTS = {
+  note: "A note is printed on one page: shorten its text, or split it into two notes, or a note and a text item.",
+  figure:
+    "A figure is printed on one page with its caption: make it smaller (width), or shorten the caption.",
+  figures:
+    "A figure row is printed on one page with its captions: make its figures smaller (width), or shorten the captions.",
+  side: "A side block is printed on one page, its figure beside its items: move items after the block, or make the figure smaller.",
+} as const;
+
+/**
+ * `layout/oversize` for a block, or for the printed row `row` of a table, at `path` in the file; `problem` says what is
  * wrong with it. A table's row is reported at its list of cells; the head row, and with `transpose` a printed row,
  * which is a head entry with its values, at the head entry.
  */
@@ -298,11 +353,11 @@ function blockOversize(
   locate: (path: Path) => SourceLocation,
 ): Diagnostic {
   const name = blockName(block);
-  if (block.type === "note") {
+  if (block.type !== "table") {
     return {
       code: "layout/oversize",
       message: `${name} ${problem}`,
-      hint: "A note is printed on one page: shorten its text, or split it into two notes, or a note and a text item.",
+      hint: OVERSIZE_HINTS[block.type],
       location: locate(path),
     };
   }
@@ -383,7 +438,9 @@ function cellAt(
 } {
   const { block, path } = blockAt(ir, cell.block);
   if (block.type !== "table") {
-    throw new Error(`a cell marker names a note: ${JSON.stringify(cell)}`);
+    throw new Error(
+      `a cell marker names a ${block.type}: ${JSON.stringify(cell)}`,
+    );
   }
   const [entry, row] = block.transpose
     ? [cell.row, cell.column - 1]
@@ -474,6 +531,35 @@ export function wideCellDiagnostics(
   });
 }
 
+/** A column of a side block or a figure row as laid out: the path in the file of what it holds, and its edges. */
+interface ColumnBox {
+  readonly path: Path;
+  /** From the left of the page, in points. */
+  readonly left: number;
+  readonly right: number;
+  /** How to make room in it. */
+  readonly hint: string;
+}
+
+/** How to widen a column: one of a figure row, or a side block's items or figure column. */
+const COLUMN_HINTS = {
+  row: "A figure row shares the text width among its figures.",
+  items:
+    "A side block shares the text width between its figure and its items: a smaller ratio gives the items more of it.",
+  figure:
+    "A side block shares the text width between its figure and its items: a larger ratio gives the figure's column more of it.",
+} as const;
+
+/** Every column of `report`: a side block's two, a figure row's one per figure. */
+function columnBoxes(report: LayoutReport, ir: Ir): ColumnBox[] {
+  return report.columns.map(({ block, column, x, room }) => ({
+    path: [...blockAt(ir, block).path, column],
+    left: x,
+    right: x + room,
+    hint: COLUMN_HINTS[typeof column === "number" ? "row" : column],
+  }));
+}
+
 /** Whether `path` is a table cell's, in a row: a head holds no gap (`lint/gap-in-table-head`). */
 const inCell = (path: Path): boolean =>
   path.some((key, index) => key === "table" && path[index + 1] === "rows");
@@ -502,8 +588,9 @@ function blankPaths(ir: Ir, variant: Variant): Path[] {
 
 /**
  * `layout/oversize` for each gap of `report` that does not fit where it stands, at the field that holds it: one in a
- * table cell runs past either edge of the cell's room (a right-aligned cell overflows to the left), any other past the
- * right edge of the text area. A table cell that is exactly one gap is drawn no wider than its cell.
+ * table cell runs past either edge of the cell's room (a right-aligned cell overflows to the left), one in a column of
+ * a side block or a figure row past either edge of the column, any other past the right edge of the text area. A table
+ * cell that is exactly one gap is drawn no wider than its cell.
  *
  * @throws {Error} when the variant drew another number of gaps than the IR holds for it, or a gap in a cell has no
  * cell: a bug in Sheetsmith
@@ -527,11 +614,28 @@ export function wideGapDiagnostics(
       return [JSON.stringify(at.path), { ...cell, ...at }];
     }),
   );
+  const columns = columnBoxes(report, ir);
   return boxes.flatMap((box, index) => {
     const at = paths[index];
     if (at === undefined) throw new Error(`no gap at ${index}`);
     const width = `a gap ${mm(box.width)} mm wide`;
     if (!inCell(at)) {
+      // The innermost column the gap stands in, if any: a centred caption overflows on both sides.
+      const column = columns.findLast(({ path }) => isInside(at, path));
+      if (column !== undefined) {
+        if (
+          box.x >= column.left - WIDTH_TOLERANCE_PT &&
+          box.x + box.width <= column.right + WIDTH_TOLERANCE_PT
+        ) {
+          return [];
+        }
+        return {
+          code: "layout/oversize",
+          message: `${width} runs past its column (${mm(column.right - column.left)} mm) in ${variant}`,
+          hint: `A gap is never broken across lines, so it must fit the column it stands in, less the space of a part's label: make it narrower, or write width=line for the rest of the line. ${column.hint}`,
+          location: locate(at),
+        };
+      }
       if (box.x + box.width <= report.area.right + WIDTH_TOLERANCE_PT) {
         return [];
       }
