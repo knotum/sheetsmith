@@ -12,25 +12,29 @@
 // The part label sits in the gutter (space.label-gutter) beside the prompt; fields, solution and result sit in the
 // column beside the gutter.
 
-#import "tokens.typ": paint, rule, size
+#import "tokens.typ": rule, size
 #import "text.typ": inline-text, not-implemented, text-blocks
 #import "fields.typ": field-parts
+#import "gaps.typ": highlighted
 #import "markers.typ": unit
 
-/// "a)" in the gutter, `body` beside it.
-#let labelled(item, theme, body) = grid(
-  columns: (size(theme.space.label-gutter), 1fr),
-  text(size: size(theme.size.label), weight: "semibold", item.label + ")"), body,
-)
+/// The prompt with "a)" in the gutter beside its first line. A prompt that starts with a paragraph gets the label at
+/// the start of that paragraph, moved back into the gutter, so the label sits on the first line's baseline even when
+/// the line is taller than the text, as one with a math gap's slot or a fraction is (decided in slice B2: in a grid
+/// cell of its own, the label stayed at the top of such a line). Any other prompt has the label beside its top.
+#let labelled(item, theme) = {
+  let gutter = size(theme.space.label-gutter)
+  let label = box(width: gutter, text(size: size(theme.size.label), weight: "semibold", item.label + ")"))
+  if item.prompt.children.first().type == "paragraph" {
+    // Full width, as the grid column was: display math is centred on the column, not on the prompt's text.
+    block(width: 100%, pad(left: gutter, text-blocks(item.prompt, theme, lead: h(-gutter) + label)))
+  } else {
+    grid(columns: (gutter, 1fr), label, text-blocks(item.prompt, theme))
+  }
+}
 
 /// `body` in the column beside the gutter.
 #let in-column(theme, body) = pad(left: size(theme.space.label-gutter), body)
-
-/// The result line: token highlight.weight, highlight.color and, with highlight.underline, underlined.
-#let highlighted(theme, body) = {
-  let marked = text(weight: theme.highlight.weight, fill: paint(theme.highlight.color), body)
-  if theme.highlight.underline { underline(marked) } else { marked }
-}
 
 /// write: the prompt with the first field is one unbreakable unit (for a field taller than 120 mm only its first
 /// 30 mm), every further field up to 120 mm another (spec: Page breaking). A part without work is its prompt only.
@@ -38,7 +42,7 @@
   let fields = item.work
   let space = size(theme.space.paragraph)
   if fields.len() == 0 {
-    block(above: size(theme.space.part), labelled(item, theme, text-blocks(item.prompt)))
+    block(above: size(theme.space.part), labelled(item, theme))
     return
   }
   for (index, field) in fields.enumerate() {
@@ -47,7 +51,7 @@
     let below = if tail == none { auto } else { 0pt }
     if index == 0 {
       unit(key, above: size(theme.space.part), below: below, {
-        labelled(item, theme, text-blocks(item.prompt))
+        labelled(item, theme)
         block(above: space, in-column(theme, head))
       })
     } else if tail == none {
@@ -62,11 +66,11 @@
 }
 
 /// One block of a worked solution. Its headings are one level below the problem's own (level 3).
-#let solution-block(entry) = {
+#let solution-block(entry, theme) = {
   if entry.type == "text" {
-    text-blocks(entry.content)
+    text-blocks(entry.content, theme)
   } else if entry.type == "heading" {
-    heading(level: 4, inline-text(entry.content))
+    heading(level: 4, inline-text(entry.content, theme))
   } else {
     not-implemented(entry.type)
   }
@@ -79,7 +83,7 @@
 #let solution-part(item, theme) = {
   let solution = item.at("solution", default: ())
   let shown = solution.len() > 0 or "result" in item
-  block(above: size(theme.space.part), sticky: shown, labelled(item, theme, text-blocks(item.prompt)))
+  block(above: size(theme.space.part), sticky: shown, labelled(item, theme))
   if not shown { return }
   block(
     above: size(theme.space.paragraph),
@@ -88,8 +92,8 @@
       stroke: (left: rule(theme.stroke.rule, theme.color.accent)),
       inset: (left: size(theme.space.paragraph)),
       {
-        for entry in solution { solution-block(entry) }
-        if "result" in item { par(highlighted(theme, inline-text(item.result))) }
+        for entry in solution { solution-block(entry, theme) }
+        if "result" in item { par(highlighted(theme, inline-text(item.result, theme))) }
       },
     )),
   )
@@ -103,6 +107,6 @@
   } else if mode == "solution" {
     solution-part(item, theme)
   } else {
-    block(above: size(theme.space.part), labelled(item, theme, text-blocks(item.prompt)))
+    block(above: size(theme.space.part), labelled(item, theme))
   }
 }

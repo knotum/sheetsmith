@@ -1,0 +1,19 @@
+# expect: lint/gap-in-string 15:33
+schema: 1
+kind: worksheet
+title: A slit
+subject: physics
+level: { from: 10 }
+topic: Optics
+items:
+  - figure:
+      id: slit
+      src: figures/slit.svg
+      source: Sheetsmith fixtures
+      license: CC0-1.0
+      # An author who means a gap here would print its answer in the alt text of every variant.
+      alt: Light through a slit {{spreads out}}.
+  - part:
+      id: width
+      prompt: |
+        A narrower slit makes the pattern {{wider}}.

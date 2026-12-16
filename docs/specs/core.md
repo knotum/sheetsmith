@@ -672,8 +672,8 @@ node the renderer cannot draw yet fails with `render/not-implemented`. Each slic
 - _Tests:_ leak test extended to gap answers incl. alt text; markers around gaps measure their width within 0.5 mm;
   ownership rows.
 - _Acceptance criteria:_
-  - [ ] No gap answer appears in `write` or `compact`, in text or in alt text.
-  - [ ] A mutation probe (render answers into `tex_blank`) makes the leak test fail; shown in the PR.
+  - [x] No gap answer appears in `write` or `compact`, in text or in alt text.
+  - [x] A mutation probe (render answers into `tex_blank`) makes the leak test fail; shown in the PR.
 
 **B3 - References and numbering.** _(after B2)_
 

@@ -2,7 +2,8 @@
  * Loads one document and builds its IR: YAML with positions and lint (`src/yaml/`), the document schema, then the
  * document lint and the IR builder with the text grammar (`src/ir/`). As in the YAML loader, a layer runs only when
  * the one before found nothing, so an author never sees a lint finding about a value the schema already rejected.
- * The lint and the text grammar read a valid document independently, so their errors are reported together.
+ * The lint and the text grammar read a valid document independently, so their errors are reported together. The
+ * rules that need the parsed text, such as a part's gaps for `lint/missing-solution`, run on the IR once it is built.
  */
 import path from "node:path";
 
@@ -12,7 +13,7 @@ import type { Ir } from "../ir/schema.ts";
 import { documentSchema } from "../schema/document.ts";
 import { validate, type Validated } from "../schema/validate.ts";
 import { loadYamlFile } from "../yaml/load.ts";
-import { lintDocument, type LintContext } from "./lint.ts";
+import { lintDocument, missingSolutions, type LintContext } from "./lint.ts";
 import { normalise } from "./normalise.ts";
 
 /** What loading knows beyond the file; without a part, the rules and values that need it fall back. */
@@ -37,6 +38,7 @@ export function loadDocument(
     root: context.root ?? folder,
     defaults: documentDefaults(context.config),
   });
+  if (built.ok) findings.push(...missingSolutions(built.value, loaded.yaml));
   if (built.ok && findings.length === 0) return built;
   const diagnostics = [...findings, ...(built.ok ? [] : built.diagnostics)];
   return { ok: false, diagnostics: diagnostics.sort(byLocation) };

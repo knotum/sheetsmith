@@ -13,7 +13,8 @@
  * - A `[` that is neither `[@id]` nor the start of `[text](url)` is literal, as in CommonMark; so is one that a `*`
  *   or `**` closes over (`*the interval [0, 1)*`), or that an emphasis crosses (`[a *b] c*`).
  * - The answer of a gap is literal text: escapes work, markup does not, and math in it is an error (a formula
- *   answer is a math gap, `\gap{…}`, slice B2).
+ *   answer is a math gap, `\gap{…}`). Its owner comes from the caller (`GapPolicy`), as does the error for a gap in
+ *   a field that may hold none.
  */
 import { idPattern } from "../schema/shared.ts";
 import {
@@ -28,10 +29,12 @@ import {
   asWritten,
   fail,
   failBackslash,
+  gapOwner,
   isEscapable,
   isWhitespace,
   quote,
   type FormulaHandler,
+  type GapPolicy,
   type ParseOptions,
 } from "./syntax.ts";
 
@@ -76,6 +79,7 @@ class InlineParser {
   private readonly start: number;
   private readonly end: number;
   private readonly formula: FormulaHandler;
+  private readonly gaps: GapPolicy | undefined;
   private index: number;
 
   constructor(
@@ -88,6 +92,7 @@ class InlineParser {
     this.start = start;
     this.end = end;
     this.formula = options.formula ?? asWritten;
+    this.gaps = options.gaps;
     this.index = start;
   }
 
@@ -319,7 +324,7 @@ class InlineParser {
         String.raw`Put LaTeX between the dollar signs, or write \$ for a dollar sign.`,
       );
     }
-    this.add({ type: "math", tex: this.formula(tex, false) }, at);
+    this.add({ type: "math", ...this.formula(tex, false, this.gaps) }, at);
     this.index = close + 1;
   }
 
@@ -363,7 +368,7 @@ class InlineParser {
           "text/gap-answer",
           offset,
           "$ in the answer of a text gap",
-          String.raw`The answer of a text gap is plain text. A formula answer is a math gap inside math: $U = \gap{…}$ (slice B2). A literal dollar sign is \$.`,
+          String.raw`The answer of a text gap is plain text. A formula answer is a math gap inside math: $U = \gap{…}$. A literal dollar sign is \$.`,
         );
       } else {
         text += char;
@@ -381,7 +386,11 @@ class InlineParser {
         "Write the answer inside the braces, such as {{induction}}: the solution variant prints it and the key lists it.",
       );
     }
-    this.add({ type: "gap", answer: value, width: this.widthOf(options) }, at);
+    const width = this.widthOf(options);
+    this.add(
+      { type: "gap", answer: value, width, owner: gapOwner(this.gaps, at) },
+      at,
+    );
     this.index = offset + 2;
   }
 
@@ -610,7 +619,7 @@ export function failGapInMath(
         "text/gap-in-math",
         offset,
         "{{ inside math: a text gap cannot stand in a formula, and LaTeX would print its answer",
-        String.raw`A gap inside a formula is a math gap, such as $v = \gap{s / t}$ (slice B2 of docs/specs/core.md). For a LaTeX group inside a group, write { { with a space.`,
+        String.raw`A gap inside a formula is a math gap, such as $v = \gap{s / t}$. For a LaTeX group inside a group, write { { with a space.`,
       );
     }
   }

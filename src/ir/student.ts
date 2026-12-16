@@ -1,19 +1,21 @@
 /**
  * The student form of the IR (E-07, _Rules of the arc_: no answer in a student variant): what `write` and
  * `compact` receive in place of the full IR. It drops every part's `solution`, `result`, `answer`, `hints` and
- * `mistakes`, and every text gap's answer (`{{…}}`), wherever a gap may sit. Typst therefore never holds an answer
- * while it renders a student variant, and no template code decides whether one is printed.
- *
- * A math gap (`\gap{…}`) keeps its answer inside the formula's `tex`, and blanking it is slice B2's (`tex_blank`).
- * Until then a formula with `\gap` has no student form: the student schema's math nodes reject it, so the projection
- * throws rather than pass the answer on. The build refuses such a formula before it projects
- * (`render/not-implemented`, `src/render/unsupported.ts`), so an author never meets this error.
+ * `mistakes`, every text gap's answer (`{{…}}`) and owner, wherever a gap may sit, and of a formula with gaps its
+ * `tex`, which holds the answers: such a formula keeps only `tex_blank` and its gaps' widths (spec: _Gaps_, "Student
+ * variants receive only `tex_blank`"). Typst therefore never holds an answer while it renders a student variant, and
+ * no template code decides whether one is printed.
  *
  * The projection is typed against the student schema, and its result is parsed with that closed schema before it
  * is written, so a key that a later slice adds to the full IR fails here instead of reaching a student PDF. The
  * document fields (`meta`) are copied key by key for the same reason: the student schema lists them itself.
  */
-import type { InlineNode, InlineRoot, TextRoot } from "../text/nodes.ts";
+import type {
+  InlineNode,
+  InlineRoot,
+  MathFields,
+  TextRoot,
+} from "../text/nodes.ts";
 import {
   studentIrSchema,
   type Ir,
@@ -57,7 +59,7 @@ const PLAIN_META_KEYS = [
 /**
  * The student form of `ir`.
  *
- * @throws {Error} when the result is not a valid student IR: a bug, or a formula with `\gap` before slice B2
+ * @throws {Error} when the result is not a valid student IR: a bug
  */
 export function studentIr(ir: Ir): StudentIr {
   const { meta } = ir;
@@ -149,7 +151,7 @@ function text(root: TextRoot): StudentTextRoot {
         case "list":
           return { ...block, items: block.items.map(inlines) };
         case "math_display":
-          return block;
+          return { type: block.type, ...formula(block) };
       }
     }),
   };
@@ -165,11 +167,25 @@ function inlines(
   return nodes.map(node) as [StudentInline, ...StudentInline[]];
 }
 
+/**
+ * A formula as a student variant receives it: `tex` without gaps, else `tex_blank` and the gaps' widths only. Its
+ * fields are named, so a field a later slice adds to a formula stays out until it is listed here.
+ */
+function formula(
+  fields: MathFields,
+): Omit<Extract<StudentInline, { type: "math" }>, "type"> {
+  const { tex, tex_blank, gaps } = fields;
+  if (tex_blank === undefined || gaps === undefined) return { tex };
+  return { tex_blank, gaps: gaps.map(({ width }) => ({ width })) };
+}
+
 /** A gap keeps only its size; every node that holds inline nodes is projected through. */
 function node(entry: InlineNode): StudentInline {
   switch (entry.type) {
     case "gap":
       return { type: "gap", width: entry.width };
+    case "math":
+      return { type: "math", ...formula(entry) };
     case "strong":
     case "emph":
       return { type: entry.type, children: inlines(entry.children) };
@@ -177,7 +193,6 @@ function node(entry: InlineNode): StudentInline {
       return { ...entry, children: inlines(entry.children) };
     case "text":
     case "code":
-    case "math":
     case "ref":
       return entry;
   }

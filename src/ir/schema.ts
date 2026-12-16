@@ -13,12 +13,11 @@
  * Two forms share this schema (E-07, _Rules of the arc_): the **full** IR that the normaliser writes, which the
  * `solution` and `key` variants receive, and the **student** form that `write` and `compact` receive
  * (`src/ir/student.ts`). The student form has no `solution`, `result`, `answer`, `hints` or `mistakes` in a part, no
- * answer in a gap and no `\gap` in a formula: its objects are closed and its math nodes refuse `\gap`, so such a
- * key or formula fails the schema rather than reaching Typst. `form` says which one a file holds, and the renderer
- * refuses a full IR for a student variant.
+ * answer or owner in a gap, and of a formula with gaps only `tex_blank` and the gaps' widths: its objects are closed
+ * and its math nodes refuse `\gap` and `\gapanswer`, so such a key or formula fails the schema rather than reaching
+ * Typst. `form` says which one a file holds, and the renderer refuses a full IR for a student variant.
  *
- * Not a stable public interface before the web phase; slices B1-B3 add the gap resolution of math and the kind and
- * label of references.
+ * Not a stable public interface before the web phase; slice B3 adds the kind and label of references.
  */
 import { z } from "zod";
 

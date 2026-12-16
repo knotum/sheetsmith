@@ -1,0 +1,35 @@
+# yaml-language-server: $schema=../../../../../schema/document.v1.json
+# Text gaps only, so the tree-equals-PDF test reads every answer: a problem's own gap before its first part, gaps in a
+# prompt and a field label after a result, and a break in the key before a problem's own gap.
+schema: 1
+kind: worksheet
+title: Waves on a rope
+subject: physics
+level: { from: 8 }
+topic: Waves
+problems:
+  - id: rope
+    title: A wave on a rope
+    items:
+      - text: |
+          A wave on a rope carries {{energy | width=s}}, not the rope itself.
+      - part:
+          id: speed
+          prompt: |
+            The speed of the wave is its wavelength times its {{frequency}}.
+          work: { lines: 1, label: 'Its unit: {{metres per second}}' }
+          result: speed = wavelength × frequency
+      - part:
+          id: tension
+          prompt: |
+            On a tighter rope the wave runs {{faster | width=s}}.
+  - id: pulse
+    title: A pulse
+    items:
+      - break: [key]
+      - text: |
+          At a fixed end a pulse comes back {{upside down}}.
+      - part:
+          id: free
+          prompt: |
+            At a free end it comes back {{the right way up | width=line}}

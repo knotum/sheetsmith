@@ -2,54 +2,76 @@
 // never markup, so nothing an author writes is read as Typst (E-05): quotes stay as typed, `#` and `*` stay
 // characters.
 //
-// Formulas are drawn by math.typ. Gaps and references come with slices B2 and B3: the CLI refuses a document that holds
-// them before Typst runs (render/not-implemented); the panics below only guard that promise.
+// Formulas are drawn by math.typ, gaps by gaps.typ; both need the theme, so every function here takes it. References
+// come with slice B3: the CLI refuses a document that holds one before Typst runs (render/not-implemented); the panic
+// below only guards that promise.
 
 #import "math.typ": formula
+#import "gaps.typ": block-has-gap, pitched, text-gap
 
 #let not-implemented(type) = panic(
   "sheetsmith: render/not-implemented: " + type + " (the CLI should have refused this document)",
 )
 
-/// One inline node.
-#let inline-node(node) = {
+/// One inline node. `boxed` is true where the node is set in a box (a given value): a gap of width `line` cannot end
+/// the line there (gaps.typ).
+#let inline-node(node, theme, boxed: false) = {
   let type = node.type
+  let inlines(nodes) = nodes.map(child => inline-node(child, theme, boxed: boxed)).join()
   if type == "text" {
     node.value
   } else if type == "strong" {
-    strong(node.children.map(inline-node).join())
+    strong(inlines(node.children))
   } else if type == "emph" {
-    emph(node.children.map(inline-node).join())
+    emph(inlines(node.children))
   } else if type == "code" {
     raw(node.value)
   } else if type == "link" {
-    link(node.url, node.children.map(inline-node).join())
+    link(node.url, inlines(node.children))
   } else if type == "math" {
-    formula(node.tex)
+    formula(node, theme)
+  } else if type == "gap" {
+    text-gap(node, theme, boxed: boxed)
   } else {
     not-implemented(type)
   }
 }
 
-/// Inline nodes in a row: the content of a paragraph, a list item or an inline value.
-#let inlines(nodes) = nodes.map(inline-node).join()
+/// Whether `node` is a gap of width `line`, after which the next line starts (gaps.typ).
+#let ends-line(node) = node.type == "gap" and node.width == "line"
 
-/// A value of the text class `inline`: one paragraph's content.
-#let inline-text(root) = inlines(root.children)
+/// Inline nodes in a row: the content of a paragraph, a list item or an inline value. Text right after a gap that
+/// ends its line loses its leading space, which would otherwise indent the next line; in a box (`boxed`) no gap ends
+/// its line.
+#let inlines(nodes, theme, boxed: false) = {
+  let shown(index, node) = if (
+    not boxed and index > 0 and node.type == "text" and ends-line(nodes.at(index - 1))
+  ) {
+    node.value.trim(at: start)
+  } else { inline-node(node, theme, boxed: boxed) }
+  nodes.enumerate().map(((index, node)) => shown(index, node)).join()
+}
 
-/// One block: a paragraph, a flat list of inline items, or display math.
-#let block-node(node) = {
-  if node.type == "paragraph" {
-    par(inlines(node.children))
+/// A value of the text class `inline`: one paragraph's content; `boxed` where it is set in a box (inline-node).
+#let inline-text(root, theme, boxed: false) = inlines(root.children, theme, boxed: boxed)
+
+/// One block: a paragraph, a flat list of inline items, or display math. A block with gaps gets the gap line pitch.
+/// `lead` is set at the start of a paragraph (a part's label, part.typ).
+#let block-node(node, theme, lead: none) = {
+  let body = if node.type == "paragraph" {
+    par(lead + inlines(node.children, theme))
   } else if node.type == "list" {
-    let items = node.items.map(inlines)
+    let items = node.items.map(item => inlines(item, theme))
     if node.ordered { enum(..items) } else { list(..items) }
   } else if node.type == "math_display" {
-    formula(node.tex, block: true)
+    formula(node, theme, block: true)
   } else {
     not-implemented(node.type)
   }
+  if block-has-gap(node) { pitched(theme, body) } else { body }
 }
 
-/// A value of the text class `text`: its blocks in order.
-#let text-blocks(root) = root.children.map(block-node).join()
+/// A value of the text class `text`: its blocks in order; `lead` starts the first block when it is a paragraph.
+#let text-blocks(root, theme, lead: none) = {
+  root.children.enumerate().map(((index, node)) => block-node(node, theme, lead: if index == 0 { lead })).join()
+}

@@ -9,7 +9,7 @@
  */
 import { z } from "zod";
 
-import { MATH_GAP } from "../math/latex.ts";
+import { idPattern } from "../schema/shared.ts";
 import { length } from "../schema/values.ts";
 
 /** The size classes of a gap (spec: _Gaps_, "Sizes"); `m` is the default. */
@@ -22,6 +22,27 @@ export const gapWidth = z
     "s (25 mm), m (45 mm), l (80 mm), line (the rest of the line), or a length such as 30mm.",
   );
 
+/**
+ * The width of a math gap: the classes and lengths of a text gap, except `line`, which is the rest of a text line
+ * and has no meaning inside a formula.
+ */
+export const mathGapWidth = z
+  .union([z.enum(["s", "m", "l"]), length])
+  .describe(
+    "s (25 mm), m (45 mm), l (80 mm) or a length such as 30mm; never smaller than the theme's field.gap-math-min.",
+  );
+
+/**
+ * The part or problem a gap belongs to (spec: _Gaps_, "Ownership"): the nearest preceding part of the same problem
+ * in document order, or the problem for a gap before its first part. The key lists a gap's answer under its owner.
+ */
+const gapOwner = z
+  .string()
+  .regex(idPattern)
+  .describe(
+    "The id of the part the gap belongs to, or of its problem for a gap before the problem's first part.",
+  );
+
 /** Literal text; never empty (the parser merges neighbours and drops empty runs). */
 const textNode = z.strictObject({
   type: z.literal("text"),
@@ -29,52 +50,115 @@ const textNode = z.strictObject({
 });
 
 /**
- * The LaTeX of a formula without its delimiters, as the normaliser leaves it (`src/math/`): linted with KaTeX
- * strict, `µ` and `μ` written as `\mu`, `\num{…}` resolved for the document's language. The renderer sets it with
- * mitex and uses it as the equation's alt text.
+ * The names of a math gap command, `\gap{…}` or `\gap[…]{…}`, and of the command that marks a resolved gap's
+ * answer, `\gapanswer{…}` (spec: _Gaps_, "Resolution"). The normaliser resolves every `\gap` (`src/math/gaps.ts`),
+ * so none reaches Typst in any form; `\gapanswer` holds an answer, so it is in no student form.
  */
-const tex = z
-  .string()
-  .min(1)
-  .describe(
-    "The formula's LaTeX, normalised and linted: µ as \\mu, \\num{…} resolved; also the equation's alt text.",
-  );
-
-/** Inline math. Slice B2 adds the gap resolution of math (`tex_blank`, `gaps`). */
-const mathNode = z.strictObject({
-  type: z.literal("math"),
-  tex,
-});
+const GAP_COMMAND = "gap";
+const ANSWER_COMMAND = "gap(?:answer)?";
 
 /**
- * Math as a student variant may receive it: without a `\gap` command, since `\gap{…}` holds its answer in the
- * formula (spec: _Gaps_, "Resolution"). Until slice B2 writes `tex_blank`, a formula with a gap has no student form:
- * the projection fails on it (`src/ir/student.ts`), and the build refuses such a formula before it projects
- * (`render/not-implemented`). A JSON Schema pattern rather than a refinement, so `schema/ir.v1.json` states the rule
- * as well.
+ * A LaTeX string without the control word `command` (a regular expression source for its name). The string is read
+ * token by token as LaTeX reads it: a character, a control symbol (`\\`, `\{`, …) or a whole control word, so the
+ * letters after a line break (`\\gap`) are no command, as for the normaliser (`controlWord` in `src/math/latex.ts`).
  */
-const studentTex = z
-  .string()
-  .regex(new RegExp(String.raw`^(?![\s\S]*${MATH_GAP.source})[\s\S]+$`))
-  .describe(
-    "Raw LaTeX without a \\gap command: a student form holds no gap answer.",
-  );
+const without = (command: string, description: string) =>
+  z
+    .string()
+    .regex(
+      new RegExp(
+        String.raw`^(?:[^\\]|\\[^A-Za-z]|\\(?!(?:${command})(?![A-Za-z]))[A-Za-z]+(?![A-Za-z]))+$`,
+      ),
+    )
+    .describe(description);
 
-const studentMathNode = z.strictObject({
-  type: z.literal("math"),
-  tex: studentTex,
+/**
+ * The LaTeX of a formula without its delimiters, as the normaliser leaves it (`src/math/`): linted with KaTeX
+ * strict, `µ` and `μ` written as `\mu`, `\num{…}` resolved for the document's language, and each math gap written
+ * as its answer in `\gapanswer{…}`. The renderer sets it with mitex and uses it as the equation's alt text.
+ */
+const tex = without(
+  GAP_COMMAND,
+  "The formula's LaTeX, normalised and linted: µ as \\mu, \\num{…} resolved, each gap's answer as \\gapanswer{…}; the equation's alt text in the solution and key variants.",
+);
+
+/** The formula with each gap as its slot, `\gapslot{n}` for the gap at index n - 1 of `gaps`. */
+const texBlank = without(
+  ANSWER_COMMAND,
+  "The formula with each gap replaced by \\gapslot{n}, n counting the gaps from 1; the equation's alt text in the write and compact variants.",
+);
+
+/** One gap of a formula: its answer (LaTeX), its width, its owner. */
+const mathGap = z.strictObject({
+  answer: z
+    .string()
+    .min(1)
+    .describe(
+      "The answer's LaTeX, as the solution prints it and the key lists it.",
+    ),
+  width: mathGapWidth,
+  owner: gapOwner,
 });
+
+/** A gap of a formula as a student variant receives it: its size only. */
+const studentMathGap = z.strictObject({ width: mathGapWidth });
+
+/**
+ * `tex_blank` and `gaps` come together or not at all. The normaliser and the projection build one shape each, so the
+ * rule is stated where other readers meet it: in the JSON Schema (`schema/ir.v1.json`), as `meta`.
+ */
+const BOTH_OR_NEITHER = {
+  dependentRequired: { tex_blank: ["gaps"], gaps: ["tex_blank"] },
+};
+
+/** The fields of a formula, inline or on its own line; one with gaps also has its blank form and its gaps. */
+const mathFields = {
+  tex,
+  tex_blank: texBlank.optional(),
+  gaps: z.array(mathGap).min(1).optional(),
+};
+
+/** Inline math. */
+const mathNode = z
+  .strictObject({ type: z.literal("math"), ...mathFields })
+  .meta(BOTH_OR_NEITHER);
+
+/**
+ * The student form of a formula (spec: _Gaps_, "Student variants receive only `tex_blank`"): `tex` for a formula
+ * without gaps, which never holds `\gap` or `\gapanswer`, or `tex_blank` and the gaps' widths for one with gaps. A
+ * JSON Schema rule rather than a refinement, so `schema/ir.v1.json` states it as well.
+ */
+const STUDENT_FORMS = {
+  oneOf: [{ required: ["tex"] }, { required: ["tex_blank", "gaps"] }],
+  dependentRequired: BOTH_OR_NEITHER.dependentRequired,
+};
+
+const studentTex = without(
+  ANSWER_COMMAND,
+  "The formula's LaTeX, without a gap: a formula with gaps has tex_blank instead.",
+);
+
+const studentMathFields = {
+  tex: studentTex.optional(),
+  tex_blank: texBlank.optional(),
+  gaps: z.array(studentMathGap).min(1).optional(),
+};
+
+const studentMathNode = z
+  .strictObject({ type: z.literal("math"), ...studentMathFields })
+  .meta(STUDENT_FORMS);
 
 const codeNode = z.strictObject({
   type: z.literal("code"),
   value: z.string().min(1),
 });
 
-/** `{{answer}}`: the answer as literal text, trimmed; `width` resolved to its default. */
+/** `{{answer}}`: the answer as literal text, trimmed; `width` resolved to its default; its owner. */
 const gapNode = z.strictObject({
   type: z.literal("gap"),
   answer: z.string().min(1),
   width: gapWidth,
+  owner: gapOwner,
 });
 
 /**
@@ -96,16 +180,14 @@ const refNode = z.strictObject({
 /** An https address without whitespace or angle brackets: the address of a link. */
 export const httpsUrl = /^https:\/\/[^\s<>]+$/;
 
-/** Display math: its LaTeX without the `$$` delimiters. */
-const mathDisplayNode = z.strictObject({
-  type: z.literal("math_display"),
-  tex,
-});
+/** Display math: its LaTeX without the `$$` delimiters, with the fields of inline math. */
+const mathDisplayNode = z
+  .strictObject({ type: z.literal("math_display"), ...mathFields })
+  .meta(BOTH_OR_NEITHER);
 
-const studentMathDisplayNode = z.strictObject({
-  type: z.literal("math_display"),
-  tex: studentTex,
-});
+const studentMathDisplayNode = z
+  .strictObject({ type: z.literal("math_display"), ...studentMathFields })
+  .meta(STUDENT_FORMS);
 
 /**
  * The node schemas of one form of the IR, which differ only in the nodes that may hold a gap's answer: the full
@@ -208,7 +290,7 @@ export const fullNodes = textNodes(
   "",
 );
 
-/** The nodes of the student form: gaps without answers, math without `\gap`. */
+/** The nodes of the student form: gaps without answers, formulas with gaps as their blank form. */
 export const studentNodes = textNodes(
   {
     gap: studentGapNode,
@@ -225,3 +307,7 @@ export type BlockNode = z.output<typeof blockNode>;
 export type TextRoot = z.output<typeof textRoot>;
 export type InlineRoot = z.output<typeof inlineRoot>;
 export type GapWidth = z.output<typeof gapWidth>;
+export type MathGapWidth = z.output<typeof mathGapWidth>;
+export type MathGap = z.output<typeof mathGap>;
+/** What the normaliser writes for a formula beside its `type`. */
+export type MathFields = Omit<Extract<InlineNode, { type: "math" }>, "type">;

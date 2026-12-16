@@ -2,6 +2,9 @@
 # QXSOLMATH and QXRESMATH sit in formulas, whose LaTeX is also the equation's alt text in the PDF.
 # Solution headings are printed as PDF strings too (the outline): QXHEADASCII as a literal string, and the heading
 # with an en dash as UTF-16BE in hex, so the byte search is shown to find both forms.
+# Every word starting with QXGAP is a gap's answer (slice B2): text gaps with and without a size before the first part,
+# in a prompt and in a field label, and math gaps, one with a width and one in display math, whose LaTeX would be the
+# alt text of their equation if it were not blanked.
 schema: 1
 kind: worksheet
 title: A pendulum for the leak test
@@ -12,11 +15,16 @@ problems:
   - id: swing
     title: A swinging weight
     items:
+      - text: |
+          A pendulum swings {{QXGAPPROBLEM}} and back, again and {{QXGAPSIZED | width=l}}.
       - part:
           id: period
           prompt: |
-            Time ten swings of the pendulum.
-          work: { lines: 2, label: 'Time:' }
+            Time ten swings of the pendulum with a {{QXGAPTEXT}}. One swing takes
+            $T = \gap{\mathrm{QXGAPMATH}}$, and ten take $10\,T = \gap[30mm]{\mathrm{QXGAPWIDE}}$:
+
+            $$ f = \frac{1}{T} = \gap{\mathrm{QXGAPDISPLAY}} $$
+          work: { lines: 2, label: 'Time: {{QXGAPLABEL | width=s}}' }
           solution: |
             Ten swings take about 20 s. QXSOLTEXT
 

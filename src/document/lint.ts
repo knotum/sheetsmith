@@ -13,8 +13,13 @@
  *   symbolic link (Typst reads nothing outside it).
  * - `schema/missing-field`: a figure without `source` or `license` and without a script of the same name beside it;
  *   the schema alone cannot see the script.
- * - `lint/missing-solution`: a part without `solution` that owns no gap. A `choices`, `truefalse` or `matching`
- *   field will exempt a part too; those fields come with slice C1, which adds them to this rule.
+ * - `lint/gap-in-string`: `{{` or a `\gap` command in a field of the text class `string` (a title, a topic, a figure's
+ *   `alt`, …). Such a field is never parsed and is printed as written, the alt text into every student PDF, so what
+ *   an author meant as a gap would print its answer there (spec: _Rules of the arc_, "not in alt text").
+ * - `lint/missing-solution`: a part without `solution` that owns no gap. It needs the parsed gaps and their owners,
+ *   so it runs on the IR (`missingSolutions`), after the builder has assigned them (spec: _Gaps_, "Ownership"). A
+ *   `choices`, `truefalse` or `matching` field will exempt a part too; those fields come with slice C1, which adds
+ *   them to this rule.
  */
 import { realpathSync } from "node:fs";
 import path from "node:path";
@@ -24,13 +29,15 @@ import type { Diagnostic } from "../errors.ts";
 import { isFile } from "../files.ts";
 import { fallbacks, nameIn } from "../locale/tag.ts";
 import type { DocumentInput } from "../schema/document.ts";
-import { workFields } from "../schema/fields.ts";
 import {
   figure as figureSchema,
   type Figure,
   type Item,
 } from "../schema/items.ts";
-import { locatePath, type Path } from "../schema/validate.ts";
+import { gapOwners } from "../ir/gaps.ts";
+import { partPaths } from "../ir/paths.ts";
+import type { Ir } from "../ir/schema.ts";
+import { locateInValue, locatePath, type Path } from "../schema/validate.ts";
 import type { YamlFile } from "../yaml/load.ts";
 import { MAIN_PROBLEM_ID } from "./normalise.ts";
 
@@ -67,7 +74,7 @@ export function lintDocument(
     ...duplicateIds(problems, yaml, at),
     ...subjectFindings(document, context, at),
     ...figureFindings(problems, yaml.file, context, at),
-    ...missingSolutions(problems, at),
+    ...gapsInStrings(document, problems, yaml),
   ];
 }
 
@@ -282,62 +289,91 @@ function figureFindings(
   return findings;
 }
 
-function missingSolutions(
+/**
+ * Every field of the text class `string` the author wrote, with its path (spec: _Text classes_): the document's
+ * title, topic, unit, tags, authors and school, each problem's title and source, and each figure's `alt` and
+ * `source`, in items and in solutions. Slices that add string fields (code `body`, `starter`) add them here.
+ */
+function* stringFields(
+  document: DocumentInput,
   problems: readonly ProblemView[],
-  at: At,
+): Generator<{ value: string; path: Path }> {
+  const { title, topic, unit, tags, authors, level } = document;
+  yield { value: title, path: ["title"] };
+  yield { value: topic, path: ["topic"] };
+  if (unit !== undefined) yield { value: unit, path: ["unit"] };
+  for (const [index, tag] of (tags ?? []).entries()) {
+    yield { value: tag, path: ["tags", index] };
+  }
+  for (const [index, author] of (authors ?? []).entries()) {
+    yield { value: author, path: ["authors", index] };
+  }
+  if (typeof level === "object" && level.school !== undefined) {
+    yield { value: level.school, path: ["level", "school"] };
+  }
+  for (const [index, problem] of (document.problems ?? []).entries()) {
+    if (problem.title !== undefined) {
+      yield { value: problem.title, path: ["problems", index, "title"] };
+    }
+    if (problem.source !== undefined) {
+      yield { value: problem.source, path: ["problems", index, "source"] };
+    }
+  }
+  for (const { figure, path: figurePath } of figuresOf(problems)) {
+    yield { value: figure.alt, path: [...figurePath, "alt"] };
+    if (figure.source !== undefined) {
+      yield { value: figure.source, path: [...figurePath, "source"] };
+    }
+  }
+}
+
+/** A text gap's `{{`, or a math gap's `\gap` followed by its width or answer. */
+const GAP_LIKE = /\{\{|\\gap\s*[[{]/;
+
+function gapsInStrings(
+  document: DocumentInput,
+  problems: readonly ProblemView[],
+  yaml: YamlFile,
 ): Diagnostic[] {
-  const findings: Diagnostic[] = [];
-  for (const problem of problems) {
-    for (const [index, item] of problem.items.entries()) {
-      if (!("part" in item) || item.part.solution !== undefined) continue;
-      if (ownedTexts(problem.items, index).some(mayHoldGap)) continue;
-      findings.push(
-        at(
-          [...problem.itemsPath, index, "part"],
-          "lint/missing-solution",
-          `the part "${item.part.id}" has no solution`,
-          "Add solution: (text, or a list of blocks) for the solution variant, or a gap such as {{answer}} in the prompt; without either, the solution variant shows nothing for this part.",
-          true,
-        ),
-      );
-    }
-  }
-  return findings;
+  return [...stringFields(document, problems)].flatMap(({ value, path }) => {
+    const match = GAP_LIKE.exec(value);
+    if (match === null) return [];
+    const what = match[0].startsWith("{") ? "{{" : String.raw`\gap`;
+    const field = path.findLast((key) => typeof key === "string") ?? "";
+    return [
+      {
+        code: "lint/gap-in-string",
+        message: `${what} in ${field}, a field that is printed as written`,
+        hint: "This field is never parsed, so a gap here would print its answer, also into the student variants (the alt text of a figure is part of every PDF). Rephrase it without the answer, or write { { with a space for two braces.",
+        location: locateInValue(yaml, path, match.index),
+      },
+    ];
+  });
 }
 
 /**
- * The texts whose gaps the part at `index` owns: its prompt and field labels, and the blocks after it up to the next
- * part (spec: _Gaps_, "Ownership"). Its `solution` and `result` never count: a gap there is an error.
+ * `lint/missing-solution` for every part of `ir` (built from `yaml`) without a solution that owns no gap: the solution
+ * variant would show nothing for it.
  */
-function ownedTexts(items: readonly Item[], index: number): string[] {
-  const owner = items[index];
-  if (owner === undefined || !("part" in owner)) return [];
-  const texts = [
-    owner.part.prompt,
-    ...workFields(owner.part.work).flatMap((field) =>
-      field.label === undefined ? [] : [field.label],
-    ),
-  ];
-  for (const item of items.slice(index + 1)) {
-    if ("part" in item) break;
-    if ("text" in item) texts.push(item.text);
-    if ("heading" in item) texts.push(item.heading);
-    if ("figure" in item && item.figure.caption !== undefined) {
-      texts.push(item.figure.caption);
-    }
-  }
-  return texts;
-}
-
-/**
- * Whether a text may hold a gap: an unescaped `{{` (a text gap) or `\gap` followed by `{` or `[` (a math gap).
- *
- * Gaps are assigned to their parts in slice B2; until then this check errs towards seeing a gap (a `{{` inside
- * inline code counts), so it never demands a solution that a gap makes optional. A `{{` inside math is no gap but the
- * text grammar's `text/gap-in-math`, which fails the check on its own. B2 replaces this with the part's owned gaps.
- */
-export function mayHoldGap(value: string): boolean {
-  return /(?:^|[^\\])(?:\\\\)*\{\{/.test(value) || /\\gap\s*[[{]/.test(value);
+export function missingSolutions(ir: Ir, yaml: YamlFile): Diagnostic[] {
+  const owners = gapOwners(ir);
+  const paths = partPaths(ir);
+  return ir.problems.flatMap((problem) =>
+    problem.items.flatMap((item) => {
+      if (item.type !== "part" || item.solution !== undefined) return [];
+      if (owners.has(item.id)) return [];
+      const where = paths.get(item.id);
+      if (where === undefined) throw new Error(`no path for part ${item.id}`);
+      return [
+        {
+          code: "lint/missing-solution",
+          message: `the part "${item.id}" has no solution`,
+          hint: "Add solution: (text, or a list of blocks) for the solution variant, or a gap such as {{answer}} in the prompt; without either, the solution variant shows nothing for this part.",
+          location: locatePath(yaml, where, { key: true }),
+        },
+      ];
+    }),
+  );
 }
 
 /**

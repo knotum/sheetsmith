@@ -1,14 +1,24 @@
 /**
  * Contract (docs/testing.md): no answer in a student variant, in the text layer or the PDF bytes; no solution in the
- * key (spec: _Rules of the arc_, slice A6). `fixtures/render/leak/` holds one document whose solution, result,
- * answer, hints and mistakes carry sentinel words; it is built in all four variants, and each PDF must contain none
- * of the sentinels its variant may not show: write and compact none at all, key no solution, answer, hint or
- * mistake, solution no answer, hint or mistake. The student IR that write and compact read must hold none either.
+ * key (spec: _Rules of the arc_, slices A6 and B2). `fixtures/render/leak/` holds one document whose solution,
+ * result, answer, hints and mistakes carry sentinel words, and so do the answers of its gaps (text gaps with and
+ * without a size, before the first part, in a prompt and in a field label; math gaps with and without a width, inline
+ * and on their own line). It is built in all four variants, and each PDF must contain none of the sentinels its
+ * variant may not show: write and compact none at all - not in the text layer and not in the bytes, where the alt
+ * text of every equation lies -, key no solution, answer, hint or mistake, solution no answer, hint or mistake. The
+ * student IR that write and compact read must hold none either.
  *
  * A search that finds nothing proves nothing on its own, so the last test runs the same searches where the sentinels
  * belong: the solution's text and result in the solution's text layer, its two headings in its bytes (the outline),
  * one as an ASCII literal and one, with an en dash, as UTF-16BE in hex, its formulas in its bytes as well (the
- * equations' alt text, slice B1); the result in the key.
+ * equations' alt text, slice B1); the result in the key. The gaps' answers are found in the solution's text layer
+ * (except the field label's, which only write prints), the math gaps' also in its bytes (the alt text of an equation
+ * with answers), and every answer in the key's text layer.
+ *
+ * Mutation probe (slice B2): writing each answer into `tex_blank` after its slot (`\gapslot{n}` followed by the
+ * answer, in `src/math/gaps.ts`) makes the write and compact rows and the student IR test fail (3 failed, 3 passed).
+ * A mutation that replaces the slot by the answer draws fewer slots than the IR holds gaps, so the build stops before
+ * any test runs (`wideGapDiagnostics`) and never reaches these searches.
  */
 import { readFileSync } from "node:fs";
 import path from "node:path";
@@ -28,13 +38,22 @@ const sentinels = {
   answer: ["QXANSWER", "QXUNIT"],
   hints: ["QXHINT"],
   mistakes: ["QXMISTAKE"],
+  gaps: [
+    "QXGAPPROBLEM",
+    "QXGAPSIZED",
+    "QXGAPTEXT",
+    "QXGAPLABEL",
+    "QXGAPMATH",
+    "QXGAPWIDE",
+    "QXGAPDISPLAY",
+  ],
 };
 type Kind = keyof typeof sentinels;
 
 /** What each variant must not contain (spec: _Rules of the arc_). */
 const forbidden: Record<Variant, readonly Kind[]> = {
-  write: ["solution", "result", "answer", "hints", "mistakes"],
-  compact: ["solution", "result", "answer", "hints", "mistakes"],
+  write: ["solution", "result", "answer", "hints", "mistakes", "gaps"],
+  compact: ["solution", "result", "answer", "hints", "mistakes", "gaps"],
   solution: ["answer", "hints", "mistakes"],
   key: ["solution", "answer", "hints", "mistakes"],
 };
@@ -102,5 +121,19 @@ it("the same searches find the sentinels where they belong", async () => {
   );
   expect(await occurrences(pdfOf("key"), sentinels.result)).toContain(
     "QXRESULT in the text layer",
+  );
+
+  const shownGaps = sentinels.gaps.filter((text) => text !== "QXGAPLABEL");
+  const mathGaps = ["QXGAPMATH", "QXGAPWIDE", "QXGAPDISPLAY"];
+  expect(await occurrences(pdfOf("solution"), sentinels.gaps)).toEqual(
+    expect.arrayContaining([
+      ...shownGaps.map((text) => `${text} in the text layer`),
+      ...mathGaps.map((text) => `${text} in the bytes as ASCII`),
+    ]),
+  );
+  expect(await occurrences(pdfOf("key"), sentinels.gaps)).toEqual(
+    expect.arrayContaining(
+      sentinels.gaps.map((text) => `${text} in the text layer`),
+    ),
   );
 });

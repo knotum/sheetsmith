@@ -22,18 +22,29 @@
   body
 }))
 
-/// The bottom edge of the text area in points from the top of the page, once per sheet: the line no unit may cross.
+/// The bottom and right edges of the text area in points from the top and the left of the page, once per sheet: the
+/// line no unit may cross, and where a gap of width `line` ends.
 #let area-marker(theme) = context [
-  #metadata((bottom: (page.height - size(theme.page.margin.bottom)) / 1pt))<sheetsmith-area>
+  #metadata((
+    bottom: (page.height - size(theme.page.margin.bottom)) / 1pt,
+    right: (page.width - size(theme.page.margin.right)) / 1pt,
+  ))<sheetsmith-area>
 ]
 
-/// What `typst eval` hands the CLI after layout: the text area's bottom edge and every marker with its page and its
-/// distance from the top of the page, in points.
+/// What `typst eval` hands the CLI after layout: the text area's edges, every unit marker with its page and its
+/// distance from the top of the page, and every gap marker (gaps.typ: the top left and bottom right corner of each
+/// blank and slot, in document order) with its page and position, in points.
 #let layout-report() = (
   area: query(<sheetsmith-area>).first().value,
   units: query(<sheetsmith-unit>).map(marker => (
     ..marker.value,
     page: marker.location().page(),
+    y: marker.location().position().y / 1pt,
+  )),
+  gaps: query(<sheetsmith-gap>).map(marker => (
+    ..marker.value,
+    page: marker.location().page(),
+    x: marker.location().position().x / 1pt,
     y: marker.location().position().y / 1pt,
   )),
 )
