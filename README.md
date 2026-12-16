@@ -9,3 +9,21 @@ Node 22.18 or later, pnpm, `tar` with xz support and [`just`](https://github.com
 SHA-256 and caches it in `.cache/`; a second run uses the cache. Sheetsmith never runs a Typst from the `PATH`. Then
 `just verify` (format check, lint, typecheck, logic tests) or `just check` (the full suite). The plan is in
 [`docs/specs/core.md`](docs/specs/core.md), the test layers in [`docs/testing.md`](docs/testing.md).
+
+## Usage
+
+A content repository has a `sheetsmith.config.yaml` at its root and one folder per document:
+`documents/<subject>/<slug>/document.yaml`; the folder name is the document's slug. The config pins the tool version
+(`tool`), sets defaults (`theme`, `lang`, `paper`, `license`, `publish`, `header_fields`, `suffixes`) and names the
+subjects; [`schema/config.v1.json`](schema/config.v1.json) describes every key, and unknown keys are errors. A
+YAML file anywhere else under `documents/`, or a document folder without a file named exactly `document.yaml`, is an
+error rather than a document that never builds.
+[`fixtures/content/`](fixtures/content/) is a small example.
+
+`sheetsmith check [slug]` finds the content root (the nearest directory upwards with `sheetsmith.config.yaml`, or
+`--root <dir>`), loads the config and every document, and prints each error as `path:line:col code message` with a
+`hint:` line below; `--format json` prints the same as JSON. It exits with 1 on any error, else 0.
+
+YAML is read as YAML 1.2 and linted: no control characters other than line feeds (tabs only inside a block scalar),
+no backslash or `$` in double quotes, no comment after unquoted text, no anchors, aliases or tags. Text with colons,
+`#`, quotes or LaTeX belongs in a block scalar (`|`).

@@ -1,0 +1,3 @@
+# expect: yaml/syntax 3:12
+title: A pendulum
+topic: Note: the period depends on the length

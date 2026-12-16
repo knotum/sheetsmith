@@ -1,0 +1,10 @@
+# expect: config/missing-document 1:1
+schema: 1
+kind: worksheet
+title: A pendulum
+subject: physics
+level: { from: 8 }
+topic: Oscillations
+items:
+  - text: |
+      A pendulum swings back and forth.

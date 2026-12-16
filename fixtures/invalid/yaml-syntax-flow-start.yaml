@@ -1,0 +1,3 @@
+# expect: yaml/syntax 3:9
+title: A pendulum
+prompt: [1, 2] are the two lengths in metres

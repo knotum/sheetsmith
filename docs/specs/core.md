@@ -134,17 +134,24 @@ slug, unique in the content root, and the subject folder must equal the document
 are errors.
 
 ```yaml
-tool: 0.1.0                    # exact tool version; a mismatch is an error (the single source of the pin)
-theme: default                 # built-in theme name, or a path such as ./themes/school
+# tool: the exact tool version; a mismatch is an error (the single source of the pin)
+tool: 0.1.0
+# theme: a built-in theme name, or a path such as ./themes/school
+theme: default
 lang: en
-paper: a4                      # a4 or letter
+# paper: a4 or letter
+paper: a4
 license: CC-BY-NC-SA-4.0
 publish: [write, compact]
-header_fields: [name, date]    # optional; without it the theme token header.fields applies
+# header_fields: optional; without it the theme token header.fields applies
+header_fields: [name, date]
 subjects:
   physics: { en: Physics, de: Physik }
+# suffixes: one per variant, each different
 suffixes: { write: '', compact: -compact, solution: -solution, key: -key }
 ```
+
+The config follows the same YAML conventions as a document (_YAML conventions_), so a comment sits on its own line.
 
 ### Render pipeline
 
@@ -531,7 +538,9 @@ Fixed codes: `yaml/syntax`, `yaml/double-quoted-backslash`, `yaml/comment-after-
 `lint/sentinel`, `layout/oversize`, `layout/page-budget`, `render/not-implemented`, `typst/warning`,
 `typst/error`. New codes follow `<area>/<name>` and are listed in the PR that adds them.
 
-A negative fixture is `fixtures/invalid/<name>.yaml` whose first line is `# expect: <code> <line>:<column>`.
+A negative fixture is `fixtures/invalid/<name>.yaml` whose first line is `# expect: <code> <line>:<column>`. A
+config or discovery error needs a whole content root: `fixtures/invalid/config/<name>/`, with the expect line in the
+file the error points to.
 
 ## Publishing (phase D)
 
@@ -585,8 +594,8 @@ node the renderer cannot draw yet fails with `render/not-implemented`. Each slic
 - _Check:_ none visible.
 - _Tests:_ negative fixtures for every `yaml/*` code and for config errors.
 - _Acceptance criteria:_
-  - [ ] Each `yaml/*` rule has a negative fixture that reports its code at the expected line and column.
-  - [ ] An unknown config key and a tool-version mismatch fail with `config/*` codes.
+  - [x] Each `yaml/*` rule has a negative fixture that reports its code at the expected line and column.
+  - [x] An unknown config key and a tool-version mismatch fail with `config/*` codes.
 
 **A3 - Schema v1 (phase A scope).** _(after A2)_
 

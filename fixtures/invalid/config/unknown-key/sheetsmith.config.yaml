@@ -1,0 +1,4 @@
+# expect: config/unknown-key 4:1
+tool: 0.0.0
+subjects: { physics: { en: Physics } }
+themes: default

@@ -1,0 +1,154 @@
+/**
+ * Where the content is (spec: _Config_). The content root is the nearest ancestor of the working directory that holds
+ * `sheetsmith.config.yaml`, or the directory given with `--root`. Documents are
+ * `documents/<subject>/<slug>/document.yaml` below it; the folder name is the slug, which names the document's
+ * output files and must be unique in the content root.
+ */
+import { readdirSync, statSync } from "node:fs";
+import path from "node:path";
+
+import { SheetsmithError, type Diagnostic } from "../errors.ts";
+import { CONFIG_FILE } from "./load.ts";
+
+/** A document found in the content root. */
+export interface DocumentEntry {
+  readonly slug: string;
+  /** The subject folder; A3 checks that it equals the document's `subject`. */
+  readonly subject: string;
+  /** The absolute path of its `document.yaml`. */
+  readonly file: string;
+}
+
+export const DOCUMENT_FILE = "document.yaml";
+
+/**
+ * The content root for a command run in `cwd`: `rootOption` (resolved against `cwd`) when given, else the nearest
+ * ancestor of `cwd` that holds the config file.
+ *
+ * @throws {SheetsmithError} `config/not-found` when there is no such directory
+ */
+export function findRoot(cwd: string, rootOption?: string): string {
+  if (rootOption !== undefined) {
+    const root = path.resolve(cwd, rootOption);
+    if (isFile(path.join(root, CONFIG_FILE))) return root;
+    throw new SheetsmithError(
+      "config/not-found",
+      `${root} holds no ${CONFIG_FILE}`,
+      `--root names the directory of a content repository: the one with ${CONFIG_FILE}.`,
+    );
+  }
+  for (let dir = path.resolve(cwd); ; dir = path.dirname(dir)) {
+    if (isFile(path.join(dir, CONFIG_FILE))) return dir;
+    if (path.dirname(dir) === dir) break;
+  }
+  throw new SheetsmithError(
+    "config/not-found",
+    `no ${CONFIG_FILE} in ${path.resolve(cwd)} or any directory above it`,
+    `Run sheetsmith inside a content repository, or name its directory with --root <dir>.`,
+  );
+}
+
+/**
+ * Every `documents/<subject>/<slug>/document.yaml` of the content root, sorted by subject and slug. A slug used
+ * twice is a `config/duplicate-slug` error on each later use; its documents are still returned, so they are checked.
+ *
+ * A document that would silently never build is a `config/missing-document` error: a slug folder without a
+ * `document.yaml` (a misspelt `document.yml`, say), pointing at the file the folder holds, and a YAML file lying
+ * directly in `documents/` or in a subject folder, outside any slug folder.
+ */
+export function discoverDocuments(root: string): {
+  readonly documents: readonly DocumentEntry[];
+  readonly diagnostics: readonly Diagnostic[];
+} {
+  const documentsDir = path.join(root, "documents");
+  const diagnostics: Diagnostic[] = [];
+  const documents: DocumentEntry[] = [];
+  const missing = (file: string, message: string): Diagnostic => ({
+    code: "config/missing-document",
+    message,
+    hint: `Each document is documents/<subject>/<slug>/${DOCUMENT_FILE}, in a file named exactly ${DOCUMENT_FILE}: rename or move the file, or remove a folder that holds none.`,
+    location: { file, line: 1, column: 1 },
+  });
+
+  const top = entries(documentsDir);
+  for (const name of top.files.filter(isYaml)) {
+    diagnostics.push(
+      missing(
+        path.join(documentsDir, name),
+        `${name} lies directly in documents/, outside any document folder`,
+      ),
+    );
+  }
+  for (const subject of top.directories) {
+    const subjectDir = path.join(documentsDir, subject);
+    const inSubject = entries(subjectDir);
+    for (const name of inSubject.files.filter(isYaml)) {
+      diagnostics.push(
+        missing(
+          path.join(subjectDir, name),
+          `${name} lies in the subject folder "${subject}", outside any document folder`,
+        ),
+      );
+    }
+    for (const slug of inSubject.directories) {
+      const slugDir = path.join(subjectDir, slug);
+      const file = path.join(slugDir, DOCUMENT_FILE);
+      if (isFile(file)) {
+        documents.push({ slug, subject, file });
+        continue;
+      }
+      // The error points at what the author wrote instead: a YAML file, else any file, else the folder itself.
+      const { files } = entries(slugDir);
+      const found = files.find(isYaml) ?? files[0];
+      diagnostics.push(
+        missing(
+          found === undefined ? slugDir : path.join(slugDir, found),
+          `the document folder "${slug}" holds no ${DOCUMENT_FILE}`,
+        ),
+      );
+    }
+  }
+
+  const firstBySlug = new Map<string, DocumentEntry>();
+  for (const entry of documents) {
+    const first = firstBySlug.get(entry.slug);
+    if (first === undefined) {
+      firstBySlug.set(entry.slug, entry);
+      continue;
+    }
+    diagnostics.push({
+      code: "config/duplicate-slug",
+      message: `the slug "${entry.slug}" is already used in the subject folder "${first.subject}"`,
+      hint: "The folder name is the document's slug and names its PDFs, so it must be unique in the content root: rename one of the folders.",
+      location: { file: entry.file, line: 1, column: 1 },
+    });
+  }
+  return { documents, diagnostics };
+}
+
+/** Whether `file` exists and is a regular file (or a link to one), not a directory. */
+const isFile = (file: string): boolean =>
+  statSync(file, { throwIfNoEntry: false })?.isFile() ?? false;
+
+const isYaml = (name: string): boolean => /\.ya?ml$/i.test(name);
+
+/** The visible files and subdirectories of `dir`, each sorted by name; none when `dir` does not exist. */
+function entries(dir: string): {
+  readonly files: readonly string[];
+  readonly directories: readonly string[];
+} {
+  if (!(statSync(dir, { throwIfNoEntry: false })?.isDirectory() ?? false)) {
+    return { files: [], directories: [] };
+  }
+  const visible = readdirSync(dir, { withFileTypes: true })
+    .filter((entry) => !entry.name.startsWith("."))
+    .sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
+  return {
+    files: visible
+      .filter((entry) => isFile(path.join(dir, entry.name)))
+      .map((entry) => entry.name),
+    directories: visible
+      .filter((entry) => entry.isDirectory())
+      .map((entry) => entry.name),
+  };
+}
