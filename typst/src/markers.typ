@@ -14,10 +14,12 @@
 #import "tokens.typ": size
 
 /// An unbreakable unit with its markers. `key` names it for the CLI: `(part: id, field: n)` for a part's units, the
-/// part's prompt with its first field being field 0; `(block: at)` for a note and `(block: at, row: n)` for the cells of
-/// a table's printed row n (from 0, the head row first unless transposed), where `at` is the block's place in the IR:
-/// `(problem index, item index)`, with the block's index in its part's solution after them for a solution block. A
-/// table's head is laid out again on every page, so a key may occur more than once, each time with both markers.
+/// part's prompt with its first field being field 0; `(block: at)` for a note, a figure, a figure row and a side block,
+/// and `(block: at, row: n)` for the cells of a table's printed row n (from 0, the head row first unless transposed),
+/// where `at` is the block's place in the IR: `(problem index, item index)`, with the block's index in its part's
+/// solution after them for a solution block, and for a part beside a side block's figure the part's index among the
+/// block's items before that (src/ir/paths.ts, `blockAt`). A table's head is laid out again on every page, so a key
+/// may occur more than once, each time with both markers.
 /// A table cell also gives its `column` (from 0, among the printed columns) and its `inset`: its start marker then
 /// holds the room the cell gives its content (its width less the inset on both sides) and, for content that cannot
 /// break, such as a number of a decimal column, its width (`least`). Typst sets content wider than its cell past the
@@ -36,6 +38,13 @@
   body
 }))
 
+/// The top left corner and the width of a column of a side block (`column`: "items" or "figure") or of a figure row
+/// (`column`: the figure's index), placed at the start of the column; `at` is the block's place in the IR. The CLI fails
+/// a gap that runs past its column (src/render/layout.ts): Typst would set it over the next column without a warning.
+#let column-marker(at, column) = layout(region => place(top + left, [
+  #metadata((block: at, column: column, room: region.width / 1pt))<sheetsmith-column>
+]))
+
 /// The bottom and right edges of the text area in points from the top and the left of the page, once per sheet: the
 /// line no unit may cross, and where a gap of width `line` ends.
 #let area-marker(theme) = context [
@@ -46,8 +55,8 @@
 ]
 
 /// What `typst eval` hands the CLI after layout: the text area's edges, every unit marker with its page and its
-/// distance from the left and the top of the page, and every gap marker (gaps.typ: the top left and bottom right
-/// corner of each blank and slot, in document order) with its page and position, in points.
+/// distance from the left and the top of the page, every gap marker (gaps.typ: the top left and bottom right corner of
+/// each blank and slot, in document order) and every column marker with its page and position, in points.
 #let layout-report() = (
   area: query(<sheetsmith-area>).first().value,
   units: query(<sheetsmith-unit>).map(marker => (
@@ -57,6 +66,12 @@
     y: marker.location().position().y / 1pt,
   )),
   gaps: query(<sheetsmith-gap>).map(marker => (
+    ..marker.value,
+    page: marker.location().page(),
+    x: marker.location().position().x / 1pt,
+    y: marker.location().position().y / 1pt,
+  )),
+  columns: query(<sheetsmith-column>).map(marker => (
     ..marker.value,
     page: marker.location().page(),
     x: marker.location().position().x / 1pt,

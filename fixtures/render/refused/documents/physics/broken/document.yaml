@@ -1,0 +1,14 @@
+# A figure whose SVG is not well-formed XML (slice B5): the check cannot see it, Typst's SVG reader can. The build
+# fails with render/figure-file at the place Typst names in the SVG, and no variant is rendered.
+schema: 1
+kind: worksheet
+title: A broken figure
+subject: physics
+level: { from: 9 }
+topic: Waves
+items:
+  - figure:
+      src: figures/screen.svg
+      alt: A screen with a bright band.
+      source: Drawn for the Sheetsmith fixtures
+      license: MIT

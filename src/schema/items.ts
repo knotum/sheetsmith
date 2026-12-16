@@ -1,11 +1,18 @@
 /**
  * Items: the blocks and parts of a problem in reading order (spec: _Blocks_, _Part fields_). An item is a map with
  * one type key (`- text: …`, `- part: …`). Phase A has `text`, `heading`, `break`, `part` and `figure`, slice B4
- * adds `table` and `note` (`table.ts`, `note.ts`); the other blocks come with later slices and are rejected with
- * `schema/not-in-this-slice` until then (see `one-key.ts`).
+ * adds `table` and `note` (`table.ts`, `note.ts`), slice B5 the figure row `figures` and the side-by-side block
+ * `side`; code listings and word banks come with slice C1 and are rejected with `schema/not-in-this-slice` until then
+ * (see `one-key.ts`).
  *
  * A part's `solution` is text or a list of items of its own kind: blocks without an `id` and without a number, since
  * a solution is printed only in the `solution` variant and nothing may reference into it.
+ *
+ * Figures beside text (E-08, E-18): there is no text wrap, so a figure beside text is a `side` block, two columns of
+ * its own - the figure in one, a list of items in the other. Those items are text, headings and parts, the content a
+ * figure stands beside; a part there takes no `page_break`, as a side block is printed on one page. A side block, a
+ * figure row and a figure with its caption are each one unbreakable unit (spec: _Page breaking_). Every figure in a
+ * row or a side block takes the same keys as a figure item and is numbered with them (`src/ir/numbering.ts`).
  */
 import { z } from "zod";
 
@@ -17,10 +24,6 @@ import { solutionTable, table } from "./table.ts";
 import type { RefinementParams } from "./validate.ts";
 import { id, inline, length, plain, text } from "./values.ts";
 
-const FIGURE_BLOCKS: LaterKey = {
-  slice: "B5",
-  what: "figure rows and side-by-side blocks",
-};
 const CODE_AND_WORD_BANK: LaterKey = {
   slice: "C1",
   what: "code listings and word banks",
@@ -80,6 +83,27 @@ const solutionFigure = z
 
 export type Figure = z.output<typeof figure>;
 
+/** A figure row's rule: two or three figures side by side (spec: _Blocks_). */
+const ROW_SIZE = "a figure row holds two or three figures";
+
+/** A row of figures in a problem: numbered figures, each with its caption below it. */
+export const figureRow = z
+  .array(figure)
+  .min(2, ROW_SIZE)
+  .max(3, ROW_SIZE)
+  .describe(
+    "Two or three figures side by side, bottom-aligned, each with its caption below it: a list of figures (src, alt, …).",
+  );
+
+/** A row of figures in a solution: without ids, like every block there. */
+const solutionFigureRow = z
+  .array(solutionFigure)
+  .min(2, ROW_SIZE)
+  .max(3, ROW_SIZE)
+  .describe(
+    "Two or three figures side by side in a solution, without ids: a list of figures (src, alt, …).",
+  );
+
 const textItem = text.describe(
   "A text block: paragraphs, lists and display math. Write it as a block scalar (text: |).",
 );
@@ -94,17 +118,16 @@ export const solutionItem = oneKeyObject({
     text: textItem,
     heading: headingItem,
     figure: solutionFigure,
+    figures: solutionFigureRow,
     table: solutionTable,
     note: solutionNote,
   },
   options: {},
   later: {
-    figures: FIGURE_BLOCKS,
-    side: FIGURE_BLOCKS,
     code: CODE_AND_WORD_BANK,
   },
   description:
-    "A block of a worked solution: text, heading, figure, table or note. Blocks in a solution take no id and no number.",
+    "A block of a worked solution: text, heading, figure, figures, table or note. Blocks in a solution take no id and no number.",
   twoOfThem: 'Two blocks are two entries of the list, each starting with "- ".',
 });
 
@@ -133,71 +156,139 @@ export const answer = oneKeyObject({
     "Experimental and never rendered: { value, unit, tolerance }, { choice } or { expr }. Checked for shape only.",
 });
 
+const partShape = {
+  id: id.describe(
+    "The part's stable key, never its label letter: the letters follow the order of the parts. Lower case letters, digits and single hyphens, unique in the document.",
+  ),
+  prompt: text.describe(
+    "The task text; it may hold gaps ({{answer}}). Write it as a block scalar (prompt: |).",
+  ),
+  work: work.optional(),
+  solution: z
+    .union([
+      text,
+      z.array(solutionItem).min(1).describe("A worked solution as blocks."),
+    ])
+    .optional()
+    .describe(
+      "The worked solution, shown only in the solution variant: text (solution: |) or a list of text, heading, figure, figures, table and note blocks. Required unless the part has a gap.",
+    ),
+  result: inline
+    .optional()
+    .describe(
+      "The final line, highlighted in the solution variant and listed in the key (inline text).",
+    ),
+  answer: answer.optional(),
+  hints: z
+    .array(text)
+    .optional()
+    .describe("Experimental and never rendered: hints for the part."),
+  mistakes: z
+    .array(text)
+    .optional()
+    .describe("Experimental and never rendered: common mistakes for the part."),
+  page_break: z
+    .array(variant)
+    .optional()
+    .describe(
+      "Start the part on a new page in these variants: write, compact, solution, key.",
+    ),
+};
+
+/** `fill` takes the rest of the page, so a field after it would have no room (spec: _Work fields_). */
+function fillLast(
+  value: { readonly work?: z.output<typeof work> | undefined },
+  context: z.core.$RefinementCtx,
+): void {
+  const fields = workFields(value.work);
+  fields.slice(0, -1).forEach((field, index) => {
+    if (!isFill(field)) return;
+    context.addIssue({
+      code: "custom",
+      path: ["work", index, "lines" in field ? "lines" : "box"],
+      message: "only the last field of a part may be fill",
+      params: {
+        code: "misplaced-fill",
+        hint: "fill extends a field to the bottom margin, so no field can follow it: give this field a size (lines: 4, box: 40mm), or move it to the end.",
+      } satisfies RefinementParams,
+    });
+  });
+}
+
 export const part = z
-  .strictObject({
-    id: id.describe(
-      "The part's stable key, never its label letter: the letters follow the order of the parts. Lower case letters, digits and single hyphens, unique in the document.",
-    ),
-    prompt: text.describe(
-      "The task text; it may hold gaps ({{answer}}). Write it as a block scalar (prompt: |).",
-    ),
-    work: work.optional(),
-    solution: z
-      .union([
-        text,
-        z.array(solutionItem).min(1).describe("A worked solution as blocks."),
-      ])
-      .optional()
-      .describe(
-        "The worked solution, shown only in the solution variant: text (solution: |) or a list of text, heading, figure, table and note blocks. Required unless the part has a gap.",
-      ),
-    result: inline
-      .optional()
-      .describe(
-        "The final line, highlighted in the solution variant and listed in the key (inline text).",
-      ),
-    answer: answer.optional(),
-    hints: z
-      .array(text)
-      .optional()
-      .describe("Experimental and never rendered: hints for the part."),
-    mistakes: z
-      .array(text)
-      .optional()
-      .describe(
-        "Experimental and never rendered: common mistakes for the part.",
-      ),
-    page_break: z
-      .array(variant)
-      .optional()
-      .describe(
-        "Start the part on a new page in these variants: write, compact, solution, key.",
-      ),
-  })
-  .superRefine(
-    (value, context) => {
-      // `fill` takes the rest of the page, so a field after it would have no room (spec: _Work fields_).
-      const fields = workFields(value.work);
-      fields.slice(0, -1).forEach((field, index) => {
-        if (!isFill(field)) return;
-        context.addIssue({
-          code: "custom",
-          path: ["work", index, "lines" in field ? "lines" : "box"],
-          message: "only the last field of a part may be fill",
-          params: {
-            code: "misplaced-fill",
-            hint: "fill extends a field to the bottom margin, so no field can follow it: give this field a size (lines: 4, box: 40mm), or move it to the end.",
-          } satisfies RefinementParams,
-        });
-      });
-    },
-    { when: (payload) => payload.issues.length === 0 },
-  )
+  .strictObject(partShape)
+  .superRefine(fillLast, { when: (payload) => payload.issues.length === 0 })
   .describe(
     "A part (a, b, c) of the problem: id and prompt, optionally work, solution and result.",
   );
 
+/** A part inside a side block: no `page_break`, since the block is printed on one page. */
+const sidePart = z
+  .strictObject(
+    Object.fromEntries(
+      Object.entries(partShape).filter(([key]) => key !== "page_break"),
+    ) as Omit<typeof partShape, "page_break">,
+  )
+  .superRefine(fillLast, { when: (payload) => payload.issues.length === 0 })
+  .describe(
+    "A part (a, b, c) beside the figure of a side block: id and prompt, optionally work, solution and result. A side block is printed on one page, so its parts take no page_break.",
+  );
+
 export type Part = z.output<typeof part>;
+export type SidePart = z.output<typeof sidePart>;
+
+/** The items of a side block, beside its figure. */
+const sideItem = oneKeyObject({
+  noun: "side item",
+  types: { text: textItem, heading: headingItem, part: sidePart },
+  options: {},
+  later: {},
+  description:
+    "What stands beside the figure of a side block: text, heading or part, each as a map with that one key.",
+  twoOfThem: 'Two items are two entries of the list, each starting with "- ".',
+});
+
+export type SideItem = z.output<typeof sideItem>;
+
+/** The share of the text width a side block's figure takes, by default (spec: _Blocks_). */
+export const DEFAULT_RATIO = 0.35;
+
+/**
+ * A side block (spec: _Blocks_, E-08): a figure in one column, items in the other. `ratio` is the figure column's
+ * share of the text width, between a fifth and four fifths so either column has room; `position` puts the figure on
+ * the `right` (the default) or the `left`.
+ */
+export const side = z
+  .strictObject({
+    figure: figure.describe(
+      "The figure, in its own column: a figure (src, alt, caption, …), numbered with the other figures.",
+    ),
+    items: z
+      .array(sideItem)
+      .min(1)
+      .describe(
+        "What stands beside the figure: text, heading and part items in reading order.",
+      ),
+    ratio: z
+      .number()
+      .min(0.2)
+      .max(0.8)
+      .default(DEFAULT_RATIO)
+      .describe(
+        "The figure column's share of the text width, from 0.2 to 0.8. Default 0.35.",
+      ),
+    position: z
+      .enum(["left", "right"])
+      .default("right")
+      .describe(
+        "Where the figure stands: right (the default) or left of the items.",
+      ),
+  })
+  .describe(
+    "A figure beside text, in two columns: { figure, items, ratio, position }. The block is printed on one page.",
+  );
+
+export type Side = z.output<typeof side>;
 
 /** The items of a problem (and of a document in the `items` shorthand). */
 export const item = oneKeyObject({
@@ -212,18 +303,18 @@ export const item = oneKeyObject({
       ),
     part: part,
     figure: figure,
+    figures: figureRow,
+    side: side,
     table: table,
     note: note,
   },
   options: {},
   later: {
-    figures: FIGURE_BLOCKS,
-    side: FIGURE_BLOCKS,
     code: CODE_AND_WORD_BANK,
     wordbank: CODE_AND_WORD_BANK,
   },
   description:
-    "A block or part in reading order: text, heading, break, part, figure, table or note, each as a map with that one key.",
+    "A block or part in reading order: text, heading, break, part, figure, figures, side, table or note, each as a map with that one key.",
   twoOfThem: 'Two items are two entries of the list, each starting with "- ".',
 });
 
@@ -234,5 +325,5 @@ export const items = z
   .array(item)
   .min(1)
   .describe(
-    "Blocks and parts in reading order: text, heading, break, part, figure, table, note. Context between two parts is a text item between them.",
+    "Blocks and parts in reading order: text, heading, break, part, figure, figures, side, table, note. Context between two parts is a text item between them.",
   );

@@ -19,10 +19,18 @@
  * one with a size, a gap inside a cell's text, a math gap), held to the same rules as every other gap, and a table and
  * a note in a solution, held to the solution's.
  *
+ * Slice B5 adds a gap in a figure's caption and one beside a side block's figure, held to the rules of every gap, and
+ * a figure in a solution, whose caption and alt text - the image's alt text lies in the PDF bytes - are held to the
+ * solution's; the alt text is found in the solution's bytes, the caption in its text layer.
+ *
  * Mutation probe (slice B2): writing each answer into `tex_blank` after its slot (`\gapslot{n}` followed by the
  * answer, in `src/math/gaps.ts`) makes the write and compact rows and the student IR test fail (3 failed, 3 passed).
  * A mutation that replaces the slot by the answer draws fewer slots than the IR holds gaps, so the build stops before
  * any test runs (`wideGapDiagnostics`) and never reaches these searches.
+ *
+ * Mutation probe (slice B5): appending a figure's full caption, as JSON, to its alt text in the student form (`figure`
+ * in `src/ir/student.ts`) keeps every gap and leaks QXGAPCAPTION into the student IR and the alt text of write and
+ * compact: the write and compact rows and the student IR test fail (3 failed, 3 passed).
  */
 import { readFileSync } from "node:fs";
 import path from "node:path";
@@ -45,8 +53,11 @@ const sentinels = {
     "QXHEADUTF",
     "QXSOLTABLE",
     "QXSOLNOTE",
+    "QXSOLFIGCAPTION",
+    "QXSOLFIGALT",
+    "QXSOLSIDE",
   ],
-  result: ["QXRESULT", "QXRESMATH"],
+  result: ["QXRESULT", "QXRESMATH", "QXRESSIDE"],
   answer: ["QXANSWER", "QXUNIT"],
   hints: ["QXHINT"],
   mistakes: ["QXMISTAKE"],
@@ -62,6 +73,9 @@ const sentinels = {
     "QXGAPINCELL",
     "QXGAPCELLSIZED",
     "QXGAPCELLMATH",
+    "QXGAPCAPTION",
+    "QXGAPSIDE",
+    "QXGAPFIGSIDE",
   ],
 };
 type Kind = keyof typeof sentinels;
@@ -126,9 +140,10 @@ it("the same searches find the sentinels where they belong", async () => {
   ]);
   expect(solution).toEqual(
     expect.arrayContaining([
-      ...[...sentinels.solution, ...sentinels.result].map(
-        (text) => `${text} in the text layer`,
-      ),
+      ...[...sentinels.solution, ...sentinels.result]
+        .filter((text) => text !== "QXSOLFIGALT")
+        .map((text) => `${text} in the text layer`),
+      "QXSOLFIGALT in the bytes as ASCII",
       "QXHEADASCII in the bytes as ASCII",
       "QXHEADUTF in the bytes as UTF-16BE in hex",
       "QXSOLMATH in the bytes as ASCII",

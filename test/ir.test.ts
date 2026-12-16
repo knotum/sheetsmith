@@ -94,7 +94,8 @@ it.each([
 // Slice B2, _Tests_ "ownership rows": a gap belongs to the nearest preceding part of its problem in document order,
 // or to the problem before its first part (spec: _Gaps_, "Ownership"). Each gap of coil, written from the fixture by
 // hand: before the first part, in prompts (text and math, inline and display), in a field label, and in a text item
-// after a part.
+// after a part. Slice B5: in sketches, a part beside a side block's figure owns the gaps in its prompt, and the side
+// blocks are read left column first, so the caption of a figure on the left belongs to the part before the block.
 it.each([
   ["self-induction", "coil"],
   [String.raw`-L \cdot \dot I`, "law"],
@@ -106,8 +107,11 @@ it.each([
   ["2", "store"],
   ["in its magnetic field", "store"],
   ["not in a charge", "store"],
-])("the gap %j of coil belongs to %s", (answer, owner) => {
-  const ir = report.irs.find((candidate) => candidate.slug === "coil");
+  ["up and down", "motion", "sketches"],
+  ["light", "motion", "sketches"],
+  ["brightest", "bands", "sketches"],
+])("the gap %j belongs to %s", (answer, owner, slug = "coil") => {
+  const ir = report.irs.find((candidate) => candidate.slug === slug);
   expect(ir).toBeDefined();
   const gaps = ir === undefined ? [] : [...gapsOf(ir)];
   expect(
@@ -128,7 +132,9 @@ const referencesIn = (value: unknown): Reference[] => {
 // Slice B3, _Tests_ "reference rows" (spec: _Ids and references_): each kind of target and its printed form, written
 // from the fixtures by hand - a problem, parts in a document with problems (also one further down) and in one written
 // with items, figures (Figure 3 in slit counts the figure without an id before it across problems, not the one in a
-// solution), tables (slice B4: "Table 3" in stretch counts across problems and not the table in a solution). Every
+// solution), tables (slice B4: "Table 3" in stretch counts across problems and not the table in a solution), and
+// (slice B5) the figures of sketches, numbered in document order across a figure, a row (left to right) and side
+// blocks, and a part beside a side block's figure, labelled in the problem's sequence. Every
 // reference to the target prints the same in the full IR and in the student form, which keeps the references of
 // everything it keeps. Ids that name nothing (also main) and the id of a note have negative fixtures
 // (lint-unknown-reference.yaml, lint-reference-main.yaml, lint-reference-note.yaml). That the PDF of every variant prints these forms
@@ -143,6 +149,12 @@ it.each([
   ["slit", "narrow-slit", "figure", "Figure\u00a03"],
   ["stretch", "loads", "table", "Table\u00a01"],
   ["stretch", "missing", "table", "Table\u00a03"],
+  ["sketches", "pendulum-sketch", "figure", "Figure\u00a01"],
+  ["sketches", "slit-sketch", "figure", "Figure\u00a02"],
+  ["sketches", "plain-graph", "figure", "Figure\u00a04"],
+  ["sketches", "spring-beside", "figure", "Figure\u00a05"],
+  ["sketches", "bands-photo", "figure", "Figure\u00a06"],
+  ["sketches", "motion", "part", "2\u00a0a)"],
 ])("in %s, [@%s] is a %s printed %j", (slug, target, kind, label) => {
   const ir = report.irs.find((candidate) => candidate.slug === slug);
   expect(ir).toBeDefined();

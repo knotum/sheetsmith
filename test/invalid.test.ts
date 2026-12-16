@@ -1,10 +1,11 @@
 /**
  * Contract: every author error names file, line, column, code and hint (docs/testing.md). A negative fixture's
- * first line names the one error it must produce: `# expect: <code> <line>:<column>`.
+ * first line names the one error it must produce: `# expect: <code> <line>:<column>` (in an SVG figure, the same in
+ * an XML comment: `<!-- expect: … -->`).
  *
  * - `fixtures/invalid/<name>.yaml` is checked as a document.
  * - `fixtures/invalid/config/<name>/` is a content root, checked as a whole from inside it; the expect line sits in
- *   the file the error belongs to (the config, or a document for discovery errors). It also runs through
+ *   the file the error belongs to (the config, a document for discovery errors, or a figure for `lint/sentinel`). It also runs through
  *   `sheetsmith check`, which must print the error as `path:line:col code message` with a `hint:` line and exit 1.
  */
 import { readdirSync, readFileSync } from "node:fs";
@@ -34,7 +35,7 @@ const cases = [
   ...readdirSync(roots).map((name) => {
     const root = path.join(roots, name);
     const files = readdirSync(root, { recursive: true, encoding: "utf8" })
-      .filter((file) => /\.ya?ml$/.test(file))
+      .filter((file) => /\.(?:ya?ml|svg)$/.test(file))
       .map((file) => path.join(root, file));
     return {
       name: `config/${name}`,
@@ -48,7 +49,9 @@ const cases = [
 /** The error a fixture file declares in its first line, if it declares one. */
 function expectation(file: string) {
   const firstLine = readFileSync(file, "utf8").split("\n", 1)[0] ?? "";
-  const match = /^# expect: (\S+) (\d+):(\d+)$/.exec(firstLine);
+  const match = /^(?:# |<!-- )expect: (\S+) (\d+):(\d+)(?: -->)?$/.exec(
+    firstLine,
+  );
   if (match === null) return [];
   const [, code, line, column] = match;
   return [

@@ -20,13 +20,15 @@
  * Numbers, part labels and references are resolved once (slice B3, `numbering.ts`, `references.ts`): a reference
  * carries its target's kind and its printed form, which the student form keeps unchanged, so every variant prints
  * the same numbers. Tables (slice B4) carry their number like figures, from a counter of their own; a table or note in
- * a solution has neither id nor number. A table's cells are inline roots like any inline field, so a gap in a cell is
+ * a solution has neither id nor number. A figure row and a side block (slice B5) hold figures of the same shape as a
+ * figure item, each with its number; a side block's `items` are text, headings and parts, and its `ratio` and
+ * `position` are written out. A table's cells are inline roots like any inline field, so a gap in a cell is
  * an ordinary gap node, which the student form strips of its answer like every other. Not a stable public interface
  * before the web phase.
  */
 import { z } from "zod";
 
-import { answer, figureShape } from "../schema/items.ts";
+import { answer, figureShape, side } from "../schema/items.ts";
 import { noteKind } from "../schema/note.ts";
 import { columnAligns, tableShape } from "../schema/table.ts";
 import { documentFields } from "../schema/document.ts";
@@ -76,6 +78,18 @@ function blocksOf<Text extends z.ZodType, Inline extends z.ZodType>({
     license: figureShape.license,
   };
 
+  /** A numbered figure: an item, or one of a row or a side block. */
+  const figureItem = z.strictObject({
+    ...figureFields,
+    id: id.optional(),
+    number: z
+      .int()
+      .min(1)
+      .describe(
+        "Figures are numbered in document order, from 1, also in rows and side blocks.",
+      ),
+  });
+
   const given = z.array(
     z.strictObject({ label: inlineRoot, value: inlineRoot }),
   );
@@ -119,13 +133,14 @@ function blocksOf<Text extends z.ZodType, Inline extends z.ZodType>({
         .describe("The variants that break here; break: [] lists all four."),
     }),
     figureFields,
-    figureItem: z.strictObject({
-      ...figureFields,
-      id: id.optional(),
-      number: z
-        .int()
-        .min(1)
-        .describe("Figures are numbered in document order, from 1."),
+    figureItem,
+    figuresItem: z.strictObject({
+      type: z.literal("figures"),
+      figures: z.array(figureItem).min(2).max(3),
+    }),
+    solutionFiguresItem: z.strictObject({
+      type: z.literal("figures"),
+      figures: z.array(z.strictObject(figureFields)).min(2).max(3),
     }),
     tableFields,
     tableItem: z.strictObject({
@@ -140,6 +155,26 @@ function blocksOf<Text extends z.ZodType, Inline extends z.ZodType>({
     }),
     noteFields,
     noteItem: z.strictObject({ ...noteFields, id: id.optional() }),
+    /** A side block whose parts are `part`: the form's own. */
+    sideItem: <Part extends z.core.$ZodTypeDiscriminable>(part: Part) =>
+      z.strictObject({
+        type: z.literal("side"),
+        figure: figureItem,
+        items: z
+          .array(
+            z.discriminatedUnion("type", [
+              z.strictObject({ type: z.literal("text"), content: textRoot }),
+              z.strictObject({
+                type: z.literal("heading"),
+                content: inlineRoot,
+              }),
+              part,
+            ]),
+          )
+          .min(1),
+        ratio: side.shape.ratio.unwrap(),
+        position: side.shape.position.unwrap(),
+      }),
     /** The keys of a part that every form holds. */
     partFields: {
       type: z.literal("part"),
@@ -215,6 +250,7 @@ const solutionItem = z.discriminatedUnion("type", [
   full.textItem,
   full.headingItem,
   z.strictObject(full.figureFields),
+  full.solutionFiguresItem,
   z.strictObject(full.tableFields),
   z.strictObject(full.noteFields),
 ]);
@@ -242,6 +278,8 @@ export const irSchema = documentOf(
     full.breakItem,
     part,
     full.figureItem,
+    full.figuresItem,
+    full.sideItem(part),
     full.tableItem,
     full.noteItem,
   ]),
@@ -249,6 +287,7 @@ export const irSchema = documentOf(
 );
 
 const student = blocksOf(studentNodes);
+const studentPart = z.strictObject(student.partFields);
 
 /** The student form: the input of `write` and `compact`, without any answer (E-07). */
 export const studentIrSchema = documentOf(
@@ -259,8 +298,10 @@ export const studentIrSchema = documentOf(
     student.textItem,
     student.headingItem,
     student.breakItem,
-    z.strictObject(student.partFields),
+    studentPart,
     student.figureItem,
+    student.figuresItem,
+    student.sideItem(studentPart),
     student.tableItem,
     student.noteItem,
   ]),
@@ -282,5 +323,8 @@ export type IrPart = Extract<IrItem, { type: "part" }>;
 export type IrSolutionItem = z.output<typeof solutionItem>;
 export type IrWorkField = IrPart["work"][number];
 export type IrTable = Extract<IrItem, { type: "table" }>;
+export type IrFigure = Extract<IrItem, { type: "figure" }>;
+export type IrSide = Extract<IrItem, { type: "side" }>;
+export type IrSideItem = IrSide["items"][number];
 export type IrNote = Extract<IrItem, { type: "note" }>;
 export type IrMeta = Ir["meta"];

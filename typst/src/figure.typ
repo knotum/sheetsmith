@@ -1,0 +1,111 @@
+// Figures (docs/specs/core.md, Blocks, Figures; slice B5): a numbered figure, centred, with its caption below it; a
+// row of two or three figures side by side; and a side block, a figure in one column beside items in the other (E-08:
+// no text wrap; E-18: two columns only inside these blocks).
+//
+// The package cannot read a file of the document it renders, so `sheet` receives `figure-bytes`, a function of the
+// staged render.typ that reads a figure by its path from the content root (src/render/stage.ts). The CLI has staged
+// every figure there with the theme's values in place of its sentinel colours and fonts (src/render/figures.ts), so
+// Typst only ever sees the theme's colours and the theme's fonts, and sets an SVG's text in them.
+//
+// Page breaking (spec): a figure with its caption, a figure row and a side block are each one unbreakable unit with
+// layout markers (markers.typ), so the CLI fails one taller than the text area with layout/oversize at its place in the
+// document. A side block's parts keep the units they have elsewhere; the CLI reports the block alone when it does not
+// fit. Each column of a row or a side block is marked with its width, so the CLI fails a gap wider than its column.
+//
+// Visual details no token covers (decided in slice B5, settled in the phase C page review): a figure stands centred
+// in the column after the label gutter, a block's space above it; its caption is centred below it, a paragraph's space
+// apart, in size.caption: "Figure n" semibold, then the caption, as above a table. A numbered figure without a caption
+// still shows "Figure n", so a reference to it can be followed; a figure in a solution shows its caption only. A row
+// gives each figure an equal share of the width, a block's space apart, its figures standing on one line at their
+// bottom edge and the captions in a second row, each at the top of its cell. A side block sets its figure column
+// (`ratio` of the width after the label gutter) a block's space from the items column, both starting at the top; the
+// items keep the label gutter of a problem, so a part's label stands beside its prompt as elsewhere. A width given as a
+// length that is wider than its column is set to the column's width: a figure is made smaller, never cut off.
+
+#import "tokens.typ": size
+#import "text.typ": inline-text
+#import "markers.typ": column-marker, unit
+
+/// The image format of a staged file, from its extension: svg, png or jpg.
+#let format-of(src) = lower(src.split(".").last())
+
+/// The figure `item` itself, at its width in the column it is set in: a share of the column, or a length.
+#let figure-image(item, figure-bytes) = layout(region => {
+  let width = if type(item.width) == str { calc.min(size(item.width), region.width) } else { item.width * 100% }
+  image(figure-bytes(item.src), format: format-of(item.src), alt: item.alt, width: width)
+})
+
+/// "Figure n" and the caption: the number for a numbered figure, the caption if there is one; none without either.
+#let figure-caption(item, ir, theme) = {
+  let label = if "number" in item { text(weight: "semibold", ir.labels.figure + "\u{a0}" + str(item.number)) }
+  let caption = if "caption" in item { inline-text(item.caption, theme) }
+  if label == none and caption == none { return none }
+  text(size: size(theme.size.caption), (label, caption).filter(part => part != none).join(h(0.6em)))
+}
+
+/// A figure with its caption below it, centred in the column. The block takes the column's full width: without it,
+/// the alignment would only centre the caption under the image, in a box as wide as both.
+#let figure-body(item, ir, theme, figure-bytes) = block(width: 100%, align(center, {
+  figure-image(item, figure-bytes)
+  let caption = figure-caption(item, ir, theme)
+  if caption != none { block(above: size(theme.space.paragraph), caption) }
+}))
+
+/// A figure `item` (an item or a solution block) as one unit; `at` names it in the layout markers, `above` is the space
+/// before it and `indent` its left inset.
+#let figure-block(item, ir, theme, at, figure-bytes, above, indent: 0pt) = unit(
+  (block: at),
+  above: above,
+  pad(left: indent, figure-body(item, ir, theme, figure-bytes)),
+)
+
+/// A row of two or three figures (an item or a solution block) as one unit: the figures on one line at their bottom
+/// edge, the captions below them in a second grid row. Each caption cell is marked as its figure's column.
+#let figure-row(item, ir, theme, at, figure-bytes, above, indent: 0pt) = {
+  let figures = item.figures
+  let captions = figures
+    .enumerate()
+    .map(((index, figure)) => block(width: 100%, {
+      column-marker(at, index)
+      figure-caption(figure, ir, theme)
+    }))
+  unit((block: at), above: above, pad(left: indent, grid(
+    columns: (1fr,) * figures.len(),
+    column-gutter: size(theme.space.block),
+    row-gutter: size(theme.space.paragraph),
+    align: (x, y) => center + if y == 0 { bottom } else { top },
+    ..figures.map(figure => figure-image(figure, figure-bytes)),
+    ..captions,
+  )))
+}
+
+/// A side block as one unit: its figure in a column of `ratio` of the width after the label gutter, on the side
+/// `position` names, its items in the other column, each drawn by `draw-item(entry, index)` as in a problem. The
+/// figure column starts after the gutter when it is on the left, so it lines up with the problem's content.
+#let side-block(item, ir, theme, at, figure-bytes, draw-item) = unit(
+  (block: at),
+  above: size(theme.space.part),
+  layout(region => {
+    let gutter = size(theme.space.label-gutter)
+    let space = size(theme.space.block)
+    let figure-width = item.ratio * (region.width - gutter)
+    let figure = block(width: 100%, {
+      column-marker(at, "figure")
+      figure-body(item.figure, ir, theme, figure-bytes)
+    })
+    let items = block(width: 100%, {
+      column-marker(at, "items")
+      for (index, entry) in item.items.enumerate() { draw-item(entry, index) }
+    })
+    if item.position == "left" {
+      grid(
+        columns: (gutter, figure-width, 1fr),
+        column-gutter: (0pt, space),
+        align: top,
+        [], figure, items,
+      )
+    } else {
+      grid(columns: (1fr, figure-width), column-gutter: space, align: top, items, figure)
+    }
+  }),
+)

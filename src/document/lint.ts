@@ -11,6 +11,11 @@
  * - `lint/subject-folder`: the document lies in another subject folder than its `subject` names.
  * - `lint/missing-file`: a figure's `src` is not a file, or lies outside the content root, by its path or by a
  *   symbolic link (Typst reads nothing outside it).
+ * - `lint/figure-file` (slice B5): a figure file whose content is not what its extension names (an SVG that is not
+ *   UTF-8, a PNG or JPEG without its format's first bytes), reported at `src`; or an SVG that refers to another file
+ *   (`src/svg/references.ts`), reported in the SVG at the reference. Typst would fail on either inside the package.
+ * - `lint/sentinel` (slice B5): an SVG figure with `styled: true` names a colour or a font family that is no sentinel
+ *   (`src/svg/sentinels.ts`). Reported in the SVG file, at the value, once per file, since that is where it is fixed.
  * - `schema/missing-field`: a figure without `source` or `license` and without a script of the same name beside it;
  *   the schema alone cannot see the script.
  * - `lint/gap-in-string`: `{{` or a `\gap` command in a field of the text class `string` (a title, a topic, a figure's
@@ -21,11 +26,11 @@
  *   `choices`, `truefalse` or `matching` field will exempt a part too; those fields come with slice C1, which adds
  *   them to this rule.
  */
-import { realpathSync } from "node:fs";
+import { readFileSync, realpathSync } from "node:fs";
 import path from "node:path";
 
 import type { Config } from "../config/schema.ts";
-import type { Diagnostic } from "../errors.ts";
+import type { Diagnostic, Finding } from "../errors.ts";
 import { isFile } from "../files.ts";
 import { fallbacks, nameIn } from "../locale/tag.ts";
 import type { DocumentInput } from "../schema/document.ts";
@@ -33,12 +38,16 @@ import {
   figure as figureSchema,
   type Figure,
   type Item,
+  type SideItem,
+  type SolutionItem,
 } from "../schema/items.ts";
 import { gapOwners } from "../ir/gaps.ts";
-import { partPaths } from "../ir/paths.ts";
+import { partsOf } from "../ir/paths.ts";
 import type { Ir } from "../ir/schema.ts";
 import { locateInValue, locatePath, type Path } from "../schema/validate.ts";
-import type { YamlFile } from "../yaml/load.ts";
+import { referenceFindings } from "../svg/references.ts";
+import { sentinelFindings } from "../svg/sentinels.ts";
+import { locator, type YamlFile } from "../yaml/load.ts";
 import { MAIN_PROBLEM_ID } from "./normalise.ts";
 
 /** What the lint knows beyond the document: each part is optional, and a rule without its part is skipped. */
@@ -104,14 +113,27 @@ function problemsOf(document: DocumentInput): readonly ProblemView[] {
   }));
 }
 
-/** Every id the author wrote, in document order. */
+/** Every item of `problem` the author wrote, with its path: its items and, in reading order, those of its side blocks. */
+function* itemsOf(
+  problem: ProblemView,
+): Generator<{ item: Item | SideItem; path: Path }> {
+  for (const [index, item] of problem.items.entries()) {
+    const path = [...problem.itemsPath, index];
+    yield { item, path };
+    if (!("side" in item)) continue;
+    for (const [entry, inner] of item.side.items.entries()) {
+      yield { item: inner, path: [...path, "side", "items", entry] };
+    }
+  }
+}
+
+/** Every id the author wrote, in document order: each problem's id, then the ids of its items. */
 function* idsOf(
   problems: readonly ProblemView[],
 ): Generator<{ value: string; path: Path; what: string }> {
   for (const problem of problems) {
     if (problem.id !== undefined) yield { ...problem.id, what: "problem" };
-    for (const [index, item] of problem.items.entries()) {
-      const itemPath = [...problem.itemsPath, index];
+    for (const { item, path: itemPath } of itemsOf(problem)) {
       if ("part" in item) {
         yield {
           value: item.part.id,
@@ -119,31 +141,44 @@ function* idsOf(
           what: "part",
         };
       }
-      const block = blockId(item);
-      if (block !== undefined) {
-        yield {
-          value: block.id,
-          path: [...itemPath, block.what, "id"],
-          what: block.what,
-        };
-      }
+      yield* blockIds(item, itemPath);
     }
   }
 }
 
-/** The id of a block item that may have one - a figure, a table or a note - and which of them it is. */
-function blockId(
-  item: Item,
-): { what: "figure" | "table" | "note"; id: string } | undefined {
-  const [what, id] =
+/**
+ * The ids of a block item that may have them - a figure, each figure of a row or a side block, a table or a note -
+ * with their paths and which of them each is.
+ */
+function blockIds(
+  item: Item | SideItem,
+  itemPath: Path,
+): { value: string; path: Path; what: string }[] {
+  const entries: [string | undefined, Path, string][] =
     "figure" in item
-      ? (["figure", item.figure.id] as const)
-      : "table" in item
-        ? (["table", item.table.id] as const)
-        : "note" in item
-          ? (["note", item.note.id] as const)
-          : [];
-  return what === undefined || id === undefined ? undefined : { what, id };
+      ? [[item.figure.id, [...itemPath, "figure", "id"], "figure"]]
+      : "figures" in item
+        ? item.figures.map((figure, index) => [
+            figure.id,
+            [...itemPath, "figures", index, "id"],
+            "figure",
+          ])
+        : "side" in item
+          ? [
+              [
+                item.side.figure.id,
+                [...itemPath, "side", "figure", "id"],
+                "figure",
+              ],
+            ]
+          : "table" in item
+            ? [[item.table.id, [...itemPath, "table", "id"], "table"]]
+            : "note" in item
+              ? [[item.note.id, [...itemPath, "note", "id"], "note"]]
+              : [];
+  return entries.flatMap(([value, path, what]) =>
+    value === undefined ? [] : [{ value, path, what }],
+  );
 }
 
 function duplicateIds(
@@ -229,27 +264,41 @@ function subjectFindings(
   return [];
 }
 
-/** Every figure the author wrote, with its path: items and solution blocks. */
+/**
+ * Every figure the author wrote, with its path: figure items, the figures of rows and side blocks, and those of
+ * solutions, also of the parts in a side block.
+ */
 function* figuresOf(
   problems: readonly ProblemView[],
 ): Generator<{ figure: Omit<Figure, "id">; path: Path }> {
-  for (const problem of problems) {
-    for (const [index, item] of problem.items.entries()) {
-      const itemPath = [...problem.itemsPath, index];
-      if ("figure" in item) {
-        yield { figure: item.figure, path: [...itemPath, "figure"] };
-      }
-      if ("part" in item && Array.isArray(item.part.solution)) {
-        for (const [block, entry] of item.part.solution.entries()) {
-          if (!("figure" in entry)) continue;
-          yield {
-            figure: entry.figure,
-            path: [...itemPath, "part", "solution", block, "figure"],
-          };
-        }
-      }
+  for (const { item, path: itemPath } of problems.flatMap((problem) => [
+    ...itemsOf(problem),
+  ])) {
+    yield* blockFigures(item, itemPath);
+    if (!("part" in item) || !Array.isArray(item.part.solution)) continue;
+    for (const [block, entry] of item.part.solution.entries()) {
+      yield* blockFigures(entry, [...itemPath, "part", "solution", block]);
     }
   }
+}
+
+/** The figures of one item or solution block at `at`: a figure, a row's figures, a side block's figure. */
+function blockFigures(
+  item: Item | SideItem | SolutionItem,
+  at: Path,
+): { figure: Omit<Figure, "id">; path: Path }[] {
+  if ("figure" in item)
+    return [{ figure: item.figure, path: [...at, "figure"] }];
+  if ("figures" in item) {
+    return item.figures.map((figure, index) => ({
+      figure,
+      path: [...at, "figures", index],
+    }));
+  }
+  if ("side" in item) {
+    return [{ figure: item.side.figure, path: [...at, "side", "figure"] }];
+  }
+  return [];
 }
 
 const ATTRIBUTION = ["source", "license"] as const;
@@ -262,6 +311,10 @@ function figureFindings(
 ): Diagnostic[] {
   const folder = path.dirname(file);
   const findings: Diagnostic[] = [];
+  // Each figure file is read and checked once: its text if it is a readable SVG. The sentinel lint runs once per
+  // file too, for the first figure with styled: true that shows it.
+  const sources = new Map<string, string | undefined>();
+  const linted = new Set<string>();
   for (const { figure, path: figurePath } of figuresOf(problems)) {
     const target = path.resolve(folder, figure.src);
     const srcPath = [...figurePath, "src"];
@@ -287,6 +340,32 @@ function figureFindings(
       );
       continue;
     }
+    if (!sources.has(target)) {
+      const content = readFileSync(target);
+      const unreadable = unreadableAs(path.extname(target), content);
+      const svg =
+        unreadable === undefined && target.endsWith(".svg")
+          ? content.toString("utf8")
+          : undefined;
+      sources.set(target, svg);
+      if (unreadable !== undefined) {
+        findings.push(
+          at(
+            srcPath,
+            "lint/figure-file",
+            `the figure file "${figure.src}" ${unreadable}`,
+            "A figure is an .svg (UTF-8 text), a .png or a .jpg with the content its extension names: export it again in that format, or correct the extension.",
+          ),
+        );
+      } else if (svg !== undefined) {
+        findings.push(...svgDiagnostics(target, svg, referenceFindings));
+      }
+    }
+    const svg = sources.get(target);
+    if (figure.styled && svg !== undefined && !linted.has(target)) {
+      linted.add(target);
+      findings.push(...svgDiagnostics(target, svg, sentinelFindings));
+    }
     // A figure drawn by a script beside it is the repository's own work; any other figure needs its attribution.
     const script = `${target.slice(0, -path.extname(target).length)}.py`;
     if (isFile(script)) continue;
@@ -305,10 +384,52 @@ function figureFindings(
   return findings;
 }
 
+/** The findings `lint` makes in the SVG text `source` of the file `file`, placed in that file. */
+function svgDiagnostics(
+  file: string,
+  source: string,
+  lint: (svg: string) => Finding[],
+): Diagnostic[] {
+  const locate = locator(file, source);
+  return lint(source).map(({ code, offset, message, hint }) => ({
+    code,
+    message,
+    hint,
+    location: locate(offset),
+  }));
+}
+
+/** The first bytes of a PNG file (its signature) and of a JPEG file (its start-of-image marker). */
+const SIGNATURES: Readonly<Record<string, Uint8Array>> = {
+  ".png": Uint8Array.of(0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a),
+  ".jpg": Uint8Array.of(0xff, 0xd8, 0xff),
+};
+
+/**
+ * Why the content of a figure file with the extension `extension` is not what Typst reads by that extension, or
+ * nothing: an SVG is UTF-8 text, a PNG or a JPEG starts with its format's bytes. Typst fails on either inside the
+ * package, so the check reports it at the figure's `src`; what Typst finds in a readable file the build reports
+ * (`src/render/figures.ts`).
+ */
+function unreadableAs(extension: string, content: Buffer): string | undefined {
+  const signature = SIGNATURES[extension];
+  if (signature !== undefined) {
+    return content.subarray(0, signature.length).equals(signature)
+      ? undefined
+      : `is no ${extension === ".png" ? "PNG" : "JPEG"} image`;
+  }
+  try {
+    new TextDecoder("utf-8", { fatal: true }).decode(content);
+    return undefined;
+  } catch {
+    return "is not UTF-8 text";
+  }
+}
+
 /**
  * Every field of the text class `string` the author wrote, with its path (spec: _Text classes_): the document's
  * title, topic, unit, tags, authors and school, each problem's title and source, and each figure's `alt` and
- * `source`, in items and in solutions. Slices that add string fields (code `body`, `starter`) add them here.
+ * `source`, wherever it stands. Slices that add string fields (code `body`, `starter`) add them here.
  */
 function* stringFields(
   document: DocumentInput,
@@ -373,23 +494,17 @@ function gapsInStrings(
  */
 export function missingSolutions(ir: Ir, yaml: YamlFile): Diagnostic[] {
   const owners = gapOwners(ir);
-  const paths = partPaths(ir);
-  return ir.problems.flatMap((problem) =>
-    problem.items.flatMap((item) => {
-      if (item.type !== "part" || item.solution !== undefined) return [];
-      if (owners.has(item.id)) return [];
-      const where = paths.get(item.id);
-      if (where === undefined) throw new Error(`no path for part ${item.id}`);
-      return [
-        {
-          code: "lint/missing-solution",
-          message: `the part "${item.id}" has no solution`,
-          hint: "Add solution: (text, or a list of blocks) for the solution variant, or a gap such as {{answer}} in the prompt; without either, the solution variant shows nothing for this part.",
-          location: locatePath(yaml, where, { key: true }),
-        },
-      ];
-    }),
-  );
+  return [...partsOf(ir)].flatMap(({ part, path: where }) => {
+    if (part.solution !== undefined || owners.has(part.id)) return [];
+    return [
+      {
+        code: "lint/missing-solution",
+        message: `the part "${part.id}" has no solution`,
+        hint: "Add solution: (text, or a list of blocks) for the solution variant, or a gap such as {{answer}} in the prompt; without either, the solution variant shows nothing for this part.",
+        location: locatePath(yaml, where, { key: true }),
+      },
+    ];
+  });
 }
 
 /**

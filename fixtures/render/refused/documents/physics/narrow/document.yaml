@@ -44,3 +44,35 @@ items:
       widths: [0.5, 0.5, auto]
       rows:
         - ['1.00', '2.01', 'one swing there and back']
+  # A gap wider than the items column of a side block, and one wider than its column in a figure row (slice B5): each
+  # fails with layout/oversize at its field in write and compact.
+  - side:
+      ratio: 0.8
+      figure:
+        src: figures/pole.svg
+        alt: A pole.
+        width: 0.2
+        source: Drawn for the Sheetsmith fixtures
+        license: MIT
+      items:
+        - part:
+            id: beside
+            prompt: The period is {{about 2 s | width=l}}.
+            solution: It is about two seconds.
+  - figures:
+      - src: figures/pole.svg
+        alt: A pole.
+        caption: A pole {{one metre | width=l}} high.
+        width: 0.2
+        source: Drawn for the Sheetsmith fixtures
+        license: MIT
+      - src: figures/pole.svg
+        alt: Another pole.
+        width: 0.2
+        source: Drawn for the Sheetsmith fixtures
+        license: MIT
+      - src: figures/pole.svg
+        alt: A third pole.
+        width: 0.2
+        source: Drawn for the Sheetsmith fixtures
+        license: MIT

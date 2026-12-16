@@ -10,7 +10,9 @@
  * - `build/theme.json`: the theme's tokens; `build/theme-assets/`: its `assets/`;
  * - per document, in `build/<slug>/`: `ir.json` (the full IR, written by the check step), `ir.student.json` (the
  *   student form for `write` and `compact`, E-07), `footer.json` (the footer's token templates expanded per
- *   variant) and `render.typ`, the file Typst compiles for every variant.
+ *   variant), `figures/` (its figures with the theme's values in place of their sentinels, `figures.ts`) and
+ *   `render.typ`, the file Typst compiles for every variant; it hands the package a function that reads a staged
+ *   figure, since a package cannot read the files of the document it renders.
  *
  * Every file is rewritten on each build, so nothing from an earlier build or tool version is rendered; a document
  * that is not rendered loses its staged files and its PDFs and PNGs (`removeRendered`).
@@ -34,6 +36,7 @@ import { variants, type Variant } from "../schema/shared.ts";
 import type { Theme } from "../theme/load.ts";
 import { expandTemplate, type TemplateSegment } from "../theme/template.ts";
 import { toolVersion } from "../version.ts";
+import { FIGURES_DIR } from "./figures.ts";
 import { importSpec, MITEX } from "./packages.ts";
 
 /** The name of the Typst package and its namespace in `--package-path`. */
@@ -119,6 +122,7 @@ export function removeRendered(root: string, slug: string): void {
       rmSync(path.join(dir, file.name));
     }
   }
+  rmSync(path.join(dir, FIGURES_DIR), { recursive: true, force: true });
 }
 
 /** Stages the document `ir` (whose full IR is already written) with the theme `theme`. */
@@ -194,7 +198,9 @@ function footers(
 
 /**
  * The file Typst compiles for every variant of a document: it reads the inputs, puts the expanded footer
- * templates in place of the template strings, and calls `sheet`. All decisions are in the package.
+ * templates in place of the template strings, and calls `sheet` with a function that reads a staged figure. A path
+ * in Typst is read relative to the file that names it, here this one, also when the package calls the function. All
+ * decisions are in the package.
  */
 function renderTypst(): string {
   return [
@@ -205,6 +211,8 @@ function renderTypst(): string {
     '#let theme = json("/build/theme.json")',
     "// The footer's token templates, expanded by the CLI for this variant: text and page counters.",
     '#let theme = theme + (footer: theme.footer + json("footer.json").at(mode))',
+    "// A figure by its path from the content root, staged below this folder with the theme's values in its SVG.",
+    `#let figure-bytes(src) = read("${FIGURES_DIR}/" + src, encoding: none)`,
     "",
     "#sheet(",
     "  json(sys.inputs.ir),",
@@ -213,6 +221,7 @@ function renderTypst(): string {
     "  sys.inputs.paper,",
     "  sys.inputs.revision,",
     "  sys.inputs.date,",
+    "  figure-bytes: figure-bytes,",
     ")",
     "",
   ].join("\n");

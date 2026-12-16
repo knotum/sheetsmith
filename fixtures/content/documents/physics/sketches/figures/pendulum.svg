@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="80mm" height="60mm" viewBox="0 0 80 60">
+  <!-- A pendulum on a ceiling, drawn with sentinel colours and fonts (spec: Figures): the theme restyles it. The
+       label l names no fill: it takes the theme's text colour, which staging gives the root as its default. -->
+  <g stroke="#FF00F4" stroke-width="0.3">
+    <line x1="10" y1="56" x2="70" y2="56"/>
+    <line x1="40" y1="6" x2="40" y2="56" stroke-dasharray="1.5 1.5"/>
+  </g>
+  <rect x="20" y="2" width="40" height="4" fill="#ff00f1"/>
+  <line x1="40" y1="6" x2="56" y2="44" stroke="#ff00f1" stroke-width="0.8"/>
+  <circle cx="56" cy="44" r="4" fill="#ff00f2" stroke="none"/>
+  <path d="M 40 18 A 12 12 0 0 0 44.6 17.1" fill="none" stroke="#ff00f3" stroke-width="0.6"/>
+  <text x="50" y="26" font-family="SS-Body" font-size="5">l</text>
+  <text x="62" y="46" font-family="SS-Body" font-size="5" fill="#ff00f1">m</text>
+  <text x="42" y="23" style="font-family: SS-Math; font-size: 4px; fill: #ff00f3">φ</text>
+</svg>

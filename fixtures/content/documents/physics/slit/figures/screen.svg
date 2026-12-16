@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="40mm" height="50mm" viewBox="0 0 40 50">
+  <!-- A screen seen from the front: a bright band in the middle, weaker bands on both sides. Sentinel colours. -->
+  <rect x="2" y="2" width="36" height="46" fill="none" stroke="#ff00f1" stroke-width="0.8"/>
+  <rect x="16" y="4" width="8" height="42" fill="#ff00f2"/>
+  <rect x="9" y="4" width="3" height="42" fill="#ff00f3"/>
+  <rect x="28" y="4" width="3" height="42" fill="#ff00f3"/>
+  <line x1="2" y1="25" x2="38" y2="25" stroke="#ff00f4" stroke-width="0.3"/>
+</svg>

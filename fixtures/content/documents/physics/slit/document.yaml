@@ -85,3 +85,59 @@ problems:
           work: { box: 4cm }
           solution: |
             A narrower slit spreads the light over a wider angle.
+  # Slice B5: a figure row and two side blocks, one with its figure on the right (the default), one on the left. The
+  # SVGs hold no text, so every variant's PDF is compared word by word, in the order the columns are read.
+  - id: beside
+    title: Beside the sketch
+    items:
+      - figures:
+          - src: figures/slit.svg
+            alt: The wall with its slit and the screen, seen from above.
+            caption: From above.
+            width: 1
+            source: Drawn for the Sheetsmith fixtures
+            license: MIT
+          - src: figures/screen.svg
+            alt: The screen from the front, with a bright band in the middle.
+            caption: From the front.
+            width: 0.6
+            source: Drawn for the Sheetsmith fixtures
+            license: MIT
+      - side:
+          figure:
+            src: figures/screen.svg
+            alt: The screen from the front, drawn next to the question.
+            caption: The bands on the screen.
+            width: 0.8
+            source: Drawn for the Sheetsmith fixtures
+            license: MIT
+          items:
+            - text: |
+                The screen shows the bands of light.
+            - part:
+                id: count
+                prompt: |
+                  Count the bright bands on the screen.
+                work: { lines: 2, label: 'Count:' }
+                solution: |
+                  One bright band in the middle and two weaker ones.
+                result: Three.
+      - side:
+          position: left
+          ratio: 0.35
+          figure:
+            src: figures/slit.svg
+            alt: The wall with its slit, drawn to the left of the question.
+            caption: The wall on the left.
+            width: 1
+            source: Drawn for the Sheetsmith fixtures
+            license: MIT
+          items:
+            - part:
+                id: wider
+                prompt: |
+                  Say what happens to the bands when the slit gets wider.
+                work: { lines: 2 }
+                solution: |
+                  The bands move closer together.
+                result: They move closer together.

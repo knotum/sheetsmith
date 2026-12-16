@@ -4,7 +4,7 @@
  * oversize part). The fixture content root is built once with the pinned Typst; every PDF's body text (between the
  * theme's top and bottom margin) must equal the text its IR gives for that variant, word by word. A document with a
  * node the renderer cannot draw yet must fail with `render/not-implemented` and leave no PDF, not even one of an
- * earlier build.
+ * earlier build (`fixtures/render/refused/`, `fill`).
  *
  * The expected text is written here from the spec's tables (_Page layout_, _Output variants_), not taken from the
  * renderer: header fields in the student variants, the eyebrow (kind · subject · unit, or the variant's name), the
@@ -28,13 +28,38 @@
  * page whose head is printed again on the next page, decimal columns whose separators stand one above another, and a
  * transposed series printed row by row; a table row, a head or a note taller than a page, and a gap or decimal numbers
  * wider than their cell, fail with `layout/oversize` (`fixtures/render/refused/`, `tall` and `narrow`).
+ *
+ * Figures (slice B5): `slit` shows "Figure n" and the caption below each numbered figure, a figure row's captions
+ * after its figures, a side block's left column before its right one, and a figure in a solution with its caption
+ * only; its SVGs hold no text, so its PDFs are compared word by word. `sketches`, the figure fixture, has labels in
+ * its SVGs, so only its key is compared: the parts beside a side block's figure are listed like any other, with the
+ * gaps they own. Built with the default and the `_test` theme, its staged SVGs hold each theme's colours and fonts in
+ * place of the sentinels, and its PDFs embed the theme's fonts. A figure, a figure row or a side block taller than a
+ * page, and a gap wider than its column, fail with `layout/oversize` (`tall`, `narrow`); a figure whose font the theme
+ * lacks with `render/missing-font` (`foreign`), and one Typst cannot read with `render/figure-file` (`broken`).
  */
-import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import {
+  cpSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
 import path from "node:path";
 import { beforeAll, expect, it } from "vitest";
 
 import type { SourceLocation } from "../src/errors.ts";
-import type { Ir, IrItem, IrSolutionItem } from "../src/ir/schema.ts";
+import type {
+  Ir,
+  IrFigure,
+  IrItem,
+  IrSide,
+  IrSideItem,
+  IrSolutionItem,
+} from "../src/ir/schema.ts";
 import { toolPaths } from "../src/paths.ts";
 import { buildContent, type BuildReport } from "../src/render/build.ts";
 import { gapsOf } from "../src/ir/gaps.ts";
@@ -45,6 +70,7 @@ import {
   bodyPages,
   bodyText,
   footerTexts,
+  pdfBytes,
   pdfText,
   textRuns,
   words,
@@ -63,15 +89,8 @@ const margin = {
   bottom: Number.parseFloat(tokens.page.margin.bottom),
 };
 
-const refused = ["slit"];
-
 let report: BuildReport;
 beforeAll(async () => {
-  // The outputs of an earlier build that a refused document must not keep.
-  for (const slug of refused) {
-    mkdirSync(path.join(root, "build", slug), { recursive: true });
-    writeFileSync(path.join(root, "build", slug, `${slug}.pdf`), "stale");
-  }
   report = await buildContent({ cwd: root, variants, png: false });
 });
 
@@ -117,8 +136,9 @@ const given = (
         ),
       ];
 /**
- * A text item, a heading, a note (its kind's label, " · " and its title, then its text) or a table: "Table n" and its
- * caption above it, then its head and its rows; transposed, each head entry with its values across.
+ * A text item, a heading, a note (its kind's label, " · " and its title, then its text), a table ("Table n" and its
+ * caption above it, then its head and its rows; transposed, each head entry with its values across) or a figure:
+ * "Figure n" and its caption below it, a row's captions after its figures.
  */
 const block = (
   entry: IrItem | IrSolutionItem,
@@ -152,9 +172,36 @@ const block = (
       ),
     ];
   }
+  if (entry.type === "figure") {
+    return [
+      "number" in entry ? `${labels.figure ?? ""} ${entry.number}` : "",
+      entry.caption === undefined ? "" : inlineText(entry.caption, variant),
+    ];
+  }
+  if (entry.type === "figures") {
+    return entry.figures.flatMap((figure) => block(figure, variant, labels));
+  }
   return [];
 };
-const item = (entry: IrItem, variant: Variant, labels: Ir["labels"]) => {
+
+/** A side block's figure and items as they are read: the left column, then the right. */
+const readingOrder = (side: IrSide): (IrSideItem | IrFigure)[] =>
+  side.position === "left"
+    ? [side.figure, ...side.items]
+    : [...side.items, side.figure];
+
+const item = (
+  entry: IrItem | IrSideItem,
+  variant: Variant,
+  labels: Ir["labels"],
+): string[] => {
+  if (entry.type === "side") {
+    return readingOrder(entry).flatMap((inner) =>
+      inner.type === "figure"
+        ? block(inner, variant, labels)
+        : item(inner, variant, labels),
+    );
+  }
   if (entry.type !== "part") return block(entry, variant, labels);
   const lines = [`${entry.label})`, ...text(entry.prompt, variant)];
   if (variant === "write") {
@@ -189,7 +236,10 @@ function keyLines(ir: Ir): string[] {
     const number = ir.meta.shorthand ? "" : `${problem.number}`;
     const own = answers(problem.id);
     if (own.length > 0) lines.push(number, own.join("; "));
-    for (const entry of problem.items) {
+    const entries = problem.items.flatMap((entry) =>
+      entry.type === "side" ? readingOrder(entry) : [entry],
+    );
+    for (const entry of entries) {
       if (entry.type !== "part") continue;
       const shown = [
         ...(entry.result === undefined
@@ -236,11 +286,20 @@ function expected(ir: Ir, variant: Variant): string {
   return lines.join("\n");
 }
 
-const rendered = ["pendulum", "ramp", "spring", "rope", "lever", "swing"];
+const rendered = [
+  "pendulum",
+  "ramp",
+  "spring",
+  "rope",
+  "lever",
+  "swing",
+  "slit",
+];
 
-it.each(
-  rendered.flatMap((slug) => variants.map((variant) => ({ slug, variant }))),
-)(
+it.each([
+  ...rendered.flatMap((slug) => variants.map((variant) => ({ slug, variant }))),
+  { slug: "sketches", variant: "key" as const },
+])(
   "$slug, $variant: the PDF shows its IR's text in order",
   async ({ slug, variant }) => {
     const output = report.outputs.find(
@@ -295,25 +354,112 @@ const place = (location: SourceLocation | undefined): string =>
     ? ""
     : `${path.relative(root, location.file)}:${location.line}:${location.column}`;
 
-it("only the document with a figure fails, with render/not-implemented and no PDF", () => {
+it("every document of the fixture content root builds, figures too (slice B5)", () => {
+  expect(report.diagnostics.map(({ location }) => place(location))).toEqual([]);
   expect(
     [...new Set(report.outputs.map((output) => output.slug))].sort(),
-  ).toEqual([...rendered, "fall", "coil", "line", "stretch"].sort());
-  expect(new Set(report.diagnostics.map(({ code }) => code))).toEqual(
-    new Set(["render/not-implemented"]),
+  ).toEqual(
+    [...rendered, "fall", "coil", "line", "stretch", "sketches"].sort(),
   );
-  const at = report.diagnostics.map(({ location }) => place(location));
-  // The figures of slit, also the one in a solution; their references are drawn (slice B3), the figures are not yet
-  // (slice B5).
-  expect(at).toEqual(
-    ["23:11", "48:11", "62:13", "75:11"].map(
-      (place) => `documents/physics/slit/document.yaml:${place}`,
-    ),
-  );
-  for (const slug of refused) {
-    expect(readdirSync(path.join(root, "build", slug))).toEqual(["ir.json"]);
-  }
 });
+
+// Spec, slice B5 _Tests_: the theme switch restyles the figures. sketches is built once more in a content root of its
+// own whose config names the _test theme; pendulum.svg, staged for each theme, holds that theme's values (written here
+// from the two tokens.json files) where the file has sentinels, its root the theme's body family and text colour as
+// defaults, and no sentinel is left; so does plain.svg, which has
+// styled: false and one sentinel among its own colours. The PDFs embed the theme's fonts: Source Sans 3 in the _test
+// theme only for the figure with styled: false, which names it itself.
+const themes = [
+  {
+    theme: "default",
+    colours: { text: "#111111", series: "#1f5fbf", grid: "#999999" },
+    body: "Source Sans 3",
+    embedded: ["LibertinusMath", "SourceSans3"],
+  },
+  {
+    theme: "_test",
+    colours: { text: "#1b2a4a", series: "#0f766e", grid: "#8a9a8a" },
+    body: "Source Code Pro",
+    embedded: ["LibertinusMath", "SourceCodePro", "SourceSans3"],
+  },
+];
+
+it.each(themes)(
+  "sketches, $theme theme: the staged figures and the PDF take the theme's colours and fonts",
+  async ({ theme, colours, body, embedded }) => {
+    const content =
+      theme === "default"
+        ? root
+        : mkdtempSync(path.join(tmpdir(), "sheetsmith-theme-"));
+    try {
+      if (content !== root) {
+        const documents = path.join(
+          content,
+          "documents",
+          "physics",
+          "sketches",
+        );
+        cpSync(path.join(root, "documents", "physics", "sketches"), documents, {
+          recursive: true,
+        });
+        writeFileSync(
+          path.join(content, "sheetsmith.config.yaml"),
+          readFileSync(
+            path.join(root, "sheetsmith.config.yaml"),
+            "utf8",
+          ).replace(/^theme: default$/m, `theme: ${theme}`),
+        );
+        const built = await buildContent({
+          cwd: content,
+          slug: "sketches",
+          variants: ["write"],
+          png: false,
+        });
+        expect(built.diagnostics).toEqual([]);
+      }
+      // Staged at its path from the content root, below the document's build folder.
+      const staged = (name: string) =>
+        readFileSync(
+          path.join(
+            ...[content, "build", "sketches", "figures", "documents"],
+            ...["physics", "sketches", "figures", name],
+          ),
+          "utf8",
+        );
+      const pendulum = staged("pendulum.svg");
+      for (const value of [
+        `<svg font-family="'${body}'" fill="${colours.text}"`,
+        `fill="${colours.text}"`,
+        `fill="${colours.series}"`,
+        `stroke="${colours.grid}"`,
+        `font-family="'${body}'"`,
+        "font-family: 'Libertinus Math'",
+      ]) {
+        expect(pendulum).toContain(value);
+      }
+      expect(pendulum).not.toMatch(/#ff00f[1-5]|ss-(?:body|math)/i);
+      // The file in the document folder keeps its sentinels.
+      expect(
+        readFileSync(
+          path.join(content, "documents/physics/sketches/figures/pendulum.svg"),
+          "utf8",
+        ),
+      ).toContain('fill="#ff00f1"');
+      expect(staged("plain.svg")).toContain(`stroke="${colours.text}"`);
+      const pdf = pdfBytes(
+        path.join(content, "build", "sketches", "sketches.pdf"),
+      );
+      const families = [
+        ...pdf.matchAll(/\/BaseFont\s*\/[A-Z]{6}\+([A-Za-z0-9]+)-/g),
+      ];
+      expect([...new Set(families.map(([, family]) => family))].sort()).toEqual(
+        embedded,
+      );
+    } finally {
+      if (content !== root) rmSync(content, { recursive: true, force: true });
+    }
+  },
+);
 
 // Spec, slice B1 _Tests_: no LaTeX reaches the page; and no gap syntax, text or math (slice B2).
 it.each(["fall", "coil"])(
@@ -459,11 +605,17 @@ it("two builds of ramp give the same bytes in every variant", async () => {
 // fixtures/render/refused/: oversize, whose part is taller than a page with its first field, widegap, whose gaps are
 // wider than the text column (slice B2), tall, whose table row, table head and note are each taller than a page, and
 // narrow, whose gaps and decimal numbers are wider than their cells or the page and whose auto column has no room
-// (slice B4), and fill, whose field of size fill comes with slice C2. None may leave a PDF of a failed variant; the
-// variants of oversize without its field, of tall and narrow without their body (key), and of widegap without
-// blanks, build.
+// (slice B4), and fill, whose field of size fill comes with slice C2. tall also has a figure and a side block taller
+// than a page, narrow gaps wider than their column in a side block and a figure row, foreign a figure in a font the
+// theme lacks, and broken a figure whose SVG is not well-formed (slice B5). None may leave a PDF of a failed variant, not even one of an earlier build; the variants of
+// oversize without its field, of tall and narrow without their body (key), and of widegap without blanks, build.
 it("an oversize part or gap fails with layout/oversize at its place, a fill field with render/not-implemented", async () => {
   const fixture = path.join(root, "..", "render", "refused");
+  // The outputs of an earlier build that a refused document must not keep.
+  for (const slug of ["broken", "fill", "foreign"]) {
+    mkdirSync(path.join(fixture, "build", slug), { recursive: true });
+    writeFileSync(path.join(fixture, "build", slug, `${slug}.pdf`), "stale");
+  }
   const built = await buildContent({ cwd: fixture, variants, png: false });
   const found = built.diagnostics.map(({ code, message, location }) => ({
     code,
@@ -471,14 +623,31 @@ it("an oversize part or gap fails with layout/oversize at its place, a fill fiel
     at: `${path.relative(fixture, location?.file ?? "")}:${location?.line ?? 0}:${location?.column ?? 0}`,
   }));
   expect(found).toEqual([
+    // At the place Typst's SVG reader names: the end tag that closes the svg before its rect.
+    {
+      code: "render/figure-file",
+      message: expect.stringContaining(
+        "found closing tag 'svg' instead of 'rect'",
+      ) as string,
+      at: "documents/physics/broken/figures/screen.svg:4:1",
+    },
     {
       code: "render/not-implemented",
       message: expect.stringContaining("a work field of size fill") as string,
       at: "documents/physics/fill/document.yaml:15:11",
     },
+    // At the first family of the label's list, in the SVG.
+    {
+      code: "render/missing-font",
+      message: expect.stringContaining(
+        '"No Such Hand", "No Such Serif"',
+      ) as string,
+      at: "documents/physics/foreign/figures/plain.svg:4:35",
+    },
     // The caption's gap at the caption, although it is written after the head and the rows; each gap in a cell, and
     // the decimal numbers of the transposed series once, at the cell; the gap cell of the series, drawn before the
-    // wide gap, is not reported. The auto column left no room by widths, once, at its head entry.
+    // wide gap, is not reported. The auto column left no room by widths, once, at its head entry. The gap beside the
+    // side block's figure at the part's prompt, the one in the figure row at the caption.
     ...["write", "compact", "solution"]
       .flatMap((variant) => [
         ...(variant === "solution"
@@ -490,6 +659,8 @@ it("an oversize part or gap fails with layout/oversize at its place, a fill fiel
               ],
               ["22:20", "a gap 80 mm wide in cell 2 of row 1 of table 1"],
               ["28:20", "a gap 80 mm wide in cell 2 of row 1 of table 2"],
+              ["60:21", "a gap 80 mm wide runs past its column (35 mm)"],
+              ["65:18", "a gap 80 mm wide runs past its column (51 mm)"],
             ]),
         ["28:12", "the numbers of head entry 1 of table 2"],
         ["43:40", "head entry 3 of table 3 is left no room"],
@@ -506,13 +677,18 @@ it("an oversize part or gap fails with layout/oversize at its place, a fill fiel
       ) as string,
       at: "documents/physics/oversize/document.yaml:10:7",
     },
-    // The row at its list of cells, the head at its list, the note at its map; the row below the tall head is not
-    // reported. The key prints none of them.
+    // The row at its list of cells, the head at its list, the note, the figure and the side block at their maps; the
+    // row below the tall head is not reported. The side block is too tall only with its part's lines (write); the key
+    // prints none of them.
     ...["write", "compact", "solution"].flatMap((variant) =>
       [
         ["15:11", "row 1 of table 1"],
         ["17:13", "the head of table 2"],
         ["22:7", "the note"],
+        ["87:7", "figure 1"],
+        ...(variant === "write"
+          ? [["93:7", "the side block of figure 2"]]
+          : []),
       ].map(([at, what]) => ({
         code: "layout/oversize",
         message: `${what ?? ""} is taller than a page in ${variant}`,
@@ -546,6 +722,9 @@ it("an oversize part or gap fails with layout/oversize at its place, a fill fiel
       file.endsWith(".pdf"),
     ),
   ).not.toContain("oversize.pdf");
+  for (const slug of ["broken", "fill", "foreign"]) {
+    expect(readdirSync(path.join(fixture, "build", slug))).toEqual(["ir.json"]);
+  }
 });
 
 // Spec, slice B2 _Tests_: the markers around each gap of coil in write measure its width, and a math slot's height,

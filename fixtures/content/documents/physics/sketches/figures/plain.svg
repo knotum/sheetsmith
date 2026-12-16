@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="60mm" height="50mm" viewBox="0 0 60 50">
+  <!-- A figure with its own colours and font (styled: false), unlinted; its one sentinel, the axes, still takes the theme's text colour. -->
+  <rect x="0" y="0" width="60" height="50" fill="#fdf6e3"/>
+  <line x1="8" y1="42" x2="56" y2="42" stroke="#ff00f1" stroke-width="0.6"/>
+  <line x1="8" y1="42" x2="8" y2="4" stroke="#ff00f1" stroke-width="0.6"/>
+  <polyline points="8,40 20,30 32,22 44,16 56,12" fill="none" stroke="#268bd2" stroke-width="1"/>
+  <text x="40" y="48" font-family="'Source Sans 3'" font-size="4" fill="#586e75">length</text>
+</svg>

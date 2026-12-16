@@ -1,0 +1,24 @@
+# expect: lint/duplicate-id 17:9
+schema: 1
+kind: worksheet
+title: A pendulum
+subject: physics
+level: { from: 9 }
+topic: Oscillations
+problems:
+  - id: swing
+    items:
+      - part:
+          id: length
+          prompt: |
+            How long is the string?
+          solution: |
+            One metre.
+  - id: length
+    items:
+      - part:
+          id: period
+          prompt: |
+            Estimate the time of one full swing.
+          solution: |
+            About two seconds.

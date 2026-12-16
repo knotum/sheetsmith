@@ -698,7 +698,7 @@ node the renderer cannot draw yet fails with `render/not-implemented`. Each slic
 - _Check:_ `--png` of a figure fixture with the default and the test theme.
 - _Tests:_ sentinel lint rows; a figure's colours change with the theme (read from the staged SVG bytes).
 - _Acceptance criteria:_
-  - [ ] Switching the theme changes figure colours and fonts without touching the SVG files.
+  - [x] Switching the theme changes figure colours and fonts without touching the SVG files.
 
 **B6 - Locales, fonts and reference example 1.** _(after B4, B5)_
 

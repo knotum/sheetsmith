@@ -1,0 +1,6 @@
+<!-- expect: lint/sentinel 5:66 -->
+<svg xmlns="http://www.w3.org/2000/svg" width="40mm" height="60mm" viewBox="0 0 40 60">
+  <rect x="5" y="2" width="30" height="3" fill="#FF00F1"/>
+  <polyline points="20,5 20,10 12,13 28,19 12,25 20,28 20,32" fill="none" stroke="#ff00f2"/>
+  <rect x="12" y="32" width="16" height="12" stroke="none" fill="#c2410c"/>
+</svg>
