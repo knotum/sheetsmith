@@ -228,9 +228,8 @@ What the tests guard, on which layer, and how to run them. The rules for adding 
     fixtures/content --pdf-standard ua-1`, then `verapdf --flavour ua1` on its PDFs).
   - **Footer** (same file): the footer of `spring` on every page, in every variant: the expanded credits template,
     the variant's name in `solution` and `key` only, the revision stamp and "Page n / N".
-  - **Page breaking** (same file): in `ramp`'s `write`, the prompt of 1 c) is on page 2, not at the foot of page 1,
-    where it would fit without its first field. No row of the test contract names it: it is the evidence for slice
-    A6's acceptance criterion "a normal part never splits from its first field".
+  - **A part's prompt never splits from its first field** (same file): in `ramp`'s `write`, the prompt of 1 c) is on
+    page 2, not at the foot of page 1, where it would fit without its first field.
   - **Same input, same bytes** (same file): `ramp` built a second time gives byte-identical PDFs in every variant.
     The PDF's dates come from `--creation-timestamp` (the revision stamp's date), which was checked once by hand in
     the PDF (`/CreationDate`, `xmp:CreateDate`).
@@ -306,6 +305,7 @@ What users rely on, and what costs rights or data when wrong:
 | The PDF shows the document's text in order | Render: tree-equals-PDF |
 | Same input, same bytes | Render: two builds |
 | Nothing silently lost: oversize units, warnings, unknown placeholders, missing fonts fail | Render: fixtures |
+| A part's prompt never splits from its first field | Render: page position |
 | Gap sizes and the gap line pitch | Render: layout markers |
 | Theme switch restyles text and figures | Render: staged SVG and font checks |
 | The pinned runner never uses another Typst | Logic |
