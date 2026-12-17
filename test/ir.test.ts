@@ -129,6 +129,21 @@ const referencesIn = (value: unknown): Reference[] => {
   return Object.values(value).flatMap(referencesIn);
 };
 
+/** The printed form every part with the id `id` in `value` (any part of an IR, in either form) carries. */
+const partForms = (value: unknown, id: string): unknown[] => {
+  if (Array.isArray(value))
+    return value.flatMap((entry) => partForms(entry, id));
+  if (typeof value !== "object" || value === null) return [];
+  const own =
+    "type" in value && value.type === "part" && "id" in value && value.id === id
+      ? ["ref_text" in value ? value.ref_text : undefined]
+      : [];
+  return [
+    ...own,
+    ...Object.values(value).flatMap((entry) => partForms(entry, id)),
+  ];
+};
+
 // Slice B3, _Tests_ "reference rows" (spec: _Ids and references_): each kind of target and its printed form, written
 // from the fixtures by hand - a problem, parts in a document with problems (also one further down) and in one written
 // with items, figures (Figure 3 in slit counts the figure without an id before it across problems, not the one in a
@@ -138,7 +153,7 @@ const referencesIn = (value: unknown): Reference[] => {
 // reference to the target prints the same in the full IR and in the student form, which keeps the references of
 // everything it keeps. Ids that name nothing (also main) and the id of a note have negative fixtures
 // (lint-unknown-reference.yaml, lint-reference-main.yaml, lint-reference-note.yaml). That the PDF of every variant prints these forms
-// follows from the tree-equals-PDF rows, which read each reference's label from the IR.
+// follows from the tree-equals-PDF rows, which read each reference's text from the IR.
 it.each([
   ["line", "slope", "problem", "Problem\u00a01"],
   ["lever", "balance", "problem", "Problem\u00a01"],
@@ -155,7 +170,7 @@ it.each([
   ["sketches", "spring-beside", "figure", "Figure\u00a05"],
   ["sketches", "bands-photo", "figure", "Figure\u00a06"],
   ["sketches", "motion", "part", "2\u00a0a)"],
-])("in %s, [@%s] is a %s printed %j", (slug, target, kind, label) => {
+])("in %s, [@%s] is a %s printed %j", (slug, target, kind, printed) => {
   const ir = report.irs.find((candidate) => candidate.slug === slug);
   expect(ir).toBeDefined();
   for (const form of ir === undefined ? [] : [ir, studentIr(ir)]) {
@@ -164,8 +179,9 @@ it.each([
     );
     expect(found.length).toBeGreaterThan(0);
     expect(
-      new Set(found.map((reference) => `${reference.kind} ${reference.label}`)),
-    ).toEqual(new Set([`${kind} ${label}`]));
+      new Set(found.map((reference) => `${reference.kind} ${reference.text}`)),
+    ).toEqual(new Set([`${kind} ${printed}`]));
+    if (kind === "part") expect(partForms(form, target)).toEqual([printed]);
   }
 });
 

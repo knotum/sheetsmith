@@ -165,7 +165,8 @@ What the tests guard, on which layer, and how to run them. The rules for adding 
     reference to the target has that form in the full IR and in the student form; tables ("Table 1" and "Table 3",
     `stretch`, slice B4: tables count across problems, a table in a solution does not), figures in `sketches` (slice
     B5: "Figure 1" to "Figure 6" across a figure, a row, left to right, and two side blocks, the figure in a solution
-    not counted) and a part beside a side block's figure ("2 a)"), and one row gives the numbers of all tables of
+    not counted) and a part beside a side block's figure ("2 a)"); a part referred to carries the same form itself
+    (`ref_text`, which the key prints) in both IR forms; and one row gives the numbers of all tables of
     `stretch` in the full IR and in the student form. `lint/unknown-reference` has three
     negative fixtures, an id nothing has (`lint-unknown-reference.yaml`), `main` (`lint-reference-main.yaml`) and
     a note's id (`lint-reference-note.yaml`), each reported at the id. Not guarded yet, because the schema rejects
@@ -184,8 +185,8 @@ What the tests guard, on which layer, and how to run them. The rules for adding 
     answer specs, hints and mistakes nowhere. With `rope` (slice B2) a text gap prints nothing in `write` and `compact`
     and its answer in `solution`, and the key has a line "1" for a problem's own gaps and, per part, the result and its
     gaps' answers in document order, separated by "; ". The expected text is written in the test from the spec's tables,
-    not taken from the renderer. A reference prints its label from the IR (slice B3), and the reference rows above pin
-    those labels by hand, so together they show that numbers and references are identical in all variants (B3's
+    not taken from the renderer. A reference prints its `text` from the IR (slice B3), and the reference rows above pin
+    those forms by hand, so together they show that numbers and references are identical in all variants (B3's
     acceptance). With `swing` (slice B4) a note prints its kind's label, " · " and its title, then its text; a table
     "Table n" and its caption above it, then its head and its rows, a transposed table each head entry with its values
     across; a gap cell prints nothing in `write` and `compact`; and the key lists the caption's answer before the

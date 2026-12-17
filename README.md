@@ -160,9 +160,9 @@ A reference `[@id]` prints its target's number, the same in every variant: "Prob
 document written with `items`), "Figure 2" and "Table 1", with the words from the locale and a no-break space inside,
 so a form never breaks across lines. It may point forward. Problems are numbered from 1, parts lettered from a in each
 problem, and figures and tables each numbered from 1 across the document in the order they stand; a figure or table in
-a solution has no number, since the solution is printed in one variant only. The normaliser decides every number and form once and writes them into
-the IR (`kind` and `label` of each reference). A figure in a row or a side block is numbered like any other, a row's
-from left to right.
+a solution has no number, since the solution is printed in one variant only. The normaliser decides every number and
+form once and writes them into the IR (`kind` and `text` of each reference, and each part's own form as `ref_text`,
+which the key prints). A figure in a row or a side block is numbered like any other, a row's from left to right.
 
 Formulas are set by the Typst package [mitex](https://github.com/mitex-rs/mitex) 0.2.8 (Apache-2.0), which the tool
 vendors in `vendor/preview/mitex/0.2.8/` and never downloads, in the theme's math font (`font.math`), with the LaTeX
@@ -207,8 +207,8 @@ prints a number (`9,81` in German); a table's decimal column aligns on `.` or `,
 with a region uses its language's locale (`de-CH` and `de-AT` use `de`), and Typst gets the region for the language's
 typesetting rules; a `lang` whose language has no locale is an error at the `lang` line. Quotes are printed as typed,
 so a German document types „…“. Every locale holds every key: a new key goes into each of them. `part` is the form of
-a part's label, with `{label}` for its letters: `"{label})"` prints "a)" beside the prompt and in the key, and "1 b)" in
-a reference to part b of problem 1.
+a part's label, with `{label}` for its letters: `"{label})"` prints "a)" beside the prompt, and "1 b)" in the key and
+in a reference to part b of problem 1 ("b)" in a document written with `items`).
 [`fixtures/content/documents/physics/example-1/`](fixtures/content/documents/physics/example-1/) is reference
 example 1, a worksheet that uses much of the format of this version together, and `example-1-de` the same in German.
 

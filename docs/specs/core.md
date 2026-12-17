@@ -187,10 +187,11 @@ document fields after defaults; `labels` the locale strings the document uses. `
 (`form: student`, `build/<slug>/ir.student.json`): a projection without `solution`, `result`, `answer`, `hints`
 and `mistakes`, without gap answers and without the free `meta` data, whose closed schema rejects any of them
 (E-07). Every item is `{ type, … }` with `type` equal
-to its YAML key; numbered nodes carry `number`; a part carries `label` ("a"). A text value is
+to its YAML key; numbered nodes carry `number`; a part carries `label` ("a") and `ref_text`, its printed form ("1 a)",
+"a)" in a shorthand document), which the key prints and every reference to it repeats. A text value is
 `{ type: "root", children }`. Blocks: `paragraph`, `list` (`ordered`, `items`), `math_display`. Inline nodes:
 `text` (`value`), `strong`, `emph`, `code` (`value`), `math` (see Gaps), `gap` (`answer`, `width`, `owner`; the
-student form keeps only `width`), `ref` (`target`, `kind`, `label`), `link` (`url`, `children`).
+student form keeps only `width`), `ref` (`target`, `kind`, `text`: the printed form), `link` (`url`, `children`).
 `schema/ir.v1.json` validates every fixture IR in both forms. The IR is not a stable public interface before the
 web phase.
 
