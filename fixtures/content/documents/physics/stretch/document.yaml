@@ -1,8 +1,9 @@
 # yaml-language-server: $schema=../../../../../schema/document.v1.json
 # Tables and notes (slice B4): a measurement table longer than a page, whose head repeats on the next page, with two
 # decimal columns; a transposed series; widths; a table with gap cells (a cell that is one gap, a sized one whose
-# answer takes two lines in solution, a gap in a cell's text and a math gap); a table in a solution; references to
-# tables; and a note of every kind.
+# answer takes two lines in solution, a gap in a cell's text and a math gap), right-aligned in the last column; a table
+# in a solution, with widths; references to tables; and a note of every kind. The cells of a right or decimal column
+# narrower than their column stand off their cell's left edge, which the layout check must still find.
 schema: 1
 kind: worksheet
 title: Springs and pendulums in tables
@@ -77,6 +78,7 @@ problems:
                 Reading 8 of [@loads] gives an extension of 10 cm.
             - table:
                 head: [Load in N, Extension in cm]
+                widths: [0.5, 0.5]
                 align: [decimal, decimal]
                 rows:
                   - ['4.0', '10']
@@ -118,7 +120,7 @@ problems:
           caption: Fill in the missing values
           head: [Length in m, Period in s, Ten swings in s]
           widths: [0.3, 0.3, auto]
-          align: [decimal, decimal, left]
+          align: [decimal, decimal, right]
           rows:
             - ['1.00', '2.01', '{{20.1}}']
             - ['4.00', '{{4.0 s, twice the period of the 1.00 m pendulum | width=s}}', 'about {{40 | width=s}}']
