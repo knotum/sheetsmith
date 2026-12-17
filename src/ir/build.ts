@@ -11,8 +11,9 @@
  * Numbering and references (slice B3, spec: _Ids and references_): problems, part labels, figure and table numbers
  * are assigned once, from the document's structure, before any text is parsed (`numbering.ts`); the builder writes what
  * that walk assigned, and the reference resolver (`references.ts`) reads the same numbers for every `[@id]`, so a
- * reference prints the number its target carries, also when it points forward. A reference to an id that names no
- * target is `lint/unknown-reference`, at the id, like a grammar error.
+ * reference prints the number its target carries, also when it points forward. A part carries its printed form
+ * (`ref_text`, "1 a)") from the same function as a reference to it, which the key prints. A reference to an id that
+ * names no target is `lint/unknown-reference`, at the id, like a grammar error.
  *
  * Formulas: the grammar hands every formula to the formula handler of `src/math/` (slice B1), which normalises it in
  * the document's language (its decimal separator comes from the locale), lints it with KaTeX and resolves its math
@@ -82,7 +83,11 @@ import type { GapPolicy, ParseOptions } from "../text/syntax.ts";
 import type { YamlFile } from "../yaml/load.ts";
 import { foldedLines } from "../yaml/scalar.ts";
 import { numberDocument, type Numbering } from "./numbering.ts";
-import { referenceResolver } from "./references.ts";
+import {
+  type PrintedForm,
+  printedForm,
+  referenceResolver,
+} from "./references.ts";
 import {
   IR_VERSION,
   type Ir,
@@ -196,6 +201,12 @@ class IrBuilder {
    * once the locale is loaded and the document numbered.
    */
   private parse: ParseOptions = {};
+  /** The printed forms of the document's targets, once the locale is loaded: a part carries its own. */
+  private printed: PrintedForm = () => {
+    throw new Error(
+      "a target was printed before the document's locale was loaded",
+    );
+  };
 
   constructor(yaml: YamlFile, options: IrOptions, numbering: Numbering) {
     this.yaml = yaml;
@@ -207,13 +218,10 @@ class IrBuilder {
   document(document: NormalisedDocument): Ir {
     const lang = document.lang ?? this.options.defaults.lang;
     const labels = this.labels(lang, document.subject);
+    this.printed = printedForm(labels, document.shorthand);
     this.parse = {
       formula: formulaHandler(decimalOf(labels)),
-      references: referenceResolver(
-        this.numbering.targets,
-        labels,
-        document.shorthand,
-      ),
+      references: referenceResolver(this.numbering.targets, this.printed),
     };
     const meta = this.meta(document, lang);
     return {
@@ -407,10 +415,12 @@ class IrBuilder {
   /** `gaps` owns the gaps of the part's prompt and field labels: the part itself. */
   private part(part: Part, at: Path, gaps: GapPolicy): IrPart {
     const { solution, result, hints, mistakes } = part;
+    const target = this.numbering.part(part);
     return {
       type: "part",
       id: part.id,
-      label: this.numbering.partLabel(part),
+      label: target.label,
+      ref_text: this.printed(target),
       prompt: this.textOf(part.prompt, [...at, "prompt"], gaps),
       work: workFields(part.work).map((field, index) =>
         this.field(

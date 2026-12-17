@@ -27,15 +27,19 @@ import type { Problem } from "../schema/document.ts";
 import type { Figure, Part, SidePart } from "../schema/items.ts";
 import type { Table } from "../schema/table.ts";
 
+/** A part as a target: the number of its problem and its label. */
+export interface PartTarget {
+  readonly kind: "part";
+  /** The number of the part's problem. */
+  readonly problem: number;
+  /** a, b, c, … */
+  readonly label: string;
+}
+
 /** What a reference may point to, with what its printed form needs. */
 export type Target =
   | { readonly kind: "problem"; readonly number: number }
-  | {
-      readonly kind: "part";
-      /** The number of the part's problem. */
-      readonly problem: number;
-      readonly label: string;
-    }
+  | PartTarget
   | { readonly kind: "figure" | "table"; readonly number: number };
 
 export interface Numbering {
@@ -43,8 +47,8 @@ export interface Numbering {
   readonly targets: ReadonlyMap<string, Target>;
   /** The number of `problem`, from 1. */
   problemNumber(problem: Problem): number;
-  /** The label of `part`: a, b, c, … */
-  partLabel(part: Part | SidePart): string;
+  /** `part` as a target: its problem's number and its label, a, b, c, … */
+  part(part: Part | SidePart): PartTarget;
   /** The number of the figure `figure` (an item, or one of a row or a side block), from 1. */
   figureNumber(figure: Figure): number;
   /** The number of the table item `table`, from 1. */
@@ -58,7 +62,7 @@ export interface Numbering {
 export function numberDocument(document: NormalisedDocument): Numbering {
   const targets = new Map<string, Target>();
   const problems = new Map<Problem, number>();
-  const parts = new Map<Part | SidePart, string>();
+  const parts = new Map<Part | SidePart, PartTarget>();
   const figures = new Map<Figure, number>();
   const tables = new Map<Table, number>();
   // Ids are unique (`lint/duplicate-id`); should one repeat, the document fails anyway, and the first one counts.
@@ -72,9 +76,13 @@ export function numberDocument(document: NormalisedDocument): Numbering {
     if (!document.shorthand) register(problem.id, { kind: "problem", number });
     let partCount = 0;
     const numberPart = (part: Part | SidePart): void => {
-      const label = partLabel(++partCount);
-      parts.set(part, label);
-      register(part.id, { kind: "part", problem: number, label });
+      const target: PartTarget = {
+        kind: "part",
+        problem: number,
+        label: partLabel(++partCount),
+      };
+      parts.set(part, target);
+      register(part.id, target);
     };
     const numberFigure = (figure: Figure): void => {
       const figureNumber = figures.size + 1;
@@ -101,7 +109,7 @@ export function numberDocument(document: NormalisedDocument): Numbering {
   return {
     targets,
     problemNumber: (problem) => assigned(problems, problem, "problem"),
-    partLabel: (part) => assigned(parts, part, "part"),
+    part: (part) => assigned(parts, part, "part"),
     figureNumber: (figure) => assigned(figures, figure, "figure"),
     tableNumber: (table) => assigned(tables, table, "table"),
   };

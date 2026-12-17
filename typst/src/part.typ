@@ -21,8 +21,9 @@
 #import "note.typ": note-block
 #import "figure.typ": figure-block, figure-row
 
-/// A part's label in the locale's form (`part` in locales/<lang>.yaml): "{label})" prints "a)". The CLI checked that
-/// the form holds {label} once; a reference to the part prints the same form (src/ir/references.ts).
+/// A part's label beside its prompt, in the locale's form (`part` in locales/<lang>.yaml): "{label})" prints "a)". The
+/// CLI checked that the form holds {label} once. A reference to the part and the key print the part's `ref_text`
+/// instead ("1 a)"), composed in src/ir/references.ts.
 #let part-label(item, ir) = ir.labels.part.replace("{label}", item.label)
 
 /// The prompt with "a)" in the gutter beside its first line. A prompt that starts with a paragraph gets the label at

@@ -176,8 +176,8 @@ export const referenceKinds = ["problem", "part", "figure", "table"] as const;
 
 /**
  * `[@id]`, resolved by the normaliser (`src/ir/references.ts`): the target's id, its kind, and the reference as
- * printed. The label is part of the IR, so every variant and every later reader prints the same text; it holds no
- * answer, so the student form keeps it unchanged.
+ * printed, its `text`. The text is part of the IR, so every variant and every later reader prints the same; it holds
+ * no answer, so the student form keeps it unchanged. A reference to a part prints the part's `ref_text`.
  */
 const refNode = z.strictObject({
   type: z.literal("ref"),
@@ -186,7 +186,7 @@ const refNode = z.strictObject({
     .regex(idPattern)
     .describe("The id of the problem, part, figure or table referred to."),
   kind: z.enum(referenceKinds),
-  label: z
+  text: z
     .string()
     .min(1)
     .describe(

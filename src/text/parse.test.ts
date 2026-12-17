@@ -16,7 +16,7 @@ import type { ParseOptions } from "./syntax.ts";
  */
 const options: ParseOptions = {
   gaps: { owner: "p" },
-  references: () => ({ kind: "figure", label: "Figure 1" }),
+  references: () => ({ kind: "figure", text: "Figure 1" }),
 };
 
 const t = (value: string): InlineNode => ({ type: "text", value });
@@ -122,7 +122,7 @@ describe("the text grammar parses", () => {
           type: "ref",
           target: "fig-a",
           kind: "figure",
-          label: "Figure 1",
+          text: "Figure 1",
         }),
       ],
     ],

@@ -4,7 +4,7 @@
  * IR must validate against that file.
  *
  * The IR is the document after every decision the normaliser takes: the `items` shorthand is expanded, defaults
- * are applied, problems and figures are numbered, parts carry their label, every text field is its AST
+ * are applied, problems and figures are numbered, parts carry their label and printed form, every text field is its AST
  * (`src/text/nodes.ts`), and a value that the author may write in two forms has one (`work` and `solution` are
  * always lists, `break: []` lists every variant). Optional fields the author left out and that have no default are
  * absent rather than `null`. The values that the IR keeps as written reuse the document schema's definitions, so a
@@ -18,8 +18,9 @@
  * Typst. `form` says which one a file holds, and the renderer refuses a full IR for a student variant.
  *
  * Numbers, part labels and references are resolved once (slice B3, `numbering.ts`, `references.ts`): a reference
- * carries its target's kind and its printed form, which the student form keeps unchanged, so every variant prints
- * the same numbers. Tables (slice B4) carry their number like figures, from a counter of their own; a table or note in
+ * carries its target's kind and its printed form (`text`), and a part the same form as `ref_text`, which the key
+ * prints; the student form keeps both unchanged, so every variant prints the same numbers. Tables (slice B4) carry
+ * their number like figures, from a counter of their own; a table or note in
  * a solution has neither id nor number. A figure row and a side block (slice B5) hold figures of the same shape as a
  * figure item, each with its number; a side block's `items` are text, headings and parts, and its `ratio` and
  * `position` are written out. A table's cells are inline roots like any inline field, so a gap in a cell is
@@ -183,6 +184,12 @@ function blocksOf<Text extends z.ZodType, Inline extends z.ZodType>({
         .string()
         .regex(/^[a-z]+$/)
         .describe("a, b, c, … in the order of the problem's parts."),
+      ref_text: z
+        .string()
+        .min(1)
+        .describe(
+          'The part as a reference to it and the key print it: "1 a)", or "a)" in a document written with items; a no-break space joins its words. The same in every variant.',
+        ),
       prompt: textRoot,
       work: z.array(workField),
       page_break: z.array(variant),
