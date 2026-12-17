@@ -181,19 +181,21 @@ date, or 0. `sheetsmith test` always uses `revision=test` and `date=2000-01-01`.
 
 ### IR v1
 
-`{ ir: 1, form, slug, meta, labels, problems: [{ id, number, title, source, given, items }] }`. `meta` holds the
-document fields after defaults; `labels` the locale strings the document uses. `form` is `full` in
-`build/<slug>/ir.json`, which `solution` and `key` read; `write` and `compact` read the student form
-(`form: student`, `build/<slug>/ir.student.json`): a projection without `solution`, `result`, `answer`, `hints`
-and `mistakes`, without gap answers and without the free `meta` data, whose closed schema rejects any of them
-(E-07). Every item is `{ type, … }` with `type` equal
-to its YAML key; numbered nodes carry `number`; a part carries `label` ("a") and `ref_text`, its printed form ("1 a)",
-"a)" in a shorthand document), which the key prints and every reference to it repeats. A text value is
-`{ type: "root", children }`. Blocks: `paragraph`, `list` (`ordered`, `items`), `math_display`. Inline nodes:
-`text` (`value`), `strong`, `emph`, `code` (`value`), `math` (see Gaps), `gap` (`answer`, `width`, `owner`; the
-student form keeps only `width`), `ref` (`target`, `kind`, `text`: the printed form), `link` (`url`, `children`).
-`schema/ir.v1.json` validates every fixture IR in both forms. The IR is not a stable public interface before the
-web phase.
+`{ ir: 1, form, slug, meta, labels, problems: [{ id, number, printed, title, source, given, items }] }`. `meta` holds
+the document fields after defaults; `labels` the locale strings the document uses. `form` is `full` in
+`build/<slug>/ir.json`, which `solution` and `key` read; `write` and `compact` read the student form (`form: student`,
+`build/<slug>/ir.student.json`): a projection without `solution`, `result`, `answer`, `hints` and `mistakes`, without
+gap answers and without the free `meta` data, whose closed schema rejects any of them (E-07). Every item is
+`{ type, … }` with `type` equal to its YAML key; numbered nodes carry `number`. Every target with a number carries
+`printed`, its printed form, composed once by the normaliser from the locale's words: a problem "Problem 1" (its
+header), a part "1 a)" ("a)" in a shorthand document; its key line), a figure "Figure 2" and a table "Table 1" (their
+captions); a part also carries `label` ("a") and `printed_label` ("a)", beside its prompt). What no reference can name
+has no `printed`: a figure or table in a solution, and the problem of a shorthand document. Typst prints these fields as they
+are and composes none of these forms. A text value is `{ type: "root", children }`. Blocks: `paragraph`, `list`
+(`ordered`, `items`), `math_display`. Inline nodes: `text` (`value`), `strong`, `emph`, `code` (`value`), `math` (see
+Gaps), `gap` (`answer`, `width`, `owner`; the student form keeps only `width`), `ref` (`target`, `kind`, `printed`: its
+target's `printed`), `link` (`url`, `children`). `schema/ir.v1.json` validates every fixture IR in both forms. The IR is
+not a stable public interface before the web phase.
 
 ## Document format
 
@@ -264,7 +266,9 @@ otherwise `lint/missing-solution`. Gaps inside `solution`, `result`, `hints` or 
 - `[@id]` may target a figure, table, problem or part; a note or code listing is `lint/unknown-reference`.
 - Every `figure` (also inside `figures` and `side`) and every `table` item is numbered in document order. Numbers
   are assigned once and are identical in every variant.
-- A part reference renders "1 b)", or "b)" in a document written with the `items` shorthand.
+- A part reference renders "1 b)", or "b)" in a document written with the `items` shorthand. A reference prints the
+  same form as its target, whose header, caption or key line prints it: both come from the target's `printed` in the IR
+  (_IR v1_), with a no-break space between word and number or between number and part.
 
 ### YAML conventions
 
@@ -415,9 +419,9 @@ one gap renders as an empty cell; other gaps in a cell render inline. A head hol
 
 - **Solution placement.** The part's `solution` is rendered once at the position of its first removed field, or
   after the prompt when it has none; `result` follows it.
-- **Key layout.** The title block, then one line per part with something to show: "1 a)" (or "a)" in a shorthand
-  document), `result`, the gap answers in document order, the texts of correct choices. Problem-owned gaps are
-  listed under the problem number.
+- **Key layout.** The title block, then one line per part with something to show: the part's `printed`, "1 a)" (or "a)"
+  in a shorthand document), `result`, the gap answers in document order, the texts of correct choices. Problem-owned
+  gaps are listed under the problem number.
 - File names: `<slug><suffix>.pdf` with the config's suffixes.
 
 ## Page layout and breaking
@@ -502,7 +506,9 @@ Plain and printer-friendly: one ink, one grey, one blue accent, no bar, no logo.
 
 `locales/<lang>.yaml` holds every fixed string: problem and part labels, reference forms, "Figure n", "Table n",
 note kinds, variant names, page, credits, header fields, document kinds. Every shipped locale is complete; a missing
-key fails the test suite. `lang` falls back from region to language, then fails.
+key fails the test suite. `lang` falls back from region to language, then fails. Typst does not read the words of
+the printed forms (`problem`, `figure`, `table` and the part form `part`): the normaliser composes each form once into
+the IR's `printed` and `printed_label` (_IR v1_). Typst reads the other strings from `labels`.
 
 ## Figures
 

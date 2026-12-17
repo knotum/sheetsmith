@@ -3,9 +3,9 @@
 // characters.
 //
 // Formulas are drawn by math.typ, gaps by gaps.typ; both need the theme, so every function here takes it. A reference
-// arrives resolved (src/ir/references.ts): its `text` is the printed form ("Problem 1", "1 b)", "Figure 2"), the same
-// in every variant, set as plain text like the words around it. A node the CLI refuses before Typst runs
-// (render/not-implemented) never reaches the package; the panic below only guards that promise.
+// arrives resolved (src/ir/references.ts): its `printed` form ("Problem 1", "1 b)", "Figure 2") is the same in every
+// variant and the same as its target's, set as plain text like the words around it. A node the CLI refuses before
+// Typst runs (render/not-implemented) never reaches the package; the panic below only guards that promise.
 
 #import "tokens.typ": size
 #import "math.typ": formula
@@ -35,7 +35,7 @@
   } else if type == "gap" {
     text-gap(node, theme, boxed: boxed)
   } else if type == "ref" {
-    node.text
+    node.printed
   } else {
     not-implemented(type)
   }
