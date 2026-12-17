@@ -1,0 +1,21 @@
+# expect: lint/gap-in-side-caption 14:33
+schema: 1
+kind: worksheet
+title: A slit
+subject: physics
+level: { from: 9 }
+topic: Waves
+items:
+  - side:
+      position: left
+      figure:
+        src: figures/slit.svg
+        alt: Light passes a slit and spreads out towards a screen.
+        caption: Light passes a {{slit}}.
+        source: Drawn for the Sheetsmith fixtures
+        license: MIT
+      items:
+        - part:
+            id: spread
+            prompt: |
+              Behind the slit, the light {{spreads out}}.

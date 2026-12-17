@@ -340,7 +340,9 @@ Escapes follow CommonMark: a backslash before any ASCII punctuation character ma
   (`math/gap-width`). Paragraphs containing gaps use a line pitch of at least 8 mm. Math slots are
   at least `field.gap-math-min` (12 × 8 mm) and keep that size in exponents and fractions (verified).
 - **Ownership.** A gap belongs to the nearest preceding part of the same problem in document order; a part inside
-  `side.items` counts. Gaps before the first part belong to the problem.
+  `side.items` counts. Gaps before the first part belong to the problem. The caption of a side block's figure holds
+  no gap (`lint/gap-in-side-caption`): its owner, the parts beside it or the part before the block, would change
+  with `position` alone, and a refusal can be lifted later without breaking a document.
 - **Alt text.** Equation alt text is `tex_blank` in `write` and `compact`, and `tex` otherwise (PDF/UA-1 requires
   alt text on every equation, verified).
 
@@ -366,8 +368,9 @@ rendered; no stability promise in phase 1.
 
 **Figure keys.** `src`: path relative to the document folder, `.svg`, `.png` or `.jpg`; required. `alt`: required;
 it must not state an answer (it is embedded in student PDFs). `caption`: inline text. `width`: a number above 0 up
-to 1 (fraction of the column) or a length; default 0.6. `styled`: bool, default `true` (see Figures). `source` and
-`license`: required unless a script with the same base name and `.py` lies beside `src`.
+to 1 (fraction of the column) or a length; default 0.6, and 1 for a figure in `figures` or `side`, whose own column
+the block already sizes. `styled`: bool, default `true` (see Figures). `source` and `license`: required unless a
+script with the same base name and `.py` lies beside `src`.
 
 **Table keys.** `head`: list of inline text, required. `rows`: list of lists of strings, each as long as `head`,
 required. `align`: per column `left` (default), `center`, `right` or `decimal` (aligns on the first `.` or `,`).
@@ -554,8 +557,8 @@ Fixed codes: `yaml/syntax`, `yaml/double-quoted-backslash`, `yaml/comment-after-
 `yaml/control-character`, `config/*`, `schema/unknown-key`, `schema/missing-field`, `schema/wrong-type`,
 `schema/not-in-this-slice`, `text/*`, `math/katex`, `lint/missing-file`, `lint/duplicate-id`,
 `lint/unknown-reference`, `lint/unknown-subject`, `lint/missing-solution`, `lint/gap-in-solution`,
-`lint/sentinel`, `layout/oversize`, `layout/page-budget`, `render/not-implemented`, `typst/warning`,
-`typst/error`. New codes follow `<area>/<name>` and are listed in the PR that adds them.
+`lint/gap-in-side-caption`, `lint/sentinel`, `layout/oversize`, `layout/page-budget`, `render/not-implemented`,
+`typst/warning`, `typst/error`. New codes follow `<area>/<name>` and are listed in the PR that adds them.
 
 A negative fixture is `fixtures/invalid/<name>.yaml` whose first line is `# expect: <code> <line>:<column>`. A
 config or discovery error needs a whole content root: `fixtures/invalid/config/<name>/`, with the expect line in the
