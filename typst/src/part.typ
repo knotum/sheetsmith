@@ -21,18 +21,14 @@
 #import "note.typ": note-block
 #import "figure.typ": figure-block, figure-row
 
-/// A part's label beside its prompt, in the locale's form (`part` in locales/<lang>.yaml): "{label})" prints "a)". The
-/// CLI checked that the form holds {label} once. A reference to the part and the key print the part's `ref_text`
-/// instead ("1 a)"), composed in src/ir/references.ts.
-#let part-label(item, ir) = ir.labels.part.replace("{label}", item.label)
-
-/// The prompt with "a)" in the gutter beside its first line. A prompt that starts with a paragraph gets the label at
+/// The prompt with its `printed_label` from the IR ("a)", composed in src/ir/references.ts from the locale's part form)
+/// in the gutter beside its first line. A prompt that starts with a paragraph gets the label at
 /// the start of that paragraph, moved back into the gutter, so the label sits on the first line's baseline even when
 /// the line is taller than the text, as one with a math gap's slot or a fraction is (decided in slice B2: in a grid
 /// cell of its own, the label stayed at the top of such a line). Any other prompt has the label beside its top.
-#let labelled(item, ir, theme) = {
+#let labelled(item, theme) = {
   let gutter = size(theme.space.label-gutter)
-  let label = box(width: gutter, text(size: size(theme.size.label), weight: "semibold", part-label(item, ir)))
+  let label = box(width: gutter, text(size: size(theme.size.label), weight: "semibold", item.printed_label))
   if item.prompt.children.first().type == "paragraph" {
     // Full width, as the grid column was: display math is centred on the column, not on the prompt's text.
     block(width: 100%, pad(left: gutter, text-blocks(item.prompt, theme, lead: h(-gutter) + label)))
@@ -46,11 +42,11 @@
 
 /// write: the prompt with the first field is one unbreakable unit (for a field taller than 120 mm only its first
 /// 30 mm), every further field up to 120 mm another (spec: Page breaking). A part without work is its prompt only.
-#let write-part(item, ir, theme) = {
+#let write-part(item, theme) = {
   let fields = item.work
   let space = size(theme.space.paragraph)
   if fields.len() == 0 {
-    block(above: size(theme.space.part), labelled(item, ir, theme))
+    block(above: size(theme.space.part), labelled(item, theme))
     return
   }
   for (index, field) in fields.enumerate() {
@@ -59,7 +55,7 @@
     let below = if tail == none { auto } else { 0pt }
     if index == 0 {
       unit(key, above: size(theme.space.part), below: below, {
-        labelled(item, ir, theme)
+        labelled(item, theme)
         block(above: space, in-column(theme, head))
       })
     } else if tail == none {
@@ -83,13 +79,13 @@
   } else if entry.type == "heading" {
     sub-heading(level, entry.content, theme)
   } else if entry.type == "table" {
-    table-with-caption(entry, ir, theme, at, space)
+    table-with-caption(entry, theme, at, space)
   } else if entry.type == "note" {
     note-block(entry, ir, theme, at, space)
   } else if entry.type == "figure" {
-    figure-block(entry, ir, theme, at, figure-bytes, space)
+    figure-block(entry, theme, at, figure-bytes, space)
   } else if entry.type == "figures" {
-    figure-row(entry, ir, theme, at, figure-bytes, space)
+    figure-row(entry, theme, at, figure-bytes, space)
   } else {
     not-implemented(entry.type)
   }
@@ -102,7 +98,7 @@
 #let solution-part(item, ir, theme, at, figure-bytes, level) = {
   let solution = item.at("solution", default: ())
   let shown = solution.len() > 0 or "result" in item
-  block(above: size(theme.space.part), sticky: shown, labelled(item, ir, theme))
+  block(above: size(theme.space.part), sticky: shown, labelled(item, theme))
   if not shown { return }
   block(
     above: size(theme.space.paragraph),
@@ -125,10 +121,10 @@
 #let part(item, ir, mode, theme, at, figure-bytes, level) = {
   if mode in item.page_break { pagebreak(weak: true) }
   if mode == "write" {
-    write-part(item, ir, theme)
+    write-part(item, theme)
   } else if mode == "solution" {
     solution-part(item, ir, theme, at, figure-bytes, level)
   } else {
-    block(above: size(theme.space.part), labelled(item, ir, theme))
+    block(above: size(theme.space.part), labelled(item, theme))
   }
 }

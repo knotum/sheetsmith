@@ -170,12 +170,14 @@ function figure(entry: IrFigure): StudentFigure {
 
 function part(entry: IrPart): StudentSideItem & { type: "part" } {
   // The answer keys are left behind by naming only what a student may see.
-  const { type, id, label, ref_text, prompt, work, page_break } = entry;
+  const { type, id, label, printed_label, printed, prompt, work, page_break } =
+    entry;
   return {
     type,
     id,
     label,
-    ref_text,
+    printed_label,
+    printed,
     prompt: text(prompt),
     work: work.map(({ label: fieldLabel, ...field }) => ({
       ...field,

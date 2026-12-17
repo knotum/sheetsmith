@@ -110,7 +110,7 @@ const inline = (nodes: readonly InlineNode[], variant: Variant): string =>
     .map((node) => {
       if (node.type === "text" || node.type === "code") return node.value;
       if (node.type === "gap") return gapText(node.answer, variant);
-      if (node.type === "ref") return node.text;
+      if (node.type === "ref") return node.printed;
       if ("children" in node) return inline(node.children, variant);
       throw new Error(`${node.type} is not rendered in slice A6`);
     })

@@ -68,7 +68,7 @@
 #let alignments = (left: left, center: center, right: right, decimal: center)
 
 /// The table `item` (an item or a solution block); `at` names it in the layout markers (markers.typ).
-#let table-block(item, ir, theme, at) = context {
+#let table-block(item, theme, at) = context {
   let inset = (x: size(theme.space.paragraph), y: size(theme.space.paragraph) / 2)
   let gap-height = size(theme.field.table-row) - 2 * inset.y
   let entries = range(item.head.len())
@@ -146,8 +146,8 @@
 }
 
 /// "Table 1" and the caption above the table: "Table n" only for a numbered table (an item), the caption if any.
-#let table-caption(item, ir, theme) = {
-  let label = if "number" in item { text(weight: "semibold", ir.labels.table + "\u{a0}" + str(item.number)) }
+#let table-caption(item, theme) = {
+  let label = if "printed" in item { text(weight: "semibold", item.printed) }
   let caption = if "caption" in item { inline-text(item.caption, theme) }
   if label == none and caption == none { return }
   block(
@@ -158,7 +158,7 @@
 }
 
 /// The table `item` with its caption, `above` the space before it; `at` names it in the layout markers.
-#let table-with-caption(item, ir, theme, at, above) = block(above: above, width: 100%, {
-  table-caption(item, ir, theme)
-  table-block(item, ir, theme, at)
+#let table-with-caption(item, theme, at, above) = block(above: above, width: 100%, {
+  table-caption(item, theme)
+  table-block(item, theme, at)
 })

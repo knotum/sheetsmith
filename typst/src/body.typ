@@ -76,9 +76,9 @@
   } else if item.type == "part" {
     part(item, ir, mode, theme, at, figure-bytes, levels.solution)
   } else if item.type == "figure" {
-    figure-block(item, ir, theme, at, figure-bytes, size(theme.space.block), indent: gutter)
+    figure-block(item, theme, at, figure-bytes, size(theme.space.block), indent: gutter)
   } else if item.type == "figures" {
-    figure-row(item, ir, theme, at, figure-bytes, size(theme.space.block), indent: gutter)
+    figure-row(item, theme, at, figure-bytes, size(theme.space.block), indent: gutter)
   } else if item.type == "side" {
     let draw-item(entry, index) = problem-item(
       entry,
@@ -89,9 +89,9 @@
       figure-bytes,
       levels-after(levels, item.items.slice(0, index)),
     )
-    side-block(item, ir, theme, at, figure-bytes, draw-item)
+    side-block(item, theme, at, figure-bytes, draw-item)
   } else if item.type == "table" {
-    pad(left: gutter, table-with-caption(item, ir, theme, at, size(theme.space.block)))
+    pad(left: gutter, table-with-caption(item, theme, at, size(theme.space.block)))
   } else if item.type == "note" {
     note-block(item, ir, theme, at, size(theme.space.block), indent: gutter)
   } else {
@@ -99,15 +99,17 @@
   }
 }
 
-/// "Problem 1 · Title" with the source right-aligned in muted text; no header in a document written with items.
+/// "Problem 1 · Title" with the source right-aligned in muted text: the problem's `printed` form from the IR
+/// (composed in src/ir/references.ts, as a reference to the problem prints it), then its title; no header in a
+/// document written with items, whose problem carries no printed form.
 /// The heading's own stickiness ends at the grid around it, so the header is a sticky block: it moves to the next
 /// page with the problem's first unit instead of staying alone at the foot of a page.
-#let problem-header(problem, ir, theme) = block(sticky: true, grid(
+#let problem-header(problem, theme) = block(sticky: true, grid(
   columns: (1fr, auto),
   column-gutter: size(theme.space.block),
   align: (left + bottom, right + bottom),
   heading(level: 2)[
-    #ir.labels.problem #problem.number#if "title" in problem [ · #text(weight: "regular", problem.title)]
+    #problem.printed#if "title" in problem [ · #text(weight: "regular", problem.title)]
   ],
   if "source" in problem {
     text(size: size(theme.size.small), fill: paint(theme.color.text-muted), problem.source)
@@ -133,7 +135,7 @@
     } else {
       v(size(theme.space.problem), weak: true)
     }
-    if not meta.shorthand { problem-header(problem, ir, theme) }
+    if not meta.shorthand { problem-header(problem, theme) }
     if "given" in problem { given-row(problem.given, ir, theme, indent: size(theme.space.label-gutter)) }
     // The problem's header is level 2, below the title; a document written with items has none, and its headings
     // stand right below the title.
