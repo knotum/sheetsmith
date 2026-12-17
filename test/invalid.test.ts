@@ -5,8 +5,9 @@
  *
  * - `fixtures/invalid/<name>.yaml` is checked as a document.
  * - `fixtures/invalid/config/<name>/` is a content root, checked as a whole from inside it; the expect line sits in
- *   the file the error belongs to (the config, a document for discovery errors, or a figure for `lint/sentinel`). It also runs through
- *   `sheetsmith check`, which must print the error as `path:line:col code message` with a `hint:` line and exit 1.
+ *   the file the error belongs to (the config, a document for discovery errors, or a figure for `lint/sentinel` and
+ *   `render/missing-font`). It also runs through `sheetsmith check`, which must print the error as
+ *   `path:line:col code message` with a `hint:` line and exit 1.
  */
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";

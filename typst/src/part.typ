@@ -13,7 +13,7 @@
 // column beside the gutter.
 
 #import "tokens.typ": rule, size
-#import "text.typ": inline-text, not-implemented, sub-heading, text-blocks
+#import "text.typ": block-node, inline-text, not-implemented, sub-heading, text-blocks
 #import "fields.typ": field-parts
 #import "gaps.typ": highlighted
 #import "markers.typ": unit
@@ -91,10 +91,37 @@
   }
 }
 
+/// The last block of a solution that a result follows, kept with the result across a page break (spec: Page
+/// breaking): the last paragraph, list or display formula of a text, or the whole of any other block. Typst moves a
+/// sticky block to the next page together with what follows it when that does not fit below it, and breaks it as
+/// usual when it does not fit on the next page either (verified with Typst 0.15.1), so the result never stands alone
+/// at the top of a page, and no unit is added that could run off the page.
+#let solution-end(entry, ir, theme, at, figure-bytes, level) = {
+  let space = size(theme.space.paragraph)
+  // A list, a display formula or a heading is a block of its own: made sticky as it is, it keeps the spacing Typst
+  // gives it.
+  let as-it-is(body) = {
+    set block(sticky: true)
+    body
+  }
+  // A paragraph is no block, and the units of a table, note or figure must not stick to each other: either is set in
+  // a sticky block as wide as the column, with the paragraph spacing that every block of a solution has.
+  let kept(body) = block(width: 100%, sticky: true, above: space, below: space, body)
+  if entry.type == "text" {
+    let (..before, last) = entry.content.children
+    text-blocks((..entry.content, children: before), theme)
+    let keep = if last.type == "paragraph" { kept } else { as-it-is }
+    keep(block-node(last, theme))
+  } else {
+    let keep = if entry.type == "heading" { as-it-is } else { kept }
+    keep(solution-block(entry, ir, theme, at, figure-bytes, level))
+  }
+}
+
 /// solution: the solution is printed once where the part's first field would be, or after the prompt when it has
 /// none (spec: Solution placement); in phase A every field follows the prompt, so both places are the same. The
 /// result follows it. A rule in the accent colour at the left sets them apart from the prompt; the prompt keeps
-/// to the start of its solution across a page break.
+/// to the start of its solution, and the result to its end, across a page break.
 #let solution-part(item, ir, theme, at, figure-bytes, level) = {
   let solution = item.at("solution", default: ())
   let shown = solution.len() > 0 or "result" in item
@@ -108,7 +135,8 @@
       inset: (left: size(theme.space.paragraph)),
       {
         for (index, entry) in solution.enumerate() {
-          solution-block(entry, ir, theme, at + (index,), figure-bytes, level)
+          let draw = if "result" in item and index == solution.len() - 1 { solution-end } else { solution-block }
+          draw(entry, ir, theme, at + (index,), figure-bytes, level)
         }
         if "result" in item { par(highlighted(theme, inline-text(item.result, theme))) }
       },

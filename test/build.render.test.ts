@@ -586,18 +586,34 @@ it("a theme whose fonts/ lacks a family it names fails with typst/warning and le
   ).toEqual([]);
 });
 
-// ramp's part 1 c) would fit below the sketch of 1 b) with its prompt alone, not with its six writing lines: in write
-// the prompt moves to the next page with them (spec: _Page breaking_).
-it("ramp, write: a part that does not fit below another starts on the next page with its first field", async () => {
+// Spec, _Page breaking_. ramp's part 1 c) would fit below the sketch of 1 b) with its prompt alone, not with its six
+// writing lines: in write the prompt moves to the next page with them. The solution of 2 b) ends at the foot of page 1,
+// where its result does not fit: in solution its last paragraph moves to the next page with the result.
+it.each([
+  {
+    variant: "write",
+    rule: "a part that does not fit below another starts on the next page with its first field",
+    texts: ["Mark where the cart is fastest."],
+  },
+  {
+    variant: "solution",
+    rule: "a result that does not fit below its solution takes the solution's end to the next page",
+    texts: [
+      "give each of them to a tenth of a second.",
+      "The run takes less time.",
+    ],
+  },
+] as const)("ramp, $variant: $rule", async ({ variant, texts }) => {
   const output = report.outputs.find(
-    (candidate) => candidate.slug === "ramp" && candidate.variant === "write",
+    (candidate) => candidate.slug === "ramp" && candidate.variant === variant,
   );
   const pages = await bodyPages(output?.pdf ?? "", margin);
-  const prompt = "Mark where the cart is fastest.";
-  expect(pages.map((page) => words(page).join(" ").includes(prompt))).toEqual([
-    false,
-    true,
-  ]);
+  for (const text of texts) {
+    expect(pages.map((page) => words(page).join(" ").includes(text))).toEqual([
+      false,
+      true,
+    ]);
+  }
 });
 
 const stretchPdf = (variant: Variant): string => {

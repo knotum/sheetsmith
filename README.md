@@ -112,7 +112,10 @@ to `\Huge` are `math/style` errors, since the theme sets colours and sizes.
 and the text grammar it checks that ids are unique (`main` is reserved for the problem of an `items` document), that
 figure files exist and carry `source` and `license`, that every part has a `solution` unless it owns a gap
 (`lint/missing-solution`), and that every reference `[@id]` names a problem, part, figure or table of the document
-(`lint/unknown-reference`, at the id; `main`, notes and, once they exist, code listings cannot be referred to). A check without errors writes each document's intermediate representation (IR) to
+(`lint/unknown-reference`, at the id; `main`, notes and, once they exist, code listings cannot be referred to). It
+also loads the config's theme and reports the fonts a document needs that the theme's `fonts/` lacks, as the build
+does (`render/missing-font`: the `font.math` family for a document with formulas, and a figure's font family, see
+below); it reads files only and never runs Typst. A check without errors writes each document's intermediate representation (IR) to
 `build/<slug>/ir.json` in the content root (`--format json` names each file): the document after defaults, numbering and
 parsing, as the renderer reads it. A check with errors removes the IR an earlier check left for the documents it
 checked. [`schema/ir.v1.json`](schema/ir.v1.json) describes it; it is no stable interface before the web phase.
@@ -188,7 +191,7 @@ column that `widths` leave no room or that runs past the text column, at its fir
 than its column is not caught yet); any Typst warning with `typst/warning` (a font family that the theme's `fonts/` does
 not hold is reported at its font token in `tokens.json`); the failed variant leaves no PDF. Typst sets the text of an SVG
 whose font family is not in the theme's `fonts/` in the body font without a warning, so such a figure fails before
-Typst runs with `render/missing-font` at the family in the SVG (a styled figure names only `SS-Body` and `SS-Math`;
+Typst runs, and in `sheetsmith check` already, with `render/missing-font` at the family in the SVG (a styled figure names only `SS-Body` and `SS-Math`;
 text that names no family is set in `font.body`). A figure file that Typst cannot read fails too: the check refuses a
 PNG or JPEG without its format's first bytes, an SVG that is not UTF-8 and an SVG that refers to another file
 (`lint/figure-file`), and the build lets Typst read each figure on its own first, so an SVG that is not well-formed

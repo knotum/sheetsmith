@@ -449,10 +449,12 @@ _Decisions_ in its PR.
 
 Unbreakable units: a part's prompt with its first field (with only the first 30 mm of that field when it is taller
 than 120 mm); every further field up to 120 mm; a note; a figure with its caption; a table row; a `side` block.
-Breaks fall between units; long text breaks between lines. A unit taller than the text area fails with
-`layout/oversize` and the id of its part or block. The renderer emits a start and an end marker per unit; the CLI
-fails the build when an end marker lies below the text area or on another page than its start marker (Typst lets
-an oversize unbreakable block run off the page silently, verified).
+Breaks fall between units; long text breaks between lines. In `solution`, a part's result stays with the end of its
+solution: the last paragraph, list or formula of its last text, or its last block, moves to the next page with the
+result when the result does not fit below it (unless it does not fit on the next page either; it is no unit). A unit
+taller than the text area fails with `layout/oversize` and the id of its part or block. The renderer emits a start and
+an end marker per unit; the CLI fails the build when an end marker lies below the text area or on another page than
+its start marker (Typst lets an oversize unbreakable block run off the page silently, verified).
 
 ## Theme
 
@@ -542,7 +544,7 @@ the IR's `printed` and `printed_label` (_IR v1_). Typst reads the other strings 
 | Command | Does |
 | --- | --- |
 | `sheetsmith setup` | Download, verify and cache the pinned Typst (also run by the first `build`) |
-| `sheetsmith check [slug]` | Normalise and lint; prints `path:line:col code message` plus an indented `hint:` per error; `--format json`; exit 1 on any error |
+| `sheetsmith check [slug]` | Normalise and lint, and check the fonts each document needs from the theme as `build` does (`render/missing-font`; no Typst); prints `path:line:col code message` plus an indented `hint:` per error; `--format json`; exit 1 on any error |
 | `sheetsmith build [slug] [--variant v] [--paper p] [--png]` | Normalise, stage, render, check; `--png` writes every page at 144 ppi for review |
 | `sheetsmith build --publish-dir <dir>` | Same, then publish (phase D) |
 | `sheetsmith test [--update]` | The tool repository's fixture suites |
@@ -757,6 +759,7 @@ What users rely on, and what costs rights or data when wrong:
 | Same input, same bytes | Render: two builds |
 | Nothing silently lost: oversize units, warnings, unknown placeholders, missing fonts fail | Render: fixtures |
 | A part's prompt never splits from its first field | Render: page position |
+| A part's result stays with the end of its solution | Render: page position |
 | Gap sizes and the gap line pitch | Render: layout markers |
 | Theme switch restyles text and figures | Render: staged SVG and font checks |
 | The pinned runner never uses another Typst | Logic |
