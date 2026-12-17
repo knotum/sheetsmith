@@ -19,7 +19,8 @@
  * one with a size, a gap inside a cell's text, a math gap), held to the same rules as every other gap, and a table and
  * a note in a solution, held to the solution's.
  *
- * Slice B5 adds a gap in a figure's caption and one beside a side block's figure, held to the rules of every gap, and
+ * Slice B5 adds a gap in a figure's caption, one in the caption of a figure in a row and one beside a side block's
+ * figure (whose own caption holds none, `lint/gap-in-side-caption`), held to the rules of every gap, and
  * a figure in a solution, whose caption and alt text - the image's alt text lies in the PDF bytes - are held to the
  * solution's; the alt text is found in the solution's bytes, the caption in its text layer.
  *
@@ -89,7 +90,7 @@ const sentinels = {
     "QXGAPCELLMATH",
     "QXGAPCAPTION",
     "QXGAPSIDE",
-    "QXGAPFIGSIDE",
+    "QXGAPFIGROW",
   ],
 };
 type Kind = keyof typeof sentinels;

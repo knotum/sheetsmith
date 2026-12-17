@@ -25,9 +25,7 @@
  * of each field's gaps before it parses the field (`GapPolicy`): the problem until its first part, then the nearest
  * preceding part - its prompt, its field labels and every block after it up to the next part. A part inside a side
  * block's `items` (slice B5) counts like any other: it becomes the owner where it stands, also of what follows the
- * block. A side block is read in the order it is printed, its left column before its right one, so with the figure on
- * the right (the default) the figure's caption comes after the items beside it. Fields that may hold no gap refuse
- * them, with the error at the gap:
+ * block. Fields that may hold no gap refuse them, with the error at the gap:
  *
  * - `lint/gap-in-solution`: a part's `solution` (its blocks, captions included), `result`, `hints` and `mistakes`.
  *   These hold the answers themselves or are never printed; a gap there would have no blank to fill in.
@@ -38,11 +36,15 @@
  *   be drawn more than once, and a transposed one follows the same rule so a table can be transposed as it is. A
  *   value to be filled in belongs in a cell. A cell that is exactly one gap prints as an empty cell (spec: _Table keys_),
  *   which the renderer reads from the cell's parsed text.
+ * - `lint/gap-in-side-caption`: the caption of a side block's figure (slice B5). The figure stands beside the items,
+ *   so whether such a gap belonged to the parts beside it or to the part before the block would change with
+ *   `position` alone; refused, the rule can be loosened later without breaking a document.
  *
  * Tables and notes (slice B4) are blocks like a text item: their cells, captions, titles and text take the gap policy
  * of where they stand, and in a solution they refuse gaps like every solution block. A table's `align` is written out
  * for every head entry, so the renderer reads one form. So are the figures of rows and side blocks (slice B5): a
- * caption takes the gap policy of where it stands; a side block's `ratio` and `position` are written out.
+ * caption in a row takes the gap policy of where it stands, one in a side block refuses gaps; a side block's `ratio`
+ * and `position` are written out.
  */
 import path from "node:path";
 
@@ -157,6 +159,15 @@ const inTableHead = (gaps: GapPolicy): GapPolicy =>
           hint: String.raw`A head entry names a column (with transpose, a row), and the head of a table that is not transposed is printed again on every page it spans: put the gap in a cell. A cell that is exactly one gap, such as {{2.0 s}}, prints as an empty cell to fill in. A literal {{ is \{{.`,
         },
       };
+
+/** The gap policy of the caption of a side block's figure, which stands beside the parts that own the gaps around it. */
+const IN_SIDE_CAPTION: GapPolicy = {
+  refuse: {
+    code: "lint/gap-in-side-caption",
+    message: "a gap in the caption of a side block's figure",
+    hint: String.raw`The figure stands beside the items, so who owns a gap in its caption would change with position: put the gap in a text item or a part beside the figure, or in a figure outside the side block. A literal {{ is \{{.`,
+  },
+};
 
 /** The student variant a download page offers first unless the document says otherwise (spec: _Document fields_). */
 const DEFAULT_VARIANT = "write";
@@ -403,23 +414,20 @@ class IrBuilder {
   }
 
   /**
-   * A side block, read in the order it is printed: its left column, then its right one. Its parts move `owner` on, so
-   * a gap after the block belongs to its last part.
+   * A side block: its figure's caption holds no gap (`IN_SIDE_CAPTION`), so the order its columns are read in decides
+   * no owner. Its parts move `owner` on, so a gap after the block belongs to its last part.
    */
   private side(side: Side, at: Path, owner: Owner): IrSide {
-    const figure = (): IrFigure =>
-      this.numberedFigure(side.figure, [...at, "figure"], owner.gaps);
-    const items = (): IrSideItem[] =>
-      side.items.map((entry, index) =>
-        this.sideItem(entry, [...at, "items", index], owner),
-      );
-    const left = side.position === "left";
-    const first = left ? figure() : items();
-    const second = left ? items() : figure();
     return {
       type: "side",
-      figure: (left ? first : second) as IrFigure,
-      items: (left ? second : first) as IrSideItem[],
+      figure: this.numberedFigure(
+        side.figure,
+        [...at, "figure"],
+        IN_SIDE_CAPTION,
+      ),
+      items: side.items.map((entry, index) =>
+        this.sideItem(entry, [...at, "items", index], owner),
+      ),
       ratio: side.ratio,
       position: side.position,
     };

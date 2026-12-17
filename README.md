@@ -43,13 +43,14 @@ note is `{ kind, text }` with an optional `title` and `id`: `kind` is `definitio
 
 A figure is `{ src, alt, source, license }` with an optional `id`, `caption`, `width` and `styled`: `src` is an `.svg`,
 `.png` or `.jpg` beside the document, `alt` the text a screen reader reads (it is in every PDF, so it states no
-answer), `width` a share of the column (default 0.6) or a length, at most the column's width. A figure stands centred
-with "Figure n" and its caption below it. `figures` is a row of two or three figures (with the same keys) side by side,
-bottom-aligned, each column an equal share of the width with its caption below; `side` is `{ figure, items }` with an
-optional `ratio` (the figure column's share of the width, 0.2 to 0.8, default 0.35) and `position` (`right`, the
-default, or `left`): the figure in one column, the items - `text`, `heading` and `part` - in the other. A part beside
-the figure is lettered and owns gaps like any other; a side block is read, and its gaps and parts are counted, left
-column first. A solution may hold a figure or a row, without an id and unnumbered; a side block it may not.
+answer), `width` a share of the column (default 0.6; in a row or a side block 1, the figure's whole column) or a
+length, at most the column's width. A figure stands centred with "Figure n" and its caption below it. `figures` is a row
+of two or three figures (with the same keys) side by side, bottom-aligned, each column an equal share of the width with
+its caption below; `side` is `{ figure, items }` with an optional `ratio` (the figure column's share of the width, 0.2
+to 0.8, default 0.35) and `position` (`right`, the default, or `left`): the figure in one column, the items - `text`,
+`heading` and `part` - in the other. A part beside the figure is lettered and owns gaps like any other; the figure's
+caption holds no gap (`lint/gap-in-side-caption`), as its owner would change with `position` alone. A solution may hold
+a figure or a row, without an id and unnumbered; a side block it may not.
 
 An SVG takes its colours and fonts from the theme: it writes sentinels, matched in any case, which the build replaces
 by the theme's values - `#ff00f1` the text colour, `#ff00f2`, `#ff00f3` and `#ff00f5` the figure series 1 to 3,

@@ -98,8 +98,9 @@ it.each([
 // Slice B2, _Tests_ "ownership rows": a gap belongs to the nearest preceding part of its problem in document order,
 // or to the problem before its first part (spec: _Gaps_, "Ownership"). Each gap of coil, written from the fixture by
 // hand: before the first part, in prompts (text and math, inline and display), in a field label, and in a text item
-// after a part. Slice B5: in sketches, a part beside a side block's figure owns the gaps in its prompt, and the side
-// blocks are read left column first, so the caption of a figure on the left belongs to the part before the block.
+// after a part. Slice B5: in sketches, a part beside a side block's figure owns the gaps in its prompt, with the
+// figure on the right and on the left, and the last of them the gap in a text item after the block (the figure's
+// caption holds none: lint-gap-in-side-caption.yaml).
 it.each([
   ["self-induction", "coil"],
   [String.raw`-L \cdot \dot I`, "law"],
@@ -112,7 +113,7 @@ it.each([
   ["in its magnetic field", "store"],
   ["not in a charge", "store"],
   ["up and down", "motion", "sketches"],
-  ["light", "motion", "sketches"],
+  ["highest point", "motion", "sketches"],
   ["brightest", "bands", "sketches"],
 ])("the gap %j belongs to %s", (answer, owner, slug = "coil") => {
   const ir = report.irs.find((candidate) => candidate.slug === slug);
