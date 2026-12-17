@@ -85,7 +85,11 @@ function blocksOf<Text extends z.ZodType, Inline extends z.ZodType>({
     ),
     alt: figureShape.alt,
     caption: inlineRoot.optional().describe("The caption below the figure."),
-    width: figureShape.width,
+    width: figureShape.width
+      .unwrap()
+      .describe(
+        "A share of the column the figure stands in (its own in a figure row or a side block), or a length; the document's default is applied.",
+      ),
     styled: figureShape.styled,
     source: figureShape.source,
     license: figureShape.license,

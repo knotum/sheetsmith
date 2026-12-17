@@ -12,7 +12,8 @@
  * each with its values across; a note's title before its text; a figure, then its caption below it; a figure row's
  * figures, then their captions, left to right; a side block's left column, then its right one (Typst lays a grid out
  * cell by cell in that order, and reports its markers so, verified with Typst 0.15.1). The IR builder reads a
- * document in the same order, so a gap's owner is the part before it as printed (`build.ts`).
+ * document in the same order, so a gap's owner is the part before it as printed (`build.ts`); the caption of a side
+ * block's figure holds no gap, so which column comes first decides no owner.
  */
 import type { Path } from "../schema/validate.ts";
 import type {

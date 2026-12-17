@@ -29,6 +29,23 @@ const CODE_AND_WORD_BANK: LaterKey = {
   what: "code listings and word banks",
 };
 
+/**
+ * A figure's `width` when the author gives none (spec: _Figure keys_): a figure alone is centred at 0.6 of the column,
+ * one in a figure row or a side block fills its own column, whose share of the text width the block sets.
+ */
+const DEFAULT_WIDTH = { alone: 0.6, grouped: 1 } as const;
+
+/** The `width` key, with the default of figures `alone` or `grouped` in a row or a side block. */
+const figureWidth = (where: keyof typeof DEFAULT_WIDTH) =>
+  z
+    .union([z.number().gt(0).lte(1), length])
+    .default(DEFAULT_WIDTH[where])
+    .describe(
+      where === "alone"
+        ? `The figure's width: a fraction of the column above 0 up to 1, or a length such as 60mm. Default ${DEFAULT_WIDTH.alone}.`
+        : `The figure's width: a fraction of its own column in the row or side block above 0 up to 1, or a length such as 60mm. Default ${DEFAULT_WIDTH.grouped}, the whole column.`,
+    );
+
 /** The figure keys (spec: _Figure keys_). `source` and `license` are required unless a script lies beside `src`. */
 export const figureShape = {
   id: id.optional(),
@@ -44,12 +61,7 @@ export const figureShape = {
   caption: inline
     .optional()
     .describe("The caption below the figure (inline text)."),
-  width: z
-    .union([z.number().gt(0).lte(1), length])
-    .default(0.6)
-    .describe(
-      "The figure's width: a fraction of the column above 0 up to 1, or a length such as 60mm. Default 0.6.",
-    ),
+  width: figureWidth("alone"),
   styled: z
     .boolean()
     .default(true)
@@ -83,12 +95,26 @@ const solutionFigure = z
 
 export type Figure = z.output<typeof figure>;
 
+/** A figure in a figure row or a side block: the keys of a figure, its width a share of its own column. */
+const groupedFigure = figure
+  .extend({ width: figureWidth("grouped") })
+  .describe(
+    "A numbered figure in its own column: { id, src, alt, caption, width, styled, source, license }; src and alt are required.",
+  );
+
+/** A figure in a figure row of a solution: without an id, its width a share of its own column. */
+const groupedSolutionFigure = solutionFigure
+  .extend({ width: figureWidth("grouped") })
+  .describe(
+    "A figure of a row in a solution: { src, alt, caption, width, styled, source, license }, without an id.",
+  );
+
 /** A figure row's rule: two or three figures side by side (spec: _Blocks_). */
 const ROW_SIZE = "a figure row holds two or three figures";
 
 /** A row of figures in a problem: numbered figures, each with its caption below it. */
 export const figureRow = z
-  .array(figure)
+  .array(groupedFigure)
   .min(2, ROW_SIZE)
   .max(3, ROW_SIZE)
   .describe(
@@ -97,7 +123,7 @@ export const figureRow = z
 
 /** A row of figures in a solution: without ids, like every block there. */
 const solutionFigureRow = z
-  .array(solutionFigure)
+  .array(groupedSolutionFigure)
   .min(2, ROW_SIZE)
   .max(3, ROW_SIZE)
   .describe(
@@ -260,7 +286,7 @@ export const DEFAULT_RATIO = 0.35;
  */
 export const side = z
   .strictObject({
-    figure: figure.describe(
+    figure: groupedFigure.describe(
       "The figure, in its own column: a figure (src, alt, caption, …), numbered with the other figures.",
     ),
     items: z

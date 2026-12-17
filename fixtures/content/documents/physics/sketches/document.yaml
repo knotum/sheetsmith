@@ -2,7 +2,9 @@
 # Figures (slice B5): a figure alone, a row of three, a figure in a solution, a photo, and two side blocks, one with
 # its figure on the right (the default) and one on the left. The SVGs write sentinel colours and fonts, so the theme
 # restyles them; plain.svg keeps its own (styled: false). Figures are numbered in document order, also in rows and
-# side blocks, and the parts beside a side block's figure own the gaps in them as any part does.
+# side blocks, and the parts beside a side block's figure own the gaps in them as any part does, also a gap after the
+# block; the caption of a side block's figure holds none (lint/gap-in-side-caption). The slit in the row and the photo on the left take the width
+# of a figure in a row or a side block by default, their whole column.
 schema: 1
 kind: worksheet
 title: Sketches of oscillations
@@ -41,7 +43,6 @@ problems:
             src: figures/slit.svg
             alt: Light passes a slit and spreads out towards a screen.
             caption: A slit.
-            width: 1
             source: Drawn for the Sheetsmith fixtures
             license: MIT
           - id: spring-sketch
@@ -90,6 +91,8 @@ problems:
                 solution: |
                   The spring pulls it back towards the rest position, and it overshoots.
                 result: up and down
+      - text: |
+          Let go, the block rises past its rest position and turns back at its {{highest point | width=s}}.
       - side:
           position: left
           ratio: 0.3
@@ -97,8 +100,7 @@ problems:
             id: bands-photo
             src: figures/bands.png
             alt: A bright band in the middle and weaker bands on both sides.
-            caption: Bands of {{light | width=s}} on a screen.
-            width: 1
+            caption: Bands of light on a screen.
             source: Drawn for the Sheetsmith fixtures
             license: MIT
           items:
