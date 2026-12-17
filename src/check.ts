@@ -1,8 +1,12 @@
 /**
  * `sheetsmith check` without the printing: find the content root, load its config, find its documents and load each
- * one (YAML, schema, document lint, text grammar) into its IR. Every error found is collected, so one run reports
- * all of them. Later slices add the formula lint to the document loader (`src/document/load.ts`).
+ * one (YAML, schema, document lint, text grammar) into its IR; then load the config's theme and check the fonts each
+ * document needs from it (`render/missing-font` for `font.math` and for a figure's font family,
+ * `src/render/fonts.ts`), as `sheetsmith build` does before Typst runs. Every error found is collected, so one run
+ * reports all of them. The check reads files only and never runs Typst.
  */
+import path from "node:path";
+
 import { SheetsmithError, type Diagnostic } from "./errors.ts";
 import type { Config } from "./config/schema.ts";
 import {
@@ -10,9 +14,12 @@ import {
   findRoot,
   type DocumentEntry,
 } from "./config/discover.ts";
-import { loadConfig } from "./config/load.ts";
+import { CONFIG_FILE, loadConfig } from "./config/load.ts";
 import { loadDocument, type DocumentContext } from "./document/load.ts";
 import type { Ir } from "./ir/schema.ts";
+import { fontCheck } from "./render/fonts.ts";
+import { placeIn, type Validated } from "./schema/validate.ts";
+import { loadTheme, type Theme } from "./theme/load.ts";
 
 export interface CheckOptions {
   /** The working directory: where the search for the content root starts. */
@@ -36,11 +43,43 @@ export interface CheckReport {
 }
 
 /**
- * Checks the content root and its documents (or the one with `slug`).
+ * Checks the content root and its documents (or the one with `slug`), and the fonts they need from the config's theme.
+ *
+ * @throws {SheetsmithError} as `normaliseContent` does
+ */
+export function checkContent(options: CheckOptions): CheckReport {
+  const report = normaliseContent(options);
+  if (report.config === undefined) return report;
+  const theme = contentTheme(report.root, report.config);
+  const fonts = theme.ok ? fontCheck(report.root, theme.value) : undefined;
+  return {
+    ...report,
+    diagnostics: [
+      ...report.diagnostics,
+      ...(theme.ok ? [] : theme.diagnostics),
+      ...(fonts === undefined
+        ? []
+        : report.irs.flatMap((ir) => fonts(ir).diagnostics)),
+    ],
+  };
+}
+
+/** Loads the theme the config `config` of the content root `root` names; an error is placed at its `theme`. */
+export function contentTheme(root: string, config: Config): Validated<Theme> {
+  return loadTheme(
+    config.theme,
+    root,
+    placeIn(path.join(root, CONFIG_FILE))(["theme"]),
+  );
+}
+
+/**
+ * The normalise step of the render pipeline (spec: _Render pipeline_, step 1), which `sheetsmith build` starts with:
+ * the content root and its documents (or the one with `slug`), without the theme.
  *
  * @throws {SheetsmithError} `config/not-found` without a content root, `config/unknown-slug` for a slug it lacks
  */
-export function checkContent(options: CheckOptions): CheckReport {
+export function normaliseContent(options: CheckOptions): CheckReport {
   const root = findRoot(options.cwd, options.root);
   const config = loadConfig(root);
   const discovered = discoverDocuments(root);

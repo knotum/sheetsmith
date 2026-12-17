@@ -10,7 +10,7 @@ import { isMap, isNode, isScalar, isSeq, type Node, type Scalar } from "yaml";
 import { z } from "zod";
 
 import { byLocation, type Diagnostic, type SourceLocation } from "../errors.ts";
-import type { YamlFile } from "../yaml/load.ts";
+import { loadYamlFile, type YamlFile, type YamlResult } from "../yaml/load.ts";
 import { sourceOffset } from "../yaml/scalar.ts";
 import { laterKeys, listOf } from "./one-key.ts";
 
@@ -67,6 +67,18 @@ export function locatePath(
       ? keyNode(nodeAt(yaml, path.slice(0, -1)), last)
       : (nodeAt(yaml, path) ?? nodeAt(yaml, path.slice(0, -1)));
   return yaml.locate(node?.range?.[0] ?? 0);
+}
+
+/**
+ * Places a path of the YAML file `file` (the config, or a document) for an error found after the file was checked, such
+ * as a build's: the file is loaded once, on the first error; should it no longer load, the error is placed at its start.
+ */
+export function placeIn(file: string): (at: Path) => SourceLocation {
+  let yaml: YamlResult | undefined;
+  return (at) => {
+    yaml ??= loadYamlFile(file);
+    return yaml.ok ? locatePath(yaml.yaml, at) : { file, line: 1, column: 1 };
+  };
 }
 
 /**

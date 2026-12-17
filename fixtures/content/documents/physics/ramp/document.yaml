@@ -67,10 +67,25 @@ problems:
           mistakes:
             - |
               Dividing the sum by two.
+      # In solution, the result does not fit below this solution: its last paragraph moves to the next page with it.
       - part:
           id: steeper
           prompt: |
             Predict what changes when the ramp is steeper.
           solution: |
             The cart gets faster sooner, so the run takes less time.
+
+            On a steeper ramp a larger share of the cart's weight pulls it along the slope, so its speed grows
+            faster from the start. The ramp keeps its length, so the cart covers the same distance at a higher speed.
+
+            Friction slows the cart a little on either ramp, but on the steeper one it matters less against the
+            larger pull. The times of the three runs still differ a little, so compare their means.
+
+            A ramp so steep that the cart tips over is no longer a fair test. Keep the cart on its wheels and start
+            it from rest at the same mark each time, so that only the slope changes between the two ramps.
+
+            Time each run from the moment the cart is let go until it passes the foot of the ramp. Start and stop
+            the watch at the same marks on both ramps, and let the same person time every run, so that their
+            reaction time adds about the same amount to each of the times. Write the times down at once, before the
+            next run, and give each of them to a tenth of a second.
           result: The run takes less time.

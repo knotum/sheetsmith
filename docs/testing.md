@@ -27,8 +27,10 @@ What the tests guard, on which layer, and how to run them. The rules for adding 
     link (`lint/missing-file`, fixtures `config/figure-outside` and `config/figure-symlink`), and a figure that writes
     a colour other than a sentinel (`lint/sentinel`, `config/figure-sentinel`), and a figure file Typst could not
     read (`lint/figure-file`: a `.png` that is no PNG, `config/figure-not-png`, and an SVG whose `<image>` refers to
-    another file, `config/figure-link`); the expect line sits in the file the
-    error points to (`sheetsmith.config.yaml`, a `document.yaml`, or an SVG, where it is an XML comment
+    another file, `config/figure-link`), and a figure with `styled: false` whose font family the theme's `fonts/`
+    lacks (`render/missing-font`, `config/figure-font`: the check reports it as the build does, which
+    `fixtures/render/refused/` holds to it, `foreign`); the expect line sits in the file the error points to
+    (`sheetsmith.config.yaml`, a `document.yaml`, or an SVG, where it is an XML comment
     `<!-- expect: <code> <line>:<column> -->`). A `lang` without a locale is a
     `schema/wrong-type` (`schema-unknown-locale.yaml`) or a `config/wrong-type` (`config/unknown-locale`), and a
     subject without a name in the document's language a `lint/subject-name` (`config/subject-name`).
@@ -231,12 +233,15 @@ What the tests guard, on which layer, and how to run them. The rules for adding 
     the variant's name in `solution` and `key` only, the revision stamp and "Page n / N".
   - **A part's prompt never splits from its first field** (same file): in `ramp`'s `write`, the prompt of 1 c) is on
     page 2, not at the foot of page 1, where it would fit without its first field.
+  - **A part's result stays with the end of its solution** (same file, the same table): in `ramp`'s `solution`, the
+    last paragraph of the solution of 2 b) is on page 2 with the result, not at the foot of page 1, where it fits
+    without the result.
   - **Same input, same bytes** (same file): `ramp` built a second time gives byte-identical PDFs in every variant.
     The PDF's dates come from `--creation-timestamp` (the revision stamp's date), which was checked once by hand in
     the PDF (`/CreationDate`, `xmp:CreateDate`).
   - **Nothing silently lost** (same file): `fixtures/render/missing-font/` is a content root whose theme names
     font families its `fonts/` does not hold; its build fails with `typst/warning` at the font token in the theme's
-    `tokens.json` and leaves no PDF. A math font Typst cannot use is caught before Typst runs:
+    `tokens.json` and leaves no PDF. A math font Typst cannot use is caught before Typst runs, by `sheetsmith check` too:
     `src/render/math.test.ts` (logic layer) has one row per case on the default theme's real font files - Libertinus
     Math passes, Source Sans 3 has no MATH table, an unknown family is not in `fonts/` - each `render/missing-font` at
     the `font.math` token. `render/missing-package` (mitex not vendored) has no test: the repository always holds
@@ -307,6 +312,7 @@ What users rely on, and what costs rights or data when wrong:
 | Same input, same bytes | Render: two builds |
 | Nothing silently lost: oversize units, warnings, unknown placeholders, missing fonts fail | Render: fixtures |
 | A part's prompt never splits from its first field | Render: page position |
+| A part's result stays with the end of its solution | Render: page position |
 | Gap sizes and the gap line pitch | Render: layout markers |
 | Theme switch restyles text and figures | Render: staged SVG and font checks |
 | The pinned runner never uses another Typst | Logic |

@@ -1,6 +1,6 @@
 /**
- * `sheetsmith check [slug] [--root <dir>] [--format text|json]`: checks the content root's config and documents and
- * prints every error. Exit code 1 on any error, 0 otherwise, so CI and editors can use it as is.
+ * `sheetsmith check [slug] [--root <dir>] [--format text|json]`: checks the content root's config and documents, and
+ * the fonts the documents need from the config's theme (`src/check.ts`), and prints every error. Exit code 1 on any error, 0 otherwise, so CI and editors can use it as is.
  *
  * Checking is the normalise step of the render pipeline, so a clean check writes its output: the IR of each checked
  * document to `build/<slug>/ir.json`, for tools that read the IR without rendering. Only a check without any error

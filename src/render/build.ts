@@ -1,37 +1,36 @@
 /**
  * `sheetsmith build` without the printing (spec: _Render pipeline_, steps 1-4): normalise every document as
- * `sheetsmith check` does, load the theme, stage the package, the theme and each document into the content root's
- * `build/`, and render each requested variant with the pinned Typst into `build/<slug>/<slug><suffix>.pdf` (and,
- * with `png`, one PNG per page for review).
+ * `sheetsmith check` does, load the theme, check the fonts each document needs from it as the check does
+ * (`fonts.ts`), stage the package, the theme and each document into the content root's `build/`, and render each
+ * requested variant with the pinned Typst into `build/<slug>/<slug><suffix>.pdf` (and, with `png`, one PNG per page
+ * for review).
  *
  * Each variant is laid out first with `typst eval`, which reports Typst's diagnostics and the layout markers
  * (`layout.ts`); only a clean layout is compiled into the PDF (and the PNGs), with the same arguments, so the PDF is
  * the document that was checked.
  *
  * Errors are collected like the check's: a document the renderer cannot draw yet (`render/not-implemented`), whose
- * formulas lack the vendored mitex or the theme's math font (`render/missing-package`, `render/missing-font`, see
- * `math.ts`), whose figures Typst cannot read (`render/figure-file`) or name a font family the theme does not have
- * (`render/missing-font`, `figures.ts`), whose render makes Typst warn (`typst/warning`) or that has a unit taller
- * than a page or a gap wider than the text column (`layout/oversize`), fails on its own, and the other documents
- * still build. A check error or a
- * broken theme stops the build before anything is rendered. A variant whose render failed leaves no PDF behind, and a
- * document that is not rendered at all (a check error, a broken theme, `render/not-implemented`) keeps no staged
- * file, PDF or PNG of an earlier build.
+ * formulas lack the vendored mitex or the theme's math font (`render/missing-package`, `math.ts`;
+ * `render/missing-font`, `fonts.ts`), whose figures Typst cannot read (`render/figure-file`, `figures.ts`) or name a
+ * font family the theme does not have (`render/missing-font`, `fonts.ts`), whose render makes Typst warn
+ * (`typst/warning`) or that has a unit taller than a page or a gap wider than the text column (`layout/oversize`),
+ * fails on its own, and the other documents still build. Any other check error or a broken theme stops the build
+ * before anything is rendered. A variant whose render failed leaves no PDF behind, and a document that is not
+ * rendered at all (a check error, a broken theme, `render/not-implemented`) keeps no staged file, PDF or PNG of an
+ * earlier build.
  */
 import { readdirSync, rmSync } from "node:fs";
 import path from "node:path";
 
-import { checkContent } from "../check.ts";
-import { CONFIG_FILE } from "../config/load.ts";
+import { contentTheme, normaliseContent } from "../check.ts";
 import type { Config } from "../config/schema.ts";
 import type { Diagnostic, SourceLocation } from "../errors.ts";
 import type { Ir } from "../ir/schema.ts";
 import { buildDir, removeIr, writeIr } from "../ir/write.ts";
 import { toolPaths } from "../paths.ts";
-import { locatePath, type Path } from "../schema/validate.ts";
+import { placeIn, type Path } from "../schema/validate.ts";
 import type { Variant } from "../schema/shared.ts";
-import { loadTheme, type Theme } from "../theme/load.ts";
-import { loadYamlFile, type YamlResult } from "../yaml/load.ts";
+import type { Theme } from "../theme/load.ts";
 import { typstDiagnostics } from "./diagnostics.ts";
 import {
   LAYOUT_EXPRESSION,
@@ -43,7 +42,8 @@ import {
   type LayoutReport,
 } from "./layout.ts";
 import { probeFigures, stageFigures } from "./figures.ts";
-import { mathCheck } from "./math.ts";
+import { fontCheck } from "./fonts.ts";
+import { mathPackageDiagnostic } from "./math.ts";
 import { revisionOf, type Revision } from "./revision.ts";
 import {
   packagesDir,
@@ -98,12 +98,12 @@ const PNG_PPI = "144";
 /**
  * Builds the content root's documents (or the one with `slug`).
  *
- * @throws {SheetsmithError} as `checkContent` does, and from the runner and the revision stamp
+ * @throws {SheetsmithError} as `normaliseContent` does, and from the runner and the revision stamp
  */
 export async function buildContent(
   options: BuildOptions,
 ): Promise<BuildReport> {
-  const report = checkContent(options);
+  const report = normaliseContent(options);
   const { root, config } = report;
   // A build that renders nothing for a document leaves nothing of an earlier build for it either.
   if (report.diagnostics.length > 0 || config === undefined) {
@@ -115,17 +115,13 @@ export async function buildContent(
   }
   for (const ir of report.irs) writeIr(root, ir);
 
-  const theme = loadTheme(
-    config.theme,
-    root,
-    placeIn(path.join(root, CONFIG_FILE))(["theme"]),
-  );
+  const theme = contentTheme(root, config);
   if (!theme.ok) {
     for (const { slug } of report.documents) removeRendered(root, slug);
     return { root, outputs: [], diagnostics: theme.diagnostics };
   }
   stageShared(root, theme.value);
-  const mathReadiness = mathCheck(theme.value);
+  const fonts = fontCheck(root, theme.value);
 
   const outputs: BuildOutput[] = [];
   const diagnostics: Diagnostic[] = [];
@@ -146,16 +142,17 @@ export async function buildContent(
       removeRendered(root, ir.slug);
       continue;
     }
-    const math = mathReadiness(ir, locate);
-    diagnostics.push(...math.diagnostics);
+    const mathPackage = mathPackageDiagnostic(ir, locate);
+    if (mathPackage !== undefined) diagnostics.push(mathPackage);
+    const font = fonts(ir);
+    diagnostics.push(...font.diagnostics);
     const unreadable = await probeFigures(root, ir, locate);
-    const figures =
-      unreadable.length > 0 ? unreadable : stageFigures(root, ir, theme.value);
-    diagnostics.push(...figures);
-    if (!math.ready || figures.length > 0) {
+    diagnostics.push(...unreadable);
+    if (mathPackage !== undefined || !font.ready || unreadable.length > 0) {
       removeRendered(root, ir.slug);
       continue;
     }
+    stageFigures(root, ir, theme.value);
     const rendered = await renderDocument(root, ir, theme.value, {
       variants: options.variants,
       paper: options.paper ?? config.paper,
@@ -169,18 +166,6 @@ export async function buildContent(
     diagnostics.push(...rendered.diagnostics);
   }
   return { root, outputs, diagnostics };
-}
-
-/**
- * Places a path of the YAML file `file` (the config, or a document) for an error the build finds after the check:
- * the file is loaded once, on the first error; should it no longer load, the error is placed at its start.
- */
-function placeIn(file: string): (at: Path) => SourceLocation {
-  let yaml: YamlResult | undefined;
-  return (at) => {
-    yaml ??= loadYamlFile(file);
-    return yaml.ok ? locatePath(yaml.yaml, at) : { file, line: 1, column: 1 };
-  };
 }
 
 interface RenderOptions {
