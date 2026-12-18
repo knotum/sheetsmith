@@ -50,23 +50,25 @@ Add a test only for a gap in contract coverage.
   publish or deploy. Leave other repositories' settings, rulesets, secrets, variables, labels and workflows alone.
   Tell the maintainer about needed settings in the session.
 - Write in English except for German locale fixtures. Use roles only. No personal paths, hostnames, account
-  details, deployment details, private links, chat excerpts, outside branding or AI attribution.
+  details, deployment details, private links, chat excerpts or outside branding.
   Use only `default` and synthetic `_test` themes. Code is MIT. Include only redistributable fonts
   and vendored packages with their licences alongside.
-- Use Conventional Commits. Leave Git signing and authorship as configured.
+- Use Conventional Commits. Leave Git signing and authorship as configured. Keep AI attribution and
+  co-author trailers out of commits. Record known models, roles and work only under _AI Contributions_
+  in the PR body. Never guess a model.
 - Start comments with `<!-- agent -->` to distinguish them from maintainer replies under the same login.
 
 ## Pull requests
 
 - Use the [shared template][template]. One PR per slice. Ask before combining. Above about 400 changed lines
   excluding fixtures and lock files, consider a stack with tests and a reason for each split.
-- Keep questions in the PR. For Sheetsmith, _Decide_ covers hard-to-reverse format, dependency, licence and
-  design choices. Record reversible choices and reasons under _Decided by the agent_.
+- Under _Decisions_, separate open questions about hard-to-reverse format, dependency, licence and design
+  choices from reversible choices already made. Explain the reasons for each.
 - Use `Review: deep` for leak rules, text grammar, IR and document schema. Record an independent session's
   conclusion before maintainer review. Otherwise use `Review: evidence` with a short self-review.
 - Update docs and completed spec boxes. Justify dev dependencies and list added licences. Report risks and performance
   impact where relevant. Attach required review PNGs. Record commands, pass, fail and skip counts and gaps under
-  _How it was checked_. Confirm all checks on the latest commit pass with `gh pr checks --watch`.
+  _Testing_. Confirm all checks on the latest commit pass with `gh pr checks --watch`.
 
 [workflow]: https://github.com/knotum/.github/blob/main/docs/workflow.md
 [template]: https://github.com/knotum/.github/blob/main/PULL_REQUEST_TEMPLATE.md
