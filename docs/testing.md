@@ -79,8 +79,9 @@ What the tests guard, on which layer, and how to run them. The rules for adding 
   prompt, a field label, a solution and a result, and `stretch` what slice B4 adds: a table of forty readings, longer
   than a page, with right and decimal columns and a caption; a transposed table; a table with column widths, a
   decimal column holding a formula, and gap cells (a whole cell, one with a size whose answer takes two lines in
-  `solution`, a gap after text, a math gap);
-  references to tables; a table and notes in a solution; a note of every kind, with and without a title; and `swing`
+  `solution`, a gap after text, a math gap), right-aligned in its auto column;
+  references to tables; a table with widths and notes in a solution (cells narrower than a right or decimal column,
+  which the layout check once took for cells past the text column's right edge); a note of every kind, with and without a title; and `swing`
   the same in plain text only, for the tree-equals-PDF comparison: notes with and without a title, a numbered table
   with a caption that holds a gap, decimal cells, a gap cell and a gap after text, a transposed table, a table and a
   note in a solution; and `sketches` what slice B5 adds: a figure, a row of three (one with `styled: false`), a
