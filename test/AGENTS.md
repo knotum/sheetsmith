@@ -6,11 +6,12 @@ that can catch the bug.
 
 - Every test must guard a contract row and catch a specific bug. Give each fix one regression case.
 - Prefer a row in an existing `test.each` table or a new fixture. For invalid input, follow the
-  [negative fixture format](../docs/testing.md#layers) in the existing suite.
+  [negative fixture format](../fixtures/AGENTS.md#choose-the-input) in the existing suite.
 - Set expectations independently of the code under test. Never mock the unit under test.
 - No pixel or image comparisons, whole-PDF snapshots or fixed waits (E-19). Avoid testing configuration for its
   own sake.
 - Add fewer test lines than code lines, excluding fixtures. Explain any excess in one sentence in the PR.
+- In the PR, give `Tests: +N / −M cases`, list each added title and explain deleted cases.
 
 ## Leak probe
 

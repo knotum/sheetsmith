@@ -85,7 +85,7 @@ All decided by the maintainer on 2026-12-15.
 
 ```text
 sheetsmith/                      # this repository (public)
-├── AGENTS.md, CLAUDE.md
+├── AGENTS.md                    # agent guide
 ├── docs/specs/core.md           # this spec
 ├── docs/testing.md              # the test contract
 ├── src/                         # CLI and normaliser (TypeScript)
