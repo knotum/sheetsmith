@@ -1,12 +1,16 @@
 # Writing tests
 
-Use these rules for tests here and beside the code in `src/`. Start with the
-[test contract](../docs/testing.md#test-contract) and choose the cheapest [layer](../docs/testing.md#layers)
-that can catch the bug.
+Verify the change by running it. If an existing test already catches the failure, cite it in the PR.
+A refactor that preserves covered behaviour needs no new case.
 
-- Every test must guard a contract row and catch a specific bug. Give each fix one regression case.
-- Prefer a row in an existing `test.each` table or a new fixture. For invalid input, follow the
-  [negative fixture format](../fixtures/AGENTS.md#choose-the-input) in the existing suite.
+- Add a case only if it guards a [contract row](../docs/testing.md#test-contract) and catches a specific failure
+  the suite misses. Keep coverage required by the slice.
+- For a fix, reproduce the bug on the [cheapest layer](../docs/testing.md#layers). Keep one regression case
+  that fails before the fix and passes afterwards. Prefer a row in an existing `test.each` table or a
+  [fixture](../fixtures/AGENTS.md#choose-the-input).
+- Test distinct behaviour once. Repeat across layers, locales or variants only when they can fail independently.
+  For example, a clean student IR alone cannot catch an answer in PDF metadata.
+- Exercise real code. Skip assertions about internal calls, mock interactions, constants or third-party behaviour.
 - Set expectations independently of the code under test. Never mock the unit under test.
 - No pixel or image comparisons, whole-PDF snapshots or fixed waits (E-19). Avoid testing configuration for its
   own sake.

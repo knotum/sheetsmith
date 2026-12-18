@@ -5,8 +5,8 @@ This repository is public. The maintainer is the owner in `.github/CODEOWNERS`.
 
 ## Start work
 
-- Read the Task and its [spec slice](docs/specs/core.md#requirements). Stay within the maintainer's explicit
-  session request and the Task. [Stop after B6](docs/specs/core.md#rules-for-implementing-agents).
+- Read the Task and its [slice](docs/specs/core.md#requirements). Follow the maintainer's session request
+  within the [spec limits](docs/specs/core.md#rules-for-implementing-agents) and Task scope.
 - Follow the [shared workflow][workflow], skipping the board's _Ready_ step. Set _In progress_ at the start
   if needed. Use `gh issue develop`. Stack unblocked tasks with `gh stack` and restack after merges.
 - Run `git status -sb` before every edit. Only the maintainer sets priority, marks PRs ready, merges by squash
@@ -33,7 +33,7 @@ This repository is public. The maintainer is the owner in `.github/CODEOWNERS`.
 
 ## Test budget
 
-Follow [test rules](test/AGENTS.md) for every test, including those under `src/`. Each case guards a contract row.
+Add a test only for a gap in contract coverage. Follow the [test rules](test/AGENTS.md) even under `src/`.
 
 ## Boundaries
 
@@ -51,9 +51,8 @@ Follow [test rules](test/AGENTS.md) for every test, including those under `src/`
   details, deployment details, private links, chat excerpts, outside branding or AI attribution.
   Use only `default` and synthetic `_test` themes. Code is MIT. Include only redistributable fonts
   and vendored packages with their licences alongside.
-- Sign Conventional Commits with the configured identity. Never override signing or authorship.
-  Use `feat`, `fix`, `refactor`, `test`, `docs`, `build`, `ci` or `chore`. Use `!` in PR titles only from 1.0.
-- Start every agent comment with `<!-- agent -->`. Only unmarked replies from the maintainer count as answers.
+- Use Conventional Commits. Leave Git signing and authorship as configured.
+- Start comments with `<!-- agent -->` to distinguish them from maintainer replies under the same login.
 
 ## Pull requests
 
