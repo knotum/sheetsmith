@@ -21,9 +21,9 @@
  * carries its target's kind and its printed form (`printed`), and every target that has a number carries the same
  * form itself as `printed` ("Problem 1", "1 a)", "Figure 2", "Table 1"), which Typst prints in a problem's header, a
  * caption and the key; a part also carries `printed_label` ("a)"), printed beside its prompt. Typst composes none of
- * these forms. What no reference can name has no `printed`: a figure or table in a solution, and the problem of a
- * document written with `items`, which has no header. The student form keeps them all unchanged, so every variant prints the
- * same numbers. Tables (slice B4) carry their number like figures, from a counter of their own; a table or note in a
+ * these forms. Numbered figures and tables carry `printed` even without an `id`. Figures and tables in a solution and
+ * the problem of a document written with `items` omit `printed`. The student form keeps the printed forms unchanged,
+ * so every variant prints the same numbers. Tables (slice B4) have their own counter. A table or note in a
  * solution has neither id nor number. A figure row and a side block (slice B5) hold figures of the same shape as a
  * figure item, each with its number; a side block's `items` are text, headings and parts, and its `ratio` and
  * `position` are written out. A table's cells are inline roots like any inline field, so a gap in a cell is

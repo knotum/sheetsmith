@@ -189,9 +189,9 @@ gap answers and without the free `meta` data, whose closed schema rejects any of
 `{ type, … }` with `type` equal to its YAML key; numbered nodes carry `number`. Every target with a number carries
 `printed`, its printed form, composed once by the normaliser from the locale's words: a problem "Problem 1" (its
 header), a part "1 a)" ("a)" in a shorthand document; its key line), a figure "Figure 2" and a table "Table 1" (their
-captions); a part also carries `label` ("a") and `printed_label` ("a)", beside its prompt). What no reference can name
-has no `printed`: a figure or table in a solution, and the problem of a shorthand document. Typst prints these fields as they
-are and composes none of these forms. A text value is `{ type: "root", children }`. Blocks: `paragraph`, `list`
+captions). A part also carries `label` ("a") and `printed_label` ("a)", beside its prompt). Numbered figures and tables
+carry `printed` even without an `id`. Figures and tables in a solution and the problem of a shorthand document omit
+`printed`. Typst prints these fields verbatim. A text value is `{ type: "root", children }`. Blocks: `paragraph`, `list`
 (`ordered`, `items`), `math_display`. Inline nodes: `text` (`value`), `strong`, `emph`, `code` (`value`), `math` (see
 Gaps), `gap` (`answer`, `width`, `owner`; the student form keeps only `width`), `ref` (`target`, `kind`, `printed`: its
 target's `printed`), `link` (`url`, `children`). `schema/ir.v1.json` validates every fixture IR in both forms. The IR is
