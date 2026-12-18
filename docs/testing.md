@@ -234,8 +234,8 @@ What the tests guard, on which layer, and how to run them. The rules for adding 
   - **A part's prompt never splits from its first field** (same file): in `ramp`'s `write`, the prompt of 1 c) is on
     page 2, not at the foot of page 1, where it would fit without its first field.
   - **A part's result stays with the end of its solution** (same file, the same table): in `ramp`'s `solution`, the
-    last paragraph of the solution of 2 b) is on page 2 with the result, not at the foot of page 1, where it fits
-    without the result.
+    last paragraph of the solution of 2 b) and the first and last sentences of its four-line result are on page 2.
+    Only the paragraph and the first two lines of the result would fit at the foot of page 1.
   - **Same input, same bytes** (same file): `ramp` built a second time gives byte-identical PDFs in every variant.
     The PDF's dates come from `--creation-timestamp` (the revision stamp's date), which was checked once by hand in
     the PDF (`/CreationDate`, `xmp:CreateDate`).
