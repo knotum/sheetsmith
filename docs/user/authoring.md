@@ -1,0 +1,104 @@
+# Authoring worksheets
+
+Start with the [first worksheet](index.md). For a larger
+synthetic example, read [example-1](../../fixtures/content/documents/physics/example-1/document.yaml)
+or its [German counterpart](../../fixtures/content/documents/physics/example-1-de/document.yaml).
+
+## Content root and config
+
+Keep one document at `documents/<subject>/<slug>/document.yaml` and a
+`sheetsmith.config.yaml` at the content root. The folder name is the slug used by
+`check` and `build`. YAML elsewhere under `documents/`, or a document folder
+without exactly `document.yaml`, is an error. The document's `subject` must match
+its subject folder and a config subject key.
+
+See the [minimal config](index.md#create-a-content-folder) for a working example.
+
+`tool` must match the installed Sheetsmith version. Optional defaults include
+`theme`, `lang`, `paper`, `license`, `header_fields`, `suffixes` and `publish`.
+The default theme is `default`, language is `en`, and paper is `a4`.
+`publish` is reserved for the publishing workflow; it does not limit `build`.
+See the [config schema](../../schema/config.v1.json) for all keys and defaults.
+Unknown keys are errors, including in nested objects.
+
+## Documents, problems and parts
+
+Every document needs `schema: 1`, `kind: worksheet`, `title`, `subject`, `level`,
+`topic`, and either `problems` or `items`. Use `level: { from: 9 }`, a range such as
+`{ from: 9, to: 10 }`, or `uni`. Optional metadata and defaults are described in the
+[document schema](../../schema/document.v1.json).
+
+Use `problems` for numbered problems. Each has an `id` and `items`, with optional
+`title`, `source` and `given`. Use top-level `items` for a single problem without
+a problem header. Items appear in order; each has one block key: `text`, `heading`,
+`break`, `part`, `figure`, `figures`, `side`, `table` or `note`.
+
+A part has `id` and `prompt`, and may have `work`, `solution` and `result`.
+Each part needs a solution unless it owns a gap. A solution is text or a list of
+`text`, `heading`, `figure`, `figures`, `table` and `note` blocks. Solution blocks
+have no ids or numbers. `result` is a short final answer, highlighted in the solution
+and listed in the key. `answer`, `hints` and `mistakes` are experimental and never
+printed. See [output variants](commands.md#variants).
+
+`lead` introduces the document. Document and problem `given` values are lists of
+`{ label, value }`. Both label and value use inline text.
+
+For editor completion, add a comment with the relative path to the schema:
+`# yaml-language-server: $schema=../../../../../schema/document.v1.json`
+(this path fits documents under `fixtures/content/documents/<subject>/<slug>/`).
+
+## Writing space and page breaks
+
+Use `work: { lines: 4 }` or `work: { box: 40mm }`. A field can have a `label`;
+multiple fields use a list. Lengths use `mm` or `cm`. Labels are bold, above a box
+or on the first writing line; a label wider than half the column moves above the lines.
+Only `write` prints writing space and its labels.
+
+`break: [write, solution]` starts a new page in the named variants; `break: []`
+applies to all variants. A part can use `page_break` with a list of variants, except
+inside a side block. Breaks also apply to the key, even when a part has no key entry.
+`fill` is accepted as a field size but currently fails at build time with
+`render/not-implemented`. Code listings, other work fields and `max_pages` are
+not implemented and produce `schema/not-in-this-slice`.
+
+## Tables and notes
+
+A `table` needs `head` and `rows`. Each row has one cell per header entry.
+Cells are nonempty inline text: quote numeric strings such as `'1.0'`, and use
+`–` for a missing reading. A mismatched row produces `schema/column-count`.
+
+| Optional key | Meaning |
+| --- | --- |
+| `id` | Makes the table a numbered reference target |
+| `caption` | Inline text above the table |
+| `align` | Per-column `left` (default), `center`, `right` or `decimal` |
+| `widths` | Per-column shares of the text width or `auto` |
+| `transpose` | Turns each header and its values into a row |
+
+Numeric widths must total at most 1; `auto` needs some width left over.
+`transpose: true` cannot be combined with `widths` (`schema/widths-and-transpose`).
+Decimal alignment uses the first `.` or `,`. Numbers in decimal columns do not
+wrap, so leave enough room. A transposed table has a column per original row;
+split long series into smaller tables.
+
+A cell such as `'{{2.0 s}}'` becomes blank in student PDFs. Headers cannot contain
+gaps (`lint/gap-in-table-head`), because they repeat across pages.
+
+A `note` needs `kind` and `text`, with optional `title` and `id`. Its kind is
+`definition`, `rule`, `formula`, `example` or `warning`, printed as a locale label.
+Solutions can contain tables and notes, but without ids.
+
+## References
+
+Write `[@id]` to refer to a problem, part, figure or table, including a later one.
+Ids must be unique across the document; `main` is reserved. Notes are not reference
+targets. Invalid references produce `lint/unknown-reference`.
+
+Problems count from 1, parts from a within each problem, and figures and tables
+each from 1 across the document. Labels are stable across variants: for example,
+“Problem 1”, “1 b)”, “Figure 2” or “Table 1”, with locale-specific words and
+nonbreaking spaces. In an `items` document a part reference is just “b)”.
+Solution figures and tables are unnumbered. Figure rows count left to right.
+
+Next: [text and math](text-math.md), [figures](figures.md), or
+[checking and building](commands.md).

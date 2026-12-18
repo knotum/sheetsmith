@@ -1,0 +1,100 @@
+# Commands and output
+
+Run the examples from the tool checkout after the [quickstart setup](../../README.md#quickstart).
+`pnpm sheetsmith --help` lists the implemented commands: `setup`, `check` and `build`.
+There is no publishing command yet.
+
+## Check content
+
+```sh
+pnpm sheetsmith check --root fixtures/content
+pnpm sheetsmith check pendulum --root fixtures/content --format json
+```
+
+Without `--root`, Sheetsmith searches upward for the nearest
+`sheetsmith.config.yaml`. Without a slug, it checks every document. A slug selects
+one document; config and discovery errors can still prevent that check.
+
+Diagnostics use `path:line:col code message`, followed by a `hint:` line.
+`--format json` provides structured diagnostics and names the written IR files.
+Exit status is 0 for success, 1 for content or build errors, and 2 for invalid usage.
+
+A successful check writes `build/<slug>/ir.json` under the content root. This is
+the parsed document with defaults and numbering, including answers. A failed check
+removes stale IR for the checked documents. The [IR schema](../../schema/ir.v1.json)
+describes this internal format; it is not a stable interface before the web phase.
+
+Checks cover schemas, text and math syntax, unique ids, references, figure files
+and attribution, and missing solutions. Parts without gaps need a solution.
+
+## Build PDFs
+
+```sh
+pnpm sheetsmith build pendulum --root fixtures/content
+pnpm sheetsmith build pendulum --root fixtures/content --variant write --paper letter
+```
+
+`build` checks first, then renders the selected documents. It accepts:
+
+| Option | Effect |
+| --- | --- |
+| `--root <dir>` | Selects the content root |
+| `--variant write\|compact\|solution\|key` | Selects a variant; repeat to select several |
+| `--paper a4\|letter` | Overrides the config's paper size |
+| `--png` | Also writes every page as a 144 ppi PNG for review |
+| `--pdf-standard ua-1` | Asks Typst to enforce PDF/UA-1 |
+
+All four variants build by default, regardless of `publish`. PDFs use
+`build/<slug>/<slug><suffix>.pdf`; configure `suffixes` to change the defaults
+`''`, `-compact`, `-solution` and `-key`. Suffixes must be distinct.
+
+Every PDF is tagged. Equations and figures have alt text; title, problem and content
+headings form an outline without skipped levels. Typst's PDF/UA-1 checks do not
+replace a full validator. For that, use `verapdf --flavour ua1 <pdf>` on a PDF built
+with `--pdf-standard ua-1`.
+
+## Variants
+
+| Variant | Shows |
+| --- | --- |
+| `write` | Prompts, blank gaps, writing space and its labels |
+| `compact` | Prompts and blank gaps |
+| `solution` | Prompts followed by solutions and highlighted results; filled gaps |
+| `key` | Results followed by owned gap answers, separated by semicolons |
+
+The key has one line per owner with something to list. Part lines use labels such
+as “1 a)”, or “a)” in an `items` document. A problem's own gaps precede its parts,
+labelled “1” or unlabelled for an `items` document. It does not print worked
+solutions. No variant prints `answer`, `hints` or `mistakes`.
+
+Each page has a running header (subject and topic), title block and footer.
+The title block uses kind, subject, optional unit and title; solution and key use
+their variant name. The `header_fields` fill-in line appears on page 1 of student
+variants. Footers use theme templates and a revision stamp: the short hash and
+date of the latest commit affecting the document folder, with `+` for uncommitted
+changes. A folder without history uses `HEAD` with `+`. Outside git, supply
+`SHEETSMITH_REVISION` and `SHEETSMITH_DATE`; see [revision handling](../dev/architecture.md#revision-and-reproducibility).
+
+## Layout errors and limits
+
+Prompts stay with their first writing field. For fields taller than 120 mm, only
+the first 30 mm must stay with the prompt. Further fields up to 120 mm stay whole;
+taller lines break between rows and taller boxes can break anywhere.
+
+Problem headers, headings, given values and short text (up to one sixth of the
+text area's height) stay with what follows. Longer text can break between lines.
+Tables break between rows and repeat their head; captions stay with their table.
+Notes, figures with captions, figure rows and side blocks stay whole.
+
+Before compilation, layout checks reject oversized indivisible content with
+`layout/oversize`: parts, rows, table heads, notes, figures, rows of figures and
+side blocks. They also catch oversized gaps, decimal numbers wider than their
+cells, and columns left without room by `widths`. Nested failures are reported
+once. Long words and formulas wider than their column are not yet caught.
+
+Typst warnings fail the build as `typst/warning`; missing theme fonts are reported
+at their font tokens. Failed variants leave no PDF. A `fill` work field fails with
+`render/not-implemented` and removes previous PDFs for that document.
+
+See [developer context](../dev/architecture.md) for staging and answer stripping,
+and [Testing](../testing.md) for automated coverage and manual checks.
