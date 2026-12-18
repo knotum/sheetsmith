@@ -1,7 +1,7 @@
 /**
- * References (spec: _Ids and references_): `[@id]` may name a problem, part, figure or table of the same document.
- * The parser hands every reference's id to the resolver made here, which looks it up among the targets the
- * numbering found before any text was parsed (`numbering.ts`), so a reference may point forward, and writes the
+ * References and printed forms (spec: _Ids and references_): `[@id]` may name a problem, part, figure or table of the
+ * same document. The parser hands every reference's id to the resolver made here, which looks it up among the targets
+ * the numbering found before any text was parsed (`numbering.ts`), so a reference may point forward, and writes the
  * reference's printed form into the IR:
  *
  * - a problem: "Problem 1";
@@ -10,7 +10,11 @@
  *
  * The words and the form of a part's label come from the document's locale (`problem`, `figure`, `table`, `part` in
  * `locales/<lang>.yaml`); a no-break space joins the parts of a form, so "Figure" and its number, or "1" and "b)",
- * never fall on two lines. The form is decided here once and the IR carries it as `label`: Typst prints it as it is, and so can any later reader.
+ * never fall on two lines. Every form is composed here once, and the IR carries it as `printed`: on the reference, and
+ * on the target itself (`build.ts`), which Typst prints as it is in the problem's header, the figure's or table's
+ * caption and the key's line of a part. A reference and its target therefore print alike by construction, and so can
+ * any later reader. A part also carries the form beside its prompt, `printed_label` ("b)"). Typst composes none of
+ * these forms.
  *
  * An id that names no target is `lint/unknown-reference`, reported at the id: one nothing has, the reserved `main`
  * (the problem of an `items` document, which has no header to refer to), and the id of anything that is no target -
@@ -19,40 +23,54 @@
 import { MAIN_PROBLEM_ID } from "../document/normalise.ts";
 import { partLabel } from "../locale/schema.ts";
 import { fail, type ReferenceResolver } from "../text/syntax.ts";
-import type { Target } from "./numbering.ts";
+import type { PartTarget, Target } from "./numbering.ts";
 
-/** Joins the parts of a printed reference, so they stay on one line. */
+/** Joins the parts of a printed form, so they stay on one line. */
 const NO_BREAK_SPACE = "\u00a0";
 
+/** The printed forms of one document's targets. */
+export interface PrintedForms {
+  /** `target` as a reference to it and the target itself print it: "Problem 1", "1 b)", "Figure 2", "Table 1". */
+  readonly target: (target: Target) => string;
+  /** The label beside a part's prompt, in the locale's part form: "b)". */
+  readonly partLabel: (target: PartTarget) => string;
+}
+
 /**
- * The resolver of a document's references. `labels` are the locale strings of the document's language (`problem`,
+ * The printed forms of a document's targets. `labels` are the locale strings of the document's language (`problem`,
  * `figure`, `table`, `part`); `shorthand` says whether the document was written with `items`.
  */
-export function referenceResolver(
-  targets: ReadonlyMap<string, Target>,
+export function printedForms(
   labels: Readonly<Record<string, string>>,
   shorthand: boolean,
+): PrintedForms {
+  // A locale that failed to load is reported on its own, and the document fails with it.
+  const label = (target: PartTarget): string =>
+    partLabel(labels.part ?? "{label}", target.label);
+  return {
+    target: (target) => {
+      if (target.kind === "part") {
+        return shorthand
+          ? label(target)
+          : `${target.problem}${NO_BREAK_SPACE}${label(target)}`;
+      }
+      const word = labels[target.kind] ?? target.kind;
+      return `${word}${NO_BREAK_SPACE}${target.number}`;
+    },
+    partLabel: label,
+  };
+}
+
+/** The resolver of a document's references, which prints each in its target's `printed` form. */
+export function referenceResolver(
+  targets: ReadonlyMap<string, Target>,
+  printed: PrintedForms["target"],
 ): ReferenceResolver {
   return (id, offset) => {
     const target = targets.get(id);
     if (target === undefined) return unknown(id, offset, targets);
-    return { kind: target.kind, label: printed(target, labels, shorthand) };
+    return { kind: target.kind, printed: printed(target) };
   };
-}
-
-/** The printed form of a reference to `target`. */
-function printed(
-  target: Target,
-  labels: Readonly<Record<string, string>>,
-  shorthand: boolean,
-): string {
-  // A locale that failed to load is reported on its own, and the document fails with it.
-  if (target.kind === "part") {
-    const label = partLabel(labels.part ?? "{label}", target.label);
-    return shorthand ? label : `${target.problem}${NO_BREAK_SPACE}${label}`;
-  }
-  const word = labels[target.kind] ?? target.kind;
-  return `${word}${NO_BREAK_SPACE}${target.number}`;
 }
 
 function unknown(

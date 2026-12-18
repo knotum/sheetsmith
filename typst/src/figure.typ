@@ -35,9 +35,10 @@
   image(figure-bytes(item.src), format: format-of(item.src), alt: item.alt, width: width)
 })
 
-/// "Figure n" and the caption: the number for a numbered figure, the caption if there is one; none without either.
-#let figure-caption(item, ir, theme) = {
-  let label = if "number" in item { text(weight: "semibold", ir.labels.figure + "\u{a0}" + str(item.number)) }
+/// "Figure n" and the caption: a numbered figure's `printed` form from the IR (composed in src/ir/references.ts, as a
+/// reference to the figure prints it), the caption if there is one; none without either.
+#let figure-caption(item, theme) = {
+  let label = if "printed" in item { text(weight: "semibold", item.printed) }
   let caption = if "caption" in item { inline-text(item.caption, theme) }
   if label == none and caption == none { return none }
   text(size: size(theme.size.caption), (label, caption).filter(part => part != none).join(h(0.6em)))
@@ -45,29 +46,29 @@
 
 /// A figure with its caption below it, centred in the column. The block takes the column's full width: without it,
 /// the alignment would only centre the caption under the image, in a box as wide as both.
-#let figure-body(item, ir, theme, figure-bytes) = block(width: 100%, align(center, {
+#let figure-body(item, theme, figure-bytes) = block(width: 100%, align(center, {
   figure-image(item, figure-bytes)
-  let caption = figure-caption(item, ir, theme)
+  let caption = figure-caption(item, theme)
   if caption != none { block(above: size(theme.space.paragraph), caption) }
 }))
 
 /// A figure `item` (an item or a solution block) as one unit; `at` names it in the layout markers, `above` is the space
 /// before it and `indent` its left inset.
-#let figure-block(item, ir, theme, at, figure-bytes, above, indent: 0pt) = unit(
+#let figure-block(item, theme, at, figure-bytes, above, indent: 0pt) = unit(
   (block: at),
   above: above,
-  pad(left: indent, figure-body(item, ir, theme, figure-bytes)),
+  pad(left: indent, figure-body(item, theme, figure-bytes)),
 )
 
 /// A row of two or three figures (an item or a solution block) as one unit: the figures on one line at their bottom
 /// edge, the captions below them in a second grid row. Each caption cell is marked as its figure's column.
-#let figure-row(item, ir, theme, at, figure-bytes, above, indent: 0pt) = {
+#let figure-row(item, theme, at, figure-bytes, above, indent: 0pt) = {
   let figures = item.figures
   let captions = figures
     .enumerate()
     .map(((index, figure)) => block(width: 100%, {
       column-marker(at, index)
-      figure-caption(figure, ir, theme)
+      figure-caption(figure, theme)
     }))
   unit((block: at), above: above, pad(left: indent, grid(
     columns: (1fr,) * figures.len(),
@@ -82,7 +83,7 @@
 /// A side block as one unit: its figure in a column of `ratio` of the width after the label gutter, on the side
 /// `position` names, its items in the other column, each drawn by `draw-item(entry, index)` as in a problem. The
 /// figure column starts after the gutter when it is on the left, so it lines up with the problem's content.
-#let side-block(item, ir, theme, at, figure-bytes, draw-item) = unit(
+#let side-block(item, theme, at, figure-bytes, draw-item) = unit(
   (block: at),
   above: size(theme.space.part),
   layout(region => {
@@ -91,7 +92,7 @@
     let figure-width = item.ratio * (region.width - gutter)
     let figure = block(width: 100%, {
       column-marker(at, "figure")
-      figure-body(item.figure, ir, theme, figure-bytes)
+      figure-body(item.figure, theme, figure-bytes)
     })
     let items = block(width: 100%, {
       column-marker(at, "items")

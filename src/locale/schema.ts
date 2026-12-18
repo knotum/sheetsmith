@@ -12,9 +12,13 @@
  * also starts a table's caption ("Table 1").
  *
  * `part` is the form of a part's label, with `{label}` for its letters (a, b, …, aa): "{label})" prints "a)" beside
- * the prompt and in the key, and a reference to the part prints it after the problem's number ("1 b)"), as a
- * reference to a figure prints its number after the word. The form is the only locale string with a placeholder of
- * its own; it is filled in for each part, so it is no phrase and a token template cannot name it (`phraseKeys`).
+ * the prompt, and the key and a reference to the part print it after the problem's number ("1 b)"), as a reference to
+ * a figure prints its number after the word. The form is the only locale string with a placeholder of its own; it is
+ * filled in for each part, so it is no phrase and a token template cannot name it (`phraseKeys`). It holds `{label}`
+ * exactly once and no other brace, so every form prints the letters once and nothing that reads as a placeholder.
+ *
+ * Typst does not read the words of the printed forms (`problem`, `figure`, `table`, `part`): the normaliser composes
+ * each form once into the IR (`printed`, `printed_label`; `src/ir/references.ts`), and Typst prints those.
  *
  * `decimal` is the language's decimal separator, which the normaliser prints for `\num{…}` in formulas
  * (`src/math/normalise.ts`); a locale states it rather than a table in the code, so a new language brings it along.
@@ -60,7 +64,7 @@ export const localeSchema = z
       '"Problem", before a problem\'s number in its header and in a reference to it.',
     ),
     figure: phrase.describe(
-      '"Figure", before a figure\'s number in a reference to it.',
+      '"Figure", before a figure\'s number in its caption and in a reference to it.',
     ),
     table: phrase.describe(
       '"Table", before a table\'s number in its caption and in a reference to it.',
