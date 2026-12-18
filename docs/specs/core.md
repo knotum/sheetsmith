@@ -430,7 +430,7 @@ one gap renders as an empty cell; other gaps in a cell render inline.
 | Footer | Token templates (see Theme); revision stamp; variant name in `solution` and `key` |
 
 Visual choices that no token covers are the implementer's until the phase C page review; each is listed under
-_Decided by the agent_ in its PR.
+_Decisions_ in its PR.
 
 ### Page breaking
 
