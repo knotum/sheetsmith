@@ -588,7 +588,7 @@ it("a theme whose fonts/ lacks a family it names fails with typst/warning and le
 
 // Spec, _Page breaking_. ramp's part 1 c) would fit below the sketch of 1 b) with its prompt alone, not with its six
 // writing lines: in write the prompt moves to the next page with them. The solution of 2 b) ends at the foot of page 1,
-// where its result does not fit: in solution its last paragraph moves to the next page with the result.
+// where only the first two lines of its result fit. The last paragraph and the whole result move together.
 it.each([
   {
     variant: "write",
@@ -599,8 +599,9 @@ it.each([
     variant: "solution",
     rule: "a result that does not fit below its solution takes the solution's end to the next page",
     texts: [
-      "give each of them to a tenth of a second.",
-      "The run takes less time.",
+      "Compare the mean times.",
+      "The run takes less time on the steeper ramp.",
+      "even if the individual times vary.",
     ],
   },
 ] as const)("ramp, $variant: $rule", async ({ variant, texts }) => {

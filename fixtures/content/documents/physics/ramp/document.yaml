@@ -84,8 +84,8 @@ problems:
             A ramp so steep that the cart tips over is no longer a fair test. Keep the cart on its wheels and start
             it from rest at the same mark each time, so that only the slope changes between the two ramps.
 
-            Time each run from the moment the cart is let go until it passes the foot of the ramp. Start and stop
-            the watch at the same marks on both ramps, and let the same person time every run, so that their
-            reaction time adds about the same amount to each of the times. Write the times down at once, before the
-            next run, and give each of them to a tenth of a second.
-          result: The run takes less time.
+            Time each run between the same two marks. Compare the mean times.
+          result: >-
+            The run takes less time on the steeper ramp. The cart starts from rest on both ramps and travels
+            the same distance. On the steeper ramp it gains speed more quickly, so it reaches the finish with
+            a higher speed. Over three runs we expect a shorter mean time, even if the individual times vary.

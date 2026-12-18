@@ -449,12 +449,13 @@ _Decisions_ in its PR.
 
 Unbreakable units: a part's prompt with its first field (with only the first 30 mm of that field when it is taller
 than 120 mm); every further field up to 120 mm; a note; a figure with its caption; a table row; a `side` block.
-Breaks fall between units; long text breaks between lines. In `solution`, a part's result stays with the end of its
-solution: the last paragraph, list or formula of its last text, or its last block, moves to the next page with the
-result when the result does not fit below it (unless it does not fit on the next page either; it is no unit). A unit
-taller than the text area fails with `layout/oversize` and the id of its part or block. The renderer emits a start and
-an end marker per unit; the CLI fails the build when an end marker lies below the text area or on another page than
-its start marker (Typst lets an oversize unbreakable block run off the page silently, verified).
+Breaks fall between units. Long text breaks between lines. In `solution`, the last block of a part's solution and
+the entire result move together whenever they fit on a fresh page. For a final text block, only its last paragraph,
+list or display formula moves with the result. If the pair is taller than a page, normal page breaks apply.
+
+A unit taller than the text area fails with `layout/oversize` and the id of its part or block. The renderer emits a
+start and an end marker per unit. The CLI fails the build when an end marker lies below the text area or on another
+page than its start marker (Typst lets an oversize unbreakable block run off the page silently, verified).
 
 ## Theme
 
