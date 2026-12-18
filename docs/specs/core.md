@@ -189,9 +189,10 @@ and `mistakes`, without gap answers and without the free `meta` data, whose clos
 (E-07). Every item is `{ type, … }` with `type` equal
 to its YAML key; numbered nodes carry `number`; a part carries `label` ("a"). A text value is
 `{ type: "root", children }`. Blocks: `paragraph`, `list` (`ordered`, `items`), `math_display`. Inline nodes:
-`text` (`value`), `strong`, `emph`, `code` (`value`), `math` (see Gaps), `gap` (`answer`, `width`), `ref` (`target`,
-`kind`, `label`), `link` (`url`, `children`). `schema/ir.v1.json` validates every fixture IR in both forms. The IR
-is not a stable public interface before the web phase.
+`text` (`value`), `strong`, `emph`, `code` (`value`), `math` (see Gaps), `gap` (`answer`, `width`, `owner`; the
+student form keeps only `width`), `ref` (`target`, `kind`, `label`), `link` (`url`, `children`).
+`schema/ir.v1.json` validates every fixture IR in both forms. The IR is not a stable public interface before the
+web phase.
 
 ## Document format
 
@@ -252,7 +253,8 @@ Part labels restart in every problem. Context text between two parts is a `text`
 | `page_break` | list of variants | no | Start the part on a new page in these variants |
 
 `solution` may be omitted when the part owns at least one gap or has a `choices`, `truefalse` or `matching` field;
-otherwise `lint/missing-solution`. Gaps inside `solution` or `result` are errors.
+otherwise `lint/missing-solution`. Gaps inside `solution`, `result`, `hints` or `mistakes` are errors
+(`lint/gap-in-solution`).
 
 ### Ids and references
 
@@ -325,10 +327,12 @@ Escapes follow CommonMark: a backslash before any ASCII punctuation character ma
 | Table cell | a cell whose whole content is one gap | empty cell | answer in the cell | listed |
 
 - **Resolution.** Per math node the normaliser writes `tex` (each answer wrapped as `\gapanswer{…}`), `tex_blank`
-  (each gap replaced by `\gapslot{n}`) and `gaps: [{ answer, width }]`. Student variants receive only `tex_blank`;
-  a `\gap` macro never reaches Typst (as a macro, `\gap[30mm]{…}` printed the answer, verified).
+  (each gap replaced by `\gapslot{n}`) and `gaps: [{ answer, width, owner }]` (`owner` in the full form only).
+  Student variants receive only `tex_blank`; a `\gap` macro never reaches Typst (as a macro, `\gap[30mm]{…}`
+  printed the answer, verified).
 - **Sizes.** Width does not follow the answer. Classes: `s` 25 mm, `m` 45 mm (default), `l` 80 mm, `line` = rest
-  of the line, or an explicit length. Paragraphs containing gaps use a line pitch of at least 8 mm. Math slots are
+  of the line, or an explicit length. A math gap without a width is `m`; `line` is refused in a formula
+  (`math/gap-width`). Paragraphs containing gaps use a line pitch of at least 8 mm. Math slots are
   at least `field.gap-math-min` (12 × 8 mm) and keep that size in exponents and fractions (verified).
 - **Ownership.** A gap belongs to the nearest preceding part of the same problem in document order; a part inside
   `side.items` counts. Gaps before the first part belong to the problem.
@@ -364,7 +368,8 @@ to 1 (fraction of the column) or a length; default 0.6. `styled`: bool, default 
 required. `align`: per column `left` (default), `center`, `right` or `decimal` (aligns on the first `.` or `,`).
 `widths`: per column a fraction or `auto`; not with `transpose`. `transpose: true` prints each `head` entry as a row
 label with the values across (a measurement series); `align` still refers to `head` entries. A cell that is exactly
-one gap renders as an empty cell; other gaps in a cell render inline.
+one gap renders as an empty cell; other gaps in a cell render inline. A head holds no gap (`lint/gap-in-table-head`).
+`widths` add up to at most 1. Decimal alignment applies to plain-text cells; any other cell of the column is centred.
 
 **Lengths** are `<number>mm` or `<number>cm`; no other unit is legal.
 
@@ -514,7 +519,8 @@ key fails the test suite. `lang` falls back from region to language, then fails.
   with the theme's fonts (verified). Stroke widths and sizes are set by the figure script; `figure.stroke` and
   `figure.font-size` are read by `sheetsmith_figures` only.
 - Lint rejects colours or font families other than sentinels unless `styled: false`; with `styled: false`, present
-  sentinels are still replaced.
+  sentinels are still replaced. Besides sentinels, `none` and `#ffffff`, a styled SVG may use `inherit` and
+  `url(#id)`; a gradient's stops and the fallback colour after `url()` are linted.
 - Smooth gradients are embedded as raster (at least 15 px/mm) inside the SVG; many-stop SVG gradients render
   unreliably in PDF viewers.
 - Phase D: `sheetsmith_figures` (matplotlib, schemdraw) writes sentinel SVGs with `svg.fonttype: none`, a fixed
@@ -577,8 +583,8 @@ node the renderer cannot draw yet fails with `render/not-implemented`. Each slic
 - _Check:_ none visible.
 - _Tests:_ none.
 - _Acceptance criteria:_
-  - [ ] `just check` runs lint, typecheck and an empty test suite green.
-  - [ ] CI runs `just check` on every pull request and on `main`.
+  - [x] `just check` runs lint, typecheck and an empty test suite green.
+  - [x] CI runs `just check` on every pull request and on `main`.
 
 **A1 - Pinned Typst runner.** _(after A0)_
 
@@ -614,7 +620,7 @@ node the renderer cannot draw yet fails with `render/not-implemented`. Each slic
 - _Acceptance criteria:_
   - [x] A document with both `problems` and `items`, an unknown key, a missing required field and a wrong type each
     fail with their code and position.
-  - [ ] The generated JSON Schema gives completion in VS Code for a fixture (checked by hand once; noted in the PR).
+  - [x] The generated JSON Schema gives completion in VS Code for a fixture (checked by hand once; noted in the PR).
 
 **A4 - Text grammar and IR.** _(after A3)_
 
@@ -740,6 +746,7 @@ What users rely on, and what costs rights or data when wrong:
 | The PDF shows the document's text in order | Render: tree-equals-PDF |
 | Same input, same bytes | Render: two builds |
 | Nothing silently lost: oversize units, warnings, unknown placeholders, missing fonts fail | Render: fixtures |
+| A part's prompt never splits from its first field | Render: page position |
 | Gap sizes and the gap line pitch | Render: layout markers |
 | Theme switch restyles text and figures | Render: staged SVG and font checks |
 | The pinned runner never uses another Typst | Logic |
@@ -762,6 +769,12 @@ For phase C (not blocking phases A and B):
 - Theme functions: signatures of `header`, `title-block`, `footer`; whether a theme may replace any component, or
   tokens gain weight, tracking and case per text role.
 - Calibration mark token; image comparison is out (E-19).
+- Page review: whether key results are highlighted like the solution's result; the look of the solution's accent
+  rule; whether a box taller than 120 mm closes at every page break or is redrawn as separate boxes; whether a field
+  label that holds a gap sits above its writing lines (a `line` gap's blank now merges with the first writing line).
+- Empty table cells that students fill in, without a fixed answer (to be allowed), together with C1's open table:
+  in which variants they show, and how the hints of `text/empty` and `schema/wrong-type` change.
+- `fill` in a part inside a `side` block, which is one unbreakable unit (with C2).
 
 For phase D: thumbnail details beyond page 1; `sheetsmith test` in a content repository; the `$schema` URL for
 content repositories; how a figure proves it matches its `params`.
