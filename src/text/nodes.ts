@@ -177,22 +177,25 @@ export const referenceKinds = ["problem", "part", "figure", "table"] as const;
 /**
  * `[@id]`, resolved by the normaliser (`src/ir/references.ts`): the target's id, its kind, and the reference as
  * printed. `printed` is part of the IR, so every variant and every later reader prints the same; it holds no answer,
- * so the student form keeps it unchanged. It equals the `printed` its target carries.
+ * so the student form keeps it unchanged. It equals the `printed` its target carries. Both forms share it, and with
+ * it one definition (`ref`) in the generated JSON Schema.
  */
-const refNode = z.strictObject({
-  type: z.literal("ref"),
-  target: z
-    .string()
-    .regex(idPattern)
-    .describe("The id of the problem, part, figure or table referred to."),
-  kind: z.enum(referenceKinds),
-  printed: z
-    .string()
-    .min(1)
-    .describe(
-      'The reference as printed, the same in every variant and the same as its target\'s printed: "Problem 1", "1 b)" ("b)" in a document written with items), "Figure 2", "Table 1"; a no-break space joins its words.',
-    ),
-});
+const refNode = z
+  .strictObject({
+    type: z.literal("ref"),
+    target: z
+      .string()
+      .regex(idPattern)
+      .describe("The id of the problem, part, figure or table referred to."),
+    kind: z.enum(referenceKinds),
+    printed: z
+      .string()
+      .min(1)
+      .describe(
+        'The reference as printed, the same in every variant and the same as its target\'s printed: "Problem 1", "1 b)" ("b)" in a document written with items), "Figure 2", "Table 1"; a no-break space joins its words.',
+      ),
+  })
+  .meta({ id: "ref" });
 
 /** An https address without whitespace or angle brackets: the address of a link. */
 export const httpsUrl = /^https:\/\/[^\s<>]+$/;

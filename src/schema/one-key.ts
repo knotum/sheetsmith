@@ -67,6 +67,8 @@ export interface OneKeySpec<
   readonly description: string;
   /** How to write two of them, where a list allows it: added to the hint of `schema/several-types`. */
   readonly twoOfThem?: string;
+  /** The name of its definition in the generated JSON Schemas, for a map that several places hold. */
+  readonly id?: string;
 }
 
 /** A map with exactly one type key of `spec.types`, plus `spec.options`. */
@@ -89,7 +91,7 @@ export function oneKeyObject<
     optionKeys.length === 0 ? "" : `, and optionally ${listOf(optionKeys)}`
   }.`;
 
-  const schema = z
+  const described = z
     .strictObject({ ...optionalTypes, ...spec.options })
     .superRefine(
       (value, context) => {
@@ -127,6 +129,9 @@ export function oneKeyObject<
     )
     .meta({ oneOf: typeKeys.map((key) => ({ required: [key] })) })
     .describe(spec.description);
+  // `meta` returns a new schema, so the one the validator meets is the one registered in `laterKeys`.
+  const schema =
+    spec.id === undefined ? described : described.meta({ id: spec.id });
   laterKeys.set(schema, spec.later);
   // The refinement guarantees exactly one type key, which the object's own type cannot express.
   return schema as unknown as z.ZodType<
