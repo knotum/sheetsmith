@@ -881,18 +881,18 @@ it("coil, write: a paragraph with gaps has a line pitch of 8 mm", () => {
   );
 });
 
-// Spec, slice B6 _Acceptance_: one fixture passes PDF/UA-1. Reference example 1 is built in both languages with Typst
-// enforcing the standard (--pdf-standard ua-1), which fails the build on what it can check, such as an equation or an
-// image without alt text; the PDF declares the standard in its metadata. The full check is veraPDF's, run by hand.
+// Spec, slice B6 _Acceptance_: one fixture passes PDF/UA-1. Reference example 1 is built in both languages with no
+// standard named, so with Typst enforcing the default, PDF/UA-1, which fails the build on what it can check, such as an
+// equation or an image without alt text; the PDF declares the standard in its metadata. Every other fixture is built
+// the same way by the rows above. The full check is veraPDF's, run by hand.
 it.each(["example-1", "example-1-de"])(
-  "%s builds in every variant as PDF/UA-1",
+  "%s builds in every variant as PDF/UA-1 by default",
   async (slug) => {
     const built = await buildContent({
       cwd: root,
       slug,
       variants,
       png: false,
-      pdfStandard: "ua-1",
     });
     expect(built.diagnostics).toEqual([]);
     expect(built.outputs.map(({ variant }) => variant)).toEqual(variants);
