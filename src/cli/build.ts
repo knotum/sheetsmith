@@ -1,8 +1,10 @@
 /**
- * `sheetsmith build [slug] [--root <dir>] [--variant <v>]… [--paper a4|letter] [--png] [--pdf-standard ua-1]`: checks,
+ * `sheetsmith build [slug] [--root <dir>] [--variant <v>]… [--paper a4|letter] [--png] [--pdf-standard ua-1|none]`:
+ * checks,
  * stages and renders the content root's documents (or one) into `build/<slug>/<slug><suffix>.pdf` (spec: _CLI_).
  * Prints every written file relative to the working directory, then every error as `sheetsmith check` does. Exit code
- * 1 on any error. `--pdf-standard ua-1` has Typst hold the PDFs to PDF/UA-1 (slice B6), for a check with veraPDF.
+ * 1 on any error. Typst holds the PDFs to PDF/UA-1 (slice B6), checked in full with veraPDF, unless
+ * `--pdf-standard none` says otherwise.
  */
 import { parseArgs } from "node:util";
 

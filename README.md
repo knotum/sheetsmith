@@ -120,12 +120,12 @@ below); it reads files only and never runs Typst. A check without errors writes 
 parsing, as the renderer reads it. A check with errors removes the IR an earlier check left for the documents it
 checked. [`schema/ir.v1.json`](schema/ir.v1.json) describes it; it is no stable interface before the web phase.
 
-`sheetsmith build [slug] [--root <dir>] [--variant <v>]… [--paper a4|letter] [--png] [--pdf-standard ua-1]` checks
+`sheetsmith build [slug] [--root <dir>] [--variant <v>]… [--paper a4|letter] [--png] [--pdf-standard ua-1|none]` checks
 first, then renders each document in four variants - `write` (with writing space), `compact`, `solution` and `key` -
 into `build/<slug>/<slug><suffix>.pdf`, with the config's `suffixes` (`--variant` picks some, `--paper` overrides the
-config's `paper`). `--png` also writes every page as a PNG at 144 ppi for review. `--pdf-standard ua-1` has Typst hold
-the PDFs to PDF/UA-1, the standard for accessible PDF, and fail the build on what it finds; check such a PDF with
-veraPDF (`verapdf --flavour ua1 <pdf>`) for the full verdict. Every PDF is tagged: equations and figures carry their
+config's `paper`). `--png` also writes every page as a PNG at 144 ppi for review. Typst holds every PDF to PDF/UA-1,
+the standard for accessible PDF, and fails the build on what it finds, unless `--pdf-standard none` says otherwise;
+check a PDF with veraPDF (`verapdf --flavour ua1 <pdf>`) for the full verdict. Every PDF is tagged: equations and figures carry their
 alt text, and its headings - the title, the problems, headings inside a problem and inside a solution - form an
 outline without a skipped level. It renders only with the pinned Typst.
 The build stages what a render needs below the content root's `build/`: the Typst package, the theme's tokens
