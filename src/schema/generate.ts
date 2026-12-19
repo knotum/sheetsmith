@@ -5,8 +5,15 @@
  *
  * `pnpm schema` writes them; `pnpm schema:check` (part of `just verify`) fails when a committed file differs from
  * what the zod schemas generate.
+ *
+ * A schema that several places hold is written once, under `$defs`, when its zod schema carries a name:
+ * `.meta({ id: "part" })`. Every other schema is written where it is used, so the files read top-down. zod's
+ * `reused: "ref"` is not used: it extracts every repeated schema under a counter (`__schema12`) that renumbers with
+ * any change. Both commands fail on such a name, which zod also writes for a recursive schema without an id, and on
+ * one name that two files define differently: a name means one schema in every file.
  */
 import { readFileSync, writeFileSync } from "node:fs";
+import { isDeepStrictEqual } from "node:util";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { z } from "zod";
@@ -30,24 +37,62 @@ const SCHEMAS: Readonly<
 
 const schemaDir = path.join(toolDir, "schema");
 
-/** The text of every generated file. */
-export function generateSchemas(): Map<string, string> {
+/** The JSON Schema of every generated file, by name. */
+function jsonSchemas(): Map<string, Record<string, unknown>> {
   return new Map(
     Object.entries(SCHEMAS).map(([name, { schema, io }]) => [
       name,
-      `${JSON.stringify(
-        z.toJSONSchema(schema, { target: "draft-2020-12", io }),
-        null,
-        2,
-      )}\n`,
+      z.toJSONSchema(schema, { target: "draft-2020-12", io }),
     ]),
   );
 }
 
+/** The text of every generated file. */
+export function generateSchemas(schemas = jsonSchemas()): Map<string, string> {
+  return new Map(
+    [...schemas].map(([name, json]) => [
+      name,
+      `${JSON.stringify(json, null, 2)}\n`,
+    ]),
+  );
+}
+
+/** The definitions that have no name of their own, or whose name two files define differently. */
+function definitionProblems(
+  schemas: Map<string, Record<string, unknown>>,
+): string[] {
+  const problems: string[] = [];
+  const seen = new Map<string, { file: string; definition: unknown }>();
+  for (const [file, json] of schemas) {
+    const defs = (json.$defs ?? {}) as Record<string, unknown>;
+    for (const [name, definition] of Object.entries(defs)) {
+      if (name.startsWith("__schema")) {
+        problems.push(
+          `${file}: $defs/${name} has a generated name; give its zod schema one with .meta({ id: … }).`,
+        );
+        continue;
+      }
+      const first = seen.get(name);
+      if (first === undefined) seen.set(name, { file, definition });
+      else if (!isDeepStrictEqual(first.definition, definition))
+        problems.push(
+          `$defs/${name} differs between ${first.file} and ${file}; give the two zod schemas different ids.`,
+        );
+    }
+  }
+  return problems;
+}
+
 /** Writes the files, or with `check` lists the stale ones. @returns the process exit code */
 function run(check: boolean): number {
+  const schemas = jsonSchemas();
+  const problems = definitionProblems(schemas);
+  if (problems.length > 0) {
+    process.stderr.write(`${problems.join("\n")}\n`);
+    return 1;
+  }
   const stale: string[] = [];
-  for (const [name, text] of generateSchemas()) {
+  for (const [name, text] of generateSchemas(schemas)) {
     const file = path.join(schemaDir, name);
     if (!check) {
       writeFileSync(file, text);
