@@ -28,14 +28,16 @@ export const plain = z.string().min(1);
 
 /**
  * A stable key that references and later phases (web, practice mode) use: lower case letters, digits and single
- * hyphens, starting with a letter. Uniqueness and the reserved `main` are checked by the document lint.
+ * hyphens, starting with a letter. Uniqueness and the reserved `main` are checked by the document lint. One
+ * definition (`id`) in the document and the IR schema.
  */
 export const id = z
   .string()
   .regex(idPattern)
   .describe(
     "A stable key such as pendulum or part-b: lower case letters, digits and single hyphens, starting with a letter; unique in the document. main is reserved.",
-  );
+  )
+  .meta({ id: "id" });
 
 /** `<number>mm` or `<number>cm`, above zero; no other unit is legal (spec: _Lengths_). */
 const LENGTH = /^(\d+(?:\.\d+)?)(mm|cm)$/;

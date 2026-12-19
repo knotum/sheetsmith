@@ -100,7 +100,8 @@ const groupedFigure = figure
   .extend({ width: figureWidth("grouped") })
   .describe(
     "A numbered figure in its own column: { id, src, alt, caption, width, styled, source, license }; src and alt are required.",
-  );
+  )
+  .meta({ id: "grouped_figure" });
 
 /** A figure in a figure row of a solution: without an id, its width a share of its own column. */
 const groupedSolutionFigure = solutionFigure
@@ -155,6 +156,7 @@ export const solutionItem = oneKeyObject({
   description:
     "A block of a worked solution: text, heading, figure, figures, table or note. Blocks in a solution take no id and no number.",
   twoOfThem: 'Two blocks are two entries of the list, each starting with "- ".',
+  id: "solution_item",
 });
 
 /**
@@ -180,6 +182,7 @@ export const answer = oneKeyObject({
   later: {},
   description:
     "Experimental and never rendered: { value, unit, tolerance }, { choice } or { expr }. Checked for shape only.",
+  id: "answer",
 });
 
 const partShape = {
@@ -342,6 +345,7 @@ export const item = oneKeyObject({
   description:
     "A block or part in reading order: text, heading, break, part, figure, figures, side, table or note, each as a map with that one key.",
   twoOfThem: 'Two items are two entries of the list, each starting with "- ".',
+  id: "item",
 });
 
 export type Item = z.output<typeof item>;

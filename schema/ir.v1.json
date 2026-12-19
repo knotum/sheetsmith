@@ -242,9 +242,7 @@
             "type": "object",
             "properties": {
               "id": {
-                "type": "string",
-                "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
-                "description": "A stable key such as pendulum or part-b: lower case letters, digits and single hyphens, starting with a letter; unique in the document. main is reserved."
+                "$ref": "#/$defs/id"
               },
               "number": {
                 "type": "integer",
@@ -351,573 +349,10 @@
                       "additionalProperties": false
                     },
                     {
-                      "type": "object",
-                      "properties": {
-                        "type": {
-                          "type": "string",
-                          "const": "part"
-                        },
-                        "id": {
-                          "type": "string",
-                          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
-                          "description": "A stable key such as pendulum or part-b: lower case letters, digits and single hyphens, starting with a letter; unique in the document. main is reserved."
-                        },
-                        "label": {
-                          "type": "string",
-                          "pattern": "^[a-z]+$",
-                          "description": "a, b, c, … in the order of the problem's parts."
-                        },
-                        "printed_label": {
-                          "type": "string",
-                          "minLength": 1,
-                          "description": "The label beside the prompt, in the locale's part form: \"a)\". The same in every variant."
-                        },
-                        "printed": {
-                          "type": "string",
-                          "minLength": 1,
-                          "description": "The part as the key prints it: \"1 a)\", or \"a)\" in a document written with items; a no-break space joins its words where it has two. The same in every variant, and the same as every reference to it prints."
-                        },
-                        "prompt": {
-                          "$ref": "#/$defs/text"
-                        },
-                        "work": {
-                          "type": "array",
-                          "items": {
-                            "oneOf": [
-                              {
-                                "type": "object",
-                                "properties": {
-                                  "type": {
-                                    "type": "string",
-                                    "const": "lines"
-                                  },
-                                  "lines": {
-                                    "anyOf": [
-                                      {
-                                        "type": "integer",
-                                        "minimum": 1,
-                                        "maximum": 9007199254740991
-                                      },
-                                      {
-                                        "type": "string",
-                                        "const": "fill"
-                                      }
-                                    ],
-                                    "description": "Writing lines: how many (a whole number of at least 1), or fill to reach the bottom margin. The pitch comes from the theme."
-                                  },
-                                  "label": {
-                                    "description": "A bold lead-in such as \"Observation:\", at the start of the first writing line or above the area.",
-                                    "$ref": "#/$defs/inline_text"
-                                  }
-                                },
-                                "required": [
-                                  "type",
-                                  "lines"
-                                ],
-                                "additionalProperties": false
-                              },
-                              {
-                                "type": "object",
-                                "properties": {
-                                  "type": {
-                                    "type": "string",
-                                    "const": "box"
-                                  },
-                                  "box": {
-                                    "anyOf": [
-                                      {
-                                        "type": "string",
-                                        "pattern": "^(\\d+(?:\\.\\d+)?)(mm|cm)$"
-                                      },
-                                      {
-                                        "type": "string",
-                                        "const": "fill"
-                                      }
-                                    ],
-                                    "description": "An empty box: its height as a length such as 40mm or 4cm, or fill to reach the bottom margin."
-                                  },
-                                  "label": {
-                                    "description": "A bold lead-in such as \"Observation:\", at the start of the first writing line or above the area.",
-                                    "$ref": "#/$defs/inline_text"
-                                  }
-                                },
-                                "required": [
-                                  "type",
-                                  "box"
-                                ],
-                                "additionalProperties": false
-                              }
-                            ]
-                          }
-                        },
-                        "page_break": {
-                          "type": "array",
-                          "items": {
-                            "type": "string",
-                            "enum": [
-                              "write",
-                              "compact",
-                              "solution",
-                              "key"
-                            ]
-                          }
-                        },
-                        "solution": {
-                          "description": "A text solution is one text block.",
-                          "minItems": 1,
-                          "type": "array",
-                          "items": {
-                            "oneOf": [
-                              {
-                                "type": "object",
-                                "properties": {
-                                  "type": {
-                                    "type": "string",
-                                    "const": "text"
-                                  },
-                                  "content": {
-                                    "$ref": "#/$defs/text"
-                                  }
-                                },
-                                "required": [
-                                  "type",
-                                  "content"
-                                ],
-                                "additionalProperties": false
-                              },
-                              {
-                                "type": "object",
-                                "properties": {
-                                  "type": {
-                                    "type": "string",
-                                    "const": "heading"
-                                  },
-                                  "content": {
-                                    "$ref": "#/$defs/inline_text"
-                                  }
-                                },
-                                "required": [
-                                  "type",
-                                  "content"
-                                ],
-                                "additionalProperties": false
-                              },
-                              {
-                                "type": "object",
-                                "properties": {
-                                  "type": {
-                                    "type": "string",
-                                    "const": "figure"
-                                  },
-                                  "src": {
-                                    "type": "string",
-                                    "pattern": "^(?!\\/)[^\\\\:]+\\.(?:svg|png|jpg)$",
-                                    "description": "The image file, relative to the content root (for a document checked on its own: to its folder)."
-                                  },
-                                  "alt": {
-                                    "type": "string",
-                                    "minLength": 1,
-                                    "description": "What the figure shows, for screen readers and the PDF's text layer. It is printed into student sheets, so it must not state an answer."
-                                  },
-                                  "caption": {
-                                    "description": "The caption below the figure.",
-                                    "$ref": "#/$defs/inline_text"
-                                  },
-                                  "width": {
-                                    "anyOf": [
-                                      {
-                                        "type": "number",
-                                        "exclusiveMinimum": 0,
-                                        "maximum": 1
-                                      },
-                                      {
-                                        "type": "string",
-                                        "pattern": "^(\\d+(?:\\.\\d+)?)(mm|cm)$"
-                                      }
-                                    ],
-                                    "description": "A share of the column the figure stands in (its own in a figure row or a side block), or a length; the document's default is applied."
-                                  },
-                                  "styled": {
-                                    "default": true,
-                                    "description": "Whether the figure takes the theme's colours and fonts (true, the default). false allows other colours; sentinel colours are still replaced.",
-                                    "type": "boolean"
-                                  },
-                                  "source": {
-                                    "description": "Where the figure comes from (attribution). Required unless a script with the same name and .py lies beside src.",
-                                    "type": "string",
-                                    "minLength": 1
-                                  },
-                                  "license": {
-                                    "description": "The figure's licence: an SPDX id such as CC-BY-4.0, or proprietary. Required unless a script with the same name and .py lies beside src.",
-                                    "type": "string",
-                                    "pattern": "^[A-Za-z0-9][A-Za-z0-9.+-]*$"
-                                  }
-                                },
-                                "required": [
-                                  "type",
-                                  "src",
-                                  "alt",
-                                  "width",
-                                  "styled"
-                                ],
-                                "additionalProperties": false
-                              },
-                              {
-                                "type": "object",
-                                "properties": {
-                                  "type": {
-                                    "type": "string",
-                                    "const": "figures"
-                                  },
-                                  "figures": {
-                                    "minItems": 2,
-                                    "maxItems": 3,
-                                    "type": "array",
-                                    "items": {
-                                      "type": "object",
-                                      "properties": {
-                                        "type": {
-                                          "type": "string",
-                                          "const": "figure"
-                                        },
-                                        "src": {
-                                          "type": "string",
-                                          "pattern": "^(?!\\/)[^\\\\:]+\\.(?:svg|png|jpg)$",
-                                          "description": "The image file, relative to the content root (for a document checked on its own: to its folder)."
-                                        },
-                                        "alt": {
-                                          "type": "string",
-                                          "minLength": 1,
-                                          "description": "What the figure shows, for screen readers and the PDF's text layer. It is printed into student sheets, so it must not state an answer."
-                                        },
-                                        "caption": {
-                                          "description": "The caption below the figure.",
-                                          "$ref": "#/$defs/inline_text"
-                                        },
-                                        "width": {
-                                          "anyOf": [
-                                            {
-                                              "type": "number",
-                                              "exclusiveMinimum": 0,
-                                              "maximum": 1
-                                            },
-                                            {
-                                              "type": "string",
-                                              "pattern": "^(\\d+(?:\\.\\d+)?)(mm|cm)$"
-                                            }
-                                          ],
-                                          "description": "A share of the column the figure stands in (its own in a figure row or a side block), or a length; the document's default is applied."
-                                        },
-                                        "styled": {
-                                          "default": true,
-                                          "description": "Whether the figure takes the theme's colours and fonts (true, the default). false allows other colours; sentinel colours are still replaced.",
-                                          "type": "boolean"
-                                        },
-                                        "source": {
-                                          "description": "Where the figure comes from (attribution). Required unless a script with the same name and .py lies beside src.",
-                                          "type": "string",
-                                          "minLength": 1
-                                        },
-                                        "license": {
-                                          "description": "The figure's licence: an SPDX id such as CC-BY-4.0, or proprietary. Required unless a script with the same name and .py lies beside src.",
-                                          "type": "string",
-                                          "pattern": "^[A-Za-z0-9][A-Za-z0-9.+-]*$"
-                                        }
-                                      },
-                                      "required": [
-                                        "type",
-                                        "src",
-                                        "alt",
-                                        "width",
-                                        "styled"
-                                      ],
-                                      "additionalProperties": false
-                                    }
-                                  }
-                                },
-                                "required": [
-                                  "type",
-                                  "figures"
-                                ],
-                                "additionalProperties": false
-                              },
-                              {
-                                "type": "object",
-                                "properties": {
-                                  "type": {
-                                    "type": "string",
-                                    "const": "table"
-                                  },
-                                  "head": {
-                                    "minItems": 1,
-                                    "type": "array",
-                                    "items": {
-                                      "$ref": "#/$defs/inline_text"
-                                    }
-                                  },
-                                  "rows": {
-                                    "minItems": 1,
-                                    "type": "array",
-                                    "items": {
-                                      "minItems": 1,
-                                      "type": "array",
-                                      "items": {
-                                        "$ref": "#/$defs/inline_text"
-                                      }
-                                    }
-                                  },
-                                  "caption": {
-                                    "$ref": "#/$defs/inline_text"
-                                  },
-                                  "align": {
-                                    "minItems": 1,
-                                    "type": "array",
-                                    "items": {
-                                      "type": "string",
-                                      "enum": [
-                                        "left",
-                                        "center",
-                                        "right",
-                                        "decimal"
-                                      ]
-                                    },
-                                    "description": "Per head entry; left where the author gave none."
-                                  },
-                                  "widths": {
-                                    "description": "Per column: a share of the text column above 0 up to 1, or auto (as wide as its widest cell, the default). The shares add up to at most 1. Not with transpose.",
-                                    "type": "array",
-                                    "items": {
-                                      "anyOf": [
-                                        {
-                                          "type": "number",
-                                          "exclusiveMinimum": 0,
-                                          "maximum": 1
-                                        },
-                                        {
-                                          "type": "string",
-                                          "const": "auto"
-                                        }
-                                      ]
-                                    }
-                                  },
-                                  "transpose": {
-                                    "default": false,
-                                    "description": "true prints each head entry as a row label with its values across, for a measurement series. Default false.",
-                                    "type": "boolean"
-                                  }
-                                },
-                                "required": [
-                                  "type",
-                                  "head",
-                                  "rows",
-                                  "align",
-                                  "transpose"
-                                ],
-                                "additionalProperties": false
-                              },
-                              {
-                                "type": "object",
-                                "properties": {
-                                  "type": {
-                                    "type": "string",
-                                    "const": "note"
-                                  },
-                                  "kind": {
-                                    "type": "string",
-                                    "enum": [
-                                      "definition",
-                                      "rule",
-                                      "formula",
-                                      "example",
-                                      "warning"
-                                    ],
-                                    "description": "What the note holds, printed as its label: definition, rule, formula, example or warning."
-                                  },
-                                  "title": {
-                                    "$ref": "#/$defs/inline_text"
-                                  },
-                                  "text": {
-                                    "$ref": "#/$defs/text"
-                                  }
-                                },
-                                "required": [
-                                  "type",
-                                  "kind",
-                                  "text"
-                                ],
-                                "additionalProperties": false
-                              }
-                            ]
-                          }
-                        },
-                        "result": {
-                          "$ref": "#/$defs/inline_text"
-                        },
-                        "answer": {
-                          "type": "object",
-                          "properties": {
-                            "value": {
-                              "anyOf": [
-                                {
-                                  "type": "string",
-                                  "minLength": 1
-                                },
-                                {
-                                  "type": "number"
-                                }
-                              ],
-                              "description": "A numeric answer, best quoted to keep its digits: \"81e-6\"."
-                            },
-                            "choice": {
-                              "type": "string",
-                              "minLength": 1,
-                              "description": "The key of the correct choice, such as b."
-                            },
-                            "expr": {
-                              "type": "string",
-                              "minLength": 1,
-                              "description": "An expression such as \"3/4*x\"."
-                            },
-                            "unit": {
-                              "description": "The unit of value, such as m.",
-                              "type": "string",
-                              "minLength": 1
-                            },
-                            "tolerance": {
-                              "description": "The accepted deviation of value, such as 3%.",
-                              "anyOf": [
-                                {
-                                  "type": "string",
-                                  "minLength": 1
-                                },
-                                {
-                                  "type": "number"
-                                }
-                              ]
-                            }
-                          },
-                          "additionalProperties": false,
-                          "oneOf": [
-                            {
-                              "required": [
-                                "value"
-                              ]
-                            },
-                            {
-                              "required": [
-                                "choice"
-                              ]
-                            },
-                            {
-                              "required": [
-                                "expr"
-                              ]
-                            }
-                          ],
-                          "description": "Experimental and never rendered: { value, unit, tolerance }, { choice } or { expr }. Checked for shape only."
-                        },
-                        "hints": {
-                          "type": "array",
-                          "items": {
-                            "$ref": "#/$defs/text"
-                          }
-                        },
-                        "mistakes": {
-                          "type": "array",
-                          "items": {
-                            "$ref": "#/$defs/text"
-                          }
-                        }
-                      },
-                      "required": [
-                        "type",
-                        "id",
-                        "label",
-                        "printed_label",
-                        "printed",
-                        "prompt",
-                        "work",
-                        "page_break"
-                      ],
-                      "additionalProperties": false
+                      "$ref": "#/$defs/part"
                     },
                     {
-                      "type": "object",
-                      "properties": {
-                        "type": {
-                          "type": "string",
-                          "const": "figure"
-                        },
-                        "src": {
-                          "type": "string",
-                          "pattern": "^(?!\\/)[^\\\\:]+\\.(?:svg|png|jpg)$",
-                          "description": "The image file, relative to the content root (for a document checked on its own: to its folder)."
-                        },
-                        "alt": {
-                          "type": "string",
-                          "minLength": 1,
-                          "description": "What the figure shows, for screen readers and the PDF's text layer. It is printed into student sheets, so it must not state an answer."
-                        },
-                        "caption": {
-                          "description": "The caption below the figure.",
-                          "$ref": "#/$defs/inline_text"
-                        },
-                        "width": {
-                          "anyOf": [
-                            {
-                              "type": "number",
-                              "exclusiveMinimum": 0,
-                              "maximum": 1
-                            },
-                            {
-                              "type": "string",
-                              "pattern": "^(\\d+(?:\\.\\d+)?)(mm|cm)$"
-                            }
-                          ],
-                          "description": "A share of the column the figure stands in (its own in a figure row or a side block), or a length; the document's default is applied."
-                        },
-                        "styled": {
-                          "default": true,
-                          "description": "Whether the figure takes the theme's colours and fonts (true, the default). false allows other colours; sentinel colours are still replaced.",
-                          "type": "boolean"
-                        },
-                        "source": {
-                          "description": "Where the figure comes from (attribution). Required unless a script with the same name and .py lies beside src.",
-                          "type": "string",
-                          "minLength": 1
-                        },
-                        "license": {
-                          "description": "The figure's licence: an SPDX id such as CC-BY-4.0, or proprietary. Required unless a script with the same name and .py lies beside src.",
-                          "type": "string",
-                          "pattern": "^[A-Za-z0-9][A-Za-z0-9.+-]*$"
-                        },
-                        "id": {
-                          "type": "string",
-                          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
-                          "description": "A stable key such as pendulum or part-b: lower case letters, digits and single hyphens, starting with a letter; unique in the document. main is reserved."
-                        },
-                        "number": {
-                          "type": "integer",
-                          "minimum": 1,
-                          "maximum": 9007199254740991,
-                          "description": "Figures are numbered in document order, from 1, also in rows and side blocks."
-                        },
-                        "printed": {
-                          "type": "string",
-                          "minLength": 1,
-                          "description": "The figure as its caption prints it: \"Figure 2\"; a no-break space joins its words where it has two. The same in every variant, and the same as every reference to it prints."
-                        }
-                      },
-                      "required": [
-                        "type",
-                        "src",
-                        "alt",
-                        "width",
-                        "styled",
-                        "number",
-                        "printed"
-                      ],
-                      "additionalProperties": false
+                      "$ref": "#/$defs/figure"
                     },
                     {
                       "type": "object",
@@ -931,82 +366,7 @@
                           "maxItems": 3,
                           "type": "array",
                           "items": {
-                            "type": "object",
-                            "properties": {
-                              "type": {
-                                "type": "string",
-                                "const": "figure"
-                              },
-                              "src": {
-                                "type": "string",
-                                "pattern": "^(?!\\/)[^\\\\:]+\\.(?:svg|png|jpg)$",
-                                "description": "The image file, relative to the content root (for a document checked on its own: to its folder)."
-                              },
-                              "alt": {
-                                "type": "string",
-                                "minLength": 1,
-                                "description": "What the figure shows, for screen readers and the PDF's text layer. It is printed into student sheets, so it must not state an answer."
-                              },
-                              "caption": {
-                                "description": "The caption below the figure.",
-                                "$ref": "#/$defs/inline_text"
-                              },
-                              "width": {
-                                "anyOf": [
-                                  {
-                                    "type": "number",
-                                    "exclusiveMinimum": 0,
-                                    "maximum": 1
-                                  },
-                                  {
-                                    "type": "string",
-                                    "pattern": "^(\\d+(?:\\.\\d+)?)(mm|cm)$"
-                                  }
-                                ],
-                                "description": "A share of the column the figure stands in (its own in a figure row or a side block), or a length; the document's default is applied."
-                              },
-                              "styled": {
-                                "default": true,
-                                "description": "Whether the figure takes the theme's colours and fonts (true, the default). false allows other colours; sentinel colours are still replaced.",
-                                "type": "boolean"
-                              },
-                              "source": {
-                                "description": "Where the figure comes from (attribution). Required unless a script with the same name and .py lies beside src.",
-                                "type": "string",
-                                "minLength": 1
-                              },
-                              "license": {
-                                "description": "The figure's licence: an SPDX id such as CC-BY-4.0, or proprietary. Required unless a script with the same name and .py lies beside src.",
-                                "type": "string",
-                                "pattern": "^[A-Za-z0-9][A-Za-z0-9.+-]*$"
-                              },
-                              "id": {
-                                "type": "string",
-                                "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
-                                "description": "A stable key such as pendulum or part-b: lower case letters, digits and single hyphens, starting with a letter; unique in the document. main is reserved."
-                              },
-                              "number": {
-                                "type": "integer",
-                                "minimum": 1,
-                                "maximum": 9007199254740991,
-                                "description": "Figures are numbered in document order, from 1, also in rows and side blocks."
-                              },
-                              "printed": {
-                                "type": "string",
-                                "minLength": 1,
-                                "description": "The figure as its caption prints it: \"Figure 2\"; a no-break space joins its words where it has two. The same in every variant, and the same as every reference to it prints."
-                              }
-                            },
-                            "required": [
-                              "type",
-                              "src",
-                              "alt",
-                              "width",
-                              "styled",
-                              "number",
-                              "printed"
-                            ],
-                            "additionalProperties": false
+                            "$ref": "#/$defs/figure"
                           }
                         }
                       },
@@ -1024,82 +384,7 @@
                           "const": "side"
                         },
                         "figure": {
-                          "type": "object",
-                          "properties": {
-                            "type": {
-                              "type": "string",
-                              "const": "figure"
-                            },
-                            "src": {
-                              "type": "string",
-                              "pattern": "^(?!\\/)[^\\\\:]+\\.(?:svg|png|jpg)$",
-                              "description": "The image file, relative to the content root (for a document checked on its own: to its folder)."
-                            },
-                            "alt": {
-                              "type": "string",
-                              "minLength": 1,
-                              "description": "What the figure shows, for screen readers and the PDF's text layer. It is printed into student sheets, so it must not state an answer."
-                            },
-                            "caption": {
-                              "description": "The caption below the figure.",
-                              "$ref": "#/$defs/inline_text"
-                            },
-                            "width": {
-                              "anyOf": [
-                                {
-                                  "type": "number",
-                                  "exclusiveMinimum": 0,
-                                  "maximum": 1
-                                },
-                                {
-                                  "type": "string",
-                                  "pattern": "^(\\d+(?:\\.\\d+)?)(mm|cm)$"
-                                }
-                              ],
-                              "description": "A share of the column the figure stands in (its own in a figure row or a side block), or a length; the document's default is applied."
-                            },
-                            "styled": {
-                              "default": true,
-                              "description": "Whether the figure takes the theme's colours and fonts (true, the default). false allows other colours; sentinel colours are still replaced.",
-                              "type": "boolean"
-                            },
-                            "source": {
-                              "description": "Where the figure comes from (attribution). Required unless a script with the same name and .py lies beside src.",
-                              "type": "string",
-                              "minLength": 1
-                            },
-                            "license": {
-                              "description": "The figure's licence: an SPDX id such as CC-BY-4.0, or proprietary. Required unless a script with the same name and .py lies beside src.",
-                              "type": "string",
-                              "pattern": "^[A-Za-z0-9][A-Za-z0-9.+-]*$"
-                            },
-                            "id": {
-                              "type": "string",
-                              "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
-                              "description": "A stable key such as pendulum or part-b: lower case letters, digits and single hyphens, starting with a letter; unique in the document. main is reserved."
-                            },
-                            "number": {
-                              "type": "integer",
-                              "minimum": 1,
-                              "maximum": 9007199254740991,
-                              "description": "Figures are numbered in document order, from 1, also in rows and side blocks."
-                            },
-                            "printed": {
-                              "type": "string",
-                              "minLength": 1,
-                              "description": "The figure as its caption prints it: \"Figure 2\"; a no-break space joins its words where it has two. The same in every variant, and the same as every reference to it prints."
-                            }
-                          },
-                          "required": [
-                            "type",
-                            "src",
-                            "alt",
-                            "width",
-                            "styled",
-                            "number",
-                            "printed"
-                          ],
-                          "additionalProperties": false
+                          "$ref": "#/$defs/figure"
                         },
                         "items": {
                           "minItems": 1,
@@ -1141,495 +426,7 @@
                                 "additionalProperties": false
                               },
                               {
-                                "type": "object",
-                                "properties": {
-                                  "type": {
-                                    "type": "string",
-                                    "const": "part"
-                                  },
-                                  "id": {
-                                    "type": "string",
-                                    "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
-                                    "description": "A stable key such as pendulum or part-b: lower case letters, digits and single hyphens, starting with a letter; unique in the document. main is reserved."
-                                  },
-                                  "label": {
-                                    "type": "string",
-                                    "pattern": "^[a-z]+$",
-                                    "description": "a, b, c, … in the order of the problem's parts."
-                                  },
-                                  "printed_label": {
-                                    "type": "string",
-                                    "minLength": 1,
-                                    "description": "The label beside the prompt, in the locale's part form: \"a)\". The same in every variant."
-                                  },
-                                  "printed": {
-                                    "type": "string",
-                                    "minLength": 1,
-                                    "description": "The part as the key prints it: \"1 a)\", or \"a)\" in a document written with items; a no-break space joins its words where it has two. The same in every variant, and the same as every reference to it prints."
-                                  },
-                                  "prompt": {
-                                    "$ref": "#/$defs/text"
-                                  },
-                                  "work": {
-                                    "type": "array",
-                                    "items": {
-                                      "oneOf": [
-                                        {
-                                          "type": "object",
-                                          "properties": {
-                                            "type": {
-                                              "type": "string",
-                                              "const": "lines"
-                                            },
-                                            "lines": {
-                                              "anyOf": [
-                                                {
-                                                  "type": "integer",
-                                                  "minimum": 1,
-                                                  "maximum": 9007199254740991
-                                                },
-                                                {
-                                                  "type": "string",
-                                                  "const": "fill"
-                                                }
-                                              ],
-                                              "description": "Writing lines: how many (a whole number of at least 1), or fill to reach the bottom margin. The pitch comes from the theme."
-                                            },
-                                            "label": {
-                                              "description": "A bold lead-in such as \"Observation:\", at the start of the first writing line or above the area.",
-                                              "$ref": "#/$defs/inline_text"
-                                            }
-                                          },
-                                          "required": [
-                                            "type",
-                                            "lines"
-                                          ],
-                                          "additionalProperties": false
-                                        },
-                                        {
-                                          "type": "object",
-                                          "properties": {
-                                            "type": {
-                                              "type": "string",
-                                              "const": "box"
-                                            },
-                                            "box": {
-                                              "anyOf": [
-                                                {
-                                                  "type": "string",
-                                                  "pattern": "^(\\d+(?:\\.\\d+)?)(mm|cm)$"
-                                                },
-                                                {
-                                                  "type": "string",
-                                                  "const": "fill"
-                                                }
-                                              ],
-                                              "description": "An empty box: its height as a length such as 40mm or 4cm, or fill to reach the bottom margin."
-                                            },
-                                            "label": {
-                                              "description": "A bold lead-in such as \"Observation:\", at the start of the first writing line or above the area.",
-                                              "$ref": "#/$defs/inline_text"
-                                            }
-                                          },
-                                          "required": [
-                                            "type",
-                                            "box"
-                                          ],
-                                          "additionalProperties": false
-                                        }
-                                      ]
-                                    }
-                                  },
-                                  "page_break": {
-                                    "type": "array",
-                                    "items": {
-                                      "type": "string",
-                                      "enum": [
-                                        "write",
-                                        "compact",
-                                        "solution",
-                                        "key"
-                                      ]
-                                    }
-                                  },
-                                  "solution": {
-                                    "description": "A text solution is one text block.",
-                                    "minItems": 1,
-                                    "type": "array",
-                                    "items": {
-                                      "oneOf": [
-                                        {
-                                          "type": "object",
-                                          "properties": {
-                                            "type": {
-                                              "type": "string",
-                                              "const": "text"
-                                            },
-                                            "content": {
-                                              "$ref": "#/$defs/text"
-                                            }
-                                          },
-                                          "required": [
-                                            "type",
-                                            "content"
-                                          ],
-                                          "additionalProperties": false
-                                        },
-                                        {
-                                          "type": "object",
-                                          "properties": {
-                                            "type": {
-                                              "type": "string",
-                                              "const": "heading"
-                                            },
-                                            "content": {
-                                              "$ref": "#/$defs/inline_text"
-                                            }
-                                          },
-                                          "required": [
-                                            "type",
-                                            "content"
-                                          ],
-                                          "additionalProperties": false
-                                        },
-                                        {
-                                          "type": "object",
-                                          "properties": {
-                                            "type": {
-                                              "type": "string",
-                                              "const": "figure"
-                                            },
-                                            "src": {
-                                              "type": "string",
-                                              "pattern": "^(?!\\/)[^\\\\:]+\\.(?:svg|png|jpg)$",
-                                              "description": "The image file, relative to the content root (for a document checked on its own: to its folder)."
-                                            },
-                                            "alt": {
-                                              "type": "string",
-                                              "minLength": 1,
-                                              "description": "What the figure shows, for screen readers and the PDF's text layer. It is printed into student sheets, so it must not state an answer."
-                                            },
-                                            "caption": {
-                                              "description": "The caption below the figure.",
-                                              "$ref": "#/$defs/inline_text"
-                                            },
-                                            "width": {
-                                              "anyOf": [
-                                                {
-                                                  "type": "number",
-                                                  "exclusiveMinimum": 0,
-                                                  "maximum": 1
-                                                },
-                                                {
-                                                  "type": "string",
-                                                  "pattern": "^(\\d+(?:\\.\\d+)?)(mm|cm)$"
-                                                }
-                                              ],
-                                              "description": "A share of the column the figure stands in (its own in a figure row or a side block), or a length; the document's default is applied."
-                                            },
-                                            "styled": {
-                                              "default": true,
-                                              "description": "Whether the figure takes the theme's colours and fonts (true, the default). false allows other colours; sentinel colours are still replaced.",
-                                              "type": "boolean"
-                                            },
-                                            "source": {
-                                              "description": "Where the figure comes from (attribution). Required unless a script with the same name and .py lies beside src.",
-                                              "type": "string",
-                                              "minLength": 1
-                                            },
-                                            "license": {
-                                              "description": "The figure's licence: an SPDX id such as CC-BY-4.0, or proprietary. Required unless a script with the same name and .py lies beside src.",
-                                              "type": "string",
-                                              "pattern": "^[A-Za-z0-9][A-Za-z0-9.+-]*$"
-                                            }
-                                          },
-                                          "required": [
-                                            "type",
-                                            "src",
-                                            "alt",
-                                            "width",
-                                            "styled"
-                                          ],
-                                          "additionalProperties": false
-                                        },
-                                        {
-                                          "type": "object",
-                                          "properties": {
-                                            "type": {
-                                              "type": "string",
-                                              "const": "figures"
-                                            },
-                                            "figures": {
-                                              "minItems": 2,
-                                              "maxItems": 3,
-                                              "type": "array",
-                                              "items": {
-                                                "type": "object",
-                                                "properties": {
-                                                  "type": {
-                                                    "type": "string",
-                                                    "const": "figure"
-                                                  },
-                                                  "src": {
-                                                    "type": "string",
-                                                    "pattern": "^(?!\\/)[^\\\\:]+\\.(?:svg|png|jpg)$",
-                                                    "description": "The image file, relative to the content root (for a document checked on its own: to its folder)."
-                                                  },
-                                                  "alt": {
-                                                    "type": "string",
-                                                    "minLength": 1,
-                                                    "description": "What the figure shows, for screen readers and the PDF's text layer. It is printed into student sheets, so it must not state an answer."
-                                                  },
-                                                  "caption": {
-                                                    "description": "The caption below the figure.",
-                                                    "$ref": "#/$defs/inline_text"
-                                                  },
-                                                  "width": {
-                                                    "anyOf": [
-                                                      {
-                                                        "type": "number",
-                                                        "exclusiveMinimum": 0,
-                                                        "maximum": 1
-                                                      },
-                                                      {
-                                                        "type": "string",
-                                                        "pattern": "^(\\d+(?:\\.\\d+)?)(mm|cm)$"
-                                                      }
-                                                    ],
-                                                    "description": "A share of the column the figure stands in (its own in a figure row or a side block), or a length; the document's default is applied."
-                                                  },
-                                                  "styled": {
-                                                    "default": true,
-                                                    "description": "Whether the figure takes the theme's colours and fonts (true, the default). false allows other colours; sentinel colours are still replaced.",
-                                                    "type": "boolean"
-                                                  },
-                                                  "source": {
-                                                    "description": "Where the figure comes from (attribution). Required unless a script with the same name and .py lies beside src.",
-                                                    "type": "string",
-                                                    "minLength": 1
-                                                  },
-                                                  "license": {
-                                                    "description": "The figure's licence: an SPDX id such as CC-BY-4.0, or proprietary. Required unless a script with the same name and .py lies beside src.",
-                                                    "type": "string",
-                                                    "pattern": "^[A-Za-z0-9][A-Za-z0-9.+-]*$"
-                                                  }
-                                                },
-                                                "required": [
-                                                  "type",
-                                                  "src",
-                                                  "alt",
-                                                  "width",
-                                                  "styled"
-                                                ],
-                                                "additionalProperties": false
-                                              }
-                                            }
-                                          },
-                                          "required": [
-                                            "type",
-                                            "figures"
-                                          ],
-                                          "additionalProperties": false
-                                        },
-                                        {
-                                          "type": "object",
-                                          "properties": {
-                                            "type": {
-                                              "type": "string",
-                                              "const": "table"
-                                            },
-                                            "head": {
-                                              "minItems": 1,
-                                              "type": "array",
-                                              "items": {
-                                                "$ref": "#/$defs/inline_text"
-                                              }
-                                            },
-                                            "rows": {
-                                              "minItems": 1,
-                                              "type": "array",
-                                              "items": {
-                                                "minItems": 1,
-                                                "type": "array",
-                                                "items": {
-                                                  "$ref": "#/$defs/inline_text"
-                                                }
-                                              }
-                                            },
-                                            "caption": {
-                                              "$ref": "#/$defs/inline_text"
-                                            },
-                                            "align": {
-                                              "minItems": 1,
-                                              "type": "array",
-                                              "items": {
-                                                "type": "string",
-                                                "enum": [
-                                                  "left",
-                                                  "center",
-                                                  "right",
-                                                  "decimal"
-                                                ]
-                                              },
-                                              "description": "Per head entry; left where the author gave none."
-                                            },
-                                            "widths": {
-                                              "description": "Per column: a share of the text column above 0 up to 1, or auto (as wide as its widest cell, the default). The shares add up to at most 1. Not with transpose.",
-                                              "type": "array",
-                                              "items": {
-                                                "anyOf": [
-                                                  {
-                                                    "type": "number",
-                                                    "exclusiveMinimum": 0,
-                                                    "maximum": 1
-                                                  },
-                                                  {
-                                                    "type": "string",
-                                                    "const": "auto"
-                                                  }
-                                                ]
-                                              }
-                                            },
-                                            "transpose": {
-                                              "default": false,
-                                              "description": "true prints each head entry as a row label with its values across, for a measurement series. Default false.",
-                                              "type": "boolean"
-                                            }
-                                          },
-                                          "required": [
-                                            "type",
-                                            "head",
-                                            "rows",
-                                            "align",
-                                            "transpose"
-                                          ],
-                                          "additionalProperties": false
-                                        },
-                                        {
-                                          "type": "object",
-                                          "properties": {
-                                            "type": {
-                                              "type": "string",
-                                              "const": "note"
-                                            },
-                                            "kind": {
-                                              "type": "string",
-                                              "enum": [
-                                                "definition",
-                                                "rule",
-                                                "formula",
-                                                "example",
-                                                "warning"
-                                              ],
-                                              "description": "What the note holds, printed as its label: definition, rule, formula, example or warning."
-                                            },
-                                            "title": {
-                                              "$ref": "#/$defs/inline_text"
-                                            },
-                                            "text": {
-                                              "$ref": "#/$defs/text"
-                                            }
-                                          },
-                                          "required": [
-                                            "type",
-                                            "kind",
-                                            "text"
-                                          ],
-                                          "additionalProperties": false
-                                        }
-                                      ]
-                                    }
-                                  },
-                                  "result": {
-                                    "$ref": "#/$defs/inline_text"
-                                  },
-                                  "answer": {
-                                    "type": "object",
-                                    "properties": {
-                                      "value": {
-                                        "anyOf": [
-                                          {
-                                            "type": "string",
-                                            "minLength": 1
-                                          },
-                                          {
-                                            "type": "number"
-                                          }
-                                        ],
-                                        "description": "A numeric answer, best quoted to keep its digits: \"81e-6\"."
-                                      },
-                                      "choice": {
-                                        "type": "string",
-                                        "minLength": 1,
-                                        "description": "The key of the correct choice, such as b."
-                                      },
-                                      "expr": {
-                                        "type": "string",
-                                        "minLength": 1,
-                                        "description": "An expression such as \"3/4*x\"."
-                                      },
-                                      "unit": {
-                                        "description": "The unit of value, such as m.",
-                                        "type": "string",
-                                        "minLength": 1
-                                      },
-                                      "tolerance": {
-                                        "description": "The accepted deviation of value, such as 3%.",
-                                        "anyOf": [
-                                          {
-                                            "type": "string",
-                                            "minLength": 1
-                                          },
-                                          {
-                                            "type": "number"
-                                          }
-                                        ]
-                                      }
-                                    },
-                                    "additionalProperties": false,
-                                    "oneOf": [
-                                      {
-                                        "required": [
-                                          "value"
-                                        ]
-                                      },
-                                      {
-                                        "required": [
-                                          "choice"
-                                        ]
-                                      },
-                                      {
-                                        "required": [
-                                          "expr"
-                                        ]
-                                      }
-                                    ],
-                                    "description": "Experimental and never rendered: { value, unit, tolerance }, { choice } or { expr }. Checked for shape only."
-                                  },
-                                  "hints": {
-                                    "type": "array",
-                                    "items": {
-                                      "$ref": "#/$defs/text"
-                                    }
-                                  },
-                                  "mistakes": {
-                                    "type": "array",
-                                    "items": {
-                                      "$ref": "#/$defs/text"
-                                    }
-                                  }
-                                },
-                                "required": [
-                                  "type",
-                                  "id",
-                                  "label",
-                                  "printed_label",
-                                  "printed",
-                                  "prompt",
-                                  "work",
-                                  "page_break"
-                                ],
-                                "additionalProperties": false
+                                "$ref": "#/$defs/part"
                               }
                             ]
                           }
@@ -1721,9 +518,7 @@
                           "type": "boolean"
                         },
                         "id": {
-                          "type": "string",
-                          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
-                          "description": "A stable key such as pendulum or part-b: lower case letters, digits and single hyphens, starting with a letter; unique in the document. main is reserved."
+                          "$ref": "#/$defs/id"
                         },
                         "number": {
                           "type": "integer",
@@ -1773,9 +568,7 @@
                           "$ref": "#/$defs/text"
                         },
                         "id": {
-                          "type": "string",
-                          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
-                          "description": "A stable key such as pendulum or part-b: lower case letters, digits and single hyphens, starting with a letter; unique in the document. main is reserved."
+                          "$ref": "#/$defs/id"
                         }
                       },
                       "required": [
@@ -2042,9 +835,7 @@
             "type": "object",
             "properties": {
               "id": {
-                "type": "string",
-                "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
-                "description": "A stable key such as pendulum or part-b: lower case letters, digits and single hyphens, starting with a letter; unique in the document. main is reserved."
+                "$ref": "#/$defs/id"
               },
               "number": {
                 "type": "integer",
@@ -2151,207 +942,10 @@
                       "additionalProperties": false
                     },
                     {
-                      "type": "object",
-                      "properties": {
-                        "type": {
-                          "type": "string",
-                          "const": "part"
-                        },
-                        "id": {
-                          "type": "string",
-                          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
-                          "description": "A stable key such as pendulum or part-b: lower case letters, digits and single hyphens, starting with a letter; unique in the document. main is reserved."
-                        },
-                        "label": {
-                          "type": "string",
-                          "pattern": "^[a-z]+$",
-                          "description": "a, b, c, … in the order of the problem's parts."
-                        },
-                        "printed_label": {
-                          "type": "string",
-                          "minLength": 1,
-                          "description": "The label beside the prompt, in the locale's part form: \"a)\". The same in every variant."
-                        },
-                        "printed": {
-                          "type": "string",
-                          "minLength": 1,
-                          "description": "The part as the key prints it: \"1 a)\", or \"a)\" in a document written with items; a no-break space joins its words where it has two. The same in every variant, and the same as every reference to it prints."
-                        },
-                        "prompt": {
-                          "$ref": "#/$defs/student_text"
-                        },
-                        "work": {
-                          "type": "array",
-                          "items": {
-                            "oneOf": [
-                              {
-                                "type": "object",
-                                "properties": {
-                                  "type": {
-                                    "type": "string",
-                                    "const": "lines"
-                                  },
-                                  "lines": {
-                                    "anyOf": [
-                                      {
-                                        "type": "integer",
-                                        "minimum": 1,
-                                        "maximum": 9007199254740991
-                                      },
-                                      {
-                                        "type": "string",
-                                        "const": "fill"
-                                      }
-                                    ],
-                                    "description": "Writing lines: how many (a whole number of at least 1), or fill to reach the bottom margin. The pitch comes from the theme."
-                                  },
-                                  "label": {
-                                    "description": "A bold lead-in such as \"Observation:\", at the start of the first writing line or above the area.",
-                                    "$ref": "#/$defs/student_inline_text"
-                                  }
-                                },
-                                "required": [
-                                  "type",
-                                  "lines"
-                                ],
-                                "additionalProperties": false
-                              },
-                              {
-                                "type": "object",
-                                "properties": {
-                                  "type": {
-                                    "type": "string",
-                                    "const": "box"
-                                  },
-                                  "box": {
-                                    "anyOf": [
-                                      {
-                                        "type": "string",
-                                        "pattern": "^(\\d+(?:\\.\\d+)?)(mm|cm)$"
-                                      },
-                                      {
-                                        "type": "string",
-                                        "const": "fill"
-                                      }
-                                    ],
-                                    "description": "An empty box: its height as a length such as 40mm or 4cm, or fill to reach the bottom margin."
-                                  },
-                                  "label": {
-                                    "description": "A bold lead-in such as \"Observation:\", at the start of the first writing line or above the area.",
-                                    "$ref": "#/$defs/student_inline_text"
-                                  }
-                                },
-                                "required": [
-                                  "type",
-                                  "box"
-                                ],
-                                "additionalProperties": false
-                              }
-                            ]
-                          }
-                        },
-                        "page_break": {
-                          "type": "array",
-                          "items": {
-                            "type": "string",
-                            "enum": [
-                              "write",
-                              "compact",
-                              "solution",
-                              "key"
-                            ]
-                          }
-                        }
-                      },
-                      "required": [
-                        "type",
-                        "id",
-                        "label",
-                        "printed_label",
-                        "printed",
-                        "prompt",
-                        "work",
-                        "page_break"
-                      ],
-                      "additionalProperties": false
+                      "$ref": "#/$defs/student_part"
                     },
                     {
-                      "type": "object",
-                      "properties": {
-                        "type": {
-                          "type": "string",
-                          "const": "figure"
-                        },
-                        "src": {
-                          "type": "string",
-                          "pattern": "^(?!\\/)[^\\\\:]+\\.(?:svg|png|jpg)$",
-                          "description": "The image file, relative to the content root (for a document checked on its own: to its folder)."
-                        },
-                        "alt": {
-                          "type": "string",
-                          "minLength": 1,
-                          "description": "What the figure shows, for screen readers and the PDF's text layer. It is printed into student sheets, so it must not state an answer."
-                        },
-                        "caption": {
-                          "description": "The caption below the figure.",
-                          "$ref": "#/$defs/student_inline_text"
-                        },
-                        "width": {
-                          "anyOf": [
-                            {
-                              "type": "number",
-                              "exclusiveMinimum": 0,
-                              "maximum": 1
-                            },
-                            {
-                              "type": "string",
-                              "pattern": "^(\\d+(?:\\.\\d+)?)(mm|cm)$"
-                            }
-                          ],
-                          "description": "A share of the column the figure stands in (its own in a figure row or a side block), or a length; the document's default is applied."
-                        },
-                        "styled": {
-                          "default": true,
-                          "description": "Whether the figure takes the theme's colours and fonts (true, the default). false allows other colours; sentinel colours are still replaced.",
-                          "type": "boolean"
-                        },
-                        "source": {
-                          "description": "Where the figure comes from (attribution). Required unless a script with the same name and .py lies beside src.",
-                          "type": "string",
-                          "minLength": 1
-                        },
-                        "license": {
-                          "description": "The figure's licence: an SPDX id such as CC-BY-4.0, or proprietary. Required unless a script with the same name and .py lies beside src.",
-                          "type": "string",
-                          "pattern": "^[A-Za-z0-9][A-Za-z0-9.+-]*$"
-                        },
-                        "id": {
-                          "type": "string",
-                          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
-                          "description": "A stable key such as pendulum or part-b: lower case letters, digits and single hyphens, starting with a letter; unique in the document. main is reserved."
-                        },
-                        "number": {
-                          "type": "integer",
-                          "minimum": 1,
-                          "maximum": 9007199254740991,
-                          "description": "Figures are numbered in document order, from 1, also in rows and side blocks."
-                        },
-                        "printed": {
-                          "type": "string",
-                          "minLength": 1,
-                          "description": "The figure as its caption prints it: \"Figure 2\"; a no-break space joins its words where it has two. The same in every variant, and the same as every reference to it prints."
-                        }
-                      },
-                      "required": [
-                        "type",
-                        "src",
-                        "alt",
-                        "width",
-                        "styled",
-                        "number",
-                        "printed"
-                      ],
-                      "additionalProperties": false
+                      "$ref": "#/$defs/student_figure"
                     },
                     {
                       "type": "object",
@@ -2365,82 +959,7 @@
                           "maxItems": 3,
                           "type": "array",
                           "items": {
-                            "type": "object",
-                            "properties": {
-                              "type": {
-                                "type": "string",
-                                "const": "figure"
-                              },
-                              "src": {
-                                "type": "string",
-                                "pattern": "^(?!\\/)[^\\\\:]+\\.(?:svg|png|jpg)$",
-                                "description": "The image file, relative to the content root (for a document checked on its own: to its folder)."
-                              },
-                              "alt": {
-                                "type": "string",
-                                "minLength": 1,
-                                "description": "What the figure shows, for screen readers and the PDF's text layer. It is printed into student sheets, so it must not state an answer."
-                              },
-                              "caption": {
-                                "description": "The caption below the figure.",
-                                "$ref": "#/$defs/student_inline_text"
-                              },
-                              "width": {
-                                "anyOf": [
-                                  {
-                                    "type": "number",
-                                    "exclusiveMinimum": 0,
-                                    "maximum": 1
-                                  },
-                                  {
-                                    "type": "string",
-                                    "pattern": "^(\\d+(?:\\.\\d+)?)(mm|cm)$"
-                                  }
-                                ],
-                                "description": "A share of the column the figure stands in (its own in a figure row or a side block), or a length; the document's default is applied."
-                              },
-                              "styled": {
-                                "default": true,
-                                "description": "Whether the figure takes the theme's colours and fonts (true, the default). false allows other colours; sentinel colours are still replaced.",
-                                "type": "boolean"
-                              },
-                              "source": {
-                                "description": "Where the figure comes from (attribution). Required unless a script with the same name and .py lies beside src.",
-                                "type": "string",
-                                "minLength": 1
-                              },
-                              "license": {
-                                "description": "The figure's licence: an SPDX id such as CC-BY-4.0, or proprietary. Required unless a script with the same name and .py lies beside src.",
-                                "type": "string",
-                                "pattern": "^[A-Za-z0-9][A-Za-z0-9.+-]*$"
-                              },
-                              "id": {
-                                "type": "string",
-                                "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
-                                "description": "A stable key such as pendulum or part-b: lower case letters, digits and single hyphens, starting with a letter; unique in the document. main is reserved."
-                              },
-                              "number": {
-                                "type": "integer",
-                                "minimum": 1,
-                                "maximum": 9007199254740991,
-                                "description": "Figures are numbered in document order, from 1, also in rows and side blocks."
-                              },
-                              "printed": {
-                                "type": "string",
-                                "minLength": 1,
-                                "description": "The figure as its caption prints it: \"Figure 2\"; a no-break space joins its words where it has two. The same in every variant, and the same as every reference to it prints."
-                              }
-                            },
-                            "required": [
-                              "type",
-                              "src",
-                              "alt",
-                              "width",
-                              "styled",
-                              "number",
-                              "printed"
-                            ],
-                            "additionalProperties": false
+                            "$ref": "#/$defs/student_figure"
                           }
                         }
                       },
@@ -2458,82 +977,7 @@
                           "const": "side"
                         },
                         "figure": {
-                          "type": "object",
-                          "properties": {
-                            "type": {
-                              "type": "string",
-                              "const": "figure"
-                            },
-                            "src": {
-                              "type": "string",
-                              "pattern": "^(?!\\/)[^\\\\:]+\\.(?:svg|png|jpg)$",
-                              "description": "The image file, relative to the content root (for a document checked on its own: to its folder)."
-                            },
-                            "alt": {
-                              "type": "string",
-                              "minLength": 1,
-                              "description": "What the figure shows, for screen readers and the PDF's text layer. It is printed into student sheets, so it must not state an answer."
-                            },
-                            "caption": {
-                              "description": "The caption below the figure.",
-                              "$ref": "#/$defs/student_inline_text"
-                            },
-                            "width": {
-                              "anyOf": [
-                                {
-                                  "type": "number",
-                                  "exclusiveMinimum": 0,
-                                  "maximum": 1
-                                },
-                                {
-                                  "type": "string",
-                                  "pattern": "^(\\d+(?:\\.\\d+)?)(mm|cm)$"
-                                }
-                              ],
-                              "description": "A share of the column the figure stands in (its own in a figure row or a side block), or a length; the document's default is applied."
-                            },
-                            "styled": {
-                              "default": true,
-                              "description": "Whether the figure takes the theme's colours and fonts (true, the default). false allows other colours; sentinel colours are still replaced.",
-                              "type": "boolean"
-                            },
-                            "source": {
-                              "description": "Where the figure comes from (attribution). Required unless a script with the same name and .py lies beside src.",
-                              "type": "string",
-                              "minLength": 1
-                            },
-                            "license": {
-                              "description": "The figure's licence: an SPDX id such as CC-BY-4.0, or proprietary. Required unless a script with the same name and .py lies beside src.",
-                              "type": "string",
-                              "pattern": "^[A-Za-z0-9][A-Za-z0-9.+-]*$"
-                            },
-                            "id": {
-                              "type": "string",
-                              "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
-                              "description": "A stable key such as pendulum or part-b: lower case letters, digits and single hyphens, starting with a letter; unique in the document. main is reserved."
-                            },
-                            "number": {
-                              "type": "integer",
-                              "minimum": 1,
-                              "maximum": 9007199254740991,
-                              "description": "Figures are numbered in document order, from 1, also in rows and side blocks."
-                            },
-                            "printed": {
-                              "type": "string",
-                              "minLength": 1,
-                              "description": "The figure as its caption prints it: \"Figure 2\"; a no-break space joins its words where it has two. The same in every variant, and the same as every reference to it prints."
-                            }
-                          },
-                          "required": [
-                            "type",
-                            "src",
-                            "alt",
-                            "width",
-                            "styled",
-                            "number",
-                            "printed"
-                          ],
-                          "additionalProperties": false
+                          "$ref": "#/$defs/student_figure"
                         },
                         "items": {
                           "minItems": 1,
@@ -2575,129 +1019,7 @@
                                 "additionalProperties": false
                               },
                               {
-                                "type": "object",
-                                "properties": {
-                                  "type": {
-                                    "type": "string",
-                                    "const": "part"
-                                  },
-                                  "id": {
-                                    "type": "string",
-                                    "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
-                                    "description": "A stable key such as pendulum or part-b: lower case letters, digits and single hyphens, starting with a letter; unique in the document. main is reserved."
-                                  },
-                                  "label": {
-                                    "type": "string",
-                                    "pattern": "^[a-z]+$",
-                                    "description": "a, b, c, … in the order of the problem's parts."
-                                  },
-                                  "printed_label": {
-                                    "type": "string",
-                                    "minLength": 1,
-                                    "description": "The label beside the prompt, in the locale's part form: \"a)\". The same in every variant."
-                                  },
-                                  "printed": {
-                                    "type": "string",
-                                    "minLength": 1,
-                                    "description": "The part as the key prints it: \"1 a)\", or \"a)\" in a document written with items; a no-break space joins its words where it has two. The same in every variant, and the same as every reference to it prints."
-                                  },
-                                  "prompt": {
-                                    "$ref": "#/$defs/student_text"
-                                  },
-                                  "work": {
-                                    "type": "array",
-                                    "items": {
-                                      "oneOf": [
-                                        {
-                                          "type": "object",
-                                          "properties": {
-                                            "type": {
-                                              "type": "string",
-                                              "const": "lines"
-                                            },
-                                            "lines": {
-                                              "anyOf": [
-                                                {
-                                                  "type": "integer",
-                                                  "minimum": 1,
-                                                  "maximum": 9007199254740991
-                                                },
-                                                {
-                                                  "type": "string",
-                                                  "const": "fill"
-                                                }
-                                              ],
-                                              "description": "Writing lines: how many (a whole number of at least 1), or fill to reach the bottom margin. The pitch comes from the theme."
-                                            },
-                                            "label": {
-                                              "description": "A bold lead-in such as \"Observation:\", at the start of the first writing line or above the area.",
-                                              "$ref": "#/$defs/student_inline_text"
-                                            }
-                                          },
-                                          "required": [
-                                            "type",
-                                            "lines"
-                                          ],
-                                          "additionalProperties": false
-                                        },
-                                        {
-                                          "type": "object",
-                                          "properties": {
-                                            "type": {
-                                              "type": "string",
-                                              "const": "box"
-                                            },
-                                            "box": {
-                                              "anyOf": [
-                                                {
-                                                  "type": "string",
-                                                  "pattern": "^(\\d+(?:\\.\\d+)?)(mm|cm)$"
-                                                },
-                                                {
-                                                  "type": "string",
-                                                  "const": "fill"
-                                                }
-                                              ],
-                                              "description": "An empty box: its height as a length such as 40mm or 4cm, or fill to reach the bottom margin."
-                                            },
-                                            "label": {
-                                              "description": "A bold lead-in such as \"Observation:\", at the start of the first writing line or above the area.",
-                                              "$ref": "#/$defs/student_inline_text"
-                                            }
-                                          },
-                                          "required": [
-                                            "type",
-                                            "box"
-                                          ],
-                                          "additionalProperties": false
-                                        }
-                                      ]
-                                    }
-                                  },
-                                  "page_break": {
-                                    "type": "array",
-                                    "items": {
-                                      "type": "string",
-                                      "enum": [
-                                        "write",
-                                        "compact",
-                                        "solution",
-                                        "key"
-                                      ]
-                                    }
-                                  }
-                                },
-                                "required": [
-                                  "type",
-                                  "id",
-                                  "label",
-                                  "printed_label",
-                                  "printed",
-                                  "prompt",
-                                  "work",
-                                  "page_break"
-                                ],
-                                "additionalProperties": false
+                                "$ref": "#/$defs/student_part"
                               }
                             ]
                           }
@@ -2789,9 +1111,7 @@
                           "type": "boolean"
                         },
                         "id": {
-                          "type": "string",
-                          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
-                          "description": "A stable key such as pendulum or part-b: lower case letters, digits and single hyphens, starting with a letter; unique in the document. main is reserved."
+                          "$ref": "#/$defs/id"
                         },
                         "number": {
                           "type": "integer",
@@ -2841,9 +1161,7 @@
                           "$ref": "#/$defs/student_text"
                         },
                         "id": {
-                          "type": "string",
-                          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
-                          "description": "A stable key such as pendulum or part-b: lower case letters, digits and single hyphens, starting with a letter; unique in the document. main is reserved."
+                          "$ref": "#/$defs/id"
                         }
                       },
                       "required": [
@@ -3215,39 +1533,7 @@
           "additionalProperties": false
         },
         {
-          "type": "object",
-          "properties": {
-            "type": {
-              "type": "string",
-              "const": "ref"
-            },
-            "target": {
-              "type": "string",
-              "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
-              "description": "The id of the problem, part, figure or table referred to."
-            },
-            "kind": {
-              "type": "string",
-              "enum": [
-                "problem",
-                "part",
-                "figure",
-                "table"
-              ]
-            },
-            "printed": {
-              "type": "string",
-              "minLength": 1,
-              "description": "The reference as printed, the same in every variant and the same as its target's printed: \"Problem 1\", \"1 b)\" (\"b)\" in a document written with items), \"Figure 2\", \"Table 1\"; a no-break space joins its words."
-            }
-          },
-          "required": [
-            "type",
-            "target",
-            "kind",
-            "printed"
-          ],
-          "additionalProperties": false
+          "$ref": "#/$defs/ref"
         },
         {
           "type": "object",
@@ -3273,6 +1559,41 @@
         }
       ]
     },
+    "ref": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "ref"
+        },
+        "target": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+          "description": "The id of the problem, part, figure or table referred to."
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "problem",
+            "part",
+            "figure",
+            "table"
+          ]
+        },
+        "printed": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The reference as printed, the same in every variant and the same as its target's printed: \"Problem 1\", \"1 b)\" (\"b)\" in a document written with items), \"Figure 2\", \"Table 1\"; a no-break space joins its words."
+        }
+      },
+      "required": [
+        "type",
+        "target",
+        "kind",
+        "printed"
+      ],
+      "additionalProperties": false
+    },
     "inline_text": {
       "type": "object",
       "properties": {
@@ -3287,6 +1608,579 @@
       "required": [
         "type",
         "children"
+      ],
+      "additionalProperties": false
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+      "description": "A stable key such as pendulum or part-b: lower case letters, digits and single hyphens, starting with a letter; unique in the document. main is reserved."
+    },
+    "part": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "part"
+        },
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "label": {
+          "type": "string",
+          "pattern": "^[a-z]+$",
+          "description": "a, b, c, … in the order of the problem's parts."
+        },
+        "printed_label": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The label beside the prompt, in the locale's part form: \"a)\". The same in every variant."
+        },
+        "printed": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The part as the key prints it: \"1 a)\", or \"a)\" in a document written with items; a no-break space joins its words where it has two. The same in every variant, and the same as every reference to it prints."
+        },
+        "prompt": {
+          "$ref": "#/$defs/text"
+        },
+        "work": {
+          "type": "array",
+          "items": {
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "const": "lines"
+                  },
+                  "lines": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 9007199254740991
+                      },
+                      {
+                        "type": "string",
+                        "const": "fill"
+                      }
+                    ],
+                    "description": "Writing lines: how many (a whole number of at least 1), or fill to reach the bottom margin. The pitch comes from the theme."
+                  },
+                  "label": {
+                    "description": "A bold lead-in such as \"Observation:\", at the start of the first writing line or above the area.",
+                    "$ref": "#/$defs/inline_text"
+                  }
+                },
+                "required": [
+                  "type",
+                  "lines"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "const": "box"
+                  },
+                  "box": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^(\\d+(?:\\.\\d+)?)(mm|cm)$"
+                      },
+                      {
+                        "type": "string",
+                        "const": "fill"
+                      }
+                    ],
+                    "description": "An empty box: its height as a length such as 40mm or 4cm, or fill to reach the bottom margin."
+                  },
+                  "label": {
+                    "description": "A bold lead-in such as \"Observation:\", at the start of the first writing line or above the area.",
+                    "$ref": "#/$defs/inline_text"
+                  }
+                },
+                "required": [
+                  "type",
+                  "box"
+                ],
+                "additionalProperties": false
+              }
+            ]
+          }
+        },
+        "page_break": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "write",
+              "compact",
+              "solution",
+              "key"
+            ]
+          }
+        },
+        "solution": {
+          "description": "A text solution is one text block.",
+          "minItems": 1,
+          "type": "array",
+          "items": {
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "const": "text"
+                  },
+                  "content": {
+                    "$ref": "#/$defs/text"
+                  }
+                },
+                "required": [
+                  "type",
+                  "content"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "const": "heading"
+                  },
+                  "content": {
+                    "$ref": "#/$defs/inline_text"
+                  }
+                },
+                "required": [
+                  "type",
+                  "content"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "const": "figure"
+                  },
+                  "src": {
+                    "type": "string",
+                    "pattern": "^(?!\\/)[^\\\\:]+\\.(?:svg|png|jpg)$",
+                    "description": "The image file, relative to the content root (for a document checked on its own: to its folder)."
+                  },
+                  "alt": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "What the figure shows, for screen readers and the PDF's text layer. It is printed into student sheets, so it must not state an answer."
+                  },
+                  "caption": {
+                    "description": "The caption below the figure.",
+                    "$ref": "#/$defs/inline_text"
+                  },
+                  "width": {
+                    "anyOf": [
+                      {
+                        "type": "number",
+                        "exclusiveMinimum": 0,
+                        "maximum": 1
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^(\\d+(?:\\.\\d+)?)(mm|cm)$"
+                      }
+                    ],
+                    "description": "A share of the column the figure stands in (its own in a figure row or a side block), or a length; the document's default is applied."
+                  },
+                  "styled": {
+                    "default": true,
+                    "description": "Whether the figure takes the theme's colours and fonts (true, the default). false allows other colours; sentinel colours are still replaced.",
+                    "type": "boolean"
+                  },
+                  "source": {
+                    "description": "Where the figure comes from (attribution). Required unless a script with the same name and .py lies beside src.",
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "license": {
+                    "description": "The figure's licence: an SPDX id such as CC-BY-4.0, or proprietary. Required unless a script with the same name and .py lies beside src.",
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9.+-]*$"
+                  }
+                },
+                "required": [
+                  "type",
+                  "src",
+                  "alt",
+                  "width",
+                  "styled"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "const": "figures"
+                  },
+                  "figures": {
+                    "minItems": 2,
+                    "maxItems": 3,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "type": {
+                          "type": "string",
+                          "const": "figure"
+                        },
+                        "src": {
+                          "type": "string",
+                          "pattern": "^(?!\\/)[^\\\\:]+\\.(?:svg|png|jpg)$",
+                          "description": "The image file, relative to the content root (for a document checked on its own: to its folder)."
+                        },
+                        "alt": {
+                          "type": "string",
+                          "minLength": 1,
+                          "description": "What the figure shows, for screen readers and the PDF's text layer. It is printed into student sheets, so it must not state an answer."
+                        },
+                        "caption": {
+                          "description": "The caption below the figure.",
+                          "$ref": "#/$defs/inline_text"
+                        },
+                        "width": {
+                          "anyOf": [
+                            {
+                              "type": "number",
+                              "exclusiveMinimum": 0,
+                              "maximum": 1
+                            },
+                            {
+                              "type": "string",
+                              "pattern": "^(\\d+(?:\\.\\d+)?)(mm|cm)$"
+                            }
+                          ],
+                          "description": "A share of the column the figure stands in (its own in a figure row or a side block), or a length; the document's default is applied."
+                        },
+                        "styled": {
+                          "default": true,
+                          "description": "Whether the figure takes the theme's colours and fonts (true, the default). false allows other colours; sentinel colours are still replaced.",
+                          "type": "boolean"
+                        },
+                        "source": {
+                          "description": "Where the figure comes from (attribution). Required unless a script with the same name and .py lies beside src.",
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "license": {
+                          "description": "The figure's licence: an SPDX id such as CC-BY-4.0, or proprietary. Required unless a script with the same name and .py lies beside src.",
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9][A-Za-z0-9.+-]*$"
+                        }
+                      },
+                      "required": [
+                        "type",
+                        "src",
+                        "alt",
+                        "width",
+                        "styled"
+                      ],
+                      "additionalProperties": false
+                    }
+                  }
+                },
+                "required": [
+                  "type",
+                  "figures"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "const": "table"
+                  },
+                  "head": {
+                    "minItems": 1,
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/$defs/inline_text"
+                    }
+                  },
+                  "rows": {
+                    "minItems": 1,
+                    "type": "array",
+                    "items": {
+                      "minItems": 1,
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/$defs/inline_text"
+                      }
+                    }
+                  },
+                  "caption": {
+                    "$ref": "#/$defs/inline_text"
+                  },
+                  "align": {
+                    "minItems": 1,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "left",
+                        "center",
+                        "right",
+                        "decimal"
+                      ]
+                    },
+                    "description": "Per head entry; left where the author gave none."
+                  },
+                  "widths": {
+                    "description": "Per column: a share of the text column above 0 up to 1, or auto (as wide as its widest cell, the default). The shares add up to at most 1. Not with transpose.",
+                    "type": "array",
+                    "items": {
+                      "anyOf": [
+                        {
+                          "type": "number",
+                          "exclusiveMinimum": 0,
+                          "maximum": 1
+                        },
+                        {
+                          "type": "string",
+                          "const": "auto"
+                        }
+                      ]
+                    }
+                  },
+                  "transpose": {
+                    "default": false,
+                    "description": "true prints each head entry as a row label with its values across, for a measurement series. Default false.",
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "type",
+                  "head",
+                  "rows",
+                  "align",
+                  "transpose"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "const": "note"
+                  },
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "definition",
+                      "rule",
+                      "formula",
+                      "example",
+                      "warning"
+                    ],
+                    "description": "What the note holds, printed as its label: definition, rule, formula, example or warning."
+                  },
+                  "title": {
+                    "$ref": "#/$defs/inline_text"
+                  },
+                  "text": {
+                    "$ref": "#/$defs/text"
+                  }
+                },
+                "required": [
+                  "type",
+                  "kind",
+                  "text"
+                ],
+                "additionalProperties": false
+              }
+            ]
+          }
+        },
+        "result": {
+          "$ref": "#/$defs/inline_text"
+        },
+        "answer": {
+          "$ref": "#/$defs/answer"
+        },
+        "hints": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/text"
+          }
+        },
+        "mistakes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/text"
+          }
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "label",
+        "printed_label",
+        "printed",
+        "prompt",
+        "work",
+        "page_break"
+      ],
+      "additionalProperties": false
+    },
+    "answer": {
+      "type": "object",
+      "properties": {
+        "value": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "description": "A numeric answer, best quoted to keep its digits: \"81e-6\"."
+        },
+        "choice": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The key of the correct choice, such as b."
+        },
+        "expr": {
+          "type": "string",
+          "minLength": 1,
+          "description": "An expression such as \"3/4*x\"."
+        },
+        "unit": {
+          "description": "The unit of value, such as m.",
+          "type": "string",
+          "minLength": 1
+        },
+        "tolerance": {
+          "description": "The accepted deviation of value, such as 3%.",
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "type": "number"
+            }
+          ]
+        }
+      },
+      "additionalProperties": false,
+      "oneOf": [
+        {
+          "required": [
+            "value"
+          ]
+        },
+        {
+          "required": [
+            "choice"
+          ]
+        },
+        {
+          "required": [
+            "expr"
+          ]
+        }
+      ],
+      "description": "Experimental and never rendered: { value, unit, tolerance }, { choice } or { expr }. Checked for shape only."
+    },
+    "figure": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "figure"
+        },
+        "src": {
+          "type": "string",
+          "pattern": "^(?!\\/)[^\\\\:]+\\.(?:svg|png|jpg)$",
+          "description": "The image file, relative to the content root (for a document checked on its own: to its folder)."
+        },
+        "alt": {
+          "type": "string",
+          "minLength": 1,
+          "description": "What the figure shows, for screen readers and the PDF's text layer. It is printed into student sheets, so it must not state an answer."
+        },
+        "caption": {
+          "description": "The caption below the figure.",
+          "$ref": "#/$defs/inline_text"
+        },
+        "width": {
+          "anyOf": [
+            {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "maximum": 1
+            },
+            {
+              "type": "string",
+              "pattern": "^(\\d+(?:\\.\\d+)?)(mm|cm)$"
+            }
+          ],
+          "description": "A share of the column the figure stands in (its own in a figure row or a side block), or a length; the document's default is applied."
+        },
+        "styled": {
+          "default": true,
+          "description": "Whether the figure takes the theme's colours and fonts (true, the default). false allows other colours; sentinel colours are still replaced.",
+          "type": "boolean"
+        },
+        "source": {
+          "description": "Where the figure comes from (attribution). Required unless a script with the same name and .py lies beside src.",
+          "type": "string",
+          "minLength": 1
+        },
+        "license": {
+          "description": "The figure's licence: an SPDX id such as CC-BY-4.0, or proprietary. Required unless a script with the same name and .py lies beside src.",
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9.+-]*$"
+        },
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "number": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991,
+          "description": "Figures are numbered in document order, from 1, also in rows and side blocks."
+        },
+        "printed": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The figure as its caption prints it: \"Figure 2\"; a no-break space joins its words where it has two. The same in every variant, and the same as every reference to it prints."
+        }
+      },
+      "required": [
+        "type",
+        "src",
+        "alt",
+        "width",
+        "styled",
+        "number",
+        "printed"
       ],
       "additionalProperties": false
     },
@@ -3614,39 +2508,7 @@
           "additionalProperties": false
         },
         {
-          "type": "object",
-          "properties": {
-            "type": {
-              "type": "string",
-              "const": "ref"
-            },
-            "target": {
-              "type": "string",
-              "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
-              "description": "The id of the problem, part, figure or table referred to."
-            },
-            "kind": {
-              "type": "string",
-              "enum": [
-                "problem",
-                "part",
-                "figure",
-                "table"
-              ]
-            },
-            "printed": {
-              "type": "string",
-              "minLength": 1,
-              "description": "The reference as printed, the same in every variant and the same as its target's printed: \"Problem 1\", \"1 b)\" (\"b)\" in a document written with items), \"Figure 2\", \"Table 1\"; a no-break space joins its words."
-            }
-          },
-          "required": [
-            "type",
-            "target",
-            "kind",
-            "printed"
-          ],
-          "additionalProperties": false
+          "$ref": "#/$defs/ref"
         },
         {
           "type": "object",
@@ -3686,6 +2548,205 @@
       "required": [
         "type",
         "children"
+      ],
+      "additionalProperties": false
+    },
+    "student_part": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "part"
+        },
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "label": {
+          "type": "string",
+          "pattern": "^[a-z]+$",
+          "description": "a, b, c, … in the order of the problem's parts."
+        },
+        "printed_label": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The label beside the prompt, in the locale's part form: \"a)\". The same in every variant."
+        },
+        "printed": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The part as the key prints it: \"1 a)\", or \"a)\" in a document written with items; a no-break space joins its words where it has two. The same in every variant, and the same as every reference to it prints."
+        },
+        "prompt": {
+          "$ref": "#/$defs/student_text"
+        },
+        "work": {
+          "type": "array",
+          "items": {
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "const": "lines"
+                  },
+                  "lines": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 9007199254740991
+                      },
+                      {
+                        "type": "string",
+                        "const": "fill"
+                      }
+                    ],
+                    "description": "Writing lines: how many (a whole number of at least 1), or fill to reach the bottom margin. The pitch comes from the theme."
+                  },
+                  "label": {
+                    "description": "A bold lead-in such as \"Observation:\", at the start of the first writing line or above the area.",
+                    "$ref": "#/$defs/student_inline_text"
+                  }
+                },
+                "required": [
+                  "type",
+                  "lines"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "const": "box"
+                  },
+                  "box": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^(\\d+(?:\\.\\d+)?)(mm|cm)$"
+                      },
+                      {
+                        "type": "string",
+                        "const": "fill"
+                      }
+                    ],
+                    "description": "An empty box: its height as a length such as 40mm or 4cm, or fill to reach the bottom margin."
+                  },
+                  "label": {
+                    "description": "A bold lead-in such as \"Observation:\", at the start of the first writing line or above the area.",
+                    "$ref": "#/$defs/student_inline_text"
+                  }
+                },
+                "required": [
+                  "type",
+                  "box"
+                ],
+                "additionalProperties": false
+              }
+            ]
+          }
+        },
+        "page_break": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "write",
+              "compact",
+              "solution",
+              "key"
+            ]
+          }
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "label",
+        "printed_label",
+        "printed",
+        "prompt",
+        "work",
+        "page_break"
+      ],
+      "additionalProperties": false
+    },
+    "student_figure": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "figure"
+        },
+        "src": {
+          "type": "string",
+          "pattern": "^(?!\\/)[^\\\\:]+\\.(?:svg|png|jpg)$",
+          "description": "The image file, relative to the content root (for a document checked on its own: to its folder)."
+        },
+        "alt": {
+          "type": "string",
+          "minLength": 1,
+          "description": "What the figure shows, for screen readers and the PDF's text layer. It is printed into student sheets, so it must not state an answer."
+        },
+        "caption": {
+          "description": "The caption below the figure.",
+          "$ref": "#/$defs/student_inline_text"
+        },
+        "width": {
+          "anyOf": [
+            {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "maximum": 1
+            },
+            {
+              "type": "string",
+              "pattern": "^(\\d+(?:\\.\\d+)?)(mm|cm)$"
+            }
+          ],
+          "description": "A share of the column the figure stands in (its own in a figure row or a side block), or a length; the document's default is applied."
+        },
+        "styled": {
+          "default": true,
+          "description": "Whether the figure takes the theme's colours and fonts (true, the default). false allows other colours; sentinel colours are still replaced.",
+          "type": "boolean"
+        },
+        "source": {
+          "description": "Where the figure comes from (attribution). Required unless a script with the same name and .py lies beside src.",
+          "type": "string",
+          "minLength": 1
+        },
+        "license": {
+          "description": "The figure's licence: an SPDX id such as CC-BY-4.0, or proprietary. Required unless a script with the same name and .py lies beside src.",
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9.+-]*$"
+        },
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "number": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991,
+          "description": "Figures are numbered in document order, from 1, also in rows and side blocks."
+        },
+        "printed": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The figure as its caption prints it: \"Figure 2\"; a no-break space joins its words where it has two. The same in every variant, and the same as every reference to it prints."
+        }
+      },
+      "required": [
+        "type",
+        "src",
+        "alt",
+        "width",
+        "styled",
+        "number",
+        "printed"
       ],
       "additionalProperties": false
     }
