@@ -7,8 +7,9 @@ This repository is public. The maintainer is the owner in `.github/CODEOWNERS`.
 
 - Read the Task and its [slice](docs/specs/core.md#requirements). Follow the maintainer's session request
   within the [spec limits](docs/specs/core.md#rules-for-implementing-agents) and Task scope.
-- Follow the [shared workflow][workflow]. Mark assigned tasks _In progress_ at the start if needed.
-  Use `gh issue develop`. Stack unblocked tasks with `gh stack` and restack after merges.
+- Follow the [shared workflow][workflow]. When starting a task from the maintainer's session request,
+  mark it _In progress_ if it is on the board and still _Todo_. Use `gh issue develop`. Stack unblocked tasks
+  with `gh stack` and restack after merges.
 - Run `git status -sb` before every edit. Only the maintainer sets priority, marks PRs ready, merges by squash
   and closes Features.
 
