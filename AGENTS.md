@@ -7,8 +7,9 @@ This repository is public. The maintainer is the owner in `.github/CODEOWNERS`.
 
 - Read the Task and its [slice](docs/specs/core.md#requirements). Follow the maintainer's session request
   within the [spec limits](docs/specs/core.md#rules-for-implementing-agents) and Task scope.
-- Follow the [shared workflow][workflow], skipping the board's _Ready_ step. Set _In progress_ at the start
-  if needed. Use `gh issue develop`. Stack unblocked tasks with `gh stack` and restack after merges.
+- Follow the [shared workflow][workflow]. When starting a task from the maintainer's session request,
+  mark it _In progress_ if it is on the board and still _Todo_. Use `gh issue develop`. Stack unblocked tasks
+  with `gh stack` and restack after merges.
 - Run `git status -sb` before every edit. Only the maintainer sets priority, marks PRs ready, merges by squash
   and closes Features.
 
@@ -29,11 +30,12 @@ This repository is public. The maintainer is the owner in `.github/CODEOWNERS`.
 - **Fixtures** — use the [fixture guide](fixtures/AGENTS.md) for YAML, invalid input and review PNGs.
 - **Specs** — follow the [spec pattern][spec-pattern]. Link the slice from the issue without copying it.
 - **Briefs and handoffs** — use the [agent work guide][agent-work], including its verbatim paragraph for
-  subagents without this file. Post handoffs in chat and on the issue, never in a file.
+  subagents without this file. Hand off only when unfinished work changes hands and context is missing.
 
 ## Test budget
 
-Add a test only for a gap in contract coverage. Follow the [test rules](test/AGENTS.md) even under `src/`.
+Follow the [shared test principles][testing] and [local test rules](test/AGENTS.md), including under `src/`.
+Add a test only for a gap in contract coverage.
 
 ## Boundaries
 
@@ -46,7 +48,7 @@ Add a test only for a gap in contract coverage. Follow the [test rules](test/AGE
   decisions. Propose alternatives in the PR and follow the spec while reversible.
 - Never merge, approve, submit reviews, run or review fork PRs, edit or delete comments, tag, release,
   publish or deploy. Leave other repositories' settings, rulesets, secrets, variables, labels and workflows alone.
-  List needed settings in the handoff.
+  Tell the maintainer about needed settings in the session.
 - Write in English except for German locale fixtures. Use roles only. No personal paths, hostnames, account
   details, deployment details, private links, chat excerpts, outside branding or AI attribution.
   Use only `default` and synthetic `_test` themes. Code is MIT. Include only redistributable fonts
@@ -66,7 +68,8 @@ Add a test only for a gap in contract coverage. Follow the [test rules](test/AGE
   impact where relevant. Attach required review PNGs. Record commands, pass, fail and skip counts and gaps under
   _How it was checked_. Confirm all checks on the latest commit pass with `gh pr checks --watch`.
 
-[workflow]: https://github.com/knotum/api/blob/main/docs/process/workflow.md
+[workflow]: https://github.com/knotum/.github/blob/main/docs/workflow.md
 [template]: https://github.com/knotum/.github/blob/main/PULL_REQUEST_TEMPLATE.md
-[agent-work]: https://github.com/knotum/api/blob/main/docs/agent-work.md
-[spec-pattern]: https://github.com/knotum/site/blob/main/docs/specs/README.md
+[agent-work]: https://github.com/knotum/.github/blob/main/docs/agent-work.md
+[spec-pattern]: https://github.com/knotum/.github/blob/main/docs/spec-pattern.md
+[testing]: https://github.com/knotum/.github/blob/main/docs/testing.md
