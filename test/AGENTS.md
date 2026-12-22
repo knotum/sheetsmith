@@ -15,7 +15,7 @@ A refactor that preserves covered behaviour needs no new case.
 - No pixel or image comparisons, whole-PDF snapshots or fixed waits (E-19). Avoid testing configuration for its
   own sake.
 - Add fewer test lines than code lines, excluding fixtures. Explain any excess in one sentence in the PR.
-- In the PR, give `Tests: +N / −M cases`, list each added title and explain deleted cases.
+- Under _Testing_ in the PR, list added cases by title and explain each removal.
 
 ## Leak probe
 
