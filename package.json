@@ -34,6 +34,8 @@
     "typecheck": "tsc --noEmit",
     "schema": "node src/schema/generate.ts",
     "schema:check": "node src/schema/generate.ts --check",
+    "error-codes": "node src/generate-error-codes.ts",
+    "error-codes:check": "node src/generate-error-codes.ts --check",
     "format": "prettier --write --no-error-on-unmatched-pattern package.json tsconfig.json renovate.json toolchain.json \"*.config.{mjs,ts}\" \"{bin,src,test,themes,locales,.github}/**/*.{ts,mjs,json,yaml,yml}\"",
     "format:check": "prettier --check --no-error-on-unmatched-pattern package.json tsconfig.json renovate.json toolchain.json \"*.config.{mjs,ts}\" \"{bin,src,test,themes,locales,.github}/**/*.{ts,mjs,json,yaml,yml}\"",
     "test": "vitest run --project logic",

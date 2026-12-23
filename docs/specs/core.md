@@ -294,7 +294,8 @@ linting (KaTeX strict rejects them, verified).
 - **inline** (one paragraph, no list, no display math): `result`, captions, table heads and cells, field labels,
   choice texts, `given` labels and values, `heading`, graph `x` and `y`, note `title`.
 - **string** (never parsed): `title`, `topic`, `unit`, problem `title`, `source`, `alt`, `tags`, `authors`, code
-  `body`, `starter`.
+  `body`, `starter`. Such a field prints as written, so a gap in it would print its answer in every variant that shows
+  the field: `{{` or a `\gap` command there is an error (`lint/gap-in-string`).
 
 ### Grammar (closed)
 
@@ -341,9 +342,11 @@ Escapes follow CommonMark: a backslash before any ASCII punctuation character ma
   (`math/gap-width`). Paragraphs containing gaps use a line pitch of at least 8 mm. Math slots are
   at least `field.gap-math-min` (12 × 8 mm) and keep that size in exponents and fractions (verified).
 - **Ownership.** A gap belongs to the nearest preceding part of the same problem in document order; a part inside
-  `side.items` counts. Gaps before the first part belong to the problem. The caption of a side block's figure holds
-  no gap (`lint/gap-in-side-caption`): its owner, the parts beside it or the part before the block, would change
-  with `position` alone, and a refusal can be lifted later without breaking a document.
+  `side.items` counts. Gaps before the first part belong to the problem. The document's `lead` and `given` values
+  belong to no problem, so the key could list no answer for them: a gap there is an error
+  (`lint/gap-outside-problem`). The caption of a side block's figure holds no gap (`lint/gap-in-side-caption`): its
+  owner, the parts beside it or the part before the block, would change with `position` alone, and a refusal can be
+  lifted later without breaking a document.
 - **Alt text.** Equation alt text is `tex_blank` in `write` and `compact`, and `tex` otherwise (PDF/UA-1 requires
   alt text on every equation, verified).
 
@@ -558,8 +561,9 @@ the IR's `printed` and `printed_label` (_IR v1_). Typst reads the other strings 
 ### Error codes
 
 Every code the CLI can report is an entry of the registry [`src/error-codes.ts`](../../src/error-codes.ts), with one
-line on what is wrong and the section of this spec whose rule it enforces. New codes follow `<area>/<name>`, are added
-to the registry and are listed in the PR that adds them.
+line on what is wrong and the section of this spec whose rule it enforces. [Error codes](error-codes.md) is the list
+generated from it (`just error-codes`). New codes follow `<area>/<name>`, are added to the registry and are listed in
+the PR that adds them.
 
 A negative fixture is `fixtures/invalid/<name>.yaml` whose first line is `# expect: <code> <line>:<column>`. A
 config or discovery error needs a whole content root: `fixtures/invalid/config/<name>/`, with the expect line in the
