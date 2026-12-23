@@ -165,7 +165,8 @@ The config follows the same YAML conventions as a document (_YAML conventions_),
    theme and every theme it extends) and `build/theme-assets/`.
 3. **Render.** Typst compiles `render.typ` with `--root <content root>`, `--package-path build/_packages`,
    `--package-cache-path <tool>/vendor`, `--ignore-system-fonts`, `--ignore-embedded-fonts`, `--font-path` for the
-   fonts of the theme chain, `--creation-timestamp`, and the inputs `ir`, `mode`, `paper`, `revision`, `date`.
+   fonts of the theme chain, `--creation-timestamp`, `--pdf-standard ua-1` (every PDF is held to PDF/UA-1 unless the
+   build is told `--pdf-standard none`), and the inputs `ir`, `mode`, `paper`, `revision`, `date`.
    `render.typ` imports `@local/sheetsmith:<version>` and calls `sheet(…)`. (The name `document` would shadow
    Typst's element, verified.)
 4. **Check.** Parse Typst diagnostics (any warning fails: `typst/warning`); read the layout markers; fail on
@@ -546,7 +547,7 @@ the IR's `printed` and `printed_label` (_IR v1_). Typst reads the other strings 
 | --- | --- |
 | `sheetsmith setup` | Download, verify and cache the pinned Typst (also run by the first `build`) |
 | `sheetsmith check [slug]` | Normalise and lint, and check the fonts each document needs from the theme as `build` does (`render/missing-font`; no Typst); prints `path:line:col code message` plus an indented `hint:` per error; `--format json`; exit 1 on any error |
-| `sheetsmith build [slug] [--variant v] [--paper p] [--png]` | Normalise, stage, render, check; `--png` writes every page at 144 ppi for review |
+| `sheetsmith build [slug] [--variant v] [--paper p] [--png] [--pdf-standard ua-1\|none]` | Normalise, stage, render, check; `--png` writes every page at 144 ppi for review; Typst holds every PDF to PDF/UA-1 (the default, `ua-1`) unless told `none` |
 | `sheetsmith build --publish-dir <dir>` | Same, then publish (phase D) |
 | `sheetsmith test [--update]` | The tool repository's fixture suites |
 | `sheetsmith watch <slug> [variant]` | Live preview (phase D) |
@@ -728,7 +729,9 @@ node the renderer cannot draw yet fails with `render/not-implemented`. Each slic
   (Greek, µ, Ω, °, −, ×, ·, „“, ß survive `pdftotext`, one font).
 - _Acceptance criteria:_
   - [x] Example 1 builds in all variants without warnings and passes the leak test.
-  - [ ] One fixture passes PDF/UA-1 (`--pdf-standard ua-1`); the veraPDF check is run locally and noted in the PR.
+  - [x] One fixture passes PDF/UA-1 (`--pdf-standard ua-1`); the veraPDF check is run locally and noted in the PR.
+    (veraPDF `--flavour ua1`, run by the maintainer on 2026-12-16: PASS for all 8 PDFs of example 1, both languages.
+    PDF/UA-1 has since been the default for every build.)
 
 ### Phase C - Remaining fields, themes, page review _(needs the maintainer)_
 
