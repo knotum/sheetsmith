@@ -1,9 +1,10 @@
 // The answer key (docs/specs/core.md, Output variants, Key layout): after the title block, one line per part with
-// something to show: "1 a)" ("a)" in a document written with items), then its result and the answers of the gaps it
+// something to show: the part's `printed` form from the IR, "1 a)" ("a)" in a document written with items), composed
+// once in src/ir/references.ts as a reference to the part prints it; then its result and the answers of the gaps it
 // owns, in document order. A problem that owns gaps of its own (before its first part) gets a line before its parts,
-// under its number; in a document written with items that line has no label. The texts of correct choices come with
-// slice C1. The key never shows a prompt, a solution, an answer spec, hints or mistakes. A part beside a side block's figure
-// is listed like any other, where the block is read (slice B5: the left column first).
+// under its number from the IR; in a document written with items that line has no label. The texts of correct choices
+// come with slice C1. The key never shows a prompt, a solution, an answer spec, hints or mistakes. A part beside a side
+// block's figure is listed like any other, where the block is read (slice B5: the left column first).
 //
 // Visual details no token covers (decided in slice B2): the result and the answers follow each other on the line,
 // separated by semicolons (a middle dot read as a product beside formulas); a math gap's answer is set as a formula,
@@ -16,13 +17,6 @@
 #import "tokens.typ": size
 #import "text.typ": inline-text
 #import "math.typ": formula
-#import "part.typ": part-label
-
-/// "1 a)", or "a)" in a document written with items; joined with a no-break space, as a reference to the part prints
-/// it (`src/ir/references.ts`).
-#let key-label(problem, item, ir) = {
-  if ir.meta.shorthand { part-label(item, ir) } else { str(problem.number) + "\u{a0}" + part-label(item, ir) }
-}
 
 /// The figure and the items of a side block in reading order: the left column, then the right.
 #let reading-order(side) = if side.position == "left" { (side.figure,) + side.items } else { side.items + (side.figure,) }
@@ -94,7 +88,7 @@
         let shown = if "result" in item { (inline-text(item.result, theme),) } else { () }
         shown += answers.at(item.id, default: ()).map(answer-content)
         if shown.len() > 0 {
-          lines.push((label: key-label(problem, item, ir), shown: shown, new-page: pending))
+          lines.push((label: item.printed, shown: shown, new-page: pending))
           pending = false
         }
       }

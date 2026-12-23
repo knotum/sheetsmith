@@ -233,7 +233,7 @@
           "additionalProperties": {
             "type": "string"
           },
-          "description": "The fixed strings the document prints, by dotted locale key (problem, page, variant.solution, …) from locales/<lang>.yaml, and subject: the subject's name in the document's language."
+          "description": "The fixed strings the document prints, by dotted locale key (page, variant.solution, note.rule, …) from locales/<lang>.yaml, and subject: the subject's name in the document's language."
         },
         "problems": {
           "minItems": 1,
@@ -250,6 +250,11 @@
                 "type": "integer",
                 "minimum": 1,
                 "maximum": 9007199254740991
+              },
+              "printed": {
+                "type": "string",
+                "minLength": 1,
+                "description": "The problem as its header prints it: \"Problem 1\". Absent in a document written with items, whose problem has no header; a no-break space joins its words where it has two. The same in every variant, and the same as every reference to it prints."
               },
               "title": {
                 "type": "string",
@@ -361,6 +366,16 @@
                           "type": "string",
                           "pattern": "^[a-z]+$",
                           "description": "a, b, c, … in the order of the problem's parts."
+                        },
+                        "printed_label": {
+                          "type": "string",
+                          "minLength": 1,
+                          "description": "The label beside the prompt, in the locale's part form: \"a)\". The same in every variant."
+                        },
+                        "printed": {
+                          "type": "string",
+                          "minLength": 1,
+                          "description": "The part as the key prints it: \"1 a)\", or \"a)\" in a document written with items; a no-break space joins its words where it has two. The same in every variant, and the same as every reference to it prints."
                         },
                         "prompt": {
                           "$ref": "#/$defs/text"
@@ -820,6 +835,8 @@
                         "type",
                         "id",
                         "label",
+                        "printed_label",
+                        "printed",
                         "prompt",
                         "work",
                         "page_break"
@@ -887,6 +904,11 @@
                           "minimum": 1,
                           "maximum": 9007199254740991,
                           "description": "Figures are numbered in document order, from 1, also in rows and side blocks."
+                        },
+                        "printed": {
+                          "type": "string",
+                          "minLength": 1,
+                          "description": "The figure as its caption prints it: \"Figure 2\"; a no-break space joins its words where it has two. The same in every variant, and the same as every reference to it prints."
                         }
                       },
                       "required": [
@@ -895,7 +917,8 @@
                         "alt",
                         "width",
                         "styled",
-                        "number"
+                        "number",
+                        "printed"
                       ],
                       "additionalProperties": false
                     },
@@ -971,6 +994,11 @@
                                 "minimum": 1,
                                 "maximum": 9007199254740991,
                                 "description": "Figures are numbered in document order, from 1, also in rows and side blocks."
+                              },
+                              "printed": {
+                                "type": "string",
+                                "minLength": 1,
+                                "description": "The figure as its caption prints it: \"Figure 2\"; a no-break space joins its words where it has two. The same in every variant, and the same as every reference to it prints."
                               }
                             },
                             "required": [
@@ -979,7 +1007,8 @@
                               "alt",
                               "width",
                               "styled",
-                              "number"
+                              "number",
+                              "printed"
                             ],
                             "additionalProperties": false
                           }
@@ -1059,6 +1088,11 @@
                               "minimum": 1,
                               "maximum": 9007199254740991,
                               "description": "Figures are numbered in document order, from 1, also in rows and side blocks."
+                            },
+                            "printed": {
+                              "type": "string",
+                              "minLength": 1,
+                              "description": "The figure as its caption prints it: \"Figure 2\"; a no-break space joins its words where it has two. The same in every variant, and the same as every reference to it prints."
                             }
                           },
                           "required": [
@@ -1067,7 +1101,8 @@
                             "alt",
                             "width",
                             "styled",
-                            "number"
+                            "number",
+                            "printed"
                           ],
                           "additionalProperties": false
                         },
@@ -1126,6 +1161,16 @@
                                     "type": "string",
                                     "pattern": "^[a-z]+$",
                                     "description": "a, b, c, … in the order of the problem's parts."
+                                  },
+                                  "printed_label": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "description": "The label beside the prompt, in the locale's part form: \"a)\". The same in every variant."
+                                  },
+                                  "printed": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "description": "The part as the key prints it: \"1 a)\", or \"a)\" in a document written with items; a no-break space joins its words where it has two. The same in every variant, and the same as every reference to it prints."
                                   },
                                   "prompt": {
                                     "$ref": "#/$defs/text"
@@ -1585,6 +1630,8 @@
                                   "type",
                                   "id",
                                   "label",
+                                  "printed_label",
+                                  "printed",
                                   "prompt",
                                   "work",
                                   "page_break"
@@ -1690,6 +1737,11 @@
                           "minimum": 1,
                           "maximum": 9007199254740991,
                           "description": "Tables are numbered in document order, from 1, apart from figures."
+                        },
+                        "printed": {
+                          "type": "string",
+                          "minLength": 1,
+                          "description": "The table as its caption prints it: \"Table 1\"; a no-break space joins its words where it has two. The same in every variant, and the same as every reference to it prints."
                         }
                       },
                       "required": [
@@ -1698,7 +1750,8 @@
                         "rows",
                         "align",
                         "transpose",
-                        "number"
+                        "number",
+                        "printed"
                       ],
                       "additionalProperties": false
                     },
@@ -1987,7 +2040,7 @@
           "additionalProperties": {
             "type": "string"
           },
-          "description": "The fixed strings the document prints, by dotted locale key (problem, page, variant.solution, …) from locales/<lang>.yaml, and subject: the subject's name in the document's language."
+          "description": "The fixed strings the document prints, by dotted locale key (page, variant.solution, note.rule, …) from locales/<lang>.yaml, and subject: the subject's name in the document's language."
         },
         "problems": {
           "minItems": 1,
@@ -2004,6 +2057,11 @@
                 "type": "integer",
                 "minimum": 1,
                 "maximum": 9007199254740991
+              },
+              "printed": {
+                "type": "string",
+                "minLength": 1,
+                "description": "The problem as its header prints it: \"Problem 1\". Absent in a document written with items, whose problem has no header; a no-break space joins its words where it has two. The same in every variant, and the same as every reference to it prints."
               },
               "title": {
                 "type": "string",
@@ -2116,6 +2174,16 @@
                           "pattern": "^[a-z]+$",
                           "description": "a, b, c, … in the order of the problem's parts."
                         },
+                        "printed_label": {
+                          "type": "string",
+                          "minLength": 1,
+                          "description": "The label beside the prompt, in the locale's part form: \"a)\". The same in every variant."
+                        },
+                        "printed": {
+                          "type": "string",
+                          "minLength": 1,
+                          "description": "The part as the key prints it: \"1 a)\", or \"a)\" in a document written with items; a no-break space joins its words where it has two. The same in every variant, and the same as every reference to it prints."
+                        },
                         "prompt": {
                           "$ref": "#/$defs/student_text"
                         },
@@ -2206,6 +2274,8 @@
                         "type",
                         "id",
                         "label",
+                        "printed_label",
+                        "printed",
                         "prompt",
                         "work",
                         "page_break"
@@ -2273,6 +2343,11 @@
                           "minimum": 1,
                           "maximum": 9007199254740991,
                           "description": "Figures are numbered in document order, from 1, also in rows and side blocks."
+                        },
+                        "printed": {
+                          "type": "string",
+                          "minLength": 1,
+                          "description": "The figure as its caption prints it: \"Figure 2\"; a no-break space joins its words where it has two. The same in every variant, and the same as every reference to it prints."
                         }
                       },
                       "required": [
@@ -2281,7 +2356,8 @@
                         "alt",
                         "width",
                         "styled",
-                        "number"
+                        "number",
+                        "printed"
                       ],
                       "additionalProperties": false
                     },
@@ -2357,6 +2433,11 @@
                                 "minimum": 1,
                                 "maximum": 9007199254740991,
                                 "description": "Figures are numbered in document order, from 1, also in rows and side blocks."
+                              },
+                              "printed": {
+                                "type": "string",
+                                "minLength": 1,
+                                "description": "The figure as its caption prints it: \"Figure 2\"; a no-break space joins its words where it has two. The same in every variant, and the same as every reference to it prints."
                               }
                             },
                             "required": [
@@ -2365,7 +2446,8 @@
                               "alt",
                               "width",
                               "styled",
-                              "number"
+                              "number",
+                              "printed"
                             ],
                             "additionalProperties": false
                           }
@@ -2445,6 +2527,11 @@
                               "minimum": 1,
                               "maximum": 9007199254740991,
                               "description": "Figures are numbered in document order, from 1, also in rows and side blocks."
+                            },
+                            "printed": {
+                              "type": "string",
+                              "minLength": 1,
+                              "description": "The figure as its caption prints it: \"Figure 2\"; a no-break space joins its words where it has two. The same in every variant, and the same as every reference to it prints."
                             }
                           },
                           "required": [
@@ -2453,7 +2540,8 @@
                             "alt",
                             "width",
                             "styled",
-                            "number"
+                            "number",
+                            "printed"
                           ],
                           "additionalProperties": false
                         },
@@ -2512,6 +2600,16 @@
                                     "type": "string",
                                     "pattern": "^[a-z]+$",
                                     "description": "a, b, c, … in the order of the problem's parts."
+                                  },
+                                  "printed_label": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "description": "The label beside the prompt, in the locale's part form: \"a)\". The same in every variant."
+                                  },
+                                  "printed": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "description": "The part as the key prints it: \"1 a)\", or \"a)\" in a document written with items; a no-break space joins its words where it has two. The same in every variant, and the same as every reference to it prints."
                                   },
                                   "prompt": {
                                     "$ref": "#/$defs/student_text"
@@ -2603,6 +2701,8 @@
                                   "type",
                                   "id",
                                   "label",
+                                  "printed_label",
+                                  "printed",
                                   "prompt",
                                   "work",
                                   "page_break"
@@ -2708,6 +2808,11 @@
                           "minimum": 1,
                           "maximum": 9007199254740991,
                           "description": "Tables are numbered in document order, from 1, apart from figures."
+                        },
+                        "printed": {
+                          "type": "string",
+                          "minLength": 1,
+                          "description": "The table as its caption prints it: \"Table 1\"; a no-break space joins its words where it has two. The same in every variant, and the same as every reference to it prints."
                         }
                       },
                       "required": [
@@ -2716,7 +2821,8 @@
                         "rows",
                         "align",
                         "transpose",
-                        "number"
+                        "number",
+                        "printed"
                       ],
                       "additionalProperties": false
                     },
@@ -3139,17 +3245,17 @@
                 "table"
               ]
             },
-            "label": {
+            "printed": {
               "type": "string",
               "minLength": 1,
-              "description": "The reference as printed, the same in every variant: \"Problem 1\", \"1 b)\" (\"b)\" in a document written with items), \"Figure 2\", \"Table 1\"; a no-break space joins its words."
+              "description": "The reference as printed, the same in every variant and the same as its target's printed: \"Problem 1\", \"1 b)\" (\"b)\" in a document written with items), \"Figure 2\", \"Table 1\"; a no-break space joins its words."
             }
           },
           "required": [
             "type",
             "target",
             "kind",
-            "label"
+            "printed"
           ],
           "additionalProperties": false
         },
@@ -3538,17 +3644,17 @@
                 "table"
               ]
             },
-            "label": {
+            "printed": {
               "type": "string",
               "minLength": 1,
-              "description": "The reference as printed, the same in every variant: \"Problem 1\", \"1 b)\" (\"b)\" in a document written with items), \"Figure 2\", \"Table 1\"; a no-break space joins its words."
+              "description": "The reference as printed, the same in every variant and the same as its target's printed: \"Problem 1\", \"1 b)\" (\"b)\" in a document written with items), \"Figure 2\", \"Table 1\"; a no-break space joins its words."
             }
           },
           "required": [
             "type",
             "target",
             "kind",
-            "label"
+            "printed"
           ],
           "additionalProperties": false
         },

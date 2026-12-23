@@ -195,7 +195,7 @@ function* inCaption(figure: IrFigureFields, path: Path): Generator<IrVisit> {
  * as the table is printed.
  */
 function* inTable(
-  table: Omit<IrTable, "id" | "number">,
+  table: Omit<IrTable, "id" | "number" | "printed">,
   path: Path,
 ): Generator<IrVisit> {
   if (table.caption !== undefined) {

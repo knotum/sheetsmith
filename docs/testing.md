@@ -163,12 +163,13 @@ What the tests guard, on which layer, and how to run them. The rules for adding 
     reference in `lever`) and in one written with `items` ("a)", `pendulum`), figures ("Figure 1" and "Figure 3",
     `slit`: figures count across problems, a figure without an id counts, a figure in a solution does not); every
     reference to the target has that form in the full IR and in the student form; tables ("Table 1" and "Table 3",
-    `stretch`, slice B4: tables count across problems, a table in a solution does not), figures in `sketches` (slice
-    B5: "Figure 1" to "Figure 6" across a figure, a row, left to right, and two side blocks, the figure in a solution
-    not counted) and a part beside a side block's figure ("2 a)"), and one row gives the numbers of all tables of
-    `stretch` in the full IR and in the student form. `lint/unknown-reference` has three
-    negative fixtures, an id nothing has (`lint-unknown-reference.yaml`), `main` (`lint-reference-main.yaml`) and
-    a note's id (`lint-reference-note.yaml`), each reported at the id. Not guarded yet, because the schema rejects
+    `stretch`, slice B4: tables count across problems, a table in a solution does not), figures in `sketches` (slice B5:
+    "Figure 1" to "Figure 6" across a figure, a row, left to right, and two side blocks, the figure in a solution not
+    counted) and a part beside a side block's figure ("2 a)"); the target itself carries the same form as its `printed`
+    (which its header, caption or key line prints) in both IR forms, and a part also its `printed_label` ("a)"); and one
+    row gives the numbers of all tables of `stretch` in the full IR and in the student form. `lint/unknown-reference`
+    has three negative fixtures, an id nothing has (`lint-unknown-reference.yaml`), `main` (`lint-reference-main.yaml`)
+    and a note's id (`lint-reference-note.yaml`), each reported at the id. Not guarded yet, because the schema rejects
     the item until its slice: a reference to a code listing (slice C1), which must be `lint/unknown-reference`.
 - **Render** (Vitest with the pinned Typst, `*.render.test.ts`): builds fixture documents and reads the PDFs back -
   text, bytes, fonts and layout markers - with `unpdf` (`test/pdf.ts`; the text as the PDF maps it, without pdf.js's
@@ -184,14 +185,14 @@ What the tests guard, on which layer, and how to run them. The rules for adding 
     answer specs, hints and mistakes nowhere. With `rope` (slice B2) a text gap prints nothing in `write` and `compact`
     and its answer in `solution`, and the key has a line "1" for a problem's own gaps and, per part, the result and its
     gaps' answers in document order, separated by "; ". The expected text is written in the test from the spec's tables,
-    not taken from the renderer. A reference prints its label from the IR (slice B3), and the reference rows above pin
-    those labels by hand, so together they show that numbers and references are identical in all variants (B3's
+    not taken from the renderer. A reference prints its `printed` from the IR (slice B3), and the reference rows above
+    pin those forms by hand, so together they show that numbers and references are identical in all variants (B3's
     acceptance). With `swing` (slice B4) a note prints its kind's label, " · " and its title, then its text; a table
     "Table n" and its caption above it, then its head and its rows, a transposed table each head entry with its values
     across; a gap cell prints nothing in `write` and `compact`; and the key lists the caption's answer before the
-    cells', as it is printed above the table. With `slit` (slice B5) a numbered figure prints "Figure n" and its
-    caption below it, a figure in a solution its caption only; with `sketches` the key lists a part beside a side
-    block's figure like any other, a side block read left column first. Every fixture builds without an error.
+    cells', as it is printed above the table. With `slit` (slice B5) a numbered figure prints "Figure n" and its caption
+    below it, a figure in a solution its caption only; with `sketches` the key lists a part beside a side block's figure
+    like any other, a side block read left column first. Every fixture builds without an error.
   - **Theme switch** (same file, slice B5): `sketches` is built with the default theme and, in a temporary content root
     whose config names it, with `_test`. For each, the staged `pendulum.svg` holds the theme's text, series and grid
     colours and its body and math families (written in the test from the two `tokens.json` files), its root the body

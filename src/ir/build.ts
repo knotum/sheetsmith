@@ -11,8 +11,10 @@
  * Numbering and references (slice B3, spec: _Ids and references_): problems, part labels, figure and table numbers
  * are assigned once, from the document's structure, before any text is parsed (`numbering.ts`); the builder writes what
  * that walk assigned, and the reference resolver (`references.ts`) reads the same numbers for every `[@id]`, so a
- * reference prints the number its target carries, also when it points forward. A reference to an id that names no
- * target is `lint/unknown-reference`, at the id, like a grammar error.
+ * reference prints the number its target carries, also when it points forward. Every numbered target carries its
+ * printed form (`printed`: "Problem 1", "1 a)", "Figure 2", "Table 1") from the same function as a reference to it,
+ * and a part its label as printed beside its prompt (`printed_label`: "a)"); Typst prints these as they are. A
+ * reference to an id that names no target is `lint/unknown-reference`, at the id, like a grammar error.
  *
  * Formulas: the grammar hands every formula to the formula handler of `src/math/` (slice B1), which normalises it in
  * the document's language (its decimal separator comes from the locale), lints it with KaTeX and resolves its math
@@ -82,7 +84,11 @@ import type { GapPolicy, ParseOptions } from "../text/syntax.ts";
 import type { YamlFile } from "../yaml/load.ts";
 import { foldedLines } from "../yaml/scalar.ts";
 import { numberDocument, type Numbering } from "./numbering.ts";
-import { referenceResolver } from "./references.ts";
+import {
+  type PrintedForms,
+  printedForms,
+  referenceResolver,
+} from "./references.ts";
 import {
   IR_VERSION,
   type Ir,
@@ -196,6 +202,8 @@ class IrBuilder {
    * once the locale is loaded and the document numbered.
    */
   private parse: ParseOptions = {};
+  /** The printed forms of the document's targets, once the locale is loaded: every target carries its own. */
+  private printed: PrintedForms = { target: notLoaded, partLabel: notLoaded };
 
   constructor(yaml: YamlFile, options: IrOptions, numbering: Numbering) {
     this.yaml = yaml;
@@ -207,12 +215,12 @@ class IrBuilder {
   document(document: NormalisedDocument): Ir {
     const lang = document.lang ?? this.options.defaults.lang;
     const labels = this.labels(lang, document.subject);
+    this.printed = printedForms(labels, document.shorthand);
     this.parse = {
       formula: formulaHandler(decimalOf(labels)),
       references: referenceResolver(
         this.numbering.targets,
-        labels,
-        document.shorthand,
+        this.printed.target,
       ),
     };
     const meta = this.meta(document, lang);
@@ -223,7 +231,9 @@ class IrBuilder {
       meta,
       labels,
       problems: document.problems.map((problem, index) =>
-        this.problem(problem, document.shorthand ? [] : ["problems", index]),
+        document.shorthand
+          ? this.problem(problem, [], { header: false })
+          : this.problem(problem, ["problems", index], { header: true }),
       ),
     };
   }
@@ -279,13 +289,22 @@ class IrBuilder {
     };
   }
 
-  /** `at` is the problem's path in the file: `[]` for the `items` shorthand, whose problem is the document. */
-  private problem(problem: Problem, at: Path): IrProblem {
+  /**
+   * `at` is the problem's path in the file: `[]` for the `items` shorthand, whose problem is the document and has no
+   * `header`, so no printed form either.
+   */
+  private problem(
+    problem: Problem,
+    at: Path,
+    { header }: { readonly header: boolean },
+  ): IrProblem {
     // Gaps before the problem's first part belong to the problem; from each part on, to that part.
     const owner: Owner = { gaps: { owner: problem.id } };
+    const target = this.numbering.problem(problem);
     return {
       id: problem.id,
-      number: this.numbering.problemNumber(problem),
+      number: target.number,
+      ...optional("printed", header ? this.printed.target(target) : undefined),
       ...optional("title", problem.title),
       ...optional("source", problem.source),
       ...optional(
@@ -325,10 +344,12 @@ class IrBuilder {
       };
     }
     if ("table" in item) {
+      const target = this.numbering.table(item.table);
       return {
         ...this.table(item.table, [...at, "table"], gaps),
         ...optional("id", item.table.id),
-        number: this.numbering.tableNumber(item.table),
+        number: target.number,
+        printed: this.printed.target(target),
       };
     }
     if ("note" in item) {
@@ -407,10 +428,13 @@ class IrBuilder {
   /** `gaps` owns the gaps of the part's prompt and field labels: the part itself. */
   private part(part: Part, at: Path, gaps: GapPolicy): IrPart {
     const { solution, result, hints, mistakes } = part;
+    const target = this.numbering.part(part);
     return {
       type: "part",
       id: part.id,
-      label: this.numbering.partLabel(part),
+      label: target.label,
+      printed_label: this.printed.partLabel(target),
+      printed: this.printed.target(target),
       prompt: this.textOf(part.prompt, [...at, "prompt"], gaps),
       work: workFields(part.work).map((field, index) =>
         this.field(
@@ -550,10 +574,12 @@ class IrBuilder {
 
   /** A numbered figure: an item, or one of a row or a side block. */
   private numberedFigure(figure: Figure, at: Path, gaps: GapPolicy): IrFigure {
+    const target = this.numbering.figure(figure);
     return {
       ...this.figure(figure, at, gaps),
       ...optional("id", figure.id),
-      number: this.numbering.figureNumber(figure),
+      number: target.number,
+      printed: this.printed.target(target),
     };
   }
 
@@ -634,6 +660,13 @@ class IrBuilder {
   ): void {
     this.diagnostics.push({ code, message, hint, location });
   }
+}
+
+/** The printed forms before the document's locale is loaded: printing a target then is a bug in the builder. */
+function notLoaded(): never {
+  throw new Error(
+    "a target was printed before the document's locale was loaded",
+  );
 }
 
 /**

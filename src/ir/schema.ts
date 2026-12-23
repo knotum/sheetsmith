@@ -3,12 +3,12 @@
  * thing Typst reads (E-02). `schema/ir.v1.json` is generated from this schema (`pnpm schema`), and every fixture's
  * IR must validate against that file.
  *
- * The IR is the document after every decision the normaliser takes: the `items` shorthand is expanded, defaults
- * are applied, problems and figures are numbered, parts carry their label, every text field is its AST
- * (`src/text/nodes.ts`), and a value that the author may write in two forms has one (`work` and `solution` are
- * always lists, `break: []` lists every variant). Optional fields the author left out and that have no default are
- * absent rather than `null`. The values that the IR keeps as written reuse the document schema's definitions, so a
- * rule such as "lengths are mm or cm" has one source.
+ * The IR is the document after every decision the normaliser takes: the `items` shorthand is expanded, defaults are
+ * applied, problems, figures and tables are numbered and carry their printed form, parts carry their label and printed
+ * forms, every text field is its AST (`src/text/nodes.ts`), and a value that the author may write in two forms has one
+ * (`work` and `solution` are always lists, `break: []` lists every variant). Optional fields the author left out and
+ * that have no default are absent rather than `null`. The values that the IR keeps as written reuse the document
+ * schema's definitions, so a rule such as "lengths are mm or cm" has one source.
  *
  * Two forms share this schema (E-07, _Rules of the arc_): the **full** IR that the normaliser writes, which the
  * `solution` and `key` variants receive, and the **student** form that `write` and `compact` receive
@@ -18,9 +18,13 @@
  * Typst. `form` says which one a file holds, and the renderer refuses a full IR for a student variant.
  *
  * Numbers, part labels and references are resolved once (slice B3, `numbering.ts`, `references.ts`): a reference
- * carries its target's kind and its printed form, which the student form keeps unchanged, so every variant prints
- * the same numbers. Tables (slice B4) carry their number like figures, from a counter of their own; a table or note in
- * a solution has neither id nor number. A figure row and a side block (slice B5) hold figures of the same shape as a
+ * carries its target's kind and its printed form (`printed`), and every target that has a number carries the same
+ * form itself as `printed` ("Problem 1", "1 a)", "Figure 2", "Table 1"), which Typst prints in a problem's header, a
+ * caption and the key; a part also carries `printed_label` ("a)"), printed beside its prompt. Typst composes none of
+ * these forms. Numbered figures and tables carry `printed` even without an `id`. Figures and tables in a solution and
+ * the problem of a document written with `items` omit `printed`. The student form keeps the printed forms unchanged,
+ * so every variant prints the same numbers. Tables (slice B4) have their own counter. A table or note in a
+ * solution has neither id nor number. A figure row and a side block (slice B5) hold figures of the same shape as a
  * figure item, each with its number; a side block's `items` are text, headings and parts, and its `ratio` and
  * `position` are written out. A table's cells are inline roots like any inline field, so a gap in a cell is
  * an ordinary gap node, which the student form strips of its answer like every other. Not a stable public interface
@@ -48,6 +52,15 @@ export const ANSWER_KEYS = [
   "hints",
   "mistakes",
 ] as const;
+
+/** The printed form of a target, as `src/ir/references.ts` composes it; `what` says what it is. */
+const printed = (what: string) =>
+  z
+    .string()
+    .min(1)
+    .describe(
+      `${what}; a no-break space joins its words where it has two. The same in every variant, and the same as every reference to it prints.`,
+    );
 
 /** The schemas both forms build alike from their text roots. */
 function blocksOf<Text extends z.ZodType, Inline extends z.ZodType>({
@@ -88,6 +101,7 @@ function blocksOf<Text extends z.ZodType, Inline extends z.ZodType>({
       .describe(
         "Figures are numbered in document order, from 1, also in rows and side blocks.",
       ),
+    printed: printed('The figure as its caption prints it: "Figure 2"'),
   });
 
   const given = z.array(
@@ -152,6 +166,7 @@ function blocksOf<Text extends z.ZodType, Inline extends z.ZodType>({
         .describe(
           "Tables are numbered in document order, from 1, apart from figures.",
         ),
+      printed: printed('The table as its caption prints it: "Table 1"'),
     }),
     noteFields,
     noteItem: z.strictObject({ ...noteFields, id: id.optional() }),
@@ -183,6 +198,15 @@ function blocksOf<Text extends z.ZodType, Inline extends z.ZodType>({
         .string()
         .regex(/^[a-z]+$/)
         .describe("a, b, c, … in the order of the problem's parts."),
+      printed_label: z
+        .string()
+        .min(1)
+        .describe(
+          'The label beside the prompt, in the locale\'s part form: "a)". The same in every variant.',
+        ),
+      printed: printed(
+        'The part as the key prints it: "1 a)", or "a)" in a document written with items',
+      ),
       prompt: textRoot,
       work: z.array(workField),
       page_break: z.array(variant),
@@ -222,6 +246,9 @@ function documentOf<
   const problem = z.strictObject({
     id,
     number: z.int().min(1),
+    printed: printed(
+      'The problem as its header prints it: "Problem 1". Absent in a document written with items, whose problem has no header',
+    ).optional(),
     title: plain.optional(),
     source: plain.optional(),
     given: given.optional(),
@@ -236,7 +263,7 @@ function documentOf<
       labels: z
         .record(z.string(), z.string())
         .describe(
-          "The fixed strings the document prints, by dotted locale key (problem, page, variant.solution, …) from locales/<lang>.yaml, and subject: the subject's name in the document's language.",
+          "The fixed strings the document prints, by dotted locale key (page, variant.solution, note.rule, …) from locales/<lang>.yaml, and subject: the subject's name in the document's language.",
         ),
       problems: z.array(problem).min(1),
     })
