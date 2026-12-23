@@ -7,10 +7,11 @@ What the tests guard, on which layer, and how to run them. The rules for adding 
 
 | Command | Runs | When |
 | --- | --- | --- |
-| `just verify` | format check, lint, typecheck, generated schemas up to date, `sheetsmith check` of `fixtures/content/`, logic tests | the agent loop, before every push |
+| `just verify` | format check, lint, typecheck, generated schemas and error code list up to date, `sheetsmith check` of `fixtures/content/`, logic tests | the agent loop, before every push |
 | `just check` | `verify` plus the render tests | before a PR is done; CI on every pull request and on `main` |
 | `just format` | Prettier on code, JSON and YAML | after editing |
 | `just schema` | regenerates `schema/*.json` from the zod schemas (`verify` fails while they differ, and on a `$defs` entry without a name of its own) | after changing a schema |
+| `just error-codes` | regenerates `docs/specs/error-codes.md` from `src/error-codes.ts` (`verify` fails while they differ, and on a section the spec does not have) | after changing an error code |
 
 ## Layers
 

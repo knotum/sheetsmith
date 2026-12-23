@@ -283,6 +283,8 @@ Lint reads the YAML syntax tree. Errors:
 | `yaml/anchor-or-tag` | Any anchor, alias or tag |
 | `yaml/control-character` | Any control character other than a line feed, and a tab outside a block scalar |
 
+A file that cannot be read is `yaml/unreadable`.
+
 Table cells are strings. Inside math the normaliser replaces `µ` (U+00B5) and `μ` (U+03BC) by `\mu ` before
 linting (KaTeX strict rejects them, verified).
 
@@ -293,8 +295,10 @@ linting (KaTeX strict rejects them, verified).
 - **text** (paragraphs, lists, display math allowed): `text` item, `prompt`, `solution`, `lead`, note `text`.
 - **inline** (one paragraph, no list, no display math): `result`, captions, table heads and cells, field labels,
   choice texts, `given` labels and values, `heading`, graph `x` and `y`, note `title`.
-- **string** (never parsed): `title`, `topic`, `unit`, problem `title`, `source`, `alt`, `tags`, `authors`, code
-  `body`, `starter`.
+- **string** (never parsed): `title`, `topic`, `unit`, `level.school`, problem `title`, `source`, `alt`, `tags`,
+  `authors`, code `body`, `starter`. A gap in such a field would stay as written and print its answer wherever the
+  field shows, so `{{` or a `\gap` command is an error (`lint/gap-in-string`) in all of them but code `body` and
+  `starter`, which are open until slice C1 (_Open questions_).
 
 ### Grammar (closed)
 
@@ -312,7 +316,9 @@ linting (KaTeX strict rejects them, verified).
 
 Escapes follow CommonMark: a backslash before any ASCII punctuation character makes it literal (`\$`, `\*`, `\{`,
 `` \` ``, `\\`). Every unescaped `$` delimits math; an unpaired one is an error. Anything outside the grammar
-(headings, HTML, tables, images, raw Typst) is an error in text. Quotes are printed as typed.
+(headings, HTML, tables, images, raw Typst) is an error in text. So are a text, list
+item, formula or inline code that holds only whitespace, a gap without an answer, a link without text and `****` within
+a line (`text/empty`). Quotes are printed as typed.
 
 ### Math
 
@@ -341,9 +347,11 @@ Escapes follow CommonMark: a backslash before any ASCII punctuation character ma
   (`math/gap-width`). Paragraphs containing gaps use a line pitch of at least 8 mm. Math slots are
   at least `field.gap-math-min` (12 × 8 mm) and keep that size in exponents and fractions (verified).
 - **Ownership.** A gap belongs to the nearest preceding part of the same problem in document order; a part inside
-  `side.items` counts. Gaps before the first part belong to the problem. The caption of a side block's figure holds
-  no gap (`lint/gap-in-side-caption`): its owner, the parts beside it or the part before the block, would change
-  with `position` alone, and a refusal can be lifted later without breaking a document.
+  `side.items` counts. Gaps before the first part belong to the problem. The document's `lead` and `given` values
+  belong to no problem, so the key could list no answer for them: a gap there is an error
+  (`lint/gap-outside-problem`). The caption of a side block's figure holds no gap (`lint/gap-in-side-caption`): its
+  owner, the parts beside it or the part before the block, would change with `position` alone, and a refusal can be
+  lifted later without breaking a document.
 - **Alt text.** Equation alt text is `tex_blank` in `write` and `compact`, and `tex` otherwise (PDF/UA-1 requires
   alt text on every equation, verified).
 
@@ -535,6 +543,8 @@ the IR's `printed` and `printed_label` (_IR v1_). Typst reads the other strings 
 - Lint rejects colours or font families other than sentinels unless `styled: false`; with `styled: false`, present
   sentinels are still replaced. Besides sentinels, `none` and `#ffffff`, a styled SVG may use `inherit` and
   `url(#id)`; a gradient's stops and the fallback colour after `url()` are linted.
+- A figure file that Typst cannot read, such as an SVG that is not well-formed, fails the build
+  (`render/figure-file`), at the place Typst names in the SVG or else at `src`.
 - Smooth gradients are embedded as raster (at least 15 px/mm) inside the SVG; many-stop SVG gradients render
   unreliably in PDF viewers.
 - Phase D: `sheetsmith_figures` (matplotlib, schemdraw) writes sentinel SVGs with `svg.fonttype: none`, a fixed
@@ -558,8 +568,9 @@ the IR's `printed` and `printed_label` (_IR v1_). Typst reads the other strings 
 ### Error codes
 
 Every code the CLI can report is an entry of the registry [`src/error-codes.ts`](../../src/error-codes.ts), with one
-line on what is wrong and the section of this spec whose rule it enforces. New codes follow `<area>/<name>`, are added
-to the registry and are listed in the PR that adds them.
+line on what is wrong and the section of this spec whose rule it enforces. [Error codes](error-codes.md) is the list
+generated from it (`just error-codes`). New codes follow `<area>/<name>`, are added to the registry and are listed in
+the PR that adds them.
 
 A negative fixture is `fixtures/invalid/<name>.yaml` whose first line is `# expect: <code> <line>:<column>`. A
 config or discovery error needs a whole content root: `fixtures/invalid/config/<name>/`, with the expect line in the
@@ -790,6 +801,8 @@ For phase C (not blocking phases A and B):
 - Empty table cells that students fill in, without a fixed answer (to be allowed), together with C1's open table:
   in which variants they show, and how the hints of `text/empty` and `schema/wrong-type` change.
 - `fill` in a part inside a `side` block, which is one unbreakable unit (with C2).
+- Whether `lint/gap-in-string` covers code `body` and `starter` (with C1): `{{` is ordinary source code there, as in
+  C++ initialisers, Jinja and Go templates.
 
 For phase D: thumbnail details beyond page 1; `sheetsmith test` in a content repository; the `$schema` URL for
 content repositories; how a figure proves it matches its `params`.

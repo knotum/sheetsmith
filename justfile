@@ -1,12 +1,12 @@
 set shell := ["bash", "-cu"]
 
-# Agent loop, before every push: format, lint, typecheck, generated schemas, the fixture content and the logic tests.
+# Agent loop, before every push: format, lint, typecheck, generated files, the fixture content and the logic tests.
 verify: static-checks test
 
 # The full suite: `verify` plus the render tests with the pinned Typst.
 check: verify test-render
 
-static-checks: format-check lint typecheck schema-check content-check
+static-checks: format-check lint typecheck schema-check error-codes-check content-check
 
 lint:
     pnpm lint
@@ -20,6 +20,13 @@ schema:
 
 schema-check:
     pnpm schema:check
+
+# docs/specs/error-codes.md is generated from src/error-codes.ts: `just error-codes` writes it, `error-codes-check` compares.
+error-codes:
+    pnpm error-codes
+
+error-codes-check:
+    pnpm error-codes:check
 
 # The fixture content repository checks clean: no lint rule flags valid content.
 content-check:
