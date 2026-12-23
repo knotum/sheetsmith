@@ -1,8 +1,8 @@
 # Content wider than where it stands (slice B4), each layout/oversize where it is written: a gap in a caption wider
 # than the page, a gap wider than its cell, a transposed series whose numbers do not fit its cells, with a gap wider
 # than its cell after a gap cell, which Typst draws first, and a table whose widths leave its auto column no room, so
-# that it runs into the margin. write and compact fail at every gap, solution only at the numbers and the margin; the
-# key prints no table and builds.
+# that it runs into the margin. write and compact fail at every gap, solution at the numbers, the margin and the two
+# cells of the series whose answers or words are wider than they are (#34); the key prints no table and builds.
 schema: 1
 kind: worksheet
 title: Tables too narrow
@@ -22,8 +22,8 @@ items:
         - ['1.00', 'about {{2.0 s | width=l}}']
   - table:
       transpose: true
-      head: [Length in m, Period in s]
-      align: [decimal, left]
+      head: [l, T]
+      align: [decimal, decimal]
       rows:
         - ['0.25', 'about {{1.0 s | width=l}}']
         - ['{{0.50 | width=s}}', '1.42']

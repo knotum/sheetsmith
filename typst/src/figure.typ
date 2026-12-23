@@ -24,7 +24,7 @@
 
 #import "tokens.typ": size
 #import "text.typ": inline-text
-#import "markers.typ": column-marker, unit
+#import "markers.typ": column-marker, piece-marker, placed, unit
 
 /// The image format of a staged file, from its extension: svg, png or jpg.
 #let format-of(src) = lower(src.split(".").last())
@@ -49,6 +49,7 @@
 #let figure-body(item, theme, figure-bytes) = block(width: 100%, align(center, {
   figure-image(item, figure-bytes)
   let caption = figure-caption(item, theme)
+  if "caption" in item { piece-marker(item.caption, caption) }
   if caption != none { block(above: size(theme.space.paragraph), caption) }
 }))
 
@@ -68,7 +69,9 @@
     .enumerate()
     .map(((index, figure)) => block(width: 100%, {
       column-marker(at, index)
-      figure-caption(figure, theme)
+      let caption = figure-caption(figure, theme)
+      if "caption" in figure { piece-marker(figure.caption, caption) }
+      caption
     }))
   unit((block: at), above: above, pad(left: indent, grid(
     columns: (1fr,) * figures.len(),
@@ -87,6 +90,7 @@
   (block: at),
   above: size(theme.space.part),
   layout(region => {
+    let item = placed(item, at)
     let gutter = size(theme.space.label-gutter)
     let space = size(theme.space.block)
     let figure-width = item.ratio * (region.width - gutter)

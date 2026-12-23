@@ -1,0 +1,52 @@
+# Words, formulas and inline code that no line break can split, wider than their table column or their column of a side
+# block (#34): each fails with layout/oversize at its head entry, cell or field, in the variants that print it. The text
+# between them breaks into lines and must not be reported: long cells of short words, a formula with operators, a cell
+# whose column is as wide as its text, a gap that takes the rest of its line.
+schema: 1
+kind: worksheet
+lang: de
+title: Wörter breiter als ihre Spalte
+subject: physics
+level: { from: 9 }
+topic: Schwingungen
+items:
+  - table:
+      head: [Größe, Schwingungsdauermessung, Text]
+      widths: [0.2, 0.2, auto]
+      rows:
+        - [Länge des Fadens in Metern, 'von der Fadenlängenabhängigkeit', kurz]
+        - ['$T = a + b + c + d + e + f + g + h$', '$\frac{a + b + c + d + e + f + g + h}{2}$', kurz]
+        - ['eine Schwingung hin und her', 'mit `mittlere_schwingungsdauer`', kurz]
+        - ['{{Schwingungsdauerverlängerung | width=s}}', 'zwei Schwingungen hin und her', kurz]
+  - side:
+      ratio: 0.8
+      figure:
+        src: figures/pole.svg
+        alt: Eine Stange.
+        caption: Eine Stange und noch eine Stange.
+        width: 0.2
+        source: Drawn for the Sheetsmith fixtures
+        license: MIT
+      items:
+        - part:
+            id: beside
+            prompt: |
+              Miss die Zeit.
+
+              - Beschreibe die Schwingungsdauermessung.
+            solution:
+              - text: Zeit für zehn Perioden durch zehn.
+              - text: Eine Reaktionszeitverzögerung stört.
+            result: Die Schwingungsdauerbestimmung gelingt.
+  - side:
+      ratio: 0.2
+      position: left
+      figure:
+        src: figures/pole.svg
+        alt: Eine Stange.
+        caption: Die Schwingungsdauermessung.
+        source: Drawn for the Sheetsmith fixtures
+        license: MIT
+      items:
+        - heading: 'Dauer {{einer Schwingung | width=line}}'
+        - text: 'Eine Schwingungsdauermessung braucht {{Geduld | width=line}}.'

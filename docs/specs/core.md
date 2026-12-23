@@ -458,6 +458,10 @@ A unit taller than the text area fails with `layout/oversize` and the id of its 
 start and an end marker per unit. The CLI fails the build when an end marker lies below the text area or on another
 page than its start marker (Typst lets an oversize unbreakable block run off the page silently, verified).
 
+In a table's cells and head and in the columns of a `side` block, a piece that no line break can split (a word, an
+inline formula between two of its operators, inline code, a gap) and that is wider than its column fails with
+`layout/oversize` at its cell or field. Typst's own line breaker decides what a piece is.
+
 ## Theme
 
 `tokens.json` is the single source for Typst and figure scripts; it is validated against `schema/tokens.v1.json`

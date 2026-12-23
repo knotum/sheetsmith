@@ -27,8 +27,13 @@
  * wider than its cell past the cell's edges, over the next cell or off the page, without a warning, and `measure`
  * cannot tell, as it returns at most the width it is given. `wideCellDiagnostics` fails such a number with
  * `layout/oversize` at the cell, and a column that is left no room or ends right of the text area: Typst gives an
- * auto column no width at the text area's edge when the shares in `widths` leave it no room. A long word or a formula wider than its column is not
- * caught yet.
+ * auto column no width at the text area's edge when the shares in `widths` leave it no room.
+ *
+ * In the text of a cell, a head entry or a column of a side block, a piece the line breaker cannot split (a word, a
+ * formula between two of its operators, inline code between two spaces) may be wider than its room. The package finds
+ * such a piece with Typst's own line breaker (`too-wide` in `markers.typ`) and reports it, and only it: a cell's end
+ * marker gives the piece's width, and a text beside a side block's figure (its caption too) gets a marker with its
+ * place in the block. `widePieceDiagnostics` fails each with `layout/oversize` at its cell or field.
  *
  * Gaps (slice B2) carry markers too, at the top left and the bottom right corner of each blank and slot
  * (`typst/src/gaps.typ`): `gapBoxes` reads their size and place back, which is how the render tests check the gap
@@ -78,6 +83,11 @@ const blockUnit = {
   inset: z.number().optional(),
   room: z.number().optional(),
   least: z.number().optional(),
+  /**
+   * A table cell's end marker, with its column, when a piece of its text that cannot break is wider than its room: the
+   * width of the widest such piece, in points.
+   */
+  piece: z.number().optional(),
 };
 
 const marker = z.union([
@@ -108,11 +118,23 @@ const columnMarker = z.strictObject({
   y: z.number(),
 });
 
+/**
+ * A text of the side block `block` that holds a piece wider than its room, by the keys and indices that lead to it in
+ * the IR's block, with the width of its widest piece and the room, in points.
+ */
+const pieceMarker = z.strictObject({
+  block: z.array(z.int().min(0)).length(2),
+  path: z.array(z.union([z.string(), z.int().min(0)])).min(1),
+  piece: z.number(),
+  room: z.number(),
+});
+
 const layoutReportSchema = z.strictObject({
   /** The bottom and right edges of the text area, from the top and the left of the page, in points. */
   area: z.strictObject({ bottom: z.number(), right: z.number() }),
   units: z.array(marker),
   gaps: z.array(gapMarker),
+  pieces: z.array(pieceMarker),
   columns: z.array(columnMarker),
 });
 
@@ -400,6 +422,7 @@ interface CellBox {
   readonly left: number;
   readonly right: number;
   readonly least?: number;
+  readonly piece?: number;
 }
 
 /** Every table cell of `report`, once each (a repeated head is laid out again on every page), in document order. */
@@ -407,9 +430,15 @@ function cellBoxes(report: LayoutReport): CellBox[] {
   const found = new Map<string, CellBox>();
   for (const marker of report.units) {
     if (!("block" in marker) || marker.column === undefined) continue;
-    const { block, row = 0, column, x, inset = 0, room = 0, least } = marker;
+    const { block, row = 0, column, x, inset = 0, room = 0 } = marker;
+    const { least, piece } = marker;
     const key = JSON.stringify([block, row, column]);
-    if (found.has(key)) continue;
+    const known = found.get(key);
+    // The end marker of a cell with a piece too wide for it.
+    if (known !== undefined && piece !== undefined) {
+      found.set(key, { ...known, piece });
+    }
+    if (known !== undefined) continue;
     const left = x + inset;
     found.set(key, {
       block,
@@ -467,8 +496,9 @@ const roomInTable = (table: MarkedTable): string =>
     ? "A transposed table has a column per row, so its rows share the width: shorten the values, or split the table into two."
     : "Shorten the cell, or give its column more of the width (widths).";
 
-/** Points in millimetres, rounded, for a message. */
-const mm = (points: number): string => ((points * 25.4) / 72).toFixed(0);
+/** Points in millimetres, rounded to `digits` decimals, for a message. */
+const mm = (points: number, digits = 0): string =>
+  ((points * 25.4) / 72).toFixed(digits);
 
 /**
  * `layout/oversize` for each printed column of a table in `report` that is left no room or runs past the right edge
@@ -558,6 +588,82 @@ function columnBoxes(report: LayoutReport, ir: Ir): ColumnBox[] {
     right: x + room,
     hint: COLUMN_HINTS[typeof column === "number" ? "row" : column],
   }));
+}
+
+/** What a line break cannot split, for a message: Typst does not say which piece of the text it is. */
+const PIECE = "a word, formula, inline code or gap";
+
+/** How to get rid of a piece that is too wide, whatever it stands in. */
+const PIECE_HINT =
+  "A line breaks between words, after a hyphen, and in a formula after an operator or a relation: use shorter words, or a hyphen where a long one may break.";
+
+/**
+ * `layout/oversize` for each table cell and head entry, and for each text in a column of a side block, that holds a
+ * piece no line break can split wider than its room, at that cell or field. `reported` are the places of the gaps
+ * that do not fit (`wideGapDiagnostics`): a gap is such a piece too, and is not reported twice.
+ *
+ * @throws {Error} for a marker whose text the IR does not hold: a bug in Sheetsmith
+ */
+export function widePieceDiagnostics(
+  report: LayoutReport,
+  ir: Ir,
+  variant: Variant,
+  locate: (path: Path) => SourceLocation,
+  reported: readonly Diagnostic[],
+): Diagnostic[] {
+  const oversize = (
+    where: string,
+    piece: number,
+    room: number,
+    hint: string,
+    path: Path,
+  ): Diagnostic => ({
+    code: "layout/oversize",
+    message: `${PIECE} in ${where} is ${mm(piece, 1)} mm wide, wider than its room (${mm(room, 1)} mm), in ${variant}`,
+    hint: `${PIECE_HINT} ${hint}`,
+    location: locate(path),
+  });
+  const cells = cellBoxes(report).flatMap((cell) => {
+    if (cell.piece === undefined) return [];
+    const { table, what, path } = cellAt(ir, cell);
+    const room = cell.right - cell.left;
+    return [oversize(what, cell.piece, room, roomInTable(table), path)];
+  });
+  const texts = report.pieces.map(({ block: at, path: keys, piece, room }) => {
+    const { block } = blockAt(ir, at);
+    const column = keys[0] === "figure" ? "figure" : "items";
+    return oversize(
+      `the ${column} column of ${blockName(block)}`,
+      piece,
+      room,
+      COLUMN_HINTS[column],
+      textPath(ir, block, keys),
+    );
+  });
+  const known = new Set(
+    reported.map(({ location }) => JSON.stringify(location)),
+  );
+  return [...cells, ...texts].filter(
+    ({ location }) => !known.has(JSON.stringify(location)),
+  );
+}
+
+/** The path in the file of the text that `keys` lead to from `block` in the IR, as the walk over the IR names it. */
+function textPath(
+  ir: Ir,
+  block: MarkedBlock,
+  keys: readonly (string | number)[],
+): Path {
+  let value: unknown = block;
+  for (const key of keys) {
+    value = (value as Record<string | number, unknown> | undefined)?.[key];
+  }
+  const [first] =
+    (value as { children?: unknown[] } | undefined)?.children ?? [];
+  for (const visit of walkIr(ir)) {
+    if (visit.kind === "node" && visit.node === first) return visit.path;
+  }
+  throw new Error(`no text at ${JSON.stringify(keys)} of a side block`);
 }
 
 /** Whether `path` is a table cell's, in a row: a head holds no gap (`lint/gap-in-table-head`). */

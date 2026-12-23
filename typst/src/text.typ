@@ -10,6 +10,7 @@
 #import "tokens.typ": size
 #import "math.typ": formula
 #import "gaps.typ": block-has-gap, pitched, text-gap
+#import "markers.typ": piece-marker
 
 #let not-implemented(type) = panic(
   "sheetsmith: render/not-implemented: " + type + " (the CLI should have refused this document)",
@@ -56,21 +57,30 @@
   nodes.enumerate().map(((index, node)) => shown(index, node)).join()
 }
 
+/// `nodes` to measure rather than to draw (markers.typ, `too-wide`): a gap of width `line`, which takes the rest of
+/// its line and would make every line look full, is as wide as its blank must be at least.
+#let measurable(nodes, theme) = {
+  let shown(node) = inline-node(node, theme, boxed: true) + if ends-line(node) { linebreak() }
+  nodes.map(shown).join()
+}
+
 /// A heading inside a problem or a solution at `level` of the document's outline, which body.typ decides from the
 /// structure around it (PDF/UA-1 lets no level be skipped). It is set in size.label and semibold at every level, so
 /// its look does not change with its level: the content's own text style overrides the heading's show rules.
-#let sub-heading(level, root, theme) = heading(
-  level: level,
-  text(size: size(theme.size.label), weight: "semibold", inlines(root.children, theme)),
-)
+#let sub-heading(level, root, theme) = {
+  let styled = text.with(size: size(theme.size.label), weight: "semibold")
+  piece-marker(root, styled(measurable(root.children, theme)))
+  heading(level: level, styled(inlines(root.children, theme)))
+}
 
 /// A value of the text class `inline`: one paragraph's content; `boxed` where it is set in a box (inline-node).
 #let inline-text(root, theme, boxed: false) = inlines(root.children, theme, boxed: boxed)
 
 /// One block: a paragraph, a flat list of inline items, or display math. A block with gaps gets the gap line pitch.
-/// `lead` is set at the start of a paragraph (a part's label, part.typ).
-#let block-node(node, theme, lead: none) = {
-  let body = if node.type == "paragraph" {
+/// `lead` is set at the start of a paragraph (a part's label, part.typ). `root` is the text the block belongs to, whose
+/// place a piece wider than the column is reported at.
+#let block-node(node, theme, root, lead: none) = {
+  let set-with(inlines, lead: none) = if node.type == "paragraph" {
     par(lead + inlines(node.children, theme))
   } else if node.type == "list" {
     let items = node.items.map(item => inlines(item, theme))
@@ -80,10 +90,12 @@
   } else {
     not-implemented(node.type)
   }
+  let body = set-with(inlines, lead: lead)
+  piece-marker(root, set-with(measurable))
   if block-has-gap(node) { pitched(theme, body) } else { body }
 }
 
 /// A value of the text class `text`: its blocks in order; `lead` starts the first block when it is a paragraph.
 #let text-blocks(root, theme, lead: none) = {
-  root.children.enumerate().map(((index, node)) => block-node(node, theme, lead: if index == 0 { lead })).join()
+  root.children.enumerate().map(((index, node)) => block-node(node, theme, root, lead: if index == 0 { lead })).join()
 }

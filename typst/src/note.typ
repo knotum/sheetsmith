@@ -9,7 +9,7 @@
 
 #import "tokens.typ": paint, size
 #import "text.typ": inline-text, text-blocks
-#import "markers.typ": unit
+#import "markers.typ": piece-marker, unit
 
 /// The note `item` (an item or a solution block), `above` the space before it and `indent` its left inset; `at`
 /// names it in the layout markers.
@@ -22,10 +22,12 @@
     radius: size(theme.radius.note),
     inset: size(theme.space.paragraph),
     {
-      block(below: size(theme.space.paragraph), {
+      let line = {
         text(weight: "semibold", fill: paint(theme.color.accent), ir.labels.at("note." + item.kind))
         if "title" in item [ · #text(weight: "semibold", inline-text(item.title, theme))]
-      })
+      }
+      if "title" in item { piece-marker(item.title, line) }
+      block(below: size(theme.space.paragraph), line)
       text-blocks(item.text, theme)
     },
   )),

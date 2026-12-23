@@ -16,7 +16,7 @@
 #import "text.typ": block-node, inline-text, not-implemented, sub-heading, text-blocks
 #import "fields.typ": field-parts
 #import "gaps.typ": highlighted
-#import "markers.typ": unit
+#import "markers.typ": piece-marker, unit
 #import "table.typ": table-with-caption
 #import "note.typ": note-block
 #import "figure.typ": figure-block, figure-row
@@ -110,7 +110,7 @@
     let (..before, last) = entry.content.children
     text-blocks((..entry.content, children: before), theme)
     let keep = if last.type == "paragraph" { kept } else { as-it-is }
-    end = keep(block-node(last, theme))
+    end = keep(block-node(last, theme, entry.content))
   } else {
     let keep = if entry.type == "heading" { as-it-is } else { kept }
     end = keep(solution-block(entry, ir, theme, at, figure-bytes, level))
@@ -139,7 +139,11 @@
       stroke: (left: rule(theme.stroke.rule, theme.color.accent)),
       inset: (left: size(theme.space.paragraph)),
       {
-        let result = if "result" in item { par(highlighted(theme, inline-text(item.result, theme))) }
+        let result = if "result" in item {
+          let line = highlighted(theme, inline-text(item.result, theme))
+          piece-marker(item.result, line)
+          par(line)
+        }
         for (index, entry) in solution.enumerate() {
           if result != none and index == solution.len() - 1 {
             solution-end(entry, result, ir, theme, at + (index,), figure-bytes, level)

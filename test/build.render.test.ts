@@ -36,7 +36,8 @@
  * gaps they own. Built with the default and the `_test` theme, its staged SVGs hold each theme's colours and fonts in
  * place of the sentinels, and its PDFs embed the theme's fonts. A figure, a figure row or a side block taller than a
  * page, and a gap wider than its column, fail with `layout/oversize` (`tall`, `narrow`); a figure whose font the theme
- * lacks with `render/missing-font` (`foreign`), and one Typst cannot read with `render/figure-file` (`broken`).
+ * lacks with `render/missing-font` (`foreign`), and one Typst cannot read with `render/figure-file` (`broken`). A word,
+ * formula or inline code wider than its table cell or side column fails with `layout/oversize` (`wideword`, #34).
  *
  * Locales and fonts (slice B6): every font a PDF of the fixture content root embeds is a file of the theme's `fonts/`;
  * `glyphs`, in German, keeps Greek letters, µ, Ω, °, −, ×, ·, „“ and ß in its text layer, set in the body font with
@@ -705,7 +706,8 @@ it("two builds of ramp give the same bytes in every variant", async () => {
 // (slice B4), and fill, whose field of size fill comes with slice C2. tall also has a figure and a side block taller
 // than a page, narrow gaps wider than their column in a side block and a figure row, foreign a figure in a font the
 // theme lacks, and broken a figure whose SVG is not well-formed (slice B5). None may leave a PDF of a failed variant, not even one of an earlier build; the variants of
-// oversize without its field, of tall and narrow without their body (key), and of widegap without blanks, build.
+// oversize without its field, of tall, narrow and wideword without their body (key), and of widegap without blanks,
+// build. wideword holds words, a formula and inline code wider than their table or side column (#34).
 it("an oversize part or gap fails with layout/oversize at its place, a fill field with render/not-implemented", async () => {
   const fixture = path.join(root, "..", "render", "refused");
   // The outputs of an earlier build that a refused document must not keep.
@@ -743,7 +745,7 @@ it("an oversize part or gap fails with layout/oversize at its place, a fill fiel
     },
     // The caption's gap at the caption, although it is written after the head and the rows; each gap in a cell, and
     // the decimal numbers of the transposed series once, at the cell; the gap cell of the series, drawn before the
-    // wide gap, is not reported. The auto column left no room by widths, once, at its head entry. The gap beside the
+    // wide gap, is not reported, but its answer is, and so is the word beside the wide gap (once with it). The auto column left no room by widths, once, at its head entry. The gap beside the
     // side block's figure at the part's prompt, the one in the figure row at the caption.
     ...["write", "compact", "solution"]
       .flatMap((variant) => [
@@ -760,7 +762,14 @@ it("an oversize part or gap fails with layout/oversize at its place, a fill fiel
               ["65:18", "a gap 80 mm wide runs past its column (51 mm)"],
             ]),
         ["28:12", "the numbers of head entry 1 of table 2"],
+        ["29:34", "the numbers of head entry 2 of table 2"],
         ["43:40", "head entry 3 of table 3 is left no room"],
+        ...(variant === "solution"
+          ? [
+              ["29:12", "cell 1 of row 2 of table 2 is"],
+              ["28:20", "cell 2 of row 1 of table 2 is"],
+            ]
+          : []),
       ])
       .map(([at, message]) => ({
         code: "layout/oversize",
@@ -802,6 +811,33 @@ it("an oversize part or gap fails with layout/oversize at its place, a fill fiel
       message: `a gap 300 mm wide runs off the right edge of the page in ${variant ?? ""}`,
       at: `documents/physics/widegap/document.yaml:${at ?? ""}`,
     })),
+    // Each piece no line break can split at its head entry, cell or field; none of the text that breaks between them.
+    // The gap cell's answer, the solution's second block and the result only where they are printed.
+    ...["write", "compact", "solution"].flatMap((variant) =>
+      [
+        ["14:21", "head entry 2 of table 1"],
+        ["17:40", "cell 2 of row 1 of table 1"],
+        ["18:51", "cell 2 of row 2 of table 1"],
+        ["19:43", "cell 2 of row 3 of table 1"],
+        ...(variant === "solution"
+          ? [["20:12", "cell 1 of row 4 of table 1"]]
+          : []),
+        ["33:21", "the items column of the side block of figure 1"],
+        ...(variant === "solution"
+          ? [
+              ["39:17", "the items column of the side block of figure 1"],
+              ["40:21", "the items column of the side block of figure 1"],
+            ]
+          : []),
+        ["47:18", "the figure column of the side block of figure 2"],
+      ].map(([at, where]) => ({
+        code: "layout/oversize",
+        message: expect.stringMatching(
+          new RegExp(`in ${where ?? ""} is .* in ${variant}$`),
+        ) as string,
+        at: `documents/physics/wideword/document.yaml:${at ?? ""}`,
+      })),
+    ),
   ]);
   expect(
     built.outputs.map(({ slug, variant }) => `${slug}, ${variant}`),
@@ -813,6 +849,7 @@ it("an oversize part or gap fails with layout/oversize at its place, a fill fiel
     "tall, key",
     "widegap, solution",
     "widegap, key",
+    "wideword, key",
   ]);
   expect(
     readdirSync(path.join(fixture, "build", "oversize")).filter((file) =>

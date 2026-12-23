@@ -13,9 +13,8 @@
 // layout markers of its printed row (markers.typ), so the CLI fails a row taller than the text area with
 // layout/oversize at that row (src/render/layout.ts); Typst would let it run off the page without a warning. The
 // repeated head carries its markers on every page; the CLI pairs a unit's markers in order. A cell's markers also
-// give its column, so the CLI fails a gap or a decimal number wider than its cell (layout/oversize at the cell):
-// Typst would set it over the next cell or off the page. A long word or a formula wider than its column is not
-// caught yet (Typst cannot measure what does not fit, markers.typ).
+// give its column, so the CLI fails a gap, a decimal number, or a word, formula or inline code (markers.typ,
+// `too-wide`) wider than its cell (layout/oversize at the cell): Typst would set it over the next cell or off the page.
 //
 // Visual details no token covers (decided in slice B4, settled in the phase C page review): the table stands at the
 // start of the column, not centred; the head row (with transpose, the label column) is semibold on color.surface;
@@ -34,7 +33,7 @@
 #import "tokens.typ": paint, rule, size
 #import "text.typ": inline-text
 #import "gaps.typ": gap-width, highlighted, marked
-#import "markers.typ": unit
+#import "markers.typ": piece-marker, unit
 
 /// Whether the cell `root` is exactly one text gap: an empty cell to fill in.
 #let is-gap-cell(root) = root.children.len() == 1 and root.children.first().type == "gap"
@@ -81,11 +80,22 @@
     (before: widest(0), after: widest(1))
   })
 
-  // A printed cell: its content, and the width of content that cannot break (a decimal cell's halves), if known.
+  // A printed cell: its content (`body`) and what of it must fit the cell: content whose lines break (`pieces`: each
+  // piece no break can split) or the width of content that never breaks (`least`: a decimal cell's halves). A gap
+  // cell's blank is no wider than its cell; its answer is content like any other.
   let value(entry, cell) = {
-    if is-gap-cell(cell) { return (body: gap-cell(cell.children.first(), theme, gap-height)) }
+    if is-gap-cell(cell) {
+      let node = cell.children.first()
+      return (
+        body: gap-cell(node, theme, gap-height),
+        ..if "answer" in node { (pieces: highlighted(theme, node.answer)) },
+      )
+    }
     let widths = decimal.at(entry)
-    if widths == none or not is-plain(cell) { return (body: inline-text(cell, theme, boxed: true)) }
+    if widths == none or not is-plain(cell) {
+      let body = inline-text(cell, theme, boxed: true)
+      return (body: body, pieces: body)
+    }
     let (before, after) = split-decimal(cell)
     // A stack, not two boxes in a line: a line could break between two boxes, and a column narrower than the number
     // would print its halves on two lines. A stack never breaks; one wider than its cell fails with layout/oversize
@@ -99,7 +109,10 @@
       least: widths.before + widths.after,
     )
   }
-  let head(entry) = (body: text(weight: "semibold", inline-text(item.head.at(entry), theme, boxed: true)))
+  let head(entry) = {
+    let body = text(weight: "semibold", inline-text(item.head.at(entry), theme, boxed: true))
+    (body: body, pieces: body)
+  }
 
   // The printed rows, the head row first unless transposed.
   let printed = if item.transpose {
@@ -117,6 +130,7 @@
         column: column,
         inset: inset.x,
         least: cell.at("least", default: none),
+        pieces: cell.at("pieces", default: none),
       )))
 
   let columns = if item.transpose {
@@ -150,11 +164,9 @@
   let label = if "printed" in item { text(weight: "semibold", item.printed) }
   let caption = if "caption" in item { inline-text(item.caption, theme) }
   if label == none and caption == none { return }
-  block(
-    below: size(theme.space.paragraph),
-    sticky: true,
-    text(size: size(theme.size.caption), (label, caption).filter(part => part != none).join(h(0.6em))),
-  )
+  let line = text(size: size(theme.size.caption), (label, caption).filter(part => part != none).join(h(0.6em)))
+  if "caption" in item { piece-marker(item.caption, line) }
+  block(below: size(theme.space.paragraph), sticky: true, line)
 }
 
 /// The table `item` with its caption, `above` the space before it; `at` names it in the layout markers.

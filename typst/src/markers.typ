@@ -14,6 +14,35 @@
 
 #import "tokens.typ": size
 
+/// A piece may be this much wider than its room: Typst's lengths are floating point, and nobody sees a hair.
+#let width-tolerance = 0.1pt
+
+/// The width of the widest piece of `body` that no line break can split (a word, a formula between two of its
+/// operators, inline code between two spaces, a gap), when it is wider than `room`; else none. Needs a context.
+///
+/// Typst has no function for it, but `measure(width: w, …)` tells: it returns the width of the longest line, at most
+/// `w`. The line breaker sets a line longer than `w` only for a piece that is itself wider than `w`, so the result is
+/// exactly `w` when a piece does not fit, and less when every line does (verified with Typst 0.15.1). So Typst's own
+/// line breaker decides what a piece is, with the language, the hyphenation and the styles of the text. A justified
+/// line may be set tighter than it measures, so the lines are measured unjustified, which breaks no piece. Content that
+/// just fills its room, as the widest cell of an auto column does, also measures `w`; it is told apart by measuring it
+/// once more, a hair wider. The width of a piece that does not fit, for the message only, is then narrowed down to a
+/// hair by halving.
+#let too-wide(body, room) = {
+  let body = {
+    set par(justify: false, linebreaks: "simple")
+    body
+  }
+  let fills(width) = measure(width: width, body).width > width - width-tolerance / 100
+  if room <= 0pt or not fills(room) or not fills(room + width-tolerance) { return none }
+  let (low, high) = (room, measure(body).width)
+  while high - low > width-tolerance {
+    let middle = (low + high) / 2
+    if fills(middle) { low = middle } else { high = middle }
+  }
+  high
+}
+
 /// An unbreakable unit with its markers. `key` names it for the CLI: `(part: id, field: n)` for a part's units, the
 /// part's prompt with its first field being field 0; `(block: at)` for a note, a figure, a figure row and a side block,
 /// and `(block: at, row: n)` for the cells of a table's printed row n (from 0, the head row first unless transposed),
@@ -30,8 +59,10 @@
 /// top left corner, beside the block rather than in it: the block is only as wide as its content, and the cell's
 /// alignment moves it right in a right, centre or decimal column, with any marker inside it (verified with Typst
 /// 0.15.1); a block as wide as the cell would widen an auto column to the text column. A table cell never breaks
-/// (table.typ), so the marker stays on the block's page. Further arguments go to the block (its spacing).
-#let unit(key, body, column: none, inset: 0pt, least: none, ..args) = {
+/// (table.typ), so the marker stays on the block's page. `pieces` is the cell's content whose lines break; the
+/// end marker gives the cell's `column` and the width of its widest piece (`piece`) only when that is wider than the
+/// room (`too-wide`). Further arguments go to the block (its spacing).
+#let unit(key, body, column: none, inset: 0pt, least: none, pieces: none, ..args) = {
   if column != none {
     place(top + left, layout(region => {
       let cell = (column: column, inset: inset / 1pt, room: (region.width - 2 * inset) / 1pt)
@@ -40,9 +71,13 @@
     }))
   }
   block(breakable: false, ..args, layout(region => {
-    let height = measure(width: region.width, body).height
+    let (width, height) = measure(width: region.width, body)
     if column == none { [#metadata((edge: "start", ..key))<sheetsmith-unit>] }
-    place(top + left, dy: height, [#metadata((edge: "end", ..key))<sheetsmith-unit>])
+    // Only content as wide as its cell can hold a piece that is wider: the others need no measuring of their own.
+    let full = pieces != none and width > region.width - width-tolerance
+    let piece = if full { too-wide(pieces, region.width - 2 * inset) }
+    let wide = if piece != none { (column: column, piece: piece / 1pt) }
+    place(top + left, dy: height, [#metadata((edge: "end", ..key, ..wide))<sheetsmith-unit>])
     body
   }))
 }
@@ -53,6 +88,29 @@
 #let column-marker(at, column) = layout(region => place(top + left, [
   #metadata((block: at, column: column, room: region.width / 1pt))<sheetsmith-column>
 ]))
+
+/// `value`, a part of the IR, with its place added to every text root in it, `(block: at, path: …)`: the keys and
+/// indices that lead to the root from the block at `at`. So `piece-marker` checks and names the text of a side block,
+/// whatever draws it.
+#let placed(value, at, path: ()) = if type(value) == array {
+  value.enumerate().map(((index, entry)) => placed(entry, at, path: path + (index,)))
+} else if type(value) == dictionary {
+  if value.at("type", default: none) == "root" { (..value, place: (block: at, path: path)) } else {
+    value.pairs().map(((key, entry)) => (key, placed(entry, at, path: path + (key,)))).to-dict()
+  }
+} else { value }
+
+/// For a text `root` in a column of a side block (`placed`; nothing elsewhere), a marker with its place when a piece of
+/// `body`, the root as it is drawn, is wider than the room it has here (`too-wide`): Typst would set it over the next
+/// column without a warning. It goes before the block that holds the text, in the same column.
+#let piece-marker(root, body) = if "place" in root {
+  place(top + left, layout(region => {
+    let piece = too-wide(body, region.width)
+    if piece != none [
+      #metadata((..root.place, piece: piece / 1pt, room: region.width / 1pt))<sheetsmith-piece>
+    ]
+  }))
+}
 
 /// The bottom and right edges of the text area in points from the top and the left of the page, once per sheet: the
 /// line no unit may cross, and where a gap of width `line` ends.
@@ -65,7 +123,8 @@
 
 /// What `typst eval` hands the CLI after layout: the text area's edges, every unit marker with its page and its
 /// distance from the left and the top of the page, every gap marker (gaps.typ: the top left and bottom right corner of
-/// each blank and slot, in document order) and every column marker with its page and position, in points.
+/// each blank and slot, in document order), every piece marker and every column marker with its page and position, in
+/// points.
 #let layout-report() = (
   area: query(<sheetsmith-area>).first().value,
   units: query(<sheetsmith-unit>).map(marker => (
@@ -80,6 +139,7 @@
     x: marker.location().position().x / 1pt,
     y: marker.location().position().y / 1pt,
   )),
+  pieces: query(<sheetsmith-piece>).map(marker => marker.value),
   columns: query(<sheetsmith-column>).map(marker => (
     ..marker.value,
     page: marker.location().page(),

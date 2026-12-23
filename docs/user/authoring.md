@@ -88,6 +88,27 @@ A `note` needs `kind` and `text`, with optional `title` and `id`. Its kind is
 `definition`, `rule`, `formula`, `example` or `warning`, printed as a locale label.
 Solutions can contain tables and notes, but without ids.
 
+### Words wider than their column
+
+Lines break between words, after a hyphen, and in a formula after an operator or a
+relation such as `+` or `=`. The default theme does not hyphenate words. A long
+word in a narrow column therefore fails the build with `layout/oversize` at its
+cell, instead of running into the next column:
+
+```yaml
+- table:
+    head: [Schwingungsdauer, Fadenlänge]
+    widths: [0.2, 0.8]
+    rows:
+      - ['2,0 s', '1,0 m']
+```
+
+The error gives the width of the word and of its room. Give the column more of the
+width (here `widths: [0.3, 0.7]`), use a shorter word, or write a hyphen where it may
+break (`Schwingungs-Dauer`). Fractions and inline code without spaces do not break
+either. The same check covers text and captions in a
+[side block](figures.md#rows-and-side-blocks), where `ratio` sets the widths.
+
 ## References
 
 Write `[@id]` to refer to a problem, part, figure or table, including a later one.

@@ -255,19 +255,25 @@ What the tests guard, on which layer, and how to run them. The rules for adding 
     the page, a gap wider than its cell, and a transposed series of fourteen decimal numbers too wide for their cells
     with a gap wider than its cell after a gap cell, and a table whose `widths` (`[0.5, 0.5, auto]`) leave its auto
     column no room (`layout/oversize` at the caption, at each gap's cell in `write` and `compact`, once for the
-    decimal numbers, at their first cell, and once for the auto column, at its head entry, in `write`, `compact` and
+    decimal numbers of each head entry, at their first cell, and once for the auto column, at its head entry, in
+    `write`, `compact` and `solution`; #34: at the gap cell's answer and at the word beside the other gap in
     `solution`: a column narrower than its numbers fails instead of printing each number on two lines, and a column
-    without room instead of being set in the margin; the gaps are matched to the
-    cells in the order Typst draws them, caption first, a transposed table head entry by head entry), and `fill`, a
-    field of size `fill` (`render/not-implemented` until slice C2), which keeps only its `ir.json`: a PDF that an
-    earlier build left (the test writes one first) is removed. Slice B5 adds to `tall` a figure taller than a page
-    (`layout/oversize` at the figure in `write`, `compact` and `solution`) and a side block whose part's lines make it
-    so (at the block, in `write` only); to `narrow` a gap wider than the items column of a side block and one in a
-    caption wider than its column of a figure row (at the prompt and at the caption, in `write` and `compact`; each
-    column is marked with its width); and `foreign`, a figure with `styled: false` whose label names only fonts the
-    theme lacks, which Typst would set in the body font without a warning (`render/missing-font` at the family in the
-    SVG, before Typst runs, no PDF, also none of an earlier build); and `broken`, a figure whose SVG is not
-    well-formed (`render/figure-file` at the place Typst's SVG reader names in it, no PDF either).
+    without room instead of being set in the margin; the gaps are matched to the cells in the order Typst draws
+    them, caption first, a transposed table head entry by head entry), and `fill`, a field of size `fill`
+    (`render/not-implemented` until slice C2), which keeps only its `ir.json`: a PDF that an earlier build left (the
+    test writes one first) is removed. Slice B5 adds to `tall` a figure taller than a page (`layout/oversize` at the
+    figure in `write`, `compact` and `solution`) and a side block whose part's lines make it so (at the block, in
+    `write` only); to `narrow` a gap wider than the items column of a side block and one in a caption wider than its
+    column of a figure row (at the prompt and at the caption, in `write` and `compact`; each column is marked with
+    its width); `wideword` (#34, `lang: de`), pieces no line break can split, wider than their column: a word in a
+    table's head, a word, a fraction and inline code in its cells, and beside a side block's figure a word in a
+    prompt's list and in the figure's caption (`layout/oversize` at each head entry, cell and field in `write`,
+    `compact` and `solution`), and a gap cell's answer, a word in a solution's block and one in a result (in
+    `solution` only), while text that breaks, a formula with operators among it, is not reported; and `foreign`, a
+    figure with `styled: false` whose label names only fonts the theme lacks, which Typst would set in the body font
+    without a warning (`render/missing-font` at the family in the SVG, before Typst runs, no PDF, also none of an
+    earlier build); and `broken`, a figure whose SVG is not well-formed (`render/figure-file` at the place Typst's
+    SVG reader names in it, no PDF either).
   - **Leak test** (`test/leak.render.test.ts`): `fixtures/render/leak/` is a document whose solution, result,
     answer, hints and mistakes carry sentinel words (`QX…`). Each variant's PDF must contain none of those it may not
     show (spec: _Rules of the arc_) - not in the text layer (pdf.js through the fonts' ToUnicode maps, whitespace
