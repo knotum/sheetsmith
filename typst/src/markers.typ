@@ -4,12 +4,13 @@
 // `layout-report`) and fails the build with layout/oversize when a unit's end lies below the text area or on another
 // page than its start (src/render/layout.ts).
 //
-// Both markers sit inside the unit's block: a metadata element between two blocks belongs to the content after it and
-// can land on the next page with that content. The end marker is not simply put after the content either: a unit
-// that does not fit is laid out in one region, and a breakable block or a grid row inside it is cut to that region's
-// height, so a marker after it would sit at the bottom edge of the text area however far the content runs over (both
-// verified with Typst 0.15.1). The unit's content is therefore measured at its width without a height limit, and the
-// end marker is placed that far below the start marker. Metadata prints nothing, so markers change no page.
+// Both markers sit inside the unit's block (a table cell's start marker inside its cell, see `unit`): a metadata
+// element between two blocks belongs to the content after it and can land on the next page with that content. The end
+// marker is not simply put after the content either: a unit that does not fit is laid out in one region, and a
+// breakable block or a grid row inside it is cut to that region's height, so a marker after it would sit at the bottom
+// edge of the text area however far the content runs over (both verified with Typst 0.15.1). The unit's content is
+// therefore measured at its width without a height limit, and the end marker is placed that far below the block's top.
+// Metadata prints nothing, so markers change no page.
 
 #import "tokens.typ": size
 
@@ -25,18 +26,26 @@
 /// break, such as a number of a decimal column, its width (`least`). Typst sets content wider than its cell past the
 /// cell's edge, over the next cell or off the page, without a warning, and `measure` cannot tell: it returns at most
 /// the width it is given (verified with Typst 0.15.1). So the CLI compares `least` with the room, and each gap box in
-/// the cell with the cell's edges, which it reads from the start marker's position. Further arguments go to the block
-/// (its spacing).
-#let unit(key, body, column: none, inset: 0pt, least: none, ..args) = block(breakable: false, ..args, layout(region => {
-  let height = measure(width: region.width, body).height
-  let cell = if column == none { (:) } else {
-    (column: column, inset: inset / 1pt, room: (region.width - 2 * inset) / 1pt)
-    if least != none { (least: least / 1pt) }
+/// the cell with the cell's edges, which it reads from the start marker's position. That marker is placed at the cell's
+/// top left corner, beside the block rather than in it: the block is only as wide as its content, and the cell's
+/// alignment moves it right in a right, centre or decimal column, with any marker inside it (verified with Typst
+/// 0.15.1); a block as wide as the cell would widen an auto column to the text column. A table cell never breaks
+/// (table.typ), so the marker stays on the block's page. Further arguments go to the block (its spacing).
+#let unit(key, body, column: none, inset: 0pt, least: none, ..args) = {
+  if column != none {
+    place(top + left, layout(region => {
+      let cell = (column: column, inset: inset / 1pt, room: (region.width - 2 * inset) / 1pt)
+      if least != none { cell.least = least / 1pt }
+      [#metadata((edge: "start", ..key, ..cell))<sheetsmith-unit>]
+    }))
   }
-  [#metadata((edge: "start", ..key, ..cell))<sheetsmith-unit>]
-  place(top + left, dy: height, [#metadata((edge: "end", ..key))<sheetsmith-unit>])
-  body
-}))
+  block(breakable: false, ..args, layout(region => {
+    let height = measure(width: region.width, body).height
+    if column == none { [#metadata((edge: "start", ..key))<sheetsmith-unit>] }
+    place(top + left, dy: height, [#metadata((edge: "end", ..key))<sheetsmith-unit>])
+    body
+  }))
+}
 
 /// The top left corner and the width of a column of a side block (`column`: "items" or "figure") or of a figure row
 /// (`column`: the figure's index), placed at the start of the column; `at` is the block's place in the IR. The CLI fails
