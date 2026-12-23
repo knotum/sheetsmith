@@ -8,8 +8,9 @@
 # Slice B4: gap cells in a table - a cell that is one gap, one with a size, a gap inside a cell's text and a math gap
 # (QXGAPCELL…) - and a table and a note in a solution (QXSOLTABLE, QXSOLNOTE).
 # Slice B5: a figure in a solution, its caption and alt text (QXSOLFIGCAPTION, QXSOLFIGALT), a gap in a figure's
-# caption (QXGAPCAPTION), and a side block with a gap in its figure's caption (QXGAPFIGSIDE) and a part beside it
-# with a gap, a solution and a result (QXGAPSIDE, QXSOLSIDE, QXRESSIDE).
+# caption (QXGAPCAPTION) and in the caption of a figure in a row (QXGAPFIGROW), and a side block with a part beside its
+# figure with a gap, a solution and a result (QXGAPSIDE, QXSOLSIDE, QXRESSIDE). The caption of a side block's figure
+# holds no gap (lint/gap-in-side-caption).
 schema: 1
 kind: worksheet
 title: A pendulum for the leak test
@@ -82,11 +83,24 @@ problems:
           width: 0.2
           source: Drawn for the Sheetsmith fixtures
           license: MIT
+      - figures:
+          - src: figures/bob.svg
+            alt: A bob at rest.
+            caption: The string is {{QXGAPFIGROW}} long.
+            width: 0.4
+            source: Drawn for the Sheetsmith fixtures
+            license: MIT
+          - src: figures/bob.svg
+            alt: The same bob.
+            caption: The same bob.
+            width: 0.4
+            source: Drawn for the Sheetsmith fixtures
+            license: MIT
       - side:
           figure:
             src: figures/bob.svg
             alt: The bob again.
-            caption: The string is {{QXGAPFIGSIDE}} long.
+            caption: The bob again.
             width: 0.6
             source: Drawn for the Sheetsmith fixtures
             license: MIT

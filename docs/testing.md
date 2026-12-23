@@ -155,10 +155,9 @@ What the tests guard, on which layer, and how to run them. The rules for adding 
     unresolved `\gap` in `tex`, or an answer beside `tex_blank`) must fail it, while one with a line break before the
     letters "gap" (`\\gap`, no command) must pass. The ownership rows name each gap of `coil` by its answer and the
     owner the spec gives it (_Gaps_, "Ownership"), written from the fixture by hand, and (slice B5) three gaps of
-    `sketches`: one beside a side block's figure belongs to the part there, and a caption of a figure on the left to
-    the part before the block, which is read first. The gap lint rules
-    (`lint/gap-in-solution`, `lint/gap-outside-problem`, `lint/gap-in-string`, and from slice B4
-    `lint/gap-in-table-head`) have one negative fixture each.
+    `sketches`: two beside a side block's figure, with the figure on the right and on the left, each belonging to the
+    part there, and one in a text item after a side block, belonging to the last part inside it. The gap lint rules (`lint/gap-in-solution`, `lint/gap-outside-problem`, `lint/gap-in-string`, from
+    slice B4 `lint/gap-in-table-head` and from slice B5 `lint/gap-in-side-caption`) have one negative fixture each.
     The reference rows (slice B3) name each kind of target the fixtures hold and its printed form, written by hand: a
     problem ("Problem 1", in `line` and `lever`), a part in a document with problems ("1 a)"; "2 a)" for a forward
     reference in `lever`) and in one written with `items` ("a)", `pendulum`), figures ("Figure 1" and "Figure 3",
@@ -193,7 +192,7 @@ What the tests guard, on which layer, and how to run them. The rules for adding 
     across; a gap cell prints nothing in `write` and `compact`; and the key lists the caption's answer before the
     cells', as it is printed above the table. With `slit` (slice B5) a numbered figure prints "Figure n" and its caption
     below it, a figure in a solution its caption only; with `sketches` the key lists a part beside a side block's figure
-    like any other, a side block read left column first. Every fixture builds without an error.
+    like any other, with the gap after the block under that part. Every fixture builds without an error.
   - **Theme switch** (same file, slice B5): `sketches` is built with the default theme and, in a temporary content root
     whose config names it, with `_test`. For each, the staged `pendulum.svg` holds the theme's text, series and grid
     colours and its body and math families (written in the test from the two `tokens.json` files), its root the body
@@ -280,8 +279,8 @@ What the tests guard, on which layer, and how to run them. The rules for adding 
     solution carry sentinels of the solution (`QXSOLTABLE`, `QXSOLNOTE`), and so do (slice B5) a figure in a solution,
     its caption and its alt text, which is a PDF string (`QXSOLFIGCAPTION`, `QXSOLFIGALT`, found in the `solution`
     text layer and bytes), and the solution and the result of a part beside a side block's figure (`QXSOLSIDE`,
-    `QXRESSIDE`); a gap in a figure's caption, in a side block's figure's caption and one beside a side block's figure
-    are gaps like any other (`QXGAPCAPTION`, `QXGAPFIGSIDE`, `QXGAPSIDE`). None may
+    `QXRESSIDE`); a gap in a figure's caption, in the caption of a figure in a row and one beside a side block's figure
+    are gaps like any other (`QXGAPCAPTION`, `QXGAPFIGROW`, `QXGAPSIDE`). None may
     reach `write` or `compact`, in the text layer or in the bytes, where a math gap's answer would be the alt text of
     its equation; the positive control finds them in the `solution` text layer (but for the label's, which only
     `write` prints), the math gaps' in its bytes, and all in the `key`. A change to the projection, the leak rules,

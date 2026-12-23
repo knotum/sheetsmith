@@ -506,8 +506,8 @@
                                       "minLength": 1
                                     },
                                     "width": {
-                                      "default": 0.6,
-                                      "description": "The figure's width: a fraction of the column above 0 up to 1, or a length such as 60mm. Default 0.6.",
+                                      "default": 1,
+                                      "description": "The figure's width: a fraction of its own column in the row or side block above 0 up to 1, or a length such as 60mm. Default 1, the whole column.",
                                       "anyOf": [
                                         {
                                           "type": "number",
@@ -541,7 +541,7 @@
                                     "alt"
                                   ],
                                   "additionalProperties": false,
-                                  "description": "A figure in a solution: { src, alt, caption, width, styled, source, license }, without an id."
+                                  "description": "A figure of a row in a solution: { src, alt, caption, width, styled, source, license }, without an id."
                                 },
                                 "description": "Two or three figures side by side in a solution, without ids: a list of figures (src, alt, …)."
                               },
@@ -887,8 +887,8 @@
                         "minLength": 1
                       },
                       "width": {
-                        "default": 0.6,
-                        "description": "The figure's width: a fraction of the column above 0 up to 1, or a length such as 60mm. Default 0.6.",
+                        "default": 1,
+                        "description": "The figure's width: a fraction of its own column in the row or side block above 0 up to 1, or a length such as 60mm. Default 1, the whole column.",
                         "anyOf": [
                           {
                             "type": "number",
@@ -922,7 +922,7 @@
                       "alt"
                     ],
                     "additionalProperties": false,
-                    "description": "A numbered figure, centred: { id, src, alt, caption, width, styled, source, license }; src and alt are required."
+                    "description": "A numbered figure in its own column: { id, src, alt, caption, width, styled, source, license }; src and alt are required."
                   },
                   "description": "Two or three figures side by side, bottom-aligned, each with its caption below it: a list of figures (src, alt, …)."
                 },
@@ -953,8 +953,8 @@
                           "minLength": 1
                         },
                         "width": {
-                          "default": 0.6,
-                          "description": "The figure's width: a fraction of the column above 0 up to 1, or a length such as 60mm. Default 0.6.",
+                          "default": 1,
+                          "description": "The figure's width: a fraction of its own column in the row or side block above 0 up to 1, or a length such as 60mm. Default 1, the whole column.",
                           "anyOf": [
                             {
                               "type": "number",
@@ -1232,8 +1232,8 @@
                                                 "minLength": 1
                                               },
                                               "width": {
-                                                "default": 0.6,
-                                                "description": "The figure's width: a fraction of the column above 0 up to 1, or a length such as 60mm. Default 0.6.",
+                                                "default": 1,
+                                                "description": "The figure's width: a fraction of its own column in the row or side block above 0 up to 1, or a length such as 60mm. Default 1, the whole column.",
                                                 "anyOf": [
                                                   {
                                                     "type": "number",
@@ -1267,7 +1267,7 @@
                                               "alt"
                                             ],
                                             "additionalProperties": false,
-                                            "description": "A figure in a solution: { src, alt, caption, width, styled, source, license }, without an id."
+                                            "description": "A figure of a row in a solution: { src, alt, caption, width, styled, source, license }, without an id."
                                           },
                                           "description": "Two or three figures side by side in a solution, without ids: a list of figures (src, alt, …)."
                                         },
@@ -1994,8 +1994,8 @@
                                 "minLength": 1
                               },
                               "width": {
-                                "default": 0.6,
-                                "description": "The figure's width: a fraction of the column above 0 up to 1, or a length such as 60mm. Default 0.6.",
+                                "default": 1,
+                                "description": "The figure's width: a fraction of its own column in the row or side block above 0 up to 1, or a length such as 60mm. Default 1, the whole column.",
                                 "anyOf": [
                                   {
                                     "type": "number",
@@ -2029,7 +2029,7 @@
                               "alt"
                             ],
                             "additionalProperties": false,
-                            "description": "A figure in a solution: { src, alt, caption, width, styled, source, license }, without an id."
+                            "description": "A figure of a row in a solution: { src, alt, caption, width, styled, source, license }, without an id."
                           },
                           "description": "Two or three figures side by side in a solution, without ids: a list of figures (src, alt, …)."
                         },
@@ -2375,8 +2375,8 @@
                   "minLength": 1
                 },
                 "width": {
-                  "default": 0.6,
-                  "description": "The figure's width: a fraction of the column above 0 up to 1, or a length such as 60mm. Default 0.6.",
+                  "default": 1,
+                  "description": "The figure's width: a fraction of its own column in the row or side block above 0 up to 1, or a length such as 60mm. Default 1, the whole column.",
                   "anyOf": [
                     {
                       "type": "number",
@@ -2410,7 +2410,7 @@
                 "alt"
               ],
               "additionalProperties": false,
-              "description": "A numbered figure, centred: { id, src, alt, caption, width, styled, source, license }; src and alt are required."
+              "description": "A numbered figure in its own column: { id, src, alt, caption, width, styled, source, license }; src and alt are required."
             },
             "description": "Two or three figures side by side, bottom-aligned, each with its caption below it: a list of figures (src, alt, …)."
           },
@@ -2441,8 +2441,8 @@
                     "minLength": 1
                   },
                   "width": {
-                    "default": 0.6,
-                    "description": "The figure's width: a fraction of the column above 0 up to 1, or a length such as 60mm. Default 0.6.",
+                    "default": 1,
+                    "description": "The figure's width: a fraction of its own column in the row or side block above 0 up to 1, or a length such as 60mm. Default 1, the whole column.",
                     "anyOf": [
                       {
                         "type": "number",
@@ -2720,8 +2720,8 @@
                                           "minLength": 1
                                         },
                                         "width": {
-                                          "default": 0.6,
-                                          "description": "The figure's width: a fraction of the column above 0 up to 1, or a length such as 60mm. Default 0.6.",
+                                          "default": 1,
+                                          "description": "The figure's width: a fraction of its own column in the row or side block above 0 up to 1, or a length such as 60mm. Default 1, the whole column.",
                                           "anyOf": [
                                             {
                                               "type": "number",
@@ -2755,7 +2755,7 @@
                                         "alt"
                                       ],
                                       "additionalProperties": false,
-                                      "description": "A figure in a solution: { src, alt, caption, width, styled, source, license }, without an id."
+                                      "description": "A figure of a row in a solution: { src, alt, caption, width, styled, source, license }, without an id."
                                     },
                                     "description": "Two or three figures side by side in a solution, without ids: a list of figures (src, alt, …)."
                                   },

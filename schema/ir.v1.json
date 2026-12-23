@@ -524,8 +524,6 @@
                                     "$ref": "#/$defs/inline_text"
                                   },
                                   "width": {
-                                    "default": 0.6,
-                                    "description": "The figure's width: a fraction of the column above 0 up to 1, or a length such as 60mm. Default 0.6.",
                                     "anyOf": [
                                       {
                                         "type": "number",
@@ -536,7 +534,8 @@
                                         "type": "string",
                                         "pattern": "^(\\d+(?:\\.\\d+)?)(mm|cm)$"
                                       }
-                                    ]
+                                    ],
+                                    "description": "A share of the column the figure stands in (its own in a figure row or a side block), or a length; the document's default is applied."
                                   },
                                   "styled": {
                                     "default": true,
@@ -596,8 +595,6 @@
                                           "$ref": "#/$defs/inline_text"
                                         },
                                         "width": {
-                                          "default": 0.6,
-                                          "description": "The figure's width: a fraction of the column above 0 up to 1, or a length such as 60mm. Default 0.6.",
                                           "anyOf": [
                                             {
                                               "type": "number",
@@ -608,7 +605,8 @@
                                               "type": "string",
                                               "pattern": "^(\\d+(?:\\.\\d+)?)(mm|cm)$"
                                             }
-                                          ]
+                                          ],
+                                          "description": "A share of the column the figure stands in (its own in a figure row or a side block), or a length; the document's default is applied."
                                         },
                                         "styled": {
                                           "default": true,
@@ -865,8 +863,6 @@
                           "$ref": "#/$defs/inline_text"
                         },
                         "width": {
-                          "default": 0.6,
-                          "description": "The figure's width: a fraction of the column above 0 up to 1, or a length such as 60mm. Default 0.6.",
                           "anyOf": [
                             {
                               "type": "number",
@@ -877,7 +873,8 @@
                               "type": "string",
                               "pattern": "^(\\d+(?:\\.\\d+)?)(mm|cm)$"
                             }
-                          ]
+                          ],
+                          "description": "A share of the column the figure stands in (its own in a figure row or a side block), or a length; the document's default is applied."
                         },
                         "styled": {
                           "default": true,
@@ -955,8 +952,6 @@
                                 "$ref": "#/$defs/inline_text"
                               },
                               "width": {
-                                "default": 0.6,
-                                "description": "The figure's width: a fraction of the column above 0 up to 1, or a length such as 60mm. Default 0.6.",
                                 "anyOf": [
                                   {
                                     "type": "number",
@@ -967,7 +962,8 @@
                                     "type": "string",
                                     "pattern": "^(\\d+(?:\\.\\d+)?)(mm|cm)$"
                                   }
-                                ]
+                                ],
+                                "description": "A share of the column the figure stands in (its own in a figure row or a side block), or a length; the document's default is applied."
                               },
                               "styled": {
                                 "default": true,
@@ -1049,8 +1045,6 @@
                               "$ref": "#/$defs/inline_text"
                             },
                             "width": {
-                              "default": 0.6,
-                              "description": "The figure's width: a fraction of the column above 0 up to 1, or a length such as 60mm. Default 0.6.",
                               "anyOf": [
                                 {
                                   "type": "number",
@@ -1061,7 +1055,8 @@
                                   "type": "string",
                                   "pattern": "^(\\d+(?:\\.\\d+)?)(mm|cm)$"
                                 }
-                              ]
+                              ],
+                              "description": "A share of the column the figure stands in (its own in a figure row or a side block), or a length; the document's default is applied."
                             },
                             "styled": {
                               "default": true,
@@ -1319,8 +1314,6 @@
                                               "$ref": "#/$defs/inline_text"
                                             },
                                             "width": {
-                                              "default": 0.6,
-                                              "description": "The figure's width: a fraction of the column above 0 up to 1, or a length such as 60mm. Default 0.6.",
                                               "anyOf": [
                                                 {
                                                   "type": "number",
@@ -1331,7 +1324,8 @@
                                                   "type": "string",
                                                   "pattern": "^(\\d+(?:\\.\\d+)?)(mm|cm)$"
                                                 }
-                                              ]
+                                              ],
+                                              "description": "A share of the column the figure stands in (its own in a figure row or a side block), or a length; the document's default is applied."
                                             },
                                             "styled": {
                                               "default": true,
@@ -1391,8 +1385,6 @@
                                                     "$ref": "#/$defs/inline_text"
                                                   },
                                                   "width": {
-                                                    "default": 0.6,
-                                                    "description": "The figure's width: a fraction of the column above 0 up to 1, or a length such as 60mm. Default 0.6.",
                                                     "anyOf": [
                                                       {
                                                         "type": "number",
@@ -1403,7 +1395,8 @@
                                                         "type": "string",
                                                         "pattern": "^(\\d+(?:\\.\\d+)?)(mm|cm)$"
                                                       }
-                                                    ]
+                                                    ],
+                                                    "description": "A share of the column the figure stands in (its own in a figure row or a side block), or a length; the document's default is applied."
                                                   },
                                                   "styled": {
                                                     "default": true,
@@ -2304,8 +2297,6 @@
                           "$ref": "#/$defs/student_inline_text"
                         },
                         "width": {
-                          "default": 0.6,
-                          "description": "The figure's width: a fraction of the column above 0 up to 1, or a length such as 60mm. Default 0.6.",
                           "anyOf": [
                             {
                               "type": "number",
@@ -2316,7 +2307,8 @@
                               "type": "string",
                               "pattern": "^(\\d+(?:\\.\\d+)?)(mm|cm)$"
                             }
-                          ]
+                          ],
+                          "description": "A share of the column the figure stands in (its own in a figure row or a side block), or a length; the document's default is applied."
                         },
                         "styled": {
                           "default": true,
@@ -2394,8 +2386,6 @@
                                 "$ref": "#/$defs/student_inline_text"
                               },
                               "width": {
-                                "default": 0.6,
-                                "description": "The figure's width: a fraction of the column above 0 up to 1, or a length such as 60mm. Default 0.6.",
                                 "anyOf": [
                                   {
                                     "type": "number",
@@ -2406,7 +2396,8 @@
                                     "type": "string",
                                     "pattern": "^(\\d+(?:\\.\\d+)?)(mm|cm)$"
                                   }
-                                ]
+                                ],
+                                "description": "A share of the column the figure stands in (its own in a figure row or a side block), or a length; the document's default is applied."
                               },
                               "styled": {
                                 "default": true,
@@ -2488,8 +2479,6 @@
                               "$ref": "#/$defs/student_inline_text"
                             },
                             "width": {
-                              "default": 0.6,
-                              "description": "The figure's width: a fraction of the column above 0 up to 1, or a length such as 60mm. Default 0.6.",
                               "anyOf": [
                                 {
                                   "type": "number",
@@ -2500,7 +2489,8 @@
                                   "type": "string",
                                   "pattern": "^(\\d+(?:\\.\\d+)?)(mm|cm)$"
                                 }
-                              ]
+                              ],
+                              "description": "A share of the column the figure stands in (its own in a figure row or a side block), or a length; the document's default is applied."
                             },
                             "styled": {
                               "default": true,
