@@ -62,14 +62,20 @@ const printed = (what: string) =>
       `${what}; a no-break space joins its words where it has two. The same in every variant, and the same as every reference to it prints.`,
     );
 
-/** The schemas both forms build alike from their text roots. */
-function blocksOf<Text extends z.ZodType, Inline extends z.ZodType>({
-  textRoot,
-  inlineRoot,
-}: {
-  textRoot: Text;
-  inlineRoot: Inline;
-}) {
+/**
+ * The schemas both forms build alike from their text roots. `prefix` keeps the ids of the two forms' definitions
+ * apart in the generated JSON Schema, as for the text nodes.
+ */
+function blocksOf<Text extends z.ZodType, Inline extends z.ZodType>(
+  {
+    textRoot,
+    inlineRoot,
+  }: {
+    textRoot: Text;
+    inlineRoot: Inline;
+  },
+  prefix: string,
+) {
   const label = inlineRoot.optional().describe(FIELD_LABEL);
 
   const workField = z.discriminatedUnion("type", [
@@ -96,17 +102,19 @@ function blocksOf<Text extends z.ZodType, Inline extends z.ZodType>({
   };
 
   /** A numbered figure: an item, or one of a row or a side block. */
-  const figureItem = z.strictObject({
-    ...figureFields,
-    id: id.optional(),
-    number: z
-      .int()
-      .min(1)
-      .describe(
-        "Figures are numbered in document order, from 1, also in rows and side blocks.",
-      ),
-    printed: printed('The figure as its caption prints it: "Figure 2"'),
-  });
+  const figureItem = z
+    .strictObject({
+      ...figureFields,
+      id: id.optional(),
+      number: z
+        .int()
+        .min(1)
+        .describe(
+          "Figures are numbered in document order, from 1, also in rows and side blocks.",
+        ),
+      printed: printed('The figure as its caption prints it: "Figure 2"'),
+    })
+    .meta({ id: `${prefix}figure` });
 
   const given = z.array(
     z.strictObject({ label: inlineRoot, value: inlineRoot }),
@@ -274,7 +282,7 @@ function documentOf<
     .describe(description);
 }
 
-const full = blocksOf(fullNodes);
+const full = blocksOf(fullNodes, "");
 
 /** A block of a worked solution: never numbered, never referenced. */
 const solutionItem = z.discriminatedUnion("type", [
@@ -286,18 +294,21 @@ const solutionItem = z.discriminatedUnion("type", [
   z.strictObject(full.noteFields),
 ]);
 
-const part = z.strictObject({
-  ...full.partFields,
-  solution: z
-    .array(solutionItem)
-    .min(1)
-    .optional()
-    .describe("A text solution is one text block."),
-  result: fullNodes.inlineRoot.optional(),
-  answer: answer.optional(),
-  hints: z.array(fullNodes.textRoot).optional(),
-  mistakes: z.array(fullNodes.textRoot).optional(),
-});
+/** A part: an item, or one beside a side block's figure. */
+const part = z
+  .strictObject({
+    ...full.partFields,
+    solution: z
+      .array(solutionItem)
+      .min(1)
+      .optional()
+      .describe("A text solution is one text block."),
+    result: fullNodes.inlineRoot.optional(),
+    answer: answer.optional(),
+    hints: z.array(fullNodes.textRoot).optional(),
+    mistakes: z.array(fullNodes.textRoot).optional(),
+  })
+  .meta({ id: "part" });
 
 /** The full IR: what the normaliser writes to `build/<slug>/ir.json`, with every answer. */
 export const irSchema = documentOf(
@@ -317,8 +328,10 @@ export const irSchema = documentOf(
   "The intermediate representation of a Sheetsmith document, with every answer (form full): the normaliser's output, and the input of the solution and key variants.",
 );
 
-const student = blocksOf(studentNodes);
-const studentPart = z.strictObject(student.partFields);
+const student = blocksOf(studentNodes, "student_");
+const studentPart = z
+  .strictObject(student.partFields)
+  .meta({ id: "student_part" });
 
 /** The student form: the input of `write` and `compact`, without any answer (E-07). */
 export const studentIrSchema = documentOf(

@@ -52,6 +52,7 @@ export const workField = oneKeyObject({
   description:
     "A writing space: { lines: 4 } or { box: 40mm }, optionally with a label. Only the last field of a part may be fill.",
   twoOfThem: "Two fields are a list: work: [{ lines: 3 }, { box: 40mm }].",
+  id: "work_field",
 });
 
 export type WorkField = z.output<typeof workField>;
