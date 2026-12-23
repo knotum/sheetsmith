@@ -87,9 +87,9 @@ What the tests guard, on which layer, and how to run them. The rules for adding 
   the same in plain text only, for the tree-equals-PDF comparison: notes with and without a title, a numbered table
   with a caption that holds a gap, decimal cells, a gap cell and a gap after text, a transposed table, a table and a
   note in a solution; and `sketches` what slice B5 adds: a figure, a row of three (one with `styled: false`), a
-  figure in a solution, a PNG, and two side blocks, the figure on the right and on the left, with parts that own gaps
-  and a gap in a caption; its SVGs write sentinel colours and fonts as attributes, in `style` attributes, in a style
-  sheet and in the `font` shorthand; and (slice B6) `example-1`, reference example 1, a synthetic worksheet that uses
+  figure in a solution, a PNG, and two side blocks, the figure on the right and on the left, with parts that own gaps,
+  a paragraph with a list right after it (#34) and a gap in a caption; its SVGs write sentinel colours and fonts as
+  attributes, in `style` attributes, in a style sheet and in the `font` shorthand; and (slice B6) `example-1`, reference example 1, a synthetic worksheet that uses
   much of the format of phases A and B together (problems and parts, given values, text with a bulleted list and
   formulas with `\num` and `\unit`, text gaps of the default size, `s` and `line`, math gaps with and without a width,
   a gap cell, references to a figure, a table and parts, a decimal table, a `formula` note, an SVG figure with
@@ -209,8 +209,10 @@ What the tests guard, on which layer, and how to run them. The rules for adding 
   - **Gap sizes** (same file): the layout markers at the corners of each blank and slot of `coil`'s `write` (read
     back with `typst eval`, as for `layout/oversize`) give each gap's width within 0.5 mm of the spec's size (s 25,
     m 45, l 80 mm, a length as written; a math slot at least 12 × 8 mm, also in an exponent), a `line` gap ends at
-    the text area's right edge, and two `line` gaps in a row lie one gap line pitch (8 mm) apart. The expected sizes
-    come from the spec, not from the tokens file.
+    the text area's right edge, and two `line` gaps in a row lie one gap line pitch (8 mm) apart. So do, in the
+    `write` of `sketches`, the gap that ends a paragraph beside a figure and the one in the first item of the list after
+    it: a layout marker between the two blocks would move the list (#34). The expected sizes come from the spec, not
+    from the tokens file.
   - **Tables** (same file, slice B4): in `stretch`'s `write`, `compact` and `solution`, the page after the one with
     Table 1's first reading holds its last and starts with the table's head again; in `write`, the text runs of the
     two decimal columns of Table 1 (pdf.js reads the part before the separator and the rest as two runs) have one
@@ -255,19 +257,26 @@ What the tests guard, on which layer, and how to run them. The rules for adding 
     the page, a gap wider than its cell, and a transposed series of fourteen decimal numbers too wide for their cells
     with a gap wider than its cell after a gap cell, and a table whose `widths` (`[0.5, 0.5, auto]`) leave its auto
     column no room (`layout/oversize` at the caption, at each gap's cell in `write` and `compact`, once for the
-    decimal numbers, at their first cell, and once for the auto column, at its head entry, in `write`, `compact` and
+    decimal numbers of each head entry, at their first cell, and once for the auto column, at its head entry, in
+    `write`, `compact` and `solution`; #34: at the gap cell's answer and at the word beside the other gap in
     `solution`: a column narrower than its numbers fails instead of printing each number on two lines, and a column
-    without room instead of being set in the margin; the gaps are matched to the
-    cells in the order Typst draws them, caption first, a transposed table head entry by head entry), and `fill`, a
-    field of size `fill` (`render/not-implemented` until slice C2), which keeps only its `ir.json`: a PDF that an
-    earlier build left (the test writes one first) is removed. Slice B5 adds to `tall` a figure taller than a page
-    (`layout/oversize` at the figure in `write`, `compact` and `solution`) and a side block whose part's lines make it
-    so (at the block, in `write` only); to `narrow` a gap wider than the items column of a side block and one in a
-    caption wider than its column of a figure row (at the prompt and at the caption, in `write` and `compact`; each
-    column is marked with its width); and `foreign`, a figure with `styled: false` whose label names only fonts the
-    theme lacks, which Typst would set in the body font without a warning (`render/missing-font` at the family in the
-    SVG, before Typst runs, no PDF, also none of an earlier build); and `broken`, a figure whose SVG is not
-    well-formed (`render/figure-file` at the place Typst's SVG reader names in it, no PDF either).
+    without room instead of being set in the margin; the gaps are matched to the cells in the order Typst draws
+    them, caption first, a transposed table head entry by head entry), and `fill`, a field of size `fill`
+    (`render/not-implemented` until slice C2), which keeps only its `ir.json`: a PDF that an earlier build left (the
+    test writes one first) is removed. Slice B5 adds to `tall` a figure taller than a page (`layout/oversize` at the
+    figure in `write`, `compact` and `solution`) and a side block whose part's lines make it so (at the block, in
+    `write` only); to `narrow` a gap wider than the items column of a side block and one in a caption wider than its
+    column of a figure row (at the prompt and at the caption, in `write` and `compact`; each column is marked with
+    its width); `wideword` (#34, `lang: de`), pieces no line break can split, wider than their column: a word in a
+    table's head, a word, a fraction and inline code in its cells, and beside a side block's figure a word in a
+    prompt's list and in the figure's caption (`layout/oversize` at each head entry, cell and field in `write`,
+    `compact` and `solution`), the values of a transposed table's head entry (once, at the first), and a gap cell's
+    answer, a word in a solution's block and one in a result (in `solution` only), while text that breaks (a formula
+    with operators, a numbered list among it) and gaps that take the rest of their line are not reported; and
+    `foreign`, a figure with `styled: false` whose label names only fonts the theme lacks, which Typst would set in
+    the body font without a warning (`render/missing-font` at the family in the SVG, before Typst runs, no PDF, also
+    none of an earlier build); and `broken`, a figure whose SVG is not well-formed (`render/figure-file` at the
+    place Typst's SVG reader names in it, no PDF either).
   - **Leak test** (`test/leak.render.test.ts`): `fixtures/render/leak/` is a document whose solution, result,
     answer, hints and mistakes carry sentinel words (`QX…`). Each variant's PDF must contain none of those it may not
     show (spec: _Rules of the arc_) - not in the text layer (pdf.js through the fonts' ToUnicode maps, whitespace
