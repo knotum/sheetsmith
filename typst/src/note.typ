@@ -22,12 +22,18 @@
     radius: size(theme.radius.note),
     inset: size(theme.space.paragraph),
     {
-      let line = {
-        text(weight: "semibold", fill: paint(theme.color.accent), ir.labels.at("note." + item.kind))
-        if "title" in item [ · #text(weight: "semibold", inline-text(item.title, theme))]
+      let kind = text(weight: "semibold", fill: paint(theme.color.accent), ir.labels.at("note." + item.kind))
+      let title = if "title" in item { text(weight: "semibold", inline-text(item.title, theme)) }
+      // The kind's name is no text of the document: too wide, it is reported at the note's `kind`, beside its text.
+      if "place" in item.text {
+        let at = item.text.place
+        piece-marker((place: (..at, path: at.path.slice(0, -1) + ("kind",))), kind)
       }
-      if "title" in item { piece-marker(item.title, line) }
-      block(below: size(theme.space.paragraph), line)
+      if title != none { piece-marker(item.title, title) }
+      block(below: size(theme.space.paragraph), {
+        kind
+        if title != none [ · #title]
+      })
       text-blocks(item.text, theme)
     },
   )),

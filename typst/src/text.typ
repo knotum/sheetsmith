@@ -77,9 +77,14 @@
 #let inline-text(root, theme, boxed: false) = inlines(root.children, theme, boxed: boxed)
 
 /// One block: a paragraph, a flat list of inline items, or display math. A block with gaps gets the gap line pitch.
-/// `lead` is set at the start of a paragraph (a part's label, part.typ). `root` is the text the block belongs to, whose
-/// place a piece wider than the column is reported at.
-#let block-node(node, theme, root, lead: none) = {
+/// `lead` is set at the start of a paragraph (a part's label, part.typ). `root` is the text the block belongs to and
+/// `index` its place among the text's blocks: where a piece wider than the column is reported.
+///
+/// Each item of a list is measured alone, in the room its marker leaves it, not the list as a whole: a list is a grid
+/// with an automatic column for the markers and one for the items. Typst measures the items in the width of both
+/// columns and then shrinks their column to the rest, so a list measures the full width, as if a piece did not fit, as
+/// soon as an item's line would have been a little longer without the marker (verified with Typst 0.15.1).
+#let block-node(node, theme, root, index, lead: none) = {
   let set-with(inlines, lead: none) = if node.type == "paragraph" {
     par(lead + inlines(node.children, theme))
   } else if node.type == "list" {
@@ -91,11 +96,18 @@
     not-implemented(node.type)
   }
   let body = set-with(inlines, lead: lead)
-  piece-marker(root, set-with(measurable))
+  if node.type == "list" {
+    // The list without its items' content: as wide as its markers with the space around them.
+    let markers = set-with((nodes, theme) => [])
+    for (item-index, item) in node.items.enumerate() {
+      piece-marker(root, measurable(item, theme), beside: markers, within: (index, item-index))
+    }
+  } else { piece-marker(root, set-with(measurable), within: (index,)) }
   if block-has-gap(node) { pitched(theme, body) } else { body }
 }
 
 /// A value of the text class `text`: its blocks in order; `lead` starts the first block when it is a paragraph.
 #let text-blocks(root, theme, lead: none) = {
-  root.children.enumerate().map(((index, node)) => block-node(node, theme, root, lead: if index == 0 { lead })).join()
+  let drawn(index, node) = block-node(node, theme, root, index, lead: if index == 0 { lead })
+  root.children.enumerate().map(((index, node)) => drawn(index, node)).join()
 }

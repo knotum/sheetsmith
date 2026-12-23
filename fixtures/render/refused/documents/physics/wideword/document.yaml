@@ -1,7 +1,8 @@
 # Words, formulas and inline code that no line break can split, wider than their table column or their column of a side
 # block (#34): each fails with layout/oversize at its head entry, cell or field, in the variants that print it. The text
 # between them breaks into lines and must not be reported: long cells of short words, a formula with operators, a cell
-# whose column is as wide as its text, a gap that takes the rest of its line.
+# whose column is as wide as its text, gaps that take the rest of their line, and a numbered list whose lines fit but
+# would not without the room its numbers take.
 schema: 1
 kind: worksheet
 lang: de
@@ -50,3 +51,29 @@ items:
       items:
         - heading: 'Dauer {{einer Schwingung | width=line}}'
         - text: 'Eine Schwingungsdauermessung braucht {{Geduld | width=line}}.'
+        - part:
+            id: label
+            prompt: Miss die Zeit.
+            work: { box: 20mm, label: 'Beobachtung {{der Dauer | width=line}}' }
+            solution: Zehn Schwingungen dauern zwanzig Sekunden.
+  - side:
+      figure:
+        src: figures/pole.svg
+        alt: Eine Stange.
+        width: 5mm
+        source: Drawn for the Sheetsmith fixtures
+        license: MIT
+      items:
+        - text: |
+            1. Lenke das Pendel aus.
+            2. Berechne aus den Messwerten die Dauer einer Schwingung.
+  # Five values that share the width: the head entry reports them once, at the first.
+  - table:
+      transpose: true
+      head: [Größe]
+      rows:
+        - [Schwingungsdauermessung]
+        - [Schwingungsdauermessung]
+        - [Schwingungsdauermessung]
+        - [Schwingungsdauermessung]
+        - [Schwingungsdauermessung]

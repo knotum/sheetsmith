@@ -33,7 +33,9 @@
  * formula between two of its operators, inline code between two spaces) may be wider than its room. The package finds
  * such a piece with Typst's own line breaker (`too-wide` in `markers.typ`) and reports it, and only it: a cell's end
  * marker gives the piece's width, and a text beside a side block's figure (its caption too) gets a marker with its
- * place in the block. `widePieceDiagnostics` fails each with `layout/oversize` at its cell or field.
+ * place in the block. `widePieceDiagnostics` fails each with `layout/oversize` at its cell or field. Not checked are
+ * the captions of a figure row outside a side block and text as wide as the page's text column: a word or formula wider
+ * than its room there still runs over without an error.
  *
  * Gaps (slice B2) carry markers too, at the top left and the bottom right corner of each blank and slot
  * (`typst/src/gaps.typ`): `gapBoxes` reads their size and place back, which is how the render tests check the gap
@@ -56,6 +58,7 @@ import { blockAt, partPaths, type MarkedBlock } from "../ir/paths.ts";
 import { walkIr } from "../ir/walk.ts";
 import type { Path } from "../schema/validate.ts";
 import type { Variant } from "../schema/shared.ts";
+import type { InlineRoot, TextRoot } from "../text/nodes.ts";
 import { packageSpec } from "./stage.ts";
 
 /** The code `typst eval` runs in the laid-out document: the package's report of its markers. */
@@ -119,12 +122,14 @@ const columnMarker = z.strictObject({
 });
 
 /**
- * A text of the side block `block` that holds a piece wider than its room, by the keys and indices that lead to it in
- * the IR's block, with the width of its widest piece and the room, in points.
+ * A text of the side block `block` (or the name of a note's kind) that holds a piece wider than its room, by the keys
+ * and indices that lead to it in the IR's block, with the width of its widest piece and the room, in points. `within`
+ * names the block of a text of several: its index and, for a list, the item's.
  */
 const pieceMarker = z.strictObject({
   block: z.array(z.int().min(0)).length(2),
   path: z.array(z.union([z.string(), z.int().min(0)])).min(1),
+  within: z.array(z.int().min(0)).max(2),
   piece: z.number(),
   room: z.number(),
 });
@@ -496,9 +501,15 @@ const roomInTable = (table: MarkedTable): string =>
     ? "A transposed table has a column per row, so its rows share the width: shorten the values, or split the table into two."
     : "Shorten the cell, or give its column more of the width (widths).";
 
-/** Points in millimetres, rounded to `digits` decimals, for a message. */
-const mm = (points: number, digits = 0): string =>
-  ((points * 25.4) / 72).toFixed(digits);
+/** Points in millimetres, rounded, for a message. */
+const mm = (points: number): string => ((points * 25.4) / 72).toFixed(0);
+
+/** "24.1 mm wide, wider than its room (24.0 mm)": rounded apart, so a hair too much never reads as two equal widths. */
+const wider = (piece: number, room: number): string => {
+  const tenths = (points: number, round: (value: number) => number) =>
+    (round((points * 254) / 72) / 10).toFixed(1);
+  return `${tenths(piece, Math.ceil)} mm wide, wider than its room (${tenths(room, Math.floor)} mm)`;
+};
 
 /**
  * `layout/oversize` for each printed column of a table in `report` that is left no room or runs past the right edge
@@ -599,8 +610,9 @@ const PIECE_HINT =
 
 /**
  * `layout/oversize` for each table cell and head entry, and for each text in a column of a side block, that holds a
- * piece no line break can split wider than its room, at that cell or field. `reported` are the places of the gaps
- * that do not fit (`wideGapDiagnostics`): a gap is such a piece too, and is not reported twice.
+ * piece no line break can split wider than its room, at that cell or field. The values of a head entry of a transposed
+ * table are reported once, at the first: they are its columns, which only get room together. `reported` are the
+ * places of the gaps that do not fit (`wideGapDiagnostics`): a gap is such a piece too, and is not reported twice.
  *
  * @throws {Error} for a marker whose text the IR does not hold: a bug in Sheetsmith
  */
@@ -611,59 +623,112 @@ export function widePieceDiagnostics(
   locate: (path: Path) => SourceLocation,
   reported: readonly Diagnostic[],
 ): Diagnostic[] {
-  const oversize = (
-    where: string,
-    piece: number,
-    room: number,
-    hint: string,
-    path: Path,
-  ): Diagnostic => ({
-    code: "layout/oversize",
-    message: `${PIECE} in ${where} is ${mm(piece, 1)} mm wide, wider than its room (${mm(room, 1)} mm), in ${variant}`,
-    hint: `${PIECE_HINT} ${hint}`,
-    location: locate(path),
-  });
-  const cells = cellBoxes(report).flatMap((cell) => {
-    if (cell.piece === undefined) return [];
-    const { table, what, path } = cellAt(ir, cell);
-    const room = cell.right - cell.left;
-    return [oversize(what, cell.piece, room, roomInTable(table), path)];
-  });
-  const texts = report.pieces.map(({ block: at, path: keys, piece, room }) => {
-    const { block } = blockAt(ir, at);
-    const column = keys[0] === "figure" ? "figure" : "items";
-    return oversize(
-      `the ${column} column of ${blockName(block)}`,
-      piece,
-      room,
-      COLUMN_HINTS[column],
-      textPath(ir, block, keys),
-    );
-  });
   const known = new Set(
     reported.map(({ location }) => JSON.stringify(location)),
   );
-  return [...cells, ...texts].filter(
-    ({ location }) => !known.has(JSON.stringify(location)),
-  );
+  const oversize = (
+    where: string,
+    { piece, room }: { readonly piece: number; readonly room: number },
+    hint: string,
+    path: Path,
+  ): Diagnostic[] => {
+    const location = locate(path);
+    if (known.has(JSON.stringify(location))) return [];
+    return [
+      {
+        code: "layout/oversize",
+        message: `${PIECE} in ${where} is ${wider(piece, room)}, in ${variant}`,
+        hint: `${PIECE_HINT} ${hint}`,
+        location,
+      },
+    ];
+  };
+  const seriesReported = new Set<string>();
+  const cells = cellBoxes(report).flatMap((cell) => {
+    if (cell.piece === undefined) return [];
+    const { table, entry, what, path } = cellAt(ir, cell);
+    const series = JSON.stringify([cell.block, entry]);
+    const isValue = table.transpose && cell.column > 0;
+    if (isValue && seriesReported.has(series)) return [];
+    const found = oversize(
+      what,
+      { piece: cell.piece, room: cell.right - cell.left },
+      roomInTable(table),
+      path,
+    );
+    if (isValue && found.length > 0) seriesReported.add(series);
+    return found;
+  });
+  const texts = report.pieces.flatMap((marker) => {
+    const { block } = blockAt(ir, marker.block);
+    const column = marker.path[0] === "figure" ? "figure" : "items";
+    const { path, name } = sideText(ir, block, marker);
+    return oversize(
+      `${name}the ${column} column of ${blockName(block)}`,
+      marker,
+      COLUMN_HINTS[column],
+      path,
+    );
+  });
+  return [...cells, ...texts];
 }
 
-/** The path in the file of the text that `keys` lead to from `block` in the IR, as the walk over the IR names it. */
-function textPath(
+/** The value that `keys` lead to from `from`, a part of the IR. */
+const valueAt = (from: unknown, keys: readonly (string | number)[]): unknown =>
+  keys.reduce<unknown>(
+    (value, key) =>
+      (value as Record<string | number, unknown> | undefined)?.[key],
+    from,
+  );
+
+/**
+ * The text of a side block that a piece marker names: its path in the file, as the walk over the IR has it, and which
+ * block of it, "paragraph 2 in " or "list item 3 in ", where the text has more than one paragraph. The name of a note's
+ * kind stands beside the note's text.
+ */
+function sideText(
   ir: Ir,
   block: MarkedBlock,
-  keys: readonly (string | number)[],
-): Path {
-  let value: unknown = block;
-  for (const key of keys) {
-    value = (value as Record<string | number, unknown> | undefined)?.[key];
-  }
-  const [first] =
-    (value as { children?: unknown[] } | undefined)?.children ?? [];
+  { path: keys, within }: LayoutReport["pieces"][number],
+): { readonly path: Path; readonly name: string } {
+  const isKind = keys.at(-1) === "kind";
+  const root = valueAt(
+    block,
+    isKind ? [...keys.slice(0, -1), "text"] : keys,
+  ) as TextRoot | InlineRoot | undefined;
+  const first = root?.children[0];
   for (const visit of walkIr(ir)) {
-    if (visit.kind === "node" && visit.node === first) return visit.path;
+    if (first === undefined || visit.kind !== "node" || visit.node !== first) {
+      continue;
+    }
+    return isKind
+      ? {
+          path: [...visit.path.slice(0, -1), "kind"],
+          name: "the name of a note's kind in ",
+        }
+      : { path: visit.path, name: blockInText(root, within) };
   }
   throw new Error(`no text at ${JSON.stringify(keys)} of a side block`);
+}
+
+/** The block of `root` at `within`, for a message, counted among its kind; "" for a text of one paragraph. */
+function blockInText(
+  root: TextRoot | InlineRoot | undefined,
+  [index, item]: readonly number[],
+): string {
+  const blocks = root?.children ?? [];
+  const type = index === undefined ? undefined : blocks[index]?.type;
+  if (index === undefined || (item === undefined && blocks.length === 1)) {
+    return "";
+  }
+  const alike = blocks.filter((other) => other.type === type).length;
+  const nth = blocks
+    .slice(0, index + 1)
+    .filter((other) => other.type === type).length;
+  if (item !== undefined) {
+    return `item ${item + 1} of ${alike > 1 ? `list ${nth}` : "the list"} in `;
+  }
+  return `${type === "math_display" ? "display formula" : "paragraph"} ${nth} in `;
 }
 
 /** Whether `path` is a table cell's, in a row: a head holds no gap (`lint/gap-in-table-head`). */

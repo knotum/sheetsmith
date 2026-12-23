@@ -103,11 +103,14 @@ cell, instead of running into the next column:
       - ['2,0 s', '1,0 m']
 ```
 
-The error gives the width of the word and of its room. Give the column more of the
-width (here `widths: [0.3, 0.7]`), use a shorter word, or write a hyphen where it may
-break (`Schwingungs-Dauer`). Fractions and inline code without spaces do not break
-either. The same check covers text and captions in a
-[side block](figures.md#rows-and-side-blocks), where `ratio` sets the widths.
+The error gives the width of the word and of its room, which is the column's width
+less a margin of 3 mm (the theme's `space.paragraph`) on either side. Give the
+column more of the width (here `widths: [0.3, 0.7]`), use a shorter word, or write
+a hyphen where it may break (`Schwingungs-Dauer`). Fractions and inline code
+without spaces do not break either. In a transposed table each header entry
+reports its values once, at the first that does not fit. The same check covers
+text and captions in a [side block](figures.md#rows-and-side-blocks), where
+`ratio` sets the widths.
 
 ## References
 

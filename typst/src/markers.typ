@@ -20,14 +20,16 @@
 /// The width of the widest piece of `body` that no line break can split (a word, a formula between two of its
 /// operators, inline code between two spaces, a gap), when it is wider than `room`; else none. Needs a context.
 ///
-/// Typst has no function for it, but `measure(width: w, …)` tells: it returns the width of the longest line, at most
-/// `w`. The line breaker sets a line longer than `w` only for a piece that is itself wider than `w`, so the result is
-/// exactly `w` when a piece does not fit, and less when every line does (verified with Typst 0.15.1). So Typst's own
-/// line breaker decides what a piece is, with the language, the hyphenation and the styles of the text. A justified
-/// line may be set tighter than it measures, so the lines are measured unjustified, which breaks no piece. Content that
-/// just fills its room, as the widest cell of an auto column does, also measures `w`; it is told apart by measuring it
-/// once more, a hair wider. The width of a piece that does not fit, for the message only, is then narrowed down to a
-/// hair by halving.
+/// `body` is one paragraph's content, a paragraph or a display formula, never a block that shares its width among
+/// columns, such as a list or a grid (text.typ, `block-node`), nor one that fills its width. For lines of text,
+/// Typst's `measure(width: w, …)` tells what fits: it returns the width of the longest line, at most `w`. The line
+/// breaker sets a line longer than `w` only for a piece that is itself wider than `w`, so the result is exactly `w`
+/// when a piece does not fit, and less when every line does (verified with Typst 0.15.1). So Typst's own line
+/// breaker decides what a piece is, with the language, the hyphenation and the styles of the text. A justified line
+/// may be set tighter than it measures, so the lines are measured unjustified, which breaks no piece. Content that
+/// just fills its room, as the widest cell of an auto column does, also measures `w`; it is told apart by measuring
+/// it once more, a hair wider. The width of a piece that does not fit, for the message only, is then narrowed down
+/// to a hair by halving.
 #let too-wide(body, room) = {
   let body = {
     set par(justify: false, linebreaks: "simple")
@@ -101,13 +103,16 @@
 } else { value }
 
 /// For a text `root` in a column of a side block (`placed`; nothing elsewhere), a marker with its place when a piece of
-/// `body`, the root as it is drawn, is wider than the room it has here (`too-wide`): Typst would set it over the next
-/// column without a warning. It goes before the block that holds the text, in the same column.
-#let piece-marker(root, body) = if "place" in root {
+/// `body`, the root or a block of it as it is drawn, is wider than the room it has here (`too-wide`): Typst would set it
+/// over the next column without a warning. It goes before the block that holds the text, in the same column. `beside`
+/// is what takes room beside `body` (a list's markers); `within` names the block of a text: its index among the text's
+/// blocks and, in a list, the item's index.
+#let piece-marker(root, body, beside: none, within: ()) = if "place" in root {
   place(top + left, layout(region => {
-    let piece = too-wide(body, region.width)
+    let room = region.width - measure(beside).width
+    let piece = too-wide(body, room)
     if piece != none [
-      #metadata((..root.place, piece: piece / 1pt, room: region.width / 1pt))<sheetsmith-piece>
+      #metadata((..root.place, within: within, piece: piece / 1pt, room: room / 1pt))<sheetsmith-piece>
     ]
   }))
 }

@@ -745,8 +745,9 @@ it("an oversize part or gap fails with layout/oversize at its place, a fill fiel
     },
     // The caption's gap at the caption, although it is written after the head and the rows; each gap in a cell, and
     // the decimal numbers of the transposed series once, at the cell; the gap cell of the series, drawn before the
-    // wide gap, is not reported, but its answer is, and so is the word beside the wide gap (once with it). The auto column left no room by widths, once, at its head entry. The gap beside the
-    // side block's figure at the part's prompt, the one in the figure row at the caption.
+    // wide gap, is not reported, but its answer is, and so is the word beside the wide gap (once with it). The auto
+    // column left no room by widths, once, at its head entry. The gap beside the side block's figure at the part's
+    // prompt, the one in the figure row at the caption.
     ...["write", "compact", "solution"]
       .flatMap((variant) => [
         ...(variant === "solution"
@@ -815,21 +816,25 @@ it("an oversize part or gap fails with layout/oversize at its place, a fill fiel
     // The gap cell's answer, the solution's second block and the result only where they are printed.
     ...["write", "compact", "solution"].flatMap((variant) =>
       [
-        ["14:21", "head entry 2 of table 1"],
-        ["17:40", "cell 2 of row 1 of table 1"],
-        ["18:51", "cell 2 of row 2 of table 1"],
-        ["19:43", "cell 2 of row 3 of table 1"],
+        ["15:21", "head entry 2 of table 1"],
+        ["18:40", "cell 2 of row 1 of table 1"],
+        ["19:51", "cell 2 of row 2 of table 1"],
+        ["20:43", "cell 2 of row 3 of table 1"],
         ...(variant === "solution"
-          ? [["20:12", "cell 1 of row 4 of table 1"]]
+          ? [["21:12", "cell 1 of row 4 of table 1"]]
           : []),
-        ["33:21", "the items column of the side block of figure 1"],
+        ["75:12", "cell 1 of row 1 of table 2"],
+        [
+          "34:21",
+          "item 1 of the list in the items column of the side block of figure 1",
+        ],
         ...(variant === "solution"
           ? [
-              ["39:17", "the items column of the side block of figure 1"],
-              ["40:21", "the items column of the side block of figure 1"],
+              ["40:17", "the items column of the side block of figure 1"],
+              ["41:21", "the items column of the side block of figure 1"],
             ]
           : []),
-        ["47:18", "the figure column of the side block of figure 2"],
+        ["48:18", "the figure column of the side block of figure 2"],
       ].map(([at, where]) => ({
         code: "layout/oversize",
         message: expect.stringMatching(

@@ -459,8 +459,10 @@ start and an end marker per unit. The CLI fails the build when an end marker lie
 page than its start marker (Typst lets an oversize unbreakable block run off the page silently, verified).
 
 In a table's cells and head and in the columns of a `side` block, a piece that no line break can split (a word, an
-inline formula between two of its operators, inline code, a gap) and that is wider than its column fails with
-`layout/oversize` at its cell or field. Typst's own line breaker decides what a piece is.
+inline formula between two of its operators, inline code, a gap) and that is wider than its room fails with
+`layout/oversize` at its cell or field. The room of a cell is its column's width inside the cell's insets, as for
+decimal numbers. Typst's own line breaker decides what a piece is. The values of a head entry of a transposed table are
+reported once, at the first that does not fit.
 
 ## Theme
 

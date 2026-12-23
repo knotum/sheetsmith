@@ -110,7 +110,7 @@
     let (..before, last) = entry.content.children
     text-blocks((..entry.content, children: before), theme)
     let keep = if last.type == "paragraph" { kept } else { as-it-is }
-    end = keep(block-node(last, theme, entry.content))
+    end = keep(block-node(last, theme, entry.content, before.len()))
   } else {
     let keep = if entry.type == "heading" { as-it-is } else { kept }
     end = keep(solution-block(entry, ir, theme, at, figure-bytes, level))

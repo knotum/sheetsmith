@@ -268,12 +268,13 @@ What the tests guard, on which layer, and how to run them. The rules for adding 
     its width); `wideword` (#34, `lang: de`), pieces no line break can split, wider than their column: a word in a
     table's head, a word, a fraction and inline code in its cells, and beside a side block's figure a word in a
     prompt's list and in the figure's caption (`layout/oversize` at each head entry, cell and field in `write`,
-    `compact` and `solution`), and a gap cell's answer, a word in a solution's block and one in a result (in
-    `solution` only), while text that breaks, a formula with operators among it, is not reported; and `foreign`, a
-    figure with `styled: false` whose label names only fonts the theme lacks, which Typst would set in the body font
-    without a warning (`render/missing-font` at the family in the SVG, before Typst runs, no PDF, also none of an
-    earlier build); and `broken`, a figure whose SVG is not well-formed (`render/figure-file` at the place Typst's
-    SVG reader names in it, no PDF either).
+    `compact` and `solution`), the values of a transposed table's head entry (once, at the first), and a gap cell's
+    answer, a word in a solution's block and one in a result (in `solution` only), while text that breaks (a formula
+    with operators, a numbered list among it) and gaps that take the rest of their line are not reported; and
+    `foreign`, a figure with `styled: false` whose label names only fonts the theme lacks, which Typst would set in
+    the body font without a warning (`render/missing-font` at the family in the SVG, before Typst runs, no PDF, also
+    none of an earlier build); and `broken`, a figure whose SVG is not well-formed (`render/figure-file` at the
+    place Typst's SVG reader names in it, no PDF either).
   - **Leak test** (`test/leak.render.test.ts`): `fixtures/render/leak/` is a document whose solution, result,
     answer, hints and mistakes carry sentinel words (`QX…`). Each variant's PDF must contain none of those it may not
     show (spec: _Rules of the arc_) - not in the text layer (pdf.js through the fonts' ToUnicode maps, whitespace
