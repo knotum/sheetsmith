@@ -282,7 +282,8 @@ Lint reads the YAML syntax tree. Errors:
 | `yaml/comment-after-text` | A comment after a plain scalar on the same line (`Use method #2` loads as "Use method", verified) |
 | `yaml/anchor-or-tag` | Any anchor, alias or tag |
 | `yaml/control-character` | Any control character other than a line feed, and a tab outside a block scalar |
-| `yaml/unreadable` | The file cannot be read, before any syntax is looked at |
+
+A file that cannot be read is `yaml/unreadable`.
 
 Table cells are strings. Inside math the normaliser replaces `µ` (U+00B5) and `μ` (U+03BC) by `\mu ` before
 linting (KaTeX strict rejects them, verified).
@@ -315,9 +316,9 @@ linting (KaTeX strict rejects them, verified).
 
 Escapes follow CommonMark: a backslash before any ASCII punctuation character makes it literal (`\$`, `\*`, `\{`,
 `` \` ``, `\\`). Every unescaped `$` delimits math; an unpaired one is an error. Anything outside the grammar
-(headings, HTML, tables, images, raw Typst) is an error in text. So is a text of whitespace
-only, and a list item, formula, gap, link text or pair of delimiters without content (`text/empty`). Quotes are printed
-as typed.
+(headings, HTML, tables, images, raw Typst) is an error in text. So are a text, list
+item, formula or inline code that holds only whitespace, a gap without an answer, a link without text and `****` within
+a line (`text/empty`). Quotes are printed as typed.
 
 ### Math
 

@@ -51,7 +51,7 @@ code is added is in the spec's section [Error codes](core.md#error-codes).
 | `text/backslash` | A backslash that escapes nothing. | [Grammar (closed)](core.md#grammar-closed) |
 | `text/blockquote` | A Markdown block quote. | [Grammar (closed)](core.md#grammar-closed) |
 | `text/code-block` | A fenced code block. | [Grammar (closed)](core.md#grammar-closed) |
-| `text/empty` | A text, a list item, a formula, a gap or a pair of delimiters without content. | [Grammar (closed)](core.md#grammar-closed) |
+| `text/empty` | A text, a list item, a formula or inline code of only whitespace, a gap without an answer, or a link or strong text without content. | [Grammar (closed)](core.md#grammar-closed) |
 | `text/folded-scalar` | A line break that YAML folds away, so the line would not print as written. | [Grammar (closed)](core.md#grammar-closed) |
 | `text/gap-answer` | A gap or a `$` in the answer of a text gap. | [Gaps](core.md#gaps) |
 | `text/gap-in-math` | A text gap inside a formula. | [Gaps](core.md#gaps) |
