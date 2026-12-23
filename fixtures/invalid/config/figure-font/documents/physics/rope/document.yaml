@@ -1,0 +1,13 @@
+schema: 1
+kind: worksheet
+title: A rope
+subject: physics
+level: { from: 9 }
+topic: Waves
+items:
+  - figure:
+      src: figures/rope.svg
+      alt: A wave runs along a rope.
+      styled: false
+      source: Drawn for the Sheetsmith fixtures
+      license: MIT

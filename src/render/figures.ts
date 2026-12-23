@@ -18,8 +18,8 @@
  * `--ignore-system-fonts`, the theme's `fonts/` - in the font around the image, the body font, without a warning
  * (verified with Typst 0.15.1). A figure would then silently show another font than it names, so every family list of
  * an SVG must name one the theme has, after the sentinels are replaced: `render/missing-font`, at the family in the SVG
- * file, otherwise. A styled figure names only sentinels (`lint/sentinel`), so this concerns a figure with
- * `styled: false`, or a theme that lacks its own body or math font.
+ * file, otherwise, which `sheetsmith check` reports too (`fonts.ts`). A styled figure names only sentinels
+ * (`lint/sentinel`), so this concerns a figure with `styled: false`, or a theme that lacks its own body or math font.
  */
 import {
   copyFileSync,
@@ -34,17 +34,9 @@ import type { Diagnostic, SourceLocation } from "../errors.ts";
 import type { Ir } from "../ir/schema.ts";
 import { walkIr, type IrFigureFields } from "../ir/walk.ts";
 import { buildDir } from "../ir/write.ts";
-import { declarationsOf } from "../svg/scan.ts";
-import {
-  familiesOf,
-  sentinelValues,
-  substituteSentinels,
-  type SentinelValues,
-} from "../svg/sentinels.ts";
-import { fontFaces } from "../theme/fonts.ts";
+import { sentinelValues, substituteSentinels } from "../svg/sentinels.ts";
 import type { Theme } from "../theme/load.ts";
 import type { Path } from "../schema/validate.ts";
-import { locator } from "../yaml/load.ts";
 import { runTypst } from "./typst.ts";
 
 /** The folder below `build/<slug>/` that holds the staged figures; `render.typ` reads them from there. */
@@ -53,19 +45,12 @@ export const FIGURES_DIR = "figures";
 /**
  * Stages every figure of `ir`, read from the content root `root`, for a render with `theme`. Every figure the full IR
  * holds is staged, those of solutions too, so one staging serves every variant; a variant draws only what its IR holds.
- *
- * @returns `render/missing-font` for each family list of an SVG that names no family of the theme's fonts
+ * A figure whose font the theme lacks is reported before (`fonts.ts`), and its document is not staged.
  */
-export function stageFigures(root: string, ir: Ir, theme: Theme): Diagnostic[] {
+export function stageFigures(root: string, ir: Ir, theme: Theme): void {
   const dir = path.join(buildDir(root, ir.slug), FIGURES_DIR);
   rmSync(dir, { recursive: true, force: true });
   const values = sentinelValues(theme.tokens);
-  const available = new Set(
-    (theme.fontDir === undefined ? [] : fontFaces(theme.fontDir)).flatMap(
-      ({ families }) => families.map((family) => family.toLowerCase()),
-    ),
-  );
-  const diagnostics: Diagnostic[] = [];
   for (const { figure, styled } of figuresOf(ir)) {
     const { src } = figure;
     const source = path.join(root, src);
@@ -76,44 +61,8 @@ export function stageFigures(root: string, ir: Ir, theme: Theme): Diagnostic[] {
       continue;
     }
     const svg = readFileSync(source, "utf8");
-    diagnostics.push(...missingFamilies(svg, source, values, available));
     writeFileSync(target, substituteSentinels(svg, values, styled));
   }
-  return diagnostics;
-}
-
-/**
- * `render/missing-font` for each family list of the SVG text `svg` (the file `file`) none of whose families, with the
- * sentinels resolved by `values`, is `available` (in lower case).
- */
-function missingFamilies(
-  svg: string,
-  file: string,
-  values: SentinelValues,
-  available: ReadonlySet<string>,
-): Diagnostic[] {
-  const locate = locator(file, svg);
-  return declarationsOf(svg).flatMap((declaration) => {
-    const families = familiesOf(declaration);
-    const resolved = families.map(
-      ({ name }) => values.families.get(name.toLowerCase()) ?? name,
-    );
-    const [first] = families;
-    if (
-      first === undefined ||
-      resolved.some((name) => available.has(name.toLowerCase()))
-    ) {
-      return [];
-    }
-    return [
-      {
-        code: "render/missing-font",
-        message: `the font family ${resolved.map((name) => `"${name}"`).join(", ")} of this figure is not in the theme's fonts/, so Typst would set its text in the body font`,
-        hint: "Typst sets the text of a figure only in a family of the theme's fonts/, and in the body font without a warning otherwise: write the sentinel SS-Body or SS-Math, or a family the theme has.",
-        location: locate(first.offset),
-      },
-    ];
-  });
 }
 
 /**
@@ -121,7 +70,7 @@ function missingFamilies(
  * whether any figure that shows it is styled. The lint has then held the file to the sentinels (src/document/lint.ts),
  * so it is staged as a styled figure wherever it is shown.
  */
-function figuresOf(
+export function figuresOf(
   ir: Ir,
 ): { figure: IrFigureFields; path: Path; styled: boolean }[] {
   const found = new Map<

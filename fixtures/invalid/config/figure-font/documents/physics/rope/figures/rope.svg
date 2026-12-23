@@ -1,0 +1,5 @@
+<!-- expect: render/missing-font 4:35 -->
+<svg xmlns="http://www.w3.org/2000/svg" width="40mm" height="20mm" viewBox="0 0 40 20">
+  <path d="M 2 10 Q 7 2 12 10 T 22 10 T 32 10" fill="none" stroke="#268bd2"/>
+  <text x="2" y="18" font-family="'No Such Hand'" font-size="4">wave</text>
+</svg>
