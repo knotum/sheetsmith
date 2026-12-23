@@ -1,0 +1,61 @@
+# Writing documentation
+
+Start with the task a reader wants to complete. For example, “How do I print just
+the student copies?” belongs beside the build command. Someone asking how answers
+stay out of those copies needs the explanation of the rendering pipeline.
+
+## Choose a home
+
+| Reader's question | Where to answer it | Sheetsmith example |
+| --- | --- | --- |
+| What can I do here, and how do I try it? | README | [Build the pendulum example](../../README.md#quickstart) |
+| How do I make my own? | Tutorial with a complete input and an observable result | [First worksheet](../user/index.md) |
+| Which values are valid? | Reference beside the relevant task, linked to the schema | [Writing space](../user/authoring.md#writing-space-and-page-breaks) |
+| Why does it work this way? | Developer guide | [Student output](architecture.md#student-output) |
+| What behaviour have we agreed to implement? | Specification | [Requirements](../specs/core.md#requirements) |
+| Which checks apply to my change? | Contributor instructions and testing guide | [Test commands](../testing.md#commands) |
+
+Give each detail one primary home. Link directly to it from other pages. Repeat a
+short safety warning at the point of action when missing it could cause harm.
+
+## Edit for the next reader
+
+- Open with a concrete input and outcome. Put the first runnable command before a
+  catalogue of options. Say where to run it and what to open or inspect afterwards.
+- Follow one example through the task. Label fragments, show the file they fit into
+  and keep prerequisites beside the step that needs them.
+- Use headings people can search for. Put literal flags, keys and error codes in
+  code spans. Keep comparisons in tables and procedures in execution order.
+- Give a likely cause and correction together. For example, if a table reports
+  `schema/column-count`, count the headers and give each row that many cells.
+- Describe current behaviour. Mark limitations where they affect the next step.
+  Keep planned work, issue history and internal implementation milestones in the spec.
+- Prefer portable Markdown, fenced code with language names and relative links.
+  Use synthetic examples. Check captions and alternative text before sharing output.
+
+## Review a change
+
+1. **Findability.** Can a new reader reach the relevant task from the README by
+   following named links? Can a contributor locate the corresponding contract?
+2. **Reproducibility.** Run each changed example with the documented toolchain
+   and a clean output folder. Compare names and contents with the promised result.
+   Validate fragments inside a complete input. Record anything you could not run.
+3. **Accuracy.** Check defaults and options against the current CLI, schema and
+   behaviour. Resolve discrepancies before describing a feature as available.
+4. **Coverage.** When splitting a page, map each old topic to its destination.
+   Preserve exceptions, limits, attribution and safety guidance. Check incoming
+   links as well as links in the edited pages, including heading anchors.
+5. **Maintenance.** Update the relevant page with the code change. Edit the README
+   when the purpose, first run, expected output or navigation changes. A new flag
+   usually needs just a reference entry and, if useful, a short example.
+
+## Apply the same review elsewhere
+
+Choose the smallest meaningful result for the product. For a library, show a call
+and its return value. For an API, show a synthetic request and expected response,
+then link to the generated contract. For a CLI, show the command and its output.
+Keep a short guide on one page until readers need separate entry points.
+
+A useful final test is to give a fresh reader just the README and ask them to
+produce that result, change one input and find the rule that explains the change.
+Fix the first place they need help.
