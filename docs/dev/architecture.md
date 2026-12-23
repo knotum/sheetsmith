@@ -9,8 +9,14 @@ pipeline, not a separate contract.
 
 The CLI loads YAML, validates config and document schemas, parses text and math,
 and normalises defaults, numbering, references and gap ownership into IR. `check`
-writes that IR to `build/<slug>/ir.json`. The normaliser resolves each reference's
-`kind` and `label` once, so numbering is identical across variants.
+writes that IR to `build/<slug>/ir.json`. The normaliser composes each printed form,
+such as “Figure 2”, once and stores it as `printed` on the numbered target and on
+every reference to it. A part also carries `printed_label`, the “b)” beside its
+prompt. Typst prints these fields as they are, so a reference matches its target
+in every variant.
+
+`check` also loads the theme and compares its fonts with those the documents need,
+as `build` does. It only reads files and never runs Typst.
 
 `build` stages inputs beneath the content root's `build/`: the local Typst package,
 `theme.json`, each document's full and student IR, expanded footer and processed
@@ -67,8 +73,8 @@ languages fail at `lang`. Every new locale key must be added to all locales.
 
 `\num{2.50}` uses the locale separator; decimal table columns align on `.` or `,`
 as written. Quotes are preserved as typed, so German fixtures use „…“.
-The locale's `part` template, such as `"{label})"`, sets part labels in prompts,
-keys and references.
+The locale's `part` template, such as `"{label})"`, sets part labels: “a)” beside the
+prompt, and “1 b)” in the key and in references (“b)” in an `items` document).
 
 ## Revision and reproducibility
 

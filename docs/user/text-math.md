@@ -69,7 +69,8 @@ listed in `key`. A gap belongs to the nearest preceding part in its problem, or
 to the problem before its first part. Side blocks follow left-column-first reading
 order. A problem's `given` may contain gaps; the document's `given` and `lead`
 cannot (`lint/gap-outside-problem`). Solutions, results, hints and mistakes cannot
-contain gaps either (`lint/gap-in-solution`).
+contain gaps either (`lint/gap-in-solution`), nor can the caption of a figure in a
+[side block](figures.md#rows-and-side-blocks) (`lint/gap-in-side-caption`).
 
 Plain string fields such as titles, topics, tags, authors, figure alt text and
 source credits are printed as written. Gap syntax there produces

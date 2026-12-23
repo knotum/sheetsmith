@@ -26,6 +26,8 @@ describes this internal format; it is not a stable interface before the web phas
 
 Checks cover schemas, text and math syntax, unique ids, references, figure files
 and attribution, and missing solutions. Parts without gaps need a solution.
+`check` also loads the config's theme and reports fonts that formulas or figures
+need but the theme lacks (`render/missing-font`). It never runs Typst.
 
 ## Build PDFs
 
@@ -42,16 +44,17 @@ pnpm sheetsmith build pendulum --root fixtures/content --variant write --paper l
 | `--variant write\|compact\|solution\|key` | Selects a variant; repeat to select several |
 | `--paper a4\|letter` | Overrides the config's paper size |
 | `--png` | Also writes every page as a 144 ppi PNG for review |
-| `--pdf-standard ua-1` | Asks Typst to enforce PDF/UA-1 |
+| `--pdf-standard ua-1\|none` | Enforces PDF/UA-1 through Typst (`ua-1`, the default) or skips it (`none`) |
 
 All four variants build by default, regardless of `publish`. PDFs use
 `build/<slug>/<slug><suffix>.pdf`; configure `suffixes` to change the defaults
 `''`, `-compact`, `-solution` and `-key`. Suffixes must be distinct.
 
 Every PDF is tagged. Equations and figures have alt text; title, problem and content
-headings form an outline without skipped levels. Typst's PDF/UA-1 checks do not
-replace a full validator. For that, use `verapdf --flavour ua1 <pdf>` on a PDF built
-with `--pdf-standard ua-1`.
+headings form an outline without skipped levels. By default, Typst holds every PDF
+to PDF/UA-1, the standard for accessible PDF, and fails the build on what it finds.
+Its checks do not replace a full validator. For that, use
+`verapdf --flavour ua1 <pdf>`.
 
 ## Variants
 
@@ -80,6 +83,10 @@ changes. A folder without history uses `HEAD` with `+`. Outside git, supply
 Prompts stay with their first writing field. For fields taller than 120 mm, only
 the first 30 mm must stay with the prompt. Further fields up to 120 mm stay whole;
 taller lines break between rows and taller boxes can break anywhere.
+
+In `solution`, a result stays with the last block of its solution when both fit on
+one page. If that block is text, only its last paragraph, list or display formula
+moves with the result.
 
 Problem headers, headings, given values and short text (up to one sixth of the
 text area's height) stay with what follows. Longer text can break between lines.

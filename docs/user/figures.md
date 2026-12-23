@@ -17,8 +17,9 @@ when a Python file with the same basename sits beside the image. Figure generati
 is not a current CLI command. Keep alt text free of answers: student PDFs include it.
 
 Optional keys are `id`, `caption`, `width` and `styled`. An id makes the figure a
-reference target. Width is a share of the column (default 0.6) or a length, at most
-the column width. Figures are centred with their number and caption below.
+reference target. Width is a share of the column or a length, at most the column
+width. The default is 0.6, or 1 (the whole column) in a row or side block. Figures
+are centred with their number and caption below.
 
 ## Rows and side blocks
 
@@ -28,7 +29,9 @@ width equally, align at the bottom, and each has a caption below.
 `side` takes `figure` and `items`. Items can be `text`, `heading` or `part`.
 `ratio` sets the figure column's share, from 0.2 to 0.8 (default 0.35);
 `position` is `right` (default) or `left`. Reading order is left column first,
-including part numbering and gap ownership. The whole block stays on one page.
+including part numbering and gap ownership. The figure's caption cannot contain a
+gap (`lint/gap-in-side-caption`), because its owner would change with `position`.
+The whole block stays on one page.
 
 Solutions can contain single figures and rows, without ids or numbers, but cannot
 contain side blocks. See the [sketches fixture](../../fixtures/content/documents/physics/sketches/document.yaml)
@@ -60,8 +63,8 @@ SVGs can refer to their own elements (`#id`) and embedded `data:` URIs, but cann
 load external files through `href` or `url(…)` (`lint/figure-file`). PNG and JPEG
 signatures and SVG UTF-8 are checked before rendering. Malformed SVGs detected by
 Typst produce `render/figure-file`. Fonts named by SVGs must exist in the theme;
-otherwise the build fails with `render/missing-font` rather than silently using
-a fallback. Text without a font family uses the body font.
+otherwise `check` and `build` fail with `render/missing-font` rather than silently
+using a fallback. Text without a font family uses the body font.
 
 See [authoring](authoring.md) for references and [themes](../dev/architecture.md#themes-and-packages)
 for the source of styling values.
