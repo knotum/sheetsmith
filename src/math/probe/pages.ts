@@ -23,6 +23,8 @@ export interface Formula {
 export interface Page {
   readonly text: string;
   readonly drawing: string;
+  /** The glyphs and lines of the drawing with their sizes, wherever they are on the page. */
+  readonly shapes: string;
 }
 
 /** The start of the Typst file; each formula follows on a line of its own. */
@@ -123,13 +125,29 @@ export class Printer {
           disableNormalization: true,
         });
         const { fnArray, argsArray } = await page.getOperatorList();
+        const operators = fnArray.flatMap((operator, at) =>
+          tags.has(operator)
+            ? []
+            : [{ operator, args: argsArray[at] as unknown }],
+        );
+        // Typst places and scales each shape with a transformation of its own.
+        const shapes = new Set<string>();
+        let scale: unknown;
+        let size: unknown;
+        for (const { operator, args } of operators) {
+          if (operator === OPS.transform) {
+            scale = (args as unknown[]).slice(0, 4);
+          } else if (operator === OPS.setFont) size = args;
+          else if (operator === OPS.showText) {
+            shapes.add(JSON.stringify([scale, size, args]));
+          } else if (operator === OPS.constructPath) {
+            shapes.add(JSON.stringify([scale, args]));
+          }
+        }
         pages.set(tex, {
           text: items.map((item) => ("str" in item ? item.str : "")).join(""),
-          drawing: JSON.stringify(
-            fnArray.flatMap((operator, at) =>
-              tags.has(operator) ? [] : [[operator, argsArray[at] as unknown]],
-            ),
-          ),
+          drawing: JSON.stringify(operators),
+          shapes: [...shapes].sort().join(),
         });
       }
       return pages;

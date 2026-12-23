@@ -22,7 +22,7 @@ schema-check:
     pnpm schema:check
 
 # What the formula lint allows (src/math/support.json) is probed with the pinned Typst: `just math-support` probes every
-# command KaTeX defines and writes it (about a minute and a half), `math-support-check` only compares the versions.
+# command KaTeX defines and writes it (two to three minutes), `math-support-check` only compares the versions and the math font.
 math-support:
     pnpm math-support
 

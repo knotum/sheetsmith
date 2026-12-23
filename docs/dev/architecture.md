@@ -72,7 +72,7 @@ refuses it at `\Cup` instead, because
 [support.json](../../src/math/support.json) does not list it as printing. The lint
 passes only what is listed there.
 
-After updating KaTeX, mitex or Typst, or changing the default math font, probe again
+After updating KaTeX, mitex, Typst or the default math font, probe again
 and review the changed results:
 
 ```sh
@@ -81,25 +81,35 @@ git diff src/math/support.json
 ```
 
 The run needs `pnpm sheetsmith setup` and no network. `just verify` compares the recorded
-versions of KaTeX, mitex and Typst with the ones in use. It does not notice a changed font.
+versions of KaTeX, mitex and Typst and the SHA-256 of the font file with what is in use.
 
-The [probe](../../src/math/probe/run.ts) reads every command and environment from the
-installed KaTeX and gives each one arguments that fit. A name counts as printing when:
+The [probe](../../src/math/probe/run.ts) reads every command, environment and delimiter from
+the installed KaTeX and gives each one arguments that fit. A name counts as printing when:
 
 - KaTeX strict accepts the formula.
 - The pinned Typst prints it as PDF/UA-1 with the default theme, without an error,
   a warning or a missing glyph.
-- The page holds the same characters as KaTeX's rendering, with text set as text.
+- The page holds the same characters as KaTeX's rendering, with letters in the same style.
   Differences between look-alikes were reviewed by hand and are listed in
   [compare.ts](../../src/math/probe/compare.ts).
 - The page changes when the command is left out, if KaTeX's rendering does.
   mitex drops `\hline` without a message, for example.
+- A longer argument prints too, and a brace or an arrow over it grows with it.
 
-The probe does not compare positions, spacing or letter styles, and it does not try
-combinations of commands. Look at a new command on a review PNG before relying on it.
-A theme with another math font may lack symbols that the default font has. That still
-fails the build as `typst/error`. Characters typed directly, such as `⋓`, are not
-probed either.
+A delimiter such as `\lfloor` is probed after every sizing command (`\bigl`), `\left`,
+`\middle` and `\right`, and has to grow there.
+
+Lines are not characters, so the probe also stops when two commands print alike that KaTeX
+tells apart, as `\cancel` and `\xcancel` do. Look at both on the page, then add them to
+`ALIKE` or the wrong one to `MISPRINTS` in `compare.ts`.
+
+"Prints" does not mean "looks as in KaTeX". The probe does not compare positions, spacing or
+the length of an arrow under its label, and it does not try combinations of commands. Look at
+a new command on a review PNG before relying on it.
+
+The list holds for the default theme's math font. A theme whose font lacks one of its symbols
+still fails the build as `typst/error`, and one whose font has more symbols cannot use them.
+Characters typed directly, such as `⋓`, are not probed.
 
 If KaTeX refuses the arguments the probe chose, the probe stops and names the command.
 Add a formula for it in [formulas.ts](../../src/math/probe/formulas.ts).
@@ -107,7 +117,8 @@ Add a formula for it in [formulas.ts](../../src/math/probe/formulas.ts).
 Three argument rules stay by hand in [mitex.ts](../../src/math/mitex.ts), since a list of
 names cannot express them: the length of `\hspace`, the letters of `\mathscr` and the
 columns of `array`. The probe prints examples on both sides of each rule and stops when
-one no longer holds. `math/text` and `math/style` are also written by hand. They follow from
+one no longer holds. The brackets that close `\left\lfloor` are a list in
+[support.ts](../../src/math/support.ts), held to the renderer the same way. `math/text` and `math/style` are also written by hand. They follow from
 the [text grammar](../specs/core.md#decisions) and the
 [rules of the arc](../specs/core.md#rules-of-the-arc), not from what mitex can print.
 

@@ -23,6 +23,7 @@ interface KatexTables {
   readonly macros: Readonly<Record<string, unknown>>;
   readonly environments: object;
   readonly implicitCommands: object;
+  readonly delimiters: ReadonlySet<string>;
 }
 
 /** The formulas of one command or environment. */
@@ -37,6 +38,23 @@ export interface Sample {
   readonly optional?: string;
   /** With nothing after it in its group. */
   readonly last?: string;
+  /** With a longer argument, to see whether a brace or an arrow over it grows with it. */
+  readonly wide?: string;
+}
+
+/** Where a delimiter stands: after a sizing command such as `\bigl`, or after `\left`, `\middle` or `\right`. */
+export type DelimiterUse = "sized" | "left" | "middle" | "right";
+
+/** The formulas of one delimiter in one use. */
+export interface DelimiterSample {
+  readonly name: string;
+  readonly use: DelimiterUse;
+  /** It prints when all of these do. */
+  readonly formulas: readonly {
+    readonly formula: string;
+    /** The formula with the delimiter in its own size, to see whether it grows. */
+    readonly without: string;
+  }[];
 }
 
 /**
@@ -48,7 +66,7 @@ async function katexTables(): Promise<KatexTables> {
     fileURLToPath(import.meta.resolve("katex")),
     "utf8",
   );
-  const code = `${source}\nexport const tables = { symbols, functions, macros, environments, implicitCommands };\n`;
+  const code = `${source}\nexport const tables = { symbols, functions, macros, environments, implicitCommands, delimiters };\n`;
   const { tables } = (await import(
     `data:text/javascript;base64,${Buffer.from(code).toString("base64")}`
   )) as { tables: KatexTables };
@@ -123,12 +141,43 @@ const COMMAND_SAMPLES: Readonly<Record<string, Partial<Sample>>> = {
   ...each("\\tmspace", String.raw`a\tmspace+{3mu}{.1667em}b`, "ab"),
   ...each("\\TextOrMath", String.raw`\TextOrMath{x}{y}`, "xy"),
   ...each("\\genfrac", String.raw`\genfrac(){1pt}{0}{x}{y}`, "xy"),
+  // A size of its own shows where the plain command has another one.
+  ...each(
+    "\\tfrac",
+    String.raw`\displaystyle\tfrac{x}{y}`,
+    String.raw`\displaystyle\frac{x}{y}`,
+  ),
+  ...each(
+    "\\tbinom",
+    String.raw`\displaystyle\tbinom{x}{y}`,
+    String.raw`\displaystyle\binom{x}{y}`,
+  ),
+  ...each("\\dfrac \\cfrac", "NAME{x}{y}", String.raw`\frac{x}{y}`),
+  ...each("\\dbinom", "NAME{x}{y}", String.raw`\binom{x}{y}`),
+  ...each(
+    "\\smallint",
+    String.raw`\displaystyle\smallint x`,
+    String.raw`\displaystyle\int x`,
+  ),
+  // A height or a width that is not drawn shows in the brackets around it.
+  ...each(
+    "\\phantom \\hphantom \\vphantom",
+    String.raw`\left(NAME{\frac{x}{y}}z\right)`,
+    String.raw`\left(z\right)`,
+  ),
   ...each("\\substack", String.raw`\substack{x\\y}`, "xy"),
   ...each("\\Set \\set \\Braket", "aNAME{x|y}b", "ax|yb"),
   ...each("\\verb", String.raw`a\verb|x|b`, "axb"),
   ...each("\\char", String.raw`a\char"41 b`, "ab"),
+  // KaTeX has only capitals in these alphabets.
+  ...each("\\mathbb \\Bbb \\mathcal \\mathscr", "aNAME{D}b", "aDb"),
+  "\\cal": { formula: String.raw`a\cal D`, without: "aD" },
   "\\\\": { optional: String.raw`x\\[1em]y` },
-  "\\smash": { optional: String.raw`a\smash[b]{x}b` },
+  "\\smash": {
+    formula: String.raw`\left(\smash{\frac{x}{y}}z\right)`,
+    without: String.raw`\left(\frac{x}{y}z\right)`,
+    optional: String.raw`a\smash[b]{x}b`,
+  },
 };
 
 /** What follows `\begin{…}`, and the body of the environments that do not take `x & y \\ z & w`. */
@@ -195,13 +244,17 @@ function commandSample(
   const optional = spec?.numOptionalArgs ?? 0;
   const argument = (index: number) =>
     ARGUMENTS[spec?.argTypes?.[index] ?? ""] ?? "xyzuvw".charAt(index);
+  const values =
+    spec?.type === "delimsizing"
+      ? []
+      : Array.from(
+          { length: spec?.numArgs ?? macroArguments(macro) },
+          (_, index) => argument(optional + index),
+        );
   const args =
     spec?.type === "delimsizing"
       ? "("
-      : Array.from(
-          { length: spec?.numArgs ?? macroArguments(macro) },
-          (_, index) => `{${argument(optional + index)}}`,
-        ).join("");
+      : values.map((value) => `{${value}}`).join("");
   const space = args === "" && /[A-Za-z]$/.test(name) ? " " : "";
   return {
     name,
@@ -213,6 +266,9 @@ function commandSample(
       ? { optional: `a${name}[${argument(0)}]${args}b` }
       : undefined),
     last: `y{x${name}}`,
+    ...(values.length === 1
+      ? { wide: `a${name}{${values.join("").repeat(6)}}b` }
+      : undefined),
     ...COMMAND_SAMPLES[name],
   };
 }
@@ -224,4 +280,63 @@ function macroArguments(macro: unknown): number {
     0,
     ...[...macro.matchAll(/(?<!#)#(\d)/g)].map(([, number]) => Number(number)),
   );
+}
+
+/** Content taller than any sizing command, so that a delimiter around it has to grow. */
+const TALL = String.raw`\frac{\frac{x}{x}}{\frac{x}{x}}`;
+
+/** `\left` with `name`, closed by `closing`, around content that makes it grow. */
+export const leftSample = (
+  name: string,
+  closing: string,
+): DelimiterSample["formulas"][number] => ({
+  formula: `\\left${name} ${TALL}\\right${closing} `,
+  // Typst sizes brackets that belong together by itself, so here the closing one comes first.
+  without: `${closing === "." ? "" : closing} ${TALL}${name} `,
+});
+
+/** Every delimiter KaTeX accepts, by the character or command as written, in every use. */
+export async function delimiterSamples(): Promise<DelimiterSample[]> {
+  const { functions, macros, delimiters } = await katexTables();
+  const sizing = Object.keys(functions).filter(
+    (name) => functions[name]?.type === "delimsizing",
+  );
+  // `\lang` and `\uarr` are other names of a delimiter.
+  const names = [
+    ...delimiters,
+    ...Object.keys(macros).filter((name) =>
+      delimiters.has(String(macros[name])),
+    ),
+  ];
+  return names.flatMap((name): DelimiterSample[] => [
+    {
+      name,
+      use: "sized",
+      formulas: sizing.map((command) => ({
+        formula: `a${command}${name} b`,
+        without: `a${name} b`,
+      })),
+    },
+    { name, use: "left", formulas: [leftSample(name, ".")] },
+    {
+      name,
+      use: "middle",
+      formulas: [
+        {
+          formula: String.raw`\left.${TALL}\middle${name} ${TALL}\right.`,
+          without: `${TALL}${name} ${TALL}`,
+        },
+      ],
+    },
+    {
+      name,
+      use: "right",
+      formulas: [
+        {
+          formula: String.raw`\left.${TALL}\right${name} `,
+          without: `${TALL}${name} `,
+        },
+      ],
+    },
+  ]);
 }

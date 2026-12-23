@@ -9,12 +9,12 @@
  *   and its escapes printed their names (`\&` "amp", `\,` "thin", `\ldots` "dots.h"). E-05 allows no raw Typst, so
  *   the argument may hold letters, digits, spaces and the punctuation in `TEXT_CHARACTER`, and must not start with a
  *   markup marker (`TEXT_MARKER`).
- * - `math/unsupported`: a command or an environment that is not verified to print. The allowlist is generated
- *   (`support.ts`, `just math-support`), so it holds for the KaTeX, mitex and Typst in use, and it also says which
- *   commands need something after them or take no optional argument. The shapes of other arguments are rules here,
- *   since a list of names cannot hold them: a length in a unit Typst does not read (`LENGTH`), a `\mathscr` of more
- *   than letters (`SCRIPT_LETTERS`), the columns of an `array` (`ARRAY_COLUMNS`). The probe checks an example on
- *   each side of these rules, so it fails when one no longer holds.
+ * - `math/unsupported`: a command, an environment or a delimiter that the probe did not find to print. The allowlist
+ *   is generated (`support.ts`, `just math-support`), so it holds for the KaTeX, mitex, Typst and math font in use,
+ *   and it also says which commands need something after them or take no optional argument. The shapes of other
+ *   arguments are rules here, since a list of names cannot hold them: a length in a unit Typst does not read
+ *   (`LENGTH`), a `\mathscr` of more than letters (`SCRIPT_LETTERS`), the columns of an `array` (`ARRAY_COLUMNS`). The
+ *   probe checks an example on each side of these rules, so it fails when one no longer holds.
  * - `math/style`: a command that sets a colour or a font size (`STYLE_COMMANDS`). Content never sets style (spec:
  *   _Rules of the arc_); KaTeX strict accepts these and mitex prints them, white text included.
  *
@@ -23,7 +23,16 @@
 import type { SourceText } from "../text/source.ts";
 import { fail } from "../text/syntax.ts";
 import { commands, textArguments } from "./latex.ts";
-import { isPrinted, PRINTS_BEFORE, PRINTS_PLAIN, SUPPORT } from "./support.ts";
+import {
+  CLOSING,
+  isPrinted,
+  PRINTS,
+  PRINTS_BEFORE,
+  PRINTS_CLOSED,
+  PRINTS_PLAIN,
+  SUPPORT,
+  type Support,
+} from "./support.ts";
 
 /** A character the argument of a text-mode command may hold: plain text that Typst markup reads as itself. */
 const TEXT_CHARACTER = /[\p{L}\p{M}\p{N} .,;:!?()'/+=-]/u;
@@ -109,9 +118,32 @@ const HINTS: ReadonlyMap<string, string> = new Map([
   ]),
   ["atop", String.raw`Write \substack{a \\ b}.`],
   ["Box", String.raw`Write \square.`],
+  ["bold", String.raw`Write \mathbf{…}, or \boldsymbol{…} for bold italic.`],
+  ["cr", String.raw`End the row with \\.`],
+  ["emph", String.raw`Write \textit{…}.`],
+  ["frak", String.raw`Write \mathfrak{…}.`],
+  ["gtrapprox", String.raw`The theme's math font lacks it. Write \gtrsim.`],
+  ["lessapprox", String.raw`The theme's math font lacks it. Write \lesssim.`],
+  ...["mathsf", "sf"].map((name): [string, string] => [
+    name,
+    String.raw`Write letters and words with \textsf{…}.`,
+  ]),
+  ...["mathstrut", "vphantom"].map((name): [string, string] => [
+    name,
+    String.raw`Set the size of brackets with \bigl( … \bigr), \Bigl( … \Bigr) and so on.`,
+  ]),
+  ["mathclap", String.raw`Write its content without \mathclap.`],
+  ["overgroup", String.raw`Write \widehat{…} or \overbrace{…}.`],
+  ["undergroup", String.raw`Write \underbrace{…} or \underline{…}.`],
+  ["underbar", String.raw`Write \underline{…}.`],
+  ["xcancel", String.raw`Write \cancel{…}, which draws one stroke.`],
   ...["fbox", "hbox", "raisebox"].map((name): [string, string] => [
     name,
     String.raw`Write words with \text{…}, and a frame around math with \boxed{…}.`,
+  ]),
+  ...["xhookleftarrow", "xhookrightarrow"].map((name): [string, string] => [
+    name,
+    `Write \\overset{…}{\\${name.slice(1)}}.`,
   ]),
   [
     "hline",
@@ -139,10 +171,34 @@ const LENGTH = /^\s*-?(?:\d+(?:\.\d*)?|\.\d+)\s*(?:pt|mm|cm|in|em)\s*$/;
 const SCRIPT_LETTERS = /^\s*(?:\{(?=[^{}]*[A-Za-z])[A-Za-z ]*\}|[A-Za-z])/;
 
 /**
- * The columns of an `array`: mitex aligns by the first one and fails without any. It leaves out the lines that `|` and
- * `:` ask for between them (verified).
+ * The columns of an `array`, all with one letter: mitex aligns every column by the first one and fails without any. It
+ * leaves out the lines that `|` and `:` ask for between them (verified).
  */
-const ARRAY_COLUMNS = /^[\slcr]*[lcr][\slcr]*$/;
+const ARRAY_COLUMNS = /^\s*(?<column>[lcr])(?:\s*\k<column>)*\s*$/;
+
+/** The commands before a delimiter, by the part of the support list that holds for it. */
+const DELIMITER_USES: ReadonlyMap<string, keyof Support["delimiters"]> =
+  new Map([
+    ...["left", "middle", "right"].map(
+      (name) => [name, name] as [string, "left" | "middle" | "right"],
+    ),
+    ...["big", "Big", "bigg", "Bigg"].flatMap((size) =>
+      ["", "l", "m", "r"].map((side): [string, "sized"] => [
+        size + side,
+        "sized",
+      ]),
+    ),
+  ]);
+
+/** The delimiter after its command, as KaTeX reads it. */
+const DELIMITER = /^\s*(?<delimiter>\\(?:[A-Za-z]+|[^])|[^])/u;
+
+/** Hints for refused delimiters where another one prints. */
+const DELIMITER_HINTS: ReadonlyMap<string, string> = new Map([
+  ...["\\lvert", "\\rvert"].map((name): [string, string] => [name, "|"]),
+  ...["<", "\\lt", "⟨"].map((name): [string, string] => [name, "\\langle"]),
+  ...[">", "\\gt"].map((name): [string, string] => [name, "\\rangle"]),
+]);
 
 /** KaTeX's colour macros (`\blue{…}`, `\redA{…}`, …), in all their shades. */
 const KATEX_COLOURS = [
@@ -198,12 +254,18 @@ const STYLE_COMMANDS: ReadonlyMap<string, string> = new Map([
 
 const UNSUPPORTED_HINT = String.raw`Formulas are printed with mitex and the theme's math font, which set most of LaTeX but not this. Write the formula with other commands; the reference examples show what prints.`;
 
+const GLYPH_HINT = String.raw`The theme's math font lacks this symbol. Write the formula with a similar one, or name the relation in words with \text{…}.`;
+
+/** What the probe records when the font lacks a symbol. */
+const NO_GLYPH = "could not be displayed with font";
+
 /**
- * Fails at the first command, environment or argument of `tex` that is not verified to print (`math/unsupported`) or
- * that sets style (`math/style`).
+ * Fails at the first command, environment, delimiter or argument of `tex` that is not known to print
+ * (`math/unsupported`) or that sets style (`math/style`).
  */
 export function lintMitex(tex: SourceText): void {
-  for (const { name, index } of commands(tex.text)) {
+  const all = commands(tex.text);
+  for (const [at, { name, index }] of all.entries()) {
     const after = index + 1 + name.length;
     const style = STYLE_COMMANDS.get(name);
     if (style !== undefined) {
@@ -221,7 +283,8 @@ export function lintMitex(tex: SourceText): void {
         "math/unsupported",
         tex.origin(index),
         `\\${name} is not supported by the print renderer`,
-        HINTS.get(name) ?? UNSUPPORTED_HINT,
+        HINTS.get(name) ??
+          (result?.includes(NO_GLYPH) === true ? GLYPH_HINT : UNSUPPORTED_HINT),
       );
     }
     if (name === "begin") lintEnvironment(tex, index, after);
@@ -241,9 +304,13 @@ export function lintMitex(tex: SourceText): void {
         "math/unsupported",
         tex.origin(index),
         `\\${name} with an argument in [ ]: the print renderer would print the brackets`,
-        "Leave the argument in brackets out.",
+        name.startsWith("x")
+          ? `Write what goes below with \\underset: \\underset{…}{\\${name}{…}}.`
+          : "Leave the argument in brackets out.",
       );
     }
+    const use = DELIMITER_USES.get(name);
+    if (use !== undefined) lintDelimiter(tex, all.slice(at), use);
     if (name === "hspace") lintLength(tex, index, after);
     if (name === "mathscr" && !SCRIPT_LETTERS.test(tex.text.slice(after))) {
       fail(
@@ -254,6 +321,44 @@ export function lintMitex(tex: SourceText): void {
       );
     }
   }
+}
+
+/**
+ * Fails unless the delimiter after the first of `from`, the commands from there on, prints in its `use`. An opening
+ * bracket that Typst wants closed prints only between `\left` and a `\right` that closes it.
+ */
+function lintDelimiter(
+  tex: SourceText,
+  from: ReturnType<typeof commands>,
+  use: keyof Support["delimiters"],
+): void {
+  const delimiterOf = ({ name, index }: (typeof from)[number]) =>
+    DELIMITER.exec(tex.text.slice(index + 1 + name.length))?.groups
+      ?.delimiter ?? "";
+  const [command] = from;
+  if (command === undefined) return;
+  const delimiter = delimiterOf(command);
+  const result = SUPPORT.delimiters[use][delimiter];
+  if (result === PRINTS) return;
+  if (result === PRINTS_CLOSED) {
+    let depth = 0;
+    const right = from.find(({ name }) => {
+      if (name === "left") depth++;
+      return name === "right" && --depth === 0;
+    });
+    if (right !== undefined && CLOSING.has(delimiterOf(right))) return;
+  }
+  const other = DELIMITER_HINTS.get(delimiter);
+  fail(
+    "math/unsupported",
+    tex.origin(command.index),
+    `\\${command.name}${delimiter} is not supported by the print renderer${result === PRINTS_CLOSED ? String.raw` without a bracket after \right that closes it` : ""}`,
+    delimiter === "."
+      ? `Leave \\${command.name}. out: it shows nothing.`
+      : other !== undefined
+        ? `Write \\${command.name}${other}.`
+        : String.raw`Write \left and \right with brackets that belong together, such as \left\lfloor … \right\rfloor or \left\lceil … \right\rceil. Of the other delimiters ( [ \{ \langle | and \| with their closing forms print in every size.`,
+  );
 }
 
 /** Fails unless the environment that `\begin` at `index` opens is one mitex sets, with columns if it is an array. */
@@ -267,15 +372,19 @@ function lintEnvironment(tex: SourceText, index: number, after: number): void {
       "math/unsupported",
       tex.origin(index),
       `the environment ${environment ?? ""} is not supported by the print renderer`,
-      String.raw`Use matrix, pmatrix, bmatrix, Bmatrix, vmatrix, cases, rcases, array, aligned or gathered.`,
+      isPrinted(SUPPORT.environments[`${environment ?? ""}*`])
+        ? `Write ${environment ?? ""}*: the print has no equation numbers.`
+        : String.raw`Use matrix, pmatrix, bmatrix, Bmatrix, vmatrix, cases, rcases, array, aligned or gathered.`,
     );
   }
   if (environment === "array" && !ARRAY_COLUMNS.test(columns ?? "")) {
     fail(
       "math/unsupported",
       tex.origin(index),
-      "an array with other columns than l, c and r is not supported by the print renderer",
-      String.raw`Name the array's columns with l, c and r, as \begin{array}{cc}. The print shows no lines between them.`,
+      "an array is supported by the print renderer only with the same column letter throughout and no lines",
+      /[|:]/.test(columns ?? "")
+        ? String.raw`Write {cc} without the line, or set the line between two arrays: \left(\begin{array}{cc}…\end{array}\middle|\begin{array}{c}…\end{array}\right).`
+        : String.raw`Write l, c or r once for each column, as in {cc}. For columns aligned differently, put an array of each next to each other: \begin{array}{l}…\end{array}\begin{array}{r}…\end{array}.`,
     );
   }
 }

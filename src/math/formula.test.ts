@@ -70,6 +70,12 @@ describe("a formula is normalised", () => {
       String.raw`\unit{\sqrt{m}}`,
     ],
     [
+      "an opening bracket between \\left and the \\right that closes it",
+      ".",
+      String.raw`$\left\lfloor \left(x\right) \right\rfloor$`,
+      String.raw`\left\lfloor \left(x\right) \right\rfloor`,
+    ],
+    [
       "plain text in \\text, its comma between digits as typed, with a decimal comma",
       ",",
       String.raw`$x > 0 \text{ for -1,5 m/s}$`,
@@ -255,6 +261,43 @@ describe("a formula fails", () => {
     [
       "an array without a column",
       String.raw`$\begin{array}{|} a \end{array}$`,
+      ".",
+      "math/unsupported",
+      1,
+    ],
+    [
+      "an array with a line between its columns",
+      String.raw`$\begin{array}{c|c} a & b \end{array}$`,
+      ".",
+      "math/unsupported",
+      1,
+    ],
+    [
+      "an array with columns aligned differently",
+      String.raw`$\begin{array}{lr} a & b \end{array}$`,
+      ".",
+      "math/unsupported",
+      1,
+    ],
+    [
+      "a sized bracket that Typst wants closed",
+      String.raw`$a \bigl\lfloor b \bigr\rfloor$`,
+      ".",
+      "math/unsupported",
+      3,
+    ],
+    [
+      "\\left with a bracket that its \\right does not close",
+      String.raw`$\left\lfloor \left(b\right\rfloor \right)$`,
+      ".",
+      "math/unsupported",
+      1,
+    ],
+    // The commands that carry a gap to the renderer (latex.ts, GAP_CARRIERS).
+    ["\\tag", String.raw`$$x \tag{1}$$`, ".", "math/unsupported", 4],
+    [
+      "\\includegraphics",
+      String.raw`$\includegraphics{x}$`,
       ".",
       "math/unsupported",
       1,

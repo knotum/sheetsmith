@@ -45,13 +45,14 @@ Formulas cannot define macros (`math/macro-definition`), contain comments
 (`math/style`). This includes colour commands, colour macros and size switches
 from `\tiny` to `\Huge`; the theme controls appearance.
 
-Text commands such as `\text`, `\textrm`, `\textbf` and `\emph` accept plain text:
+Text commands such as `\text`, `\textrm`, `\textbf` and `\textit` accept plain text:
 letters, digits, spaces and `. , ; : ! ? ( ) ' / + - =`. They cannot start with
 `= `, `- ` or `+ `, or contain commands, braces, `<`, `>`, `µ` or `\num`
 (`math/text`). Write `\text{if } x > 0`, keeping the math outside the text command.
 
-Commands and environments that are not verified to print produce `math/unsupported`,
-even if KaTeX shows them. This table names common ones and what to write instead:
+Commands, environments and brackets that the print renderer does not set as written
+produce `math/unsupported`, even if KaTeX shows them. This table names common ones and
+what to write instead:
 
 | Refused | Write |
 | --- | --- |
@@ -59,17 +60,29 @@ even if KaTeX shows them. This table names common ones and what to write instead
 | `\kern`, `\mkern`, `\hskip`, `\mskip` | `\,`, `\quad` or `\hspace{1em}` |
 | `\fbox`, `\hbox`, `\raisebox` | `\text{…}` for words, `\boxed{…}` for a frame around math |
 | `{a \atop b}` | `\substack{a \\ b}` |
+| `\emph`, `\bold`, `\frak` | `\textit`, `\mathbf`, `\mathfrak` |
+| `\xcancel`, `\overgroup` | `\cancel`, `\widehat` |
+| `\bigl\lfloor x \bigr\rfloor` | `\left\lfloor x \right\rfloor` |
+| `\left\lvert`, `\bigl\lvert` | <code>\left&#124;</code>, <code>\bigl&#124;</code> |
 | `dcases` | `cases` |
+| `align`, `gather`, `equation` | `align*`, `gather*`, `equation*`: the print has no equation numbers |
 | `\hline`, and <code>&#124;</code> or `:` between the columns of `array` | columns without lines, such as `{cc}` |
-| `\xrightarrow[below]{above}`, `\\[1em]` | the command without the argument in brackets |
+| `{lr}` for the columns of `array` | one letter throughout, such as `{ll}` |
+| `\xrightarrow[below]{above}` | `\underset{below}{\xrightarrow{above}}` |
+| `\\[1em]` | `\\` |
 
 Some relations and shapes are refused because the default math font has no glyph for
 them, such as `\Cup`, `\subseteqq` and `\bigstar`. The full list of results is
 [support.json](../../src/math/support.json).
 
 Switches such as `\bf` and `\over` need something after them in their group. The length
-in `\hspace` must use pt, mm, cm, in or em. `\mathscr` accepts letters only, and `array`
-needs at least one `l`, `c` or `r` column.
+in `\hspace` must use pt, mm, cm, in or em. `\mathscr` accepts letters only.
+
+For a matrix with a line, set two arrays next to each other:
+
+```latex
+\left(\begin{array}{cc} 1 & 2 \\ 3 & 4 \end{array}\middle|\begin{array}{c} 5 \\ 6 \end{array}\right)
+```
 
 ## Gaps and answers
 
