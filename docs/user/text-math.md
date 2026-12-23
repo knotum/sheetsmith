@@ -50,11 +50,26 @@ letters, digits, spaces and `. , ; : ! ? ( ) ' / + - =`. They cannot start with
 `= `, `- ` or `+ `, or contain commands, braces, `<`, `>`, `µ` or `\num`
 (`math/text`). Write `\text{if } x > 0`, keeping the math outside the text command.
 
-Unsupported mitex constructs produce `math/unsupported`. Examples include
-`\href`, `\verb`, `\rule`, `\kern`, `\not`, `dcases`, switches such as `\bf`,
-and `\over` without a following operand in its group. Lengths in `\hspace` and
-`\raisebox` must use pt, mm, cm, in or em. `\mathscr` accepts letters only, and
-`array` needs at least one `l`, `c` or `r` column.
+Commands and environments that are not verified to print produce `math/unsupported`,
+even if KaTeX shows them. This table names common ones and what to write instead:
+
+| Refused | Write |
+| --- | --- |
+| `\not` | the negated symbol, such as `\neq` or `\notin` |
+| `\kern`, `\mkern`, `\hskip`, `\mskip` | `\,`, `\quad` or `\hspace{1em}` |
+| `\fbox`, `\hbox`, `\raisebox` | `\text{…}` for words, `\boxed{…}` for a frame around math |
+| `{a \atop b}` | `\substack{a \\ b}` |
+| `dcases` | `cases` |
+| `\hline`, and <code>&#124;</code> or `:` between the columns of `array` | columns without lines, such as `{cc}` |
+| `\xrightarrow[below]{above}`, `\\[1em]` | the command without the argument in brackets |
+
+Some relations and shapes are refused because the default math font has no glyph for
+them, such as `\Cup`, `\subseteqq` and `\bigstar`. The full list of results is
+[support.json](../../src/math/support.json).
+
+Switches such as `\bf` and `\over` need something after them in their group. The length
+in `\hspace` must use pt, mm, cm, in or em. `\mathscr` accepts letters only, and `array`
+needs at least one `l`, `c` or `r` column.
 
 ## Gaps and answers
 

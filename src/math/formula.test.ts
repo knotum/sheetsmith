@@ -217,6 +217,27 @@ describe("a formula fails", () => {
       5,
     ],
     [
+      "a command whose symbol the math font lacks",
+      String.raw`$a \Cup b$`,
+      ".",
+      "math/unsupported",
+      3,
+    ],
+    [
+      "a command of KaTeX's own",
+      String.raw`$a \@firstoftwo{b}{c}$`,
+      ".",
+      "math/unsupported",
+      3,
+    ],
+    [
+      "an optional argument mitex prints with its brackets",
+      String.raw`$a \xrightarrow[b]{c} d$`,
+      ".",
+      "math/unsupported",
+      3,
+    ],
+    [
       "an environment mitex lacks",
       String.raw`$\begin{dcases} a & b \end{dcases}$`,
       ".",

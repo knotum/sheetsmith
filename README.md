@@ -75,7 +75,7 @@ just verify
 just check
 ```
 
-`verify` checks formatting, lint, types, generated schemas, fixture content and
+`verify` checks formatting, lint, types, generated files, fixture content and
 logic tests. `check` also runs render tests with the pinned Typst. For focused
 runs and coverage, see [Testing](docs/testing.md#commands). The code uses strict
 TypeScript and ESM and runs directly from source; there is no compilation step.

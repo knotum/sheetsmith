@@ -64,6 +64,53 @@ fail before Typst runs if mitex is missing (`render/missing-package`, at the fir
 formula) or if the theme lacks its math font with an OpenType MATH table
 (`render/missing-font`, at the token). Documents without formulas need neither.
 
+## Math support list
+
+An author writes `$a \Cup b$`. KaTeX accepts it, but the default math font has no
+such symbol, so the build would fail inside Typst without naming a line. The lint
+refuses it at `\Cup` instead, because
+[support.json](../../src/math/support.json) does not list it as printing. The lint
+passes only what is listed there.
+
+After updating KaTeX, mitex or Typst, or changing the default math font, probe again
+and review the changed results:
+
+```sh
+just math-support
+git diff src/math/support.json
+```
+
+The run needs `pnpm sheetsmith setup` and no network. `just verify` compares the recorded
+versions of KaTeX, mitex and Typst with the ones in use. It does not notice a changed font.
+
+The [probe](../../src/math/probe/run.ts) reads every command and environment from the
+installed KaTeX and gives each one arguments that fit. A name counts as printing when:
+
+- KaTeX strict accepts the formula.
+- The pinned Typst prints it as PDF/UA-1 with the default theme, without an error,
+  a warning or a missing glyph.
+- The page holds the same characters as KaTeX's rendering, with text set as text.
+  Differences between look-alikes were reviewed by hand and are listed in
+  [compare.ts](../../src/math/probe/compare.ts).
+- The page changes when the command is left out, if KaTeX's rendering does.
+  mitex drops `\hline` without a message, for example.
+
+The probe does not compare positions, spacing or letter styles, and it does not try
+combinations of commands. Look at a new command on a review PNG before relying on it.
+A theme with another math font may lack symbols that the default font has. That still
+fails the build as `typst/error`. Characters typed directly, such as `⋓`, are not
+probed either.
+
+If KaTeX refuses the arguments the probe chose, the probe stops and names the command.
+Add a formula for it in [formulas.ts](../../src/math/probe/formulas.ts).
+
+Three argument rules stay by hand in [mitex.ts](../../src/math/mitex.ts), since a list of
+names cannot express them: the length of `\hspace`, the letters of `\mathscr` and the
+columns of `array`. The probe prints examples on both sides of each rule and stops when
+one no longer holds. `math/text` and `math/style` are also written by hand. They follow from
+the [text grammar](../specs/core.md#decisions) and the
+[rules of the arc](../specs/core.md#rules-of-the-arc), not from what mitex can print.
+
 ## Locales
 
 [English](../../locales/en.yaml) and [German](../../locales/de.yaml) provide fixed

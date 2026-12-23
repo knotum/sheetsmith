@@ -29,9 +29,9 @@ export const SHARED_MACROS: Readonly<Record<string, string>> = {
  * - `\gapanswer{…}` is `\tag{…}`, which mitex writes as `mitexlabel(…)`, its argument still math, so the answer keeps
  *   its size in an exponent or a fraction.
  *
- * Both carriers are refused to authors by the lint (`\includegraphics` and `\tag` are in `mitex.ts`'s list of what
- * mitex does not set, `\label`, the other command mitex writes as `mitexlabel`, is unknown to KaTeX), so only these
- * macros reach the bound functions. The bindings are staged beside the macros (`math.json`), from this one source.
+ * Both carriers are refused to authors by the lint: the probe never lists them as printing (`probe/run.ts`), and
+ * `\label`, the other command mitex writes as `mitexlabel`, is unknown to KaTeX. So only these macros reach the bound
+ * functions. The bindings are staged beside the macros (`math.json`), from this one source.
  */
 export const GAP_CARRIERS = {
   slot: { function: "image", prefix: "sheetsmith-gapslot-" },
@@ -77,13 +77,18 @@ export function controlWord(name: string, rest = ""): RegExp {
   );
 }
 
-/** Every control word of a formula (`\frac`, `\def`), with its index; control symbols are skipped. */
-export function controlWords(
+/**
+ * Every command of a formula, by its name without the backslash, with its index: control words (`frac`), read as
+ * KaTeX reads them, with `@` as a letter, and control symbols (`,` for `\,`; a space for a backslash before any
+ * whitespace).
+ */
+export function commands(
   tex: string,
 ): { readonly name: string; readonly index: number }[] {
-  return [...tex.matchAll(/\\(?:([A-Za-z]+)|[^A-Za-z])/g)].flatMap((match) =>
-    match[1] === undefined ? [] : [{ name: match[1], index: match.index }],
-  );
+  return Array.from(tex.matchAll(/\\([A-Za-z@]+|[^])/gu), (match) => ({
+    name: (match[1] ?? "").replace(/^\s$/, " "),
+    index: match.index,
+  }));
 }
 
 /**
@@ -118,7 +123,7 @@ export interface TextArgument {
 
 /** Every text-mode command of `tex` (`TEXT_COMMANDS`) with the range of its braced argument. */
 export function textArguments(tex: string): TextArgument[] {
-  return controlWords(tex).flatMap(({ name, index }): TextArgument[] => {
+  return commands(tex).flatMap(({ name, index }): TextArgument[] => {
     if (!TEXT_COMMANDS.has(name)) return [];
     let open = index + 1 + name.length;
     while (/\s/.test(tex[open] ?? "")) open++;
