@@ -96,14 +96,19 @@
     not-implemented(node.type)
   }
   let body = set-with(inlines, lead: lead)
+  if block-has-gap(node) { body = pitched(theme, body) }
   if node.type == "list" {
+    // The list first: a layout marker before it would move it away from a paragraph (markers.typ, `piece-marker`).
+    body
     // The list without its items' content: as wide as its markers with the space around them.
     let markers = set-with((nodes, theme) => [])
     for (item-index, item) in node.items.enumerate() {
       piece-marker(root, measurable(item, theme), beside: markers, within: (index, item-index))
     }
-  } else { piece-marker(root, set-with(measurable), within: (index,)) }
-  if block-has-gap(node) { pitched(theme, body) } else { body }
+  } else {
+    piece-marker(root, set-with(measurable), within: (index,))
+    body
+  }
 }
 
 /// A value of the text class `text`: its blocks in order; `lead` starts the first block when it is a paragraph.

@@ -461,8 +461,10 @@ page than its start marker (Typst lets an oversize unbreakable block run off the
 In a table's cells and head and in the columns of a `side` block, a piece that no line break can split (a word, an
 inline formula between two of its operators, inline code, a gap) and that is wider than its room fails with
 `layout/oversize` at its cell or field. The room of a cell is its column's width inside the cell's insets, as for
-decimal numbers. Typst's own line breaker decides what a piece is. The values of a head entry of a transposed table are
-reported once, at the first that does not fit.
+decimal numbers. The room of text in a `side` block is the width of its column less what stands beside it there: the
+label gutter of a part, the insets of a solution or a note, the marker of a list item. Typst's own line breaker decides
+what a piece is. The values of a head entry of a transposed table are reported once, at the first that does not fit.
+The check moves nothing on a page that builds.
 
 ## Theme
 

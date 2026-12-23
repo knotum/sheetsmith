@@ -889,18 +889,18 @@ const gapSizes: {
   { gap: "not in a charge, line", kind: "text", width: "line" },
 ];
 
-const coilWrite = () => {
+const gapsInWrite = (slug: string) => {
   const output = report.outputs.find(
-    (candidate) => candidate.slug === "coil" && candidate.variant === "write",
+    (candidate) => candidate.slug === slug && candidate.variant === "write",
   );
-  if (output === undefined) throw new Error("no write PDF of coil");
+  if (output === undefined) throw new Error(`no write PDF of ${slug}`);
   return { boxes: gapBoxes(output.layout), area: output.layout.area };
 };
 
 it.each(gapSizes.map((row, index) => ({ ...row, index })))(
   "coil, write: the gap $gap measures its size",
   ({ index, kind, width, height }) => {
-    const { boxes, area } = coilWrite();
+    const { boxes, area } = gapsInWrite("coil");
     expect(boxes).toHaveLength(gapSizes.length);
     const box = boxes[index];
     expect(box?.kind).toBe(kind);
@@ -915,10 +915,13 @@ it.each(gapSizes.map((row, index) => ({ ...row, index })))(
 );
 
 // The last two gaps of coil each end their line; the second starts the next line, one gap line pitch (8 mm, token
-// space.gap-line-pitch) below the first.
-it("coil, write: a paragraph with gaps has a line pitch of 8 mm", () => {
-  const { boxes } = coilWrite();
-  const [first, second] = boxes.slice(-2);
+// space.gap-line-pitch) below the first. The third gap of sketches ends a paragraph beside a figure, the fourth is in the
+// first item of the list right after it: a layout marker between the two would move the list (#34).
+it.each([
+  { slug: "coil", what: "a paragraph with gaps", from: 8 },
+  { slug: "sketches", what: "a paragraph with a list after it", from: 2 },
+])("$slug, write: $what has a line pitch of 8 mm", ({ slug, from }) => {
+  const [first, second] = gapsInWrite(slug).boxes.slice(from);
   expect(Math.abs(((second?.y ?? 0) - (first?.y ?? 0)) / MM - 8)).toBeLessThan(
     0.5,
   );

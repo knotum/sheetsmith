@@ -683,8 +683,8 @@ const valueAt = (from: unknown, keys: readonly (string | number)[]): unknown =>
 
 /**
  * The text of a side block that a piece marker names: its path in the file, as the walk over the IR has it, and which
- * block of it, "paragraph 2 in " or "list item 3 in ", where the text has more than one paragraph. The name of a note's
- * kind stands beside the note's text.
+ * block of it, "paragraph 2 in " or "item 3 of the list in ", unless the text is one paragraph. A note's label, the
+ * printed name of its `kind`, stands beside the note's text.
  */
 function sideText(
   ir: Ir,
@@ -704,7 +704,7 @@ function sideText(
     return isKind
       ? {
           path: [...visit.path.slice(0, -1), "kind"],
-          name: "the name of a note's kind in ",
+          name: "a note's label in ",
         }
       : { path: visit.path, name: blockInText(root, within) };
   }

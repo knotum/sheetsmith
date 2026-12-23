@@ -87,9 +87,9 @@ What the tests guard, on which layer, and how to run them. The rules for adding 
   the same in plain text only, for the tree-equals-PDF comparison: notes with and without a title, a numbered table
   with a caption that holds a gap, decimal cells, a gap cell and a gap after text, a transposed table, a table and a
   note in a solution; and `sketches` what slice B5 adds: a figure, a row of three (one with `styled: false`), a
-  figure in a solution, a PNG, and two side blocks, the figure on the right and on the left, with parts that own gaps
-  and a gap in a caption; its SVGs write sentinel colours and fonts as attributes, in `style` attributes, in a style
-  sheet and in the `font` shorthand; and (slice B6) `example-1`, reference example 1, a synthetic worksheet that uses
+  figure in a solution, a PNG, and two side blocks, the figure on the right and on the left, with parts that own gaps,
+  a paragraph with a list right after it (#34) and a gap in a caption; its SVGs write sentinel colours and fonts as
+  attributes, in `style` attributes, in a style sheet and in the `font` shorthand; and (slice B6) `example-1`, reference example 1, a synthetic worksheet that uses
   much of the format of phases A and B together (problems and parts, given values, text with a bulleted list and
   formulas with `\num` and `\unit`, text gaps of the default size, `s` and `line`, math gaps with and without a width,
   a gap cell, references to a figure, a table and parts, a decimal table, a `formula` note, an SVG figure with
@@ -209,8 +209,10 @@ What the tests guard, on which layer, and how to run them. The rules for adding 
   - **Gap sizes** (same file): the layout markers at the corners of each blank and slot of `coil`'s `write` (read
     back with `typst eval`, as for `layout/oversize`) give each gap's width within 0.5 mm of the spec's size (s 25,
     m 45, l 80 mm, a length as written; a math slot at least 12 × 8 mm, also in an exponent), a `line` gap ends at
-    the text area's right edge, and two `line` gaps in a row lie one gap line pitch (8 mm) apart. The expected sizes
-    come from the spec, not from the tokens file.
+    the text area's right edge, and two `line` gaps in a row lie one gap line pitch (8 mm) apart. So do, in the
+    `write` of `sketches`, the gap that ends a paragraph beside a figure and the one in the first item of the list after
+    it: a layout marker between the two blocks would move the list (#34). The expected sizes come from the spec, not
+    from the tokens file.
   - **Tables** (same file, slice B4): in `stretch`'s `write`, `compact` and `solution`, the page after the one with
     Table 1's first reading holds its last and starts with the table's head again; in `write`, the text runs of the
     two decimal columns of Table 1 (pdf.js reads the part before the separator and the rest as two runs) have one

@@ -10,7 +10,7 @@
 // breakable block or a grid row inside it is cut to that region's height, so a marker after it would sit at the bottom
 // edge of the text area however far the content runs over (both verified with Typst 0.15.1). The unit's content is
 // therefore measured at its width without a height limit, and the end marker is placed that far below the block's top.
-// Metadata prints nothing, so markers change no page.
+// Metadata prints nothing, but a marker between a paragraph and a list would move the list (see `piece-marker`).
 
 #import "tokens.typ": size
 
@@ -104,9 +104,11 @@
 
 /// For a text `root` in a column of a side block (`placed`; nothing elsewhere), a marker with its place when a piece of
 /// `body`, the root or a block of it as it is drawn, is wider than the room it has here (`too-wide`): Typst would set it
-/// over the next column without a warning. It goes before the block that holds the text, in the same column. `beside`
-/// is what takes room beside `body` (a list's markers); `within` names the block of a text: its index among the text's
-/// blocks and, in a list, the item's index.
+/// over the next column without a warning. It goes in the same column as the text, before the text's block, but after a
+/// list: Typst sets a list closer to a paragraph right before it, and even an empty `place` between the two ends that
+/// (verified with Typst 0.15.1). Between other blocks it moves nothing. `beside` is what takes room beside `body` (a
+/// list's markers); `within` names the block of a text: its index among the text's blocks and, in a list, the item's
+/// index.
 #let piece-marker(root, body, beside: none, within: ()) = if "place" in root {
   place(top + left, layout(region => {
     let room = region.width - measure(beside).width
