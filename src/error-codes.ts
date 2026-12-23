@@ -262,7 +262,8 @@ export const errorCodes = {
   },
   "math/gap-width": {
     section: "Gaps",
-    description: "A math gap with a width that is no size class and no length.",
+    description:
+      "A math gap whose width is `line`, or no size class and no length.",
   },
   "math/katex": {
     section: "Math",

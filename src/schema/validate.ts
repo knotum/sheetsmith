@@ -35,8 +35,8 @@ export type Area = "config" | "schema" | "theme" | "locale";
 /**
  * The `params` of a custom issue that a schema refinement raises: its code, optionally the sibling key it conflicts
  * with, whether it points at the key rather than the value, and its own hint. Without `code` it is the area's
- * `wrong-type`, so a type that two areas share needs no code of its own. zod types `params` loosely: write
- * `satisfies RefinementParams`, so the compiler checks the code.
+ * `wrong-type`, so a type that two areas share needs no code of its own. zod types `params` loosely, so ESLint
+ * demands `satisfies RefinementParams` on it: then the compiler checks the code.
  *
  * With `sameAs` the error points at whichever of the two the author wrote last, so a value that clashes with a
  * default or an earlier key points at the one written second. Without `hint`, the hint is the description of the

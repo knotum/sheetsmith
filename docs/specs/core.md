@@ -748,7 +748,8 @@ node the renderer cannot draw yet fails with `render/not-implemented`. Each slic
 - **D1 - `sheetsmith_figures`.**
 - **D2 - Publish directory, manifest, thumbnails.**
 - **D3 - Template content repository**, `Dockerfile`, `new`, `watch`, `migrate`, incremental and parallel builds.
-- **D4 - Authoring guide** (generated field reference, examples) and reference example 2 as a fixture.
+- **D4 - Authoring guide** (generated field reference, error reference generated from the registry
+  `src/error-codes.ts`, examples) and reference example 2 as a fixture.
 
 Phases C and D get full slice definitions in an amendment of this spec before they start.
 
