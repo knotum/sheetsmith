@@ -1,15 +1,17 @@
 /**
  * The one error shape the CLI reports (spec: _Rules of the arc_, "Errors belong to the author's file"). Every author
- * error carries a code (`<area>/<name>`), a message, a hint that says what to do, and the place in the author's file:
- * the absolute path, and a 1-based line and column that point at the offending character.
+ * error carries a code (`<area>/<name>`, registered in `error-codes.ts`), a message, a hint that says what to do, and
+ * the place in the author's file: the absolute path, and a 1-based line and column that point at the offending
+ * character.
  *
  * Checks collect `Diagnostic`s, so one run reports every error it finds. A failure that ends a command at once (no
  * content root, a broken Typst pin) is thrown as a `SheetsmithError`, which is a `Diagnostic` too; both go through
  * the same reporter (`src/cli/report.ts`).
  */
 
-/** `<area>/<name>`, such as `yaml/syntax` or `config/unknown-key`. */
-export type ErrorCode = `${string}/${string}`;
+import type { ErrorCode } from "./error-codes.ts";
+
+export type { ErrorCode };
 
 /**
  * A place in an author's file. `line` and `column` are 1-based; the column counts UTF-16 code units, as editors do.

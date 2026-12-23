@@ -48,7 +48,6 @@ export const length = z
   .refine((value) => Number(LENGTH.exec(value)?.[1]) > 0, {
     error: "a length must be above zero",
     params: {
-      code: "wrong-type",
       hint: "A length is a number above zero followed by mm or cm, such as 40mm or 4.5cm.",
     } satisfies RefinementParams,
     // Only a value of the right form has a number to compare.

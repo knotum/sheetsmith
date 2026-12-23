@@ -217,9 +217,12 @@ const isEmpty = (segments: readonly TemplateSegment[]): boolean =>
 
 /**
  * A template as a schema value: a string whose placeholders are all known. An unknown one is reported by the
- * schema validation at the template's place, as `<area>/unknown-placeholder`. `localeKeys` as in `templateProblem`.
+ * schema validation at the template's place, as `code`. `localeKeys` as in `templateProblem`.
  */
-export function templateString(localeKeys?: ReadonlySet<string>): z.ZodString {
+export function templateString(
+  code: "theme/unknown-placeholder" | "locale/unknown-placeholder",
+  localeKeys?: ReadonlySet<string>,
+): z.ZodString {
   return z.string().superRefine((value, context) => {
     const problem = templateProblem(value, localeKeys);
     if (problem === undefined) return;
@@ -227,7 +230,7 @@ export function templateString(localeKeys?: ReadonlySet<string>): z.ZodString {
       code: "custom",
       message: problem.message,
       params: {
-        code: "unknown-placeholder",
+        code,
         hint: problem.hint,
       } satisfies RefinementParams,
     });

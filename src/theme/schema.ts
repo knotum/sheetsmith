@@ -35,7 +35,7 @@ const family = z
     "A font family name, as the font file states it; the file lies in the theme's fonts/ (TTF or OTF).",
   );
 
-const template = templateString(phraseKeys)
+const template = templateString("theme/unknown-placeholder", phraseKeys)
   .min(1)
   .describe(
     "A token template: text with {page}, {pages}, {title}, {topic}, {subject}, {license}, {authors}, {variant} and {t.<locale key>}; an empty value removes its placeholder and an adjacent ' · '.",

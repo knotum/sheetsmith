@@ -223,7 +223,7 @@ completion.
 | `publish` | list of variants | no | Variants copied to the publish directory; default from config; `[]` publishes nothing |
 | `default_variant` | `write` or `compact` | no | Which student variant the download page offers first; default `write` |
 | `header_fields` | list of `name`, `date`, `class` | no | Fill-in line on page 1; document, else config, else theme token `header.fields` |
-| `max_pages` | map variant → integer | no | Page budget; exceeding it fails with `layout/page-budget` |
+| `max_pages` | map variant → integer | no | Page budget; exceeding it fails with `layout/page-budget` (slice C2) |
 | `params` | map name → `{ value: string, unit?: string }` | no | Named values for figure scripts and lint (decimal strings keep their digits); text interpolation comes later |
 | `lead` | text | no | Intro paragraph |
 | `given` | list of `{ label, value }` | no | Given values for the whole document |
@@ -557,12 +557,9 @@ the IR's `printed` and `printed_label` (_IR v1_). Typst reads the other strings 
 
 ### Error codes
 
-Fixed codes: `yaml/syntax`, `yaml/double-quoted-backslash`, `yaml/comment-after-text`, `yaml/anchor-or-tag`,
-`yaml/control-character`, `config/*`, `schema/unknown-key`, `schema/missing-field`, `schema/wrong-type`,
-`schema/not-in-this-slice`, `text/*`, `math/katex`, `lint/missing-file`, `lint/duplicate-id`,
-`lint/unknown-reference`, `lint/unknown-subject`, `lint/missing-solution`, `lint/gap-in-solution`,
-`lint/gap-in-side-caption`, `lint/sentinel`, `layout/oversize`, `layout/page-budget`, `render/not-implemented`,
-`typst/warning`, `typst/error`. New codes follow `<area>/<name>` and are listed in the PR that adds them.
+Every code the CLI can report is an entry of the registry [`src/error-codes.ts`](../../src/error-codes.ts), with one
+line on what is wrong and the section of this spec whose rule it enforces. New codes follow `<area>/<name>`, are added
+to the registry and are listed in the PR that adds them.
 
 A negative fixture is `fixtures/invalid/<name>.yaml` whose first line is `# expect: <code> <line>:<column>`. A
 config or discovery error needs a whole content root: `fixtures/invalid/config/<name>/`, with the expect line in the
