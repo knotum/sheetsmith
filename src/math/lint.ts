@@ -20,11 +20,11 @@ import katex from "katex";
 
 import type { SourceText } from "../text/source.ts";
 import { fail } from "../text/syntax.ts";
-import { controlWord, controlWords, SHARED_MACROS } from "./latex.ts";
+import { commands, controlWord, SHARED_MACROS } from "./latex.ts";
 import { lintMitex, lintTextArguments } from "./mitex.ts";
 
 /** The control words that define or let a macro, in TeX and LaTeX. */
-const DEFINITIONS = new Set([
+export const DEFINITIONS: ReadonlySet<string> = new Set([
   "def",
   "gdef",
   "edef",
@@ -52,6 +52,18 @@ const KATEX_HINT = String.raw`Formulas are checked with KaTeX in strict mode, so
 /** A control word or symbol, consumed whole so that `\%` is no comment, or a `%` that starts one. */
 const COMMENT = /\\(?:[A-Za-z]+|[^])|(?<comment>%)/g;
 
+/** What KaTeX in strict mode makes of `tex`; throws its `ParseError` for a formula the lint refuses. */
+export function katexMarkup(tex: string, display: boolean): string {
+  return katex.renderToString(tex, {
+    displayMode: display,
+    throwOnError: true,
+    strict: "error",
+    trust: false,
+    // KaTeX adds to the object it is given; each formula gets its own copy.
+    macros: { ...LINT_MACROS },
+  });
+}
+
 /** Lints the normalised formula `tex`; fails with a `math/*` error at its character. */
 export function lintFormula(tex: SourceText, display: boolean): void {
   const comment = [...tex.text.matchAll(COMMENT)].find(
@@ -66,7 +78,7 @@ export function lintFormula(tex: SourceText, display: boolean): void {
     );
   }
 
-  const definition = controlWords(tex.text).find(({ name }) =>
+  const definition = commands(tex.text).find(({ name }) =>
     DEFINITIONS.has(name),
   );
   if (definition !== undefined) {
@@ -94,14 +106,7 @@ export function lintFormula(tex: SourceText, display: boolean): void {
     return name;
   });
   try {
-    katex.renderToString(linted.text, {
-      displayMode: display,
-      throwOnError: true,
-      strict: "error",
-      trust: false,
-      // KaTeX adds to the object it is given; each formula gets its own copy.
-      macros: { ...LINT_MACROS },
-    });
+    katexMarkup(linted.text, display);
   } catch (error) {
     if (!(error instanceof katex.ParseError)) throw error;
     // KaTeX gives no position for an error without a place, such as a misused command definition.

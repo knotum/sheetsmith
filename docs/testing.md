@@ -7,10 +7,11 @@ What the tests guard, on which layer, and how to run them. The rules for adding 
 
 | Command | Runs | When |
 | --- | --- | --- |
-| `just verify` | format check, lint, typecheck, generated schemas up to date, `sheetsmith check` of `fixtures/content/`, logic tests | the agent loop, before every push |
+| `just verify` | format check, lint, typecheck, generated schemas up to date, the math support list probed with the versions in use, `sheetsmith check` of `fixtures/content/`, logic tests | the agent loop, before every push |
 | `just check` | `verify` plus the render tests | before a PR is done; CI on every pull request and on `main` |
 | `just format` | Prettier on code, JSON and YAML | after editing |
 | `just schema` | regenerates `schema/*.json` from the zod schemas (`verify` fails while they differ, and on a `$defs` entry without a name of its own) | after changing a schema |
+| `just math-support` | probes every command, environment and delimiter KaTeX defines with the pinned Typst (two to three minutes) and regenerates `src/math/support.json` (`verify` fails while its versions or math font differ from the ones in use) | after updating KaTeX, mitex, Typst or the default math font, or changing `src/math/probe/` |
 
 ## Layers
 
@@ -122,15 +123,19 @@ What the tests guard, on which layer, and how to run them. The rules for adding 
     decimal comma (with the fixture `math-decimal-comma.yaml`, `lang: de`, since slice B6), a macro definition;
     `math/text` for a heading marker, a list marker, a label, an escape, `µ` and `\num` in a text argument and a text
     command without braces, its message naming the command (E-05: mitex hands the argument to Typst as markup);
-    `math/unsupported` for a command, an environment, a length, a font switch with nothing after it, a `\mathscr` of
-    more than letters and an array without a column, which pass KaTeX strict but not mitex; `math/style` for a colour
+    `math/unsupported` for a command mitex lacks, one whose symbol the math font lacks, one of KaTeX's own, an optional
+    argument, an environment, a length, a font switch with nothing after it, a `\mathscr` of more than letters, an
+    array without a column, with a line or with columns aligned differently, a sized `\lfloor` and a `\left\lfloor`
+    that its `\right` does not close, which pass KaTeX strict but do not print as written, and for `\tag` and
+    `\includegraphics`, which carry gaps to the renderer; `math/style` for a colour
     (content never sets style); `math/gap-answer` for a gap without braces, without an answer and inside another,
     `math/gap-width` for `line` and an unknown width, `math/katex` for `\gapslot` written by an author, and
     `math/comment` for a `%` in a gap's answer in display math (KaTeX and mitex skip a comment, the gap resolution would
     not). The fixtures `fixtures/invalid/math-*.yaml` place `math/katex` (inline over two lines and display math, both
     in literal block scalars), `math/num`, `math/macro-definition`, `math/text` and `math/unsupported` in the file. The
-    lists of what mitex cannot set (`src/math/mitex.ts`) come from rendering every command and environment KaTeX defines
-    through mitex once, by hand; they are data, with no test per entry.
+    allowlist (`src/math/support.json`) is generated data, with no test per entry; `just math-support-check` holds it to
+    the versions and the math font in use, and `src/math/probe/run.test.ts` runs its comparison on changed copies of the
+    four files it reads.
   - **Token templates** (`src/theme/template.test.ts`): one `test.each` table of templates and values with their
     expansion, written by hand: an empty value removes its placeholder and one adjacent " · " (an empty licence,
     no authors, both, an empty `{variant}`), and the page counters stay counters.

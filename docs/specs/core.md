@@ -317,6 +317,11 @@ Escapes follow CommonMark: a backslash before any ASCII punctuation character ma
 ### Math
 
 - LaTeX syntax; KaTeX strict lint in the normaliser with the document's file and line; mitex renders it.
+- KaTeX accepts more than mitex prints. Only commands, environments and delimiters that a probe found to print pass;
+  any other fails with `math/unsupported` at its character. The allowlist, `src/math/support.json`, is generated:
+  `just math-support` sends every name KaTeX defines through KaTeX strict, mitex and the pinned Typst and records the
+  three versions and the default math font; `just verify` fails when one of them has changed since. The probe does not
+  compare positions, spacing or combinations ([what it checks](../dev/architecture.md#math-support-list)).
 - One shared macro: `\unit{#1}` = `\,\mathrm{#1}` (number and unit never break apart). `\unit{\sqrt{m}}` works with
   this definition (verified).
 - `\num{2.50}` is resolved by the normaliser: `2.50`, or `2\mathord{,}50` for languages with a decimal comma
