@@ -105,9 +105,6 @@ What the tests guard, on which layer, and how to run them. The rules for adding 
   changes the `tool:` line of `fixtures/content/`, of each `fixtures/render/*/` and of each
   `fixtures/invalid/config/*/` in the same commit (`fixtures/invalid/config/tool-version/` excepted, which pins
   another version on purpose).
-  - **Error codes** (`src/error-codes.test.ts`): the registry (`src/error-codes.ts`) equals the codes in the source,
-    read from its syntax tree: each literal code outside types and comparisons, and the codes that `validate` builds
-    for each area it is called with. An entry that nothing raises any more fails, which the compiler cannot see.
   - **Text grammar** (`src/text/parse.test.ts`): one `test.each` table with a row per construct of the spec's
     grammar table, per escape (every ASCII punctuation character) and per inline-only rule, and one with every
     `text/*` error at its offset in the loaded value, with a hint. The expected trees are written by hand. Where such
@@ -311,7 +308,6 @@ What users rely on, and what costs rights or data when wrong:
 | Contract | Layer |
 | --- | --- |
 | Every author error names file, line, column, code and hint | Logic (Vitest): negative fixtures |
-| The error code registry holds exactly the codes the source raises | Logic: registry compared with the source |
 | No answer in a student variant (text, alt text, PDF bytes); no solution in `key` | Render (Vitest + pinned Typst): leak test with sentinels; mutation probe |
 | The PDF shows the document's text in order | Render: tree-equals-PDF |
 | Same input, same bytes | Render: two builds |
