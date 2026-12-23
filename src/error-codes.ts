@@ -132,7 +132,7 @@ export const errorCodes = {
   "text/empty": {
     section: "Grammar (closed)",
     description:
-      "A text, a list item, a formula, a gap or a pair of delimiters without content.",
+      "A text, a list item, a formula or inline code of only whitespace, a gap without an answer, or a link or strong text without content.",
   },
   "text/folded-scalar": {
     section: "Grammar (closed)",
