@@ -16,6 +16,7 @@ Without `--root`, Sheetsmith searches upward for the nearest
 one document; config and discovery errors can still prevent that check.
 
 Diagnostics use `path:line:col code message`, followed by a `hint:` line.
+[Error codes](../specs/error-codes.md) lists every code and what is wrong.
 `--format json` provides structured diagnostics and names the written IR files.
 Exit status is 0 for success, 1 for content or build errors, and 2 for invalid usage.
 

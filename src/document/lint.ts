@@ -429,7 +429,8 @@ function unreadableAs(extension: string, content: Buffer): string | undefined {
 /**
  * Every field of the text class `string` the author wrote, with its path (spec: _Text classes_): the document's
  * title, topic, unit, tags, authors and school, each problem's title and source, and each figure's `alt` and
- * `source`, wherever it stands. Slices that add string fields (code `body`, `starter`) add them here.
+ * `source`, wherever it stands. A slice that adds a string field adds it here; for code `body` and
+ * `starter` (slice C1) that is an open question of the spec.
  */
 function* stringFields(
   document: DocumentInput,

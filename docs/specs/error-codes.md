@@ -87,7 +87,7 @@ code is added is in the spec's section [Error codes](core.md#error-codes).
 | `math/comment` | A LaTeX comment in a formula. | [Math](core.md#math) |
 | `math/decimal-comma` | A comma between two digits in a language with a decimal comma. | [Math](core.md#math) |
 | `math/gap-answer` | A math gap without an answer, or with another gap in it. | [Gaps](core.md#gaps) |
-| `math/gap-width` | A math gap with a width that is no size class and no length. | [Gaps](core.md#gaps) |
+| `math/gap-width` | A math gap whose width is `line`, or no size class and no length. | [Gaps](core.md#gaps) |
 | `math/katex` | KaTeX in strict mode rejects the formula. | [Math](core.md#math) |
 | `math/macro-definition` | A formula that defines a macro. | [Math](core.md#math) |
 | `math/num` | A `\num` whose argument is not a decimal number. | [Math](core.md#math) |

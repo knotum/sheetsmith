@@ -29,6 +29,9 @@ const anchor = (heading: string): string =>
     .replace(/[^\p{L}\p{N}\s_-]/gu, "")
     .replaceAll(" ", "-");
 
+/** A description as a table cell: a bar would end the cell, also inside a code span. */
+const cell = (markdown: string): string => markdown.replaceAll("|", "\\|");
+
 /** The text of the generated file. */
 function errorCodeList(): string {
   const areas = new Map<string, string[]>();
@@ -37,7 +40,7 @@ function errorCodeList(): string {
     const rows = areas.get(area) ?? [];
     areas.set(area, rows);
     rows.push(
-      `| \`${code}\` | ${entry.description} | [${entry.section}](core.md#${anchor(entry.section)}) |`,
+      `| \`${code}\` | ${cell(entry.description)} | [${entry.section}](core.md#${anchor(entry.section)}) |`,
     );
   }
   const tables = [...areas].map(

@@ -282,6 +282,7 @@ Lint reads the YAML syntax tree. Errors:
 | `yaml/comment-after-text` | A comment after a plain scalar on the same line (`Use method #2` loads as "Use method", verified) |
 | `yaml/anchor-or-tag` | Any anchor, alias or tag |
 | `yaml/control-character` | Any control character other than a line feed, and a tab outside a block scalar |
+| `yaml/unreadable` | The file cannot be read, before any syntax is looked at |
 
 Table cells are strings. Inside math the normaliser replaces `µ` (U+00B5) and `μ` (U+03BC) by `\mu ` before
 linting (KaTeX strict rejects them, verified).
@@ -293,9 +294,10 @@ linting (KaTeX strict rejects them, verified).
 - **text** (paragraphs, lists, display math allowed): `text` item, `prompt`, `solution`, `lead`, note `text`.
 - **inline** (one paragraph, no list, no display math): `result`, captions, table heads and cells, field labels,
   choice texts, `given` labels and values, `heading`, graph `x` and `y`, note `title`.
-- **string** (never parsed): `title`, `topic`, `unit`, problem `title`, `source`, `alt`, `tags`, `authors`, code
-  `body`, `starter`. Such a field prints as written, so a gap in it would print its answer in every variant that shows
-  the field: `{{` or a `\gap` command there is an error (`lint/gap-in-string`).
+- **string** (never parsed): `title`, `topic`, `unit`, `level.school`, problem `title`, `source`, `alt`, `tags`,
+  `authors`, code `body`, `starter`. A gap in such a field would stay as written and print its answer wherever the
+  field shows, so `{{` or a `\gap` command is an error (`lint/gap-in-string`) in all of them but code `body` and
+  `starter`, which are open until slice C1 (_Open questions_).
 
 ### Grammar (closed)
 
@@ -313,7 +315,9 @@ linting (KaTeX strict rejects them, verified).
 
 Escapes follow CommonMark: a backslash before any ASCII punctuation character makes it literal (`\$`, `\*`, `\{`,
 `` \` ``, `\\`). Every unescaped `$` delimits math; an unpaired one is an error. Anything outside the grammar
-(headings, HTML, tables, images, raw Typst) is an error in text. Quotes are printed as typed.
+(headings, HTML, tables, images, raw Typst) is an error in text. So is a text of whitespace
+only, and a list item, formula, gap, link text or pair of delimiters without content (`text/empty`). Quotes are printed
+as typed.
 
 ### Math
 
@@ -538,6 +542,8 @@ the IR's `printed` and `printed_label` (_IR v1_). Typst reads the other strings 
 - Lint rejects colours or font families other than sentinels unless `styled: false`; with `styled: false`, present
   sentinels are still replaced. Besides sentinels, `none` and `#ffffff`, a styled SVG may use `inherit` and
   `url(#id)`; a gradient's stops and the fallback colour after `url()` are linted.
+- A figure file that Typst cannot read, such as an SVG that is not well-formed, fails the build
+  (`render/figure-file`), at the place Typst names in the SVG or else at `src`.
 - Smooth gradients are embedded as raster (at least 15 px/mm) inside the SVG; many-stop SVG gradients render
   unreliably in PDF viewers.
 - Phase D: `sheetsmith_figures` (matplotlib, schemdraw) writes sentinel SVGs with `svg.fonttype: none`, a fixed
@@ -794,6 +800,8 @@ For phase C (not blocking phases A and B):
 - Empty table cells that students fill in, without a fixed answer (to be allowed), together with C1's open table:
   in which variants they show, and how the hints of `text/empty` and `schema/wrong-type` change.
 - `fill` in a part inside a `side` block, which is one unbreakable unit (with C2).
+- Whether `lint/gap-in-string` covers code `body` and `starter` (with C1): `{{` is ordinary source code there, as in
+  C++ initialisers, Jinja and Go templates.
 
 For phase D: thumbnail details beyond page 1; `sheetsmith test` in a content repository; the `$schema` URL for
 content repositories; how a figure proves it matches its `params`.
