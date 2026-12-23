@@ -759,6 +759,7 @@ What users rely on, and what costs rights or data when wrong:
 | Contract | Layer |
 | --- | --- |
 | Every author error names file, line, column, code and hint | Logic (Vitest): negative fixtures |
+| The error code registry holds exactly the codes the source raises | Logic: registry compared with the source |
 | No answer in a student variant (text, alt text, PDF bytes); no solution in `key` | Render (Vitest + pinned Typst): leak test with sentinels; mutation probe |
 | The PDF shows the document's text in order | Render: tree-equals-PDF |
 | Same input, same bytes | Render: two builds |
