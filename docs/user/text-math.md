@@ -63,11 +63,11 @@ what to write instead:
 | `\emph`, `\bold`, `\frak` | `\textit`, `\mathbf`, `\mathfrak` |
 | `\xcancel`, `\overgroup` | `\cancel`, `\widehat` |
 | `\bigl\lfloor x \bigr\rfloor` | `\left\lfloor x \right\rfloor` |
-| `\left\lvert`, `\bigl\lvert` | <code>\left&#124;</code>, <code>\bigl&#124;</code> |
+| `\left\lvert`, `\bigl\lvert` | <code>\left&#124;x\right&#124;</code> |
 | `dcases` | `cases` |
 | `align`, `gather`, `equation` | `align*`, `gather*`, `equation*`: the print has no equation numbers |
 | `\hline`, and <code>&#124;</code> or `:` between the columns of `array` | columns without lines, such as `{cc}` |
-| `{lr}` for the columns of `array` | one letter throughout, such as `{ll}` |
+| `{rcl}` for the columns of `array` | `aligned` for equations, or one array for each column with `\quad` in between |
 | `\xrightarrow[below]{above}` | `\underset{below}{\xrightarrow{above}}` |
 | `\\[1em]` | `\\` |
 
@@ -77,6 +77,9 @@ them, such as `\Cup`, `\subseteqq` and `\bigstar`. The full list of results is
 
 Switches such as `\bf` and `\over` need something after them in their group. The length
 in `\hspace` must use pt, mm, cm, in or em. `\mathscr` accepts letters only.
+
+An `array` with a single row needs `\\` at its end; without it, its columns print below
+each other. For written addition, underline a row: `\underline{+\;45}`.
 
 For a matrix with a line, set two arrays next to each other:
 

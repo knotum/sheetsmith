@@ -19,8 +19,8 @@
  *
  * Delimiters are probed after every sizing command, `\left`, `\middle` and `\right`, and have to grow there.
  *
- * That leaves out where things are on the page, spacing, and arguments and combinations other than the probed ones. The argument shapes that are known to fail are rules in `../mitex.ts`; `SHAPES` holds them to the
- * renderer.
+ * That leaves out where things are on the page, spacing, and arguments and combinations other than the probed ones.
+ * The argument shapes that are known to fail are rules in `../mitex.ts`; `SHAPES` holds them to the renderer.
  */
 import { createHash } from "node:crypto";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";

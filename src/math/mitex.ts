@@ -147,7 +147,7 @@ const HINTS: ReadonlyMap<string, string> = new Map([
   ]),
   [
     "hline",
-    String.raw`Leave the line out: the print shows no lines in an array.`,
+    String.raw`Leave the line out: the print shows no lines in an array. For written addition, underline the row above: \underline{+\;45}.`,
   ],
 ]);
 
@@ -190,15 +190,25 @@ const DELIMITER_USES: ReadonlyMap<string, keyof Support["delimiters"]> =
     ),
   ]);
 
-/** The delimiter after its command, as KaTeX reads it. */
-const DELIMITER = /^\s*(?<delimiter>\\(?:[A-Za-z]+|[^])|[^])/u;
+/** The delimiter after its command, as KaTeX reads it: after a sizing command also in braces, as in `\Big{(}`. */
+const DELIMITER = /^[\s{]*(?<delimiter>\\(?:[A-Za-z]+|[^])|[^])/u;
 
-/** Hints for refused delimiters where another one prints. */
-const DELIMITER_HINTS: ReadonlyMap<string, string> = new Map([
-  ...["\\lvert", "\\rvert"].map((name): [string, string] => [name, "|"]),
-  ...["<", "\\lt", "⟨"].map((name): [string, string] => [name, "\\langle"]),
-  ...[">", "\\gt"].map((name): [string, string] => [name, "\\rangle"]),
-]);
+/** What to write instead of the refused `delimiter` after `\command`. */
+function delimiterHint(command: string, delimiter: string): string {
+  if (delimiter === ".") return `Leave \\${command}. out: it shows nothing.`;
+  if (/^\\[lr]vert$/.test(delimiter)) {
+    return String.raw`Write \left|x\right|, or \middle| for a bar in between.`;
+  }
+  if (/^(?:<|⟨|\\lt)$/.test(delimiter)) return `Write \\${command}\\langle.`;
+  if (/^(?:>|\\gt)$/.test(delimiter)) return `Write \\${command}\\rangle.`;
+  if (/^(?:\/|\\backslash)$/.test(delimiter)) {
+    return `The sign does not grow here. Write \\Big${delimiter} or \\middle${delimiter}, which do.`;
+  }
+  if (/arr(?:ow)?$/i.test(delimiter)) {
+    return `Arrows print in one size only. Write ${delimiter} without \\${command}.`;
+  }
+  return String.raw`Write \left and \right with brackets that belong together, such as \left\lfloor … \right\rfloor or \left\lceil … \right\rceil. Of the other delimiters ( [ \{ \langle | and \| with their closing forms print in every size.`;
+}
 
 /** KaTeX's colour macros (`\blue{…}`, `\redA{…}`, …), in all their shades. */
 const KATEX_COLOURS = [
@@ -348,16 +358,11 @@ function lintDelimiter(
     });
     if (right !== undefined && CLOSING.has(delimiterOf(right))) return;
   }
-  const other = DELIMITER_HINTS.get(delimiter);
   fail(
     "math/unsupported",
     tex.origin(command.index),
     `\\${command.name}${delimiter} is not supported by the print renderer${result === PRINTS_CLOSED ? String.raw` without a bracket after \right that closes it` : ""}`,
-    delimiter === "."
-      ? `Leave \\${command.name}. out: it shows nothing.`
-      : other !== undefined
-        ? `Write \\${command.name}${other}.`
-        : String.raw`Write \left and \right with brackets that belong together, such as \left\lfloor … \right\rfloor or \left\lceil … \right\rceil. Of the other delimiters ( [ \{ \langle | and \| with their closing forms print in every size.`,
+    delimiterHint(command.name, delimiter),
   );
 }
 
@@ -384,7 +389,7 @@ function lintEnvironment(tex: SourceText, index: number, after: number): void {
       "an array is supported by the print renderer only with the same column letter throughout and no lines",
       /[|:]/.test(columns ?? "")
         ? String.raw`Write {cc} without the line, or set the line between two arrays: \left(\begin{array}{cc}…\end{array}\middle|\begin{array}{c}…\end{array}\right).`
-        : String.raw`Write l, c or r once for each column, as in {cc}. For columns aligned differently, put an array of each next to each other: \begin{array}{l}…\end{array}\begin{array}{r}…\end{array}.`,
+        : String.raw`Write l, c or r once for each column, as in {cc}. For columns aligned differently, set an equation system with \begin{aligned}2x&+&3y&=&5\\…\end{aligned}, and other columns as arrays next to each other: \begin{array}{l}…\end{array}\quad\begin{array}{r}…\end{array}.`,
     );
   }
 }

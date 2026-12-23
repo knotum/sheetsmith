@@ -76,6 +76,12 @@ describe("a formula is normalised", () => {
       String.raw`\left\lfloor \left(x\right) \right\rfloor`,
     ],
     [
+      "a sized bracket in braces",
+      ".",
+      String.raw`$\Big{(}x\Big{)}$`,
+      String.raw`\Big{(}x\Big{)}`,
+    ],
+    [
       "plain text in \\text, its comma between digits as typed, with a decimal comma",
       ",",
       String.raw`$x > 0 \text{ for -1,5 m/s}$`,

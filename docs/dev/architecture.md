@@ -118,8 +118,10 @@ Three argument rules stay by hand in [mitex.ts](../../src/math/mitex.ts), since 
 names cannot express them: the length of `\hspace`, the letters of `\mathscr` and the
 columns of `array`. The probe prints examples on both sides of each rule and stops when
 one no longer holds. The brackets that close `\left\lfloor` are a list in
-[support.ts](../../src/math/support.ts), held to the renderer the same way. `math/text` and `math/style` are also written by hand. They follow from
-the [text grammar](../specs/core.md#decisions) and the
+[support.ts](../../src/math/support.ts), held to the renderer the same way.
+
+`math/text` and `math/style` are also written by hand. They follow from the
+[text grammar](../specs/core.md#decisions) and the
 [rules of the arc](../specs/core.md#rules-of-the-arc), not from what mitex can print.
 
 ## Locales
