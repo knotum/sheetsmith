@@ -1,0 +1,148 @@
+# yaml-language-server: $schema=../../../../../schema/document.v1.json
+# Synthetischer Übungsbogen für eine Nachhilfestunde (45 Minuten). Alle Messwerte sind erfunden.
+schema: 1
+kind: worksheet
+lang: de
+title: 'Spannung und Strom: Was verrät der Graph?'
+subject: physics
+topic: Ohmscher Widerstand
+level: { from: 8, to: 9 }
+difficulty: standard
+duration: 45
+tags: [Widerstand, Spannung, Stromstärke, Proportionalität, Diagramm, Milliampere]
+license: MIT
+header_fields: []
+max_pages: { write: 2, compact: 1, solution: 3, key: 1 }
+given:
+  - label: Ohmscher Widerstand, Temperatur konstant
+    value: '$R = \frac{U}{I}$ mit $1\,\Omega = 1\,\frac{\text{V}}{\text{A}}$'
+  - { label: Einheiten, value: '1 A = 1000 mA' }
+problems:
+  # Aufgabe 1: Wer die Messwerte ändert, ändert auch den Maßstab im Prompt und den Graphen in der Lösung.
+  - id: messreihe
+    title: Von der Tabelle zum Graphen
+    items:
+      - part:
+          id: tabelle
+          prompt: |
+            Die Stromstärke $I$ ist hier proportional zur Spannung $U$. Ergänze die Werte mit Einheit.
+          work:
+            table:
+              head: [$U$, 0 V, 3 V, 6 V, 9 V, 12 V]
+              align: [left, center, center, center, center, center]
+              rows:
+                - [$I$ in mA, 0 mA, 60 mA, '{{120 mA}}', 180 mA, '{{240 mA}}']
+                - [$I$ in A, 0 A, '0,06 A', '{{0,12 A}}', '{{0,18 A}}', '{{0,24 A}}']
+          solution: |
+            Doppelte Spannung, doppelte Stromstärke: Zu $6\unit{V}$ gehören $2 \cdot 60\unit{mA} = 120\unit{mA}$.
+            Vierfache Spannung, vierfache Stromstärke: Zu $12\unit{V}$ gehören
+            $4 \cdot 60\unit{mA} = 240\unit{mA}$. Für die Angabe in Ampere teilst du den Zahlenwert durch 1000.
+      - part:
+          id: zeichnen
+          prompt: |
+            Zeichne das $U$-$I$-Diagramm. Beschrifte **zuerst** die Achsen. Ein Kästchen ist 1 V breit und
+            20 mA hoch.
+          work: { graph: 70mm, ticks: true }
+          solution:
+            - figure:
+                plot:
+                  x: { from: 0, to: 13, step: 1, label: $U$ in V }
+                  y: { from: 0, to: 260, step: 20, label: $I$ in mA }
+                  lines:
+                    - { connect: [[0, 0], [12, 240]] }
+                  points:
+                    - { at: [0, 0] }
+                    - { at: [3, 60] }
+                    - { at: [6, 120] }
+                    - { at: [9, 180] }
+                    - { at: [12, 240] }
+                alt: >-
+                  Die fünf Messpunkte liegen auf einer Geraden vom Ursprung bis zum Punkt bei 12 Volt und
+                  240 Milliampere.
+                width: 76mm
+          result: |
+            Gerade vom Ursprung durch $(3 \mid 60)$ bis $(12 \mid 240)$; $U$ in V waagerecht, $I$ in mA senkrecht
+      - part:
+          id: erklaeren
+          prompt: |
+            Woran erkennst du die Proportionalität in der Tabelle, woran am Graphen?
+          work: { lines: 3 }
+          solution: |
+            Tabelle: Wird $U$ verdoppelt, verdoppelt sich auch $I$. Zu 3 V gehören $60\unit{mA}$, zu 6 V gehören
+            $120\unit{mA}$. Graph: Die Punkte liegen auf einer Geraden durch den Ursprung.
+          result: |
+            Tabelle: doppeltes $U$, doppeltes $I$; Graph: Gerade durch den Ursprung
+  # Aufgabe 2: eigene Widerstände, damit sie nichts über Aufgabe 1 verrät. Sie heißen nicht A und B, weil A
+  # auch die Einheit Ampere ist.
+  - id: vergleich
+    title: Zwei Widerstände, zwei Fehler
+    items:
+      - side:
+          ratio: 0.38
+          position: right
+          figure:
+            id: graph-r
+            plot:
+              x: { from: 0, to: 8, step: 1, label: $U$ in V }
+              y: { from: 0, to: 80, step: 10, label: $I$ in mA }
+              lines:
+                - { slope: 10, intercept: 0, label: $R_1$ }
+                - { slope: 5, intercept: 0, label: $R_2$ }
+            alt: >-
+              Koordinatensystem, waagerecht die Spannung U von 0 bis 8 Volt, senkrecht die Stromstärke I von 0 bis
+              80 Milliampere. Zwei Geraden beginnen im Ursprung. Die Gerade zu R1 geht durch den Gitterpunkt bei
+              2 Volt und 20 Milliampere, die Gerade zu R2 durch den Gitterpunkt bei 2 Volt und 10 Milliampere.
+            caption: Die Widerstände $R_1$ und $R_2$
+          items:
+            - part:
+                id: ablesen
+                prompt: |
+                  Lies in [@graph-r] die Stromstärke bei $R_1$ für $U = 4\unit{V}$ ab. Berechne damit $R_1$.
+                work: { squares: 40mm }
+                solution: |
+                  Gehe von 4 V auf der waagerechten Achse senkrecht nach oben bis zur Geraden $R_1$, dann nach
+                  links zu $40\unit{mA}$. Das sind $\num{0.04}\unit{A}$.
+
+                  $$ R_1 = \frac{4\unit{V}}{\num{0.04}\unit{A}} = 100\unit{\Omega} $$
+                result: |
+                  $I = 40\unit{mA}$, $R_1 = 100\unit{\Omega}$
+      - part:
+          id: rechenfehler
+          prompt: |
+            Richtig abgelesen: 30 mA bei 6 V. Finde den Fehler in „$R_2 = 6 : 30 = \num{0.2}\unit{\Omega}$“ und
+            rechne richtig.
+          work: { squares: 25mm }
+          solution: |
+            Die Stromstärke wurde in Milliampere eingesetzt. Für ein Ergebnis in Ohm muss sie in Ampere stehen:
+            30 mA = 0,03 A.
+
+            $$ R_2 = \frac{6\unit{V}}{\num{0.03}\unit{A}} = 200\unit{\Omega} $$
+          result: |
+            mA nicht in A umgerechnet; richtig: 30 mA = 0,03 A und $R_2 = 200\unit{\Omega}$
+      - part:
+          id: steigung
+          prompt: |
+            „Die Gerade zu $R_1$ ist steiler, also ist $R_1$ größer.“ Erkläre mit den Achsen, warum das nicht
+            stimmt.
+          work: { lines: 3 }
+          solution: |
+            Senkrecht steht die Stromstärke, nicht der Widerstand. Steiler heißt hier: Bei gleicher Spannung
+            fließt mehr Strom. Also ist $R_1$ kleiner als $R_2$.
+          result: |
+            Senkrecht steht $I$: Bei gleicher Spannung fließt durch $R_1$ mehr Strom, also ist $R_1$ kleiner.
+  # Aufgabe 3 steht für sich: Für eine neue Runde nur hier R und die Stromstärke ändern, dazu Lösung und Ergebnis.
+  # Die ids bleiben gleich, die Aufgaben 1 und 2 bleiben unverändert.
+  - id: weiterueben
+    title: Ein neuer Widerstand
+    items:
+      - part:
+          id: spannung
+          prompt: |
+            Durch einen Widerstand mit $R = 150\unit{\Omega}$ sollen 50 mA fließen. Welche Spannung $U$ gehört dazu?
+          work: { squares: 25mm }
+          solution: |
+            Zuerst umrechnen: 50 mA = 0,05 A. Aus $R = \frac{U}{I}$ folgt:
+
+            $$ U = R \cdot I = 150\unit{\Omega} \cdot \num{0.05}\unit{A} = \num{7.5}\unit{V} $$
+          result: |
+            $U = \num{7.5}\unit{V}$
