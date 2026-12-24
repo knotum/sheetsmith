@@ -111,7 +111,8 @@ export const defaultPdfStandard: PdfStandard = "ua-1";
 const PNG_PPI = "144";
 
 /**
- * Builds the content root's documents (or the one with `slug`).
+ * Builds the content root's documents (or the one with `slug`). Two builds at once in one content root break each
+ * other: a caller that cannot rule that out holds `lockBuild(root)` (`src/lock.ts`), as the CLI does.
  *
  * @throws {SheetsmithError} as `normaliseContent` does, and from the runner and the revision stamp
  */
@@ -224,7 +225,7 @@ async function renderDocument(
     "short",
   ];
 
-  const results = await Promise.all(
+  const settled = await Promise.allSettled(
     options.variants.map(async (variant) => {
       const name = `${ir.slug}${options.suffixes[variant]}`;
       const pdf = path.join(dir, `${name}.pdf`);
@@ -315,6 +316,11 @@ async function renderDocument(
       };
     }),
   );
+  // A variant that throws ends the build only when the others have stopped writing, so the caller can release its lock.
+  const results = settled.map((result) => {
+    if (result.status === "rejected") throw result.reason;
+    return result.value;
+  });
   writePageReport(
     root,
     ir.slug,

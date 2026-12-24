@@ -5,22 +5,40 @@
  * Prints every written PDF and PNG relative to the working directory, a PDF with its page count, then every accepted
  * print-safety finding and every error as `sheetsmith check` does. Exit code 1 on any error. Typst holds the PDFs to PDF/UA-1 (slice B6), checked in full with veraPDF, unless
  * `--pdf-standard none` says otherwise.
+ *
+ * Holds the content root's lock (`src/lock.ts`) from before staging until the last variant is written.
  */
 import { parseArgs } from "node:util";
 
-import { buildContent, pdfStandards } from "../render/build.ts";
+import { findRoot } from "../config/discover.ts";
+import { lockBuild } from "../lock.ts";
+import {
+  buildContent,
+  type BuildReport,
+  pdfStandards,
+} from "../render/build.ts";
 import { variant as variantSchema, variants } from "../schema/shared.ts";
 import { configSchema } from "../config/schema.ts";
 import { count, displayPath, formatDiagnostic, formatNote } from "./report.ts";
 import { UsageError } from "./usage.ts";
 
-/** @returns the process exit code */
+/**
+ * @returns the process exit code
+ * @throws {SheetsmithError} `build/busy` while another command uses this content root's `build/`
+ */
 export async function build(
   args: readonly string[],
   cwd: string = process.cwd(),
 ): Promise<number> {
   const options = parseBuildArgs(args);
-  const report = await buildContent({ cwd, ...options });
+  const root = findRoot(cwd, options.root);
+  const release = lockBuild(root);
+  let report: BuildReport;
+  try {
+    report = await buildContent({ cwd, ...options, root });
+  } finally {
+    release();
+  }
   const lines: string[] = [];
   for (const { pdf, pngs, layout } of report.outputs) {
     const pages = count(layout.pages, "page");

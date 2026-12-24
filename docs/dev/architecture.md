@@ -47,6 +47,51 @@ distribution folder. Follow the [leak rules](../specs/core.md#rules-of-the-arc) 
 [mutation-probe guidance](../../test/AGENTS.md#leak-probe) when changing variant or
 gap logic. Keep answer material out of plain strings, metadata and figure alt text.
 
+## One writer per content root
+
+Builds and checks of one content root share its `build/`, so the CLI commands hold a
+lock while they use it: [`lockBuild(root)`](../../src/lock.ts) takes it and returns the
+function that releases it. It never waits. While another command holds the lock, it
+throws `build/busy`, which `check --format json` lists under `errors`. Other content
+roots are unaffected, and every path to the same `build/`, such as a symbolic link,
+leads to the same lock.
+
+The lock is the folder `build/.sheetsmith-lock`, moved into place in one rename. An empty
+file in it names the holder: its process id, a random value and a digest of where that id
+is valid. On Linux that is the running kernel and the PID namespace, elsewhere the host.
+Releasing removes this file and the folder.
+
+After a crash or a kill, the next command removes the lock itself if it comes from the
+same place and no process has the id. In every other case it changes nothing and reports
+`build/busy`: the holder ran in another container or sandbox, or before a restart, its id
+belongs to a new process, or the folder holds something else. To recover then, make sure
+that no Sheetsmith command uses the content root, on any machine or in any container, and
+delete `build/.sheetsmith-lock`. A kill at the wrong moment can also leave an unused
+`build/.sheetsmith-lock-*` folder. It blocks nothing and can be deleted the same way.
+
+`buildContent` and `checkContent` do not take the lock, so direct callers keep their
+behaviour and a command can hold it for longer than one build. A command that copies
+its output holds it from before staging until the last copy:
+
+```ts
+const root = findRoot(cwd, options.root);
+const release = lockBuild(root);
+try {
+  const report = await buildContent({ cwd, root, variants, png: false });
+  // Copy the files of report.outputs here.
+} finally {
+  release();
+}
+```
+
+The lock is not reentrant: call `buildContent` inside it, not the CLI's `build`. A command
+that builds repeatedly, such as a watch, calls the CLI's `build` each time and holds no
+lock in between. It can try again after `build/busy`.
+
+Two limits remain. If only the CLI process is killed, a Typst process it started can
+run on for a moment without the lock. The lock also relies on the file system to rename
+folders atomically.
+
 ## Themes and packages
 
 A theme directory contains `tokens.json`, `fonts/` and `assets/`. Every colour,

@@ -6,13 +6,16 @@
  * Checking is the normalise step of the render pipeline, so a clean check writes its output: the IR of each checked
  * document to `build/<slug>/ir.json`, for tools that read the IR without rendering. Only a check without any error
  * writes; a check with errors removes the IR an earlier run left for each checked document, so no IR ever sits next
- * to an error report.
+ * to an error report. It holds the content root's lock (`src/lock.ts`) meanwhile, so it never touches the IR of a
+ * running build; when a build holds it, the check reports `build/busy` like any other error.
  */
 import { parseArgs } from "node:util";
 
 import { checkContent, type CheckReport } from "../check.ts";
+import { findRoot } from "../config/discover.ts";
 import { SheetsmithError, type Diagnostic } from "../errors.ts";
 import { removeIr, writeIr } from "../ir/write.ts";
+import { lockBuild } from "../lock.ts";
 import {
   count,
   diagnosticJson,
@@ -31,9 +34,10 @@ export function check(
 ): number {
   const { slug, root, format } = parseCheckArgs(args);
   let report: CheckReport | undefined;
+  let written: ReadonlyMap<string, string> = new Map();
   let diagnostics: readonly Diagnostic[];
   try {
-    report = checkContent({ cwd, root, slug });
+    ({ report, written } = checkAndWrite(findRoot(cwd, root), slug));
     diagnostics = report.diagnostics;
   } catch (error) {
     if (!(error instanceof SheetsmithError)) throw error;
@@ -41,15 +45,10 @@ export function check(
   }
 
   const notes = report?.notes ?? [];
-
-  const written = new Map<string, string>();
-  if (report !== undefined && diagnostics.length === 0) {
-    for (const ir of report.irs) {
-      written.set(ir.slug, displayPath(cwd, writeIr(report.root, ir)));
-    }
-  } else if (report !== undefined) {
-    for (const { slug } of report.documents) removeIr(report.root, slug);
-  }
+  const irPath = (slug: string): string | null => {
+    const file = written.get(slug);
+    return file === undefined ? null : displayPath(cwd, file);
+  };
 
   if (format === "json") {
     const json = {
@@ -58,7 +57,7 @@ export function check(
         slug,
         subject,
         file: displayPath(cwd, file),
-        ir: written.get(slug) ?? null,
+        ir: irPath(slug),
       })),
       errors: diagnostics.map((diagnostic) => diagnosticJson(diagnostic, cwd)),
       notes: notes.map((note) => diagnosticJson(note, cwd)),
@@ -78,6 +77,23 @@ export function check(
     process.stdout.write(lines.join(""));
   }
   return diagnostics.length === 0 ? 0 : 1;
+}
+
+/** Checks under the lock and writes or removes the IR. @returns the report and the IR files written, by slug */
+function checkAndWrite(root: string, slug: string | undefined) {
+  const release = lockBuild(root);
+  try {
+    const report = checkContent({ cwd: root, root, slug });
+    const written = new Map<string, string>();
+    if (report.diagnostics.length === 0) {
+      for (const ir of report.irs) written.set(ir.slug, writeIr(root, ir));
+    } else {
+      for (const { slug } of report.documents) removeIr(root, slug);
+    }
+    return { report, written };
+  } finally {
+    release();
+  }
 }
 
 function parseCheckArgs(args: readonly string[]): {

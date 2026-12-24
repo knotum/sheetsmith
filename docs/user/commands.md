@@ -52,6 +52,11 @@ pnpm sheetsmith build pendulum --root fixtures/content --variant write --paper l
 | `--png` | Also writes every page as a 144 ppi PNG for review |
 | `--pdf-standard ua-1\|none` | Enforces PDF/UA-1 through Typst (`ua-1`, the default) or skips it (`none`) |
 
+Run one `build` or `check` at a time in a content root. A second one stops with
+`build/busy` and changes nothing; run it again when the first has finished. After a crash,
+the next command normally recovers by itself. If it still reports `build/busy`, see
+[how to recover](../dev/architecture.md#one-writer-per-content-root).
+
 All four variants build by default, regardless of `publish`. PDFs use
 `build/<slug>/<slug><suffix>.pdf`; configure `suffixes` to change the defaults
 `''`, `-compact`, `-solution` and `-key`. Suffixes must be distinct.

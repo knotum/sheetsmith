@@ -383,5 +383,6 @@ What users rely on, and what costs rights or data when wrong:
 | Gap sizes and the gap line pitch | Render: layout markers |
 | Theme switch restyles text and figures | Render: staged SVG and font checks |
 | The pinned runner never uses another Typst | Logic |
+| One writer per content root: overlapping commands never damage a build, a crash does not block the next command, and a lock that may be held is never removed | Logic: a second process; render: overlapping builds |
 
 Not guarded: the look (manual page review, E-19), configuration files, constants.
