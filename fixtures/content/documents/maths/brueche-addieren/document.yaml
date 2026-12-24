@@ -1,0 +1,73 @@
+# Synthetischer Übungsbogen für eine Nachhilfestunde, ohne personenbezogene Daten.
+schema: 1
+kind: worksheet
+lang: de
+title: Ungleichnamige Brüche addieren
+subject: maths
+topic: Bruchrechnung
+level: { from: 6 }
+duration: 20
+header_fields: []
+max_pages: { write: 1, compact: 1, solution: 2, key: 1 }
+lead: |
+  Du hast 20 Minuten Zeit. Schreibe jeden Rechenweg auf und kürze das Ergebnis, wenn es geht.
+items:
+  - note:
+      kind: rule
+      title: Brüche mit verschiedenen Nennern addieren
+      text: |
+        1. Suche einen gemeinsamen Nenner.
+        2. Erweitere die Brüche auf diesen Nenner.
+        3. Addiere die Zähler. Der Nenner bleibt gleich.
+
+        Beispiel: $\frac{1}{2} + \frac{1}{3} = \frac{3}{6} + \frac{2}{6} = \frac{5}{6}$
+  - part:
+      id: achtel
+      prompt: |
+        Berechne $\frac{1}{2} + \frac{1}{8}$.
+      work: { squares: 20mm }
+      solution: |
+        Der gemeinsame Nenner ist 8. Erweitere $\frac{1}{2}$ mit 4:
+
+        $$\frac{1}{2} + \frac{1}{8} = \frac{4}{8} + \frac{1}{8} = \frac{5}{8}$$
+      result: $\frac{5}{8}$
+  - part:
+      id: zwoelftel
+      prompt: |
+        Berechne $\frac{2}{3} + \frac{1}{12}$.
+      work: { squares: 20mm }
+      solution: |
+        Der gemeinsame Nenner ist 12. Erweitere $\frac{2}{3}$ mit 4:
+
+        $$\frac{2}{3} + \frac{1}{12} = \frac{8}{12} + \frac{1}{12} = \frac{9}{12}$$
+
+        Kürze mit 3: $\frac{9}{12} = \frac{3}{4}$.
+      result: $\frac{3}{4}$
+  - part:
+      id: fehler
+      prompt: |
+        **Finde den Fehler.** In einem Heft steht: $\frac{1}{4} + \frac{2}{3} = \frac{3}{7}$.
+        Erkläre den Fehler. Rechne dann richtig.
+      work:
+        - { lines: 2 }
+        - { squares: 20mm }
+      solution: |
+        Die Zähler wurden addiert ($1 + 2 = 3$) und die Nenner auch ($4 + 3 = 7$). Viertel und
+        Drittel sind aber verschieden große Teile. Mach die Brüche zuerst gleichnamig.
+
+        Der gemeinsame Nenner ist 12. Erweitere $\frac{1}{4}$ mit 3 und $\frac{2}{3}$ mit 4:
+
+        $$\frac{1}{4} + \frac{2}{3} = \frac{3}{12} + \frac{8}{12} = \frac{11}{12}$$
+      result: Falsch ist, dass Zähler und Nenner einzeln addiert wurden. Richtig ist $\frac{11}{12}$.
+  # Aufgabe d zum Anpassen: Ändere prompt, solution und result immer zusammen.
+  - part:
+      id: wanderung
+      prompt: |
+        Eine Gruppe wandert $\frac{1}{2}$ Stunde bis zum See und dann $\frac{1}{4}$ Stunde bis zur Hütte.
+        Welchen Teil einer Stunde wandert sie insgesamt?
+      work: { squares: 30mm }
+      solution: |
+        Der gemeinsame Nenner ist 4. Erweitere $\frac{1}{2}$ mit 2:
+
+        $$\frac{1}{2} + \frac{1}{4} = \frac{2}{4} + \frac{1}{4} = \frac{3}{4}$$
+      result: Die Gruppe wandert insgesamt $\frac{3}{4}$ Stunde.

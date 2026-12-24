@@ -385,7 +385,7 @@ it("every document of the fixture content root builds, figures too (slice B5)", 
       ...rendered,
       ...["fall", "coil", "line", "stretch", "sketches"],
       ...["example-1", "example-1-de", "glyphs", "plot", "rest", "quick-check"],
-      "slopes",
+      ...["slopes", "brueche-addieren"],
     ].sort(),
   );
 });

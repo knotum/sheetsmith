@@ -105,6 +105,9 @@ subjects:
 For the next worksheet, run `new` again with the same `--root` and another short name. For
 another subject, first add a line such as `physics: { en: Physics, de: Physik }` under `subjects`.
 
+For a real tutoring session, [prepare your first lesson](first-lesson.md) from a finished German
+worksheet on fractions.
+
 Next, [add a problem](authoring.md#documents-problems-and-parts),
 [write a formula](text-math.md#formulas), [choose the writing space](authoring.md#writing-space-and-page-breaks)
 or see [every option of `new`](commands.md#create-a-worksheet).
