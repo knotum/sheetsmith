@@ -1,0 +1,152 @@
+# yaml-language-server: $schema=../../../../../schema/document.v1.json
+# Synthetischer Übungsbogen für eine Nachhilfestunde (45 Minuten), ohne personenbezogene Daten.
+schema: 1
+kind: worksheet
+lang: de
+title: 'Fahrräder mieten: Welcher Tarif passt?'
+subject: maths
+topic: Lineare Funktionen
+level: { from: 8, to: 9 }
+difficulty: standard
+duration: 45
+license: MIT
+header_fields: []
+# compact passt auf eine Seite A4, auf Letter braucht es zwei.
+max_pages: { write: 2, compact: 2, solution: 3, key: 1 }
+lead: |
+  Ein Verleih rechnet auf die Minute genau ab. Die Grundgebühr zahlst du pro Miete nur einmal.
+problems:
+  # Aufgabe 1: Wer die Zahlen der Tarife ändert, ändert auch Aufgabe 3 mit beiden Koordinatensystemen.
+  - id: stadtrad
+    title: Zwei Tarife für ein Stadtrad
+    given:
+      - { label: Tarif A, value: '4 € Grundgebühr und 2 € je Stunde' }
+      - { label: Tarif B, value: '8 € Grundgebühr und 1 € je Stunde' }
+    items:
+      - part:
+          id: wertetabelle
+          prompt: |
+            Wie viel kostet die Miete? Ergänze die fehlenden Preise.
+          work:
+            table:
+              head: [Mietzeit $t$, 0 h, 1 h, 2 h, 3 h, 6 h]
+              align: [left, center, center, center, center, center]
+              rows:
+                - [Tarif A, 4 €, '{{6 €}}', '{{8 €}}', '{{10 €}}', '{{16 €}}']
+                - [Tarif B, '{{8 €}}', 9 €, '{{10 €}}', '{{11 €}}', '{{14 €}}']
+      - part:
+          id: gleichungen
+          prompt: |
+            $A(t)$ und $B(t)$ sind die Preise in Euro für $t$ Stunden. Ergänze die Funktionsgleichungen.
+
+            $A(t) = \gap[m]{2t + 4}$ und $B(t) = \gap[m]{t + 8}$
+          solution: |
+            Der Preis je Stunde ist die Steigung, die Grundgebühr ist der $y$-Achsenabschnitt.
+  # Aufgabe 2: ein eigener Tarif, damit sie nichts über die Tarife A und B verrät.
+  - id: e-bike
+    title: Ein Tarif für ein E-Bike
+    items:
+      - side:
+          ratio: 0.36
+          position: right
+          figure:
+            id: graph-c
+            plot:
+              x: { from: 0, to: 8, step: 1, label: Mietzeit $t$ in h }
+              y: { from: 0, to: 25, step: 5, label: Preis in € }
+              lines:
+                - { slope: 2.5, intercept: 5, label: C }
+              points:
+                - { at: [2, 10], label: P }
+                - { at: [6, 20], label: Q }
+            alt: >-
+              Koordinatensystem mit der Mietzeit t von 0 bis 8 Stunden und dem Preis von 0 bis 25 Euro. Der Graph
+              von Tarif C ist eine Gerade. Auf ihr sind die Punkte P bei 2 Stunden und 10 Euro und Q bei 6 Stunden
+              und 20 Euro markiert.
+            caption: Der Preis bei Tarif C
+          items:
+            - part:
+                id: ablesen
+                prompt: |
+                  $C(t)$ ist der Preis in Euro für $t$ Stunden. Bestimme mit [@graph-c] die Grundgebühr und den
+                  Preis je Stunde. Schreibe dann die Gleichung für $C(t)$ auf.
+                work: { squares: 30mm }
+                solution: |
+                  Der Graph beginnt auf der Preisachse bei 5 €. Von P nach Q geht es 4 h nach rechts und 10 €
+                  nach oben:
+
+                  $$ m = \frac{20 - 10}{6 - 2} = \frac{10}{4} = \num{2.5} $$
+                result: |
+                  Grundgebühr 5 €, 2,50 € je Stunde; $C(t) = \num{2.5}t + 5$
+      - part:
+          id: behauptung
+          prompt: |
+            Jemand behauptet: „Wer doppelt so lange mietet, zahlt doppelt so viel.“ Prüfe das bei Tarif C für 2 h
+            und 4 h. Erkläre dein Ergebnis.
+          work: { lines: 4 }
+          solution: |
+            $C(2) = \num{2.5} \cdot 2 + 5 = 10$ und $C(4) = \num{2.5} \cdot 4 + 5 = 15$. Das Doppelte von 10 €
+            wären aber 20 €. Nur der Preis für die Mietzeit verdoppelt sich, von 5 € auf 10 €. Die Grundgebühr
+            bleibt gleich.
+          result: Falsch. 2 h kosten 10 €, 4 h nur 15 € statt 20 €, denn die Grundgebühr fällt nur einmal an.
+      - break: [write]
+  # Aufgabe 3: Das leere und das gelöste Koordinatensystem haben dieselben Achsen und dieselbe Breite.
+  - id: vergleich
+    title: Tarif A oder Tarif B?
+    items:
+      - part:
+          id: zeichnen
+          prompt: |
+            Zeichne die Graphen der Tarife A und B aus [@stadtrad] in ein Koordinatensystem und beschrifte sie.
+            Nimm $t$ von 0 bis 8 h und Preise von 0 bis 20 €. Ein Kästchen ist 1 h breit und 2 € hoch.
+          work:
+            canvas:
+              plot:
+                x: { from: 0, to: 8, step: 1, label: Mietzeit $t$ in h }
+                y: { from: 0, to: 20, step: 2, label: Preis in € }
+              alt: >-
+                Leeres Koordinatensystem. Waagerecht die Mietzeit t von 0 bis 8 Stunden, senkrecht der Preis von
+                0 bis 20 Euro in Schritten von 2 Euro.
+              width: 84mm
+          solution:
+            - text: |
+                Trage die Preise aus der Wertetabelle als Punkte ein und zeichne durch sie je eine Gerade.
+            - figure:
+                plot:
+                  x: { from: 0, to: 8, step: 1, label: Mietzeit $t$ in h }
+                  y: { from: 0, to: 20, step: 2, label: Preis in € }
+                  lines:
+                    - { slope: 2, intercept: 4, label: A }
+                    - { slope: 1, intercept: 8, label: B }
+                  points:
+                    - { at: [4, 12], label: S }
+                alt: >-
+                  Zwei steigende Geraden. A beginnt bei 4 Euro und steigt um 2 Euro je Stunde, B beginnt bei
+                  8 Euro und steigt um 1 Euro je Stunde. Sie schneiden sich im Punkt S bei 4 Stunden und 12 Euro.
+                width: 84mm
+          result: |
+            A: Gerade durch $(0 \mid 4)$ und $(6 \mid 16)$; B: Gerade durch $(0 \mid 8)$ und $(6 \mid 14)$
+      - part:
+          id: rechnen
+          prompt: |
+            Wann kosten beide Tarife gleich viel, und wie viel? Lies am Graphen ab und rechne nach.
+          work: { squares: 40mm }
+          solution: |
+            Die Graphen schneiden sich im Punkt S$(4 \mid 12)$. Rechnung:
+
+            $$ 2t + 4 = t + 8 \quad\Rightarrow\quad t = 4 $$
+
+            Probe: $A(4) = 2 \cdot 4 + 4 = 12$ und $B(4) = 4 + 8 = 12$.
+          result: Bei 4 h kosten beide Tarife 12 €.
+      - part:
+          id: empfehlung
+          prompt: |
+            Welchen Tarif empfiehlst du für welche Mietzeiten? Begründe mit Grundgebühr **und** Preis je Stunde.
+          work: { lines: 4 }
+          solution: |
+            Tarif A hat die kleinere Grundgebühr und ist deshalb bei kurzen Mietzeiten günstiger. Er wird aber
+            jede Stunde um 2 € teurer, Tarif B nur um 1 €. Der Vorsprung von 4 € schrumpft je Stunde um 1 €
+            und ist nach 4 h aufgebraucht. Danach ist Tarif B günstiger.
+          result: |
+            Unter 4 h Tarif A (kleinere Grundgebühr), über 4 h Tarif B (kleinerer Preis je Stunde); bei 4 h
+            sind beide gleich teuer.
