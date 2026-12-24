@@ -140,11 +140,26 @@ not both. For a short lesson with one topic, stay with `items`.
 pnpm sheetsmith handout brueche-addieren --root ../my-sheets
 ```
 
-The new folder `../my-sheets/handout/brueche-addieren/` holds only the student PDF. Read it, then
-print it or share that folder. **Never share `build/` or `document.yaml`.** Both contain the answers.
+The new folder `../my-sheets/handout/brueche-addieren/` holds only the student PDF. Before you share it:
 
-After a change, run the command again. It creates `brueche-addieren_2` and keeps the first
-handout. Read [what the command cannot check](handout.md#what-it-cannot-check) before you share.
+1. Open the PDF and read every page.
+2. Print the text inside it, including what you cannot see on the page:
+
+   ```sh
+   pnpm inspect:pdf ../my-sheets/handout/brueche-addieren/brueche-addieren.pdf
+   ```
+
+3. Look for your answers in the title, the page text and the alt texts, where formulas appear as LaTeX.
+   Here, only the example in the rule shows a finished sum. In c), the wrong sum is part of the task.
+
+The report stays on your computer. It does not search for answers, so you decide.
+[Read what is inside the PDF](handout.md#read-what-is-inside-the-pdf) explains each section and its limits.
+
+Then print the PDF or share that folder. **Never share `build/` or `document.yaml`.** Both contain
+the answers.
+
+After a change, run `handout` again. It creates `brueche-addieren_2` and keeps the first handout.
+Check the new PDF in the same way, with its new path.
 
 Next, [choose other writing spaces](authoring.md#writing-space-and-page-breaks) or
 [change the colours](themes.md).

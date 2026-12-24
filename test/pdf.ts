@@ -76,9 +76,13 @@ export const bodyPages = (file: string, margin: Margin): Promise<string[]> =>
 export const bodyText = async (file: string, margin: Margin): Promise<string> =>
   (await bodyPages(file, margin)).join("\n");
 
+/** The whole text layer of each page of the PDF `file`, header and footer included. */
+export const fullPages = (file: string): Promise<string[]> =>
+  pageTexts(file, () => true);
+
 /** The whole text layer of the PDF `file`: every page, header and footer included. */
 export const pdfText = async (file: string): Promise<string> =>
-  (await pageTexts(file, () => true)).join("\n");
+  (await fullPages(file)).join("\n");
 
 /** The footer text of each page of the PDF `file`: below the bottom margin. */
 export const footerTexts = (file: string, margin: Margin): Promise<string[]> =>
@@ -186,9 +190,17 @@ interface StructNode {
   readonly children?: readonly StructNode[];
 }
 
+/** The start or end of marked content, as pdf.js lists it between the texts; `id` is null without an MCID. */
+interface MarkedContent {
+  readonly type?: string;
+  readonly id?: string | null;
+  readonly tag?: string | null;
+}
+
 /**
- * The tagged content of each page of the PDF `file` in the order of its structure tree, which a screen reader follows:
- * the texts, and for an element with alt text `[alt]`. Headers and footers are not tagged.
+ * The tagged content of each page of the PDF `file` in the order of its structure tree: the texts, and for an element
+ * with alt text `[alt]`. Artifacts, such as headers and footers, are left out. A page without tags is "". It shows the
+ * characters on the page, not a span's `ActualText`, and no roles, so a screen reader can say something else.
  */
 export async function taggedPages(file: string): Promise<string[]> {
   const pdf = await getDocumentProxy(new Uint8Array(readFileSync(file)));
@@ -201,10 +213,15 @@ export async function taggedPages(file: string): Promise<string[]> {
         disableNormalization: true,
       });
       const texts = new Map<string, string>();
-      let id = "";
-      for (const item of items as (Partial<TextItem> & { id?: string })[]) {
-        if (item.str === undefined) id = item.id ?? "";
-        else texts.set(id, (texts.get(id) ?? "") + item.str);
+      // The ids of the open marked content, innermost last; "" is content outside the structure tree.
+      const open: string[] = [];
+      for (const item of items as (Partial<TextItem> & MarkedContent)[]) {
+        const current = open.at(-1) ?? "";
+        if (item.str !== undefined) {
+          texts.set(current, (texts.get(current) ?? "") + item.str);
+        } else if (item.type === "endMarkedContent") open.pop();
+        // A span without an id, such as one with ActualText, belongs to the content around it; an artifact does not.
+        else open.push(item.id ?? (item.tag === "Artifact" ? "" : current));
       }
       const read = ({ id, alt, children = [] }: StructNode): string[] => {
         if (alt !== undefined) return [`[${alt}]`];
@@ -212,7 +229,9 @@ export async function taggedPages(file: string): Promise<string[]> {
           ? children.flatMap(read)
           : [texts.get(id) ?? ""];
       };
-      pages.push(read(await page.getStructTree()).join(" "));
+      // pdf.js gives null for a page without a structure tree; its types leave that out.
+      const tree = (await page.getStructTree()) as StructNode | null;
+      pages.push(tree === null ? "" : read(tree).join(" "));
     }
     return pages;
   } finally {
@@ -292,6 +311,52 @@ export function pdfBytes(file: string): string {
     }
   }
   return parts.join("\n");
+}
+
+/**
+ * The text strings that `bytes` (from `pdfBytes`) holds under the dictionary key `key`, such as `Alt`, in file order.
+ * pdf.js reads an element's `ActualText` only when it has no `Alt`, and drops deeply nested elements; this finds all.
+ */
+export function pdfStrings(bytes: string, key: string): string[] {
+  const escapes: Record<string, string> = {
+    ...{ n: "\n", r: "\r", t: "\t", b: "\b", f: "\f" },
+    ...{ "\n": "", "\r": "", "\r\n": "" },
+  };
+  const texts: string[] = [];
+  for (const match of bytes.matchAll(
+    new RegExp(`/${key}\\s*(?:<([\\da-fA-F\\s]*)>|\\()`, "g"),
+  )) {
+    let raw = "";
+    if (match[1] !== undefined) {
+      raw = Buffer.from(match[1].replace(/\s/g, ""), "hex").toString("latin1");
+    } else {
+      // A literal string: balanced parentheses need no escape, so LaTeX such as f(g(x)) nests them.
+      const token = /\\([0-7]{1,3}|\r\n|[^])|[^\\]/gy;
+      token.lastIndex = match.index + match[0].length;
+      let depth = 1;
+      for (let part = token.exec(bytes); part; part = token.exec(bytes)) {
+        const [char, escaped] = part;
+        if (escaped !== undefined) {
+          raw += /^[0-7]/.test(escaped)
+            ? String.fromCharCode(parseInt(escaped, 8) & 0xff)
+            : (escapes[escaped] ?? escaped);
+          continue;
+        }
+        if (char === "(") depth++;
+        else if (char === ")" && --depth === 0) break;
+        raw += char;
+      }
+    }
+    const content = Buffer.from(raw, "latin1");
+    texts.push(
+      raw.startsWith("\xfe\xff")
+        ? new TextDecoder("utf-16be").decode(content)
+        : raw.startsWith("\xef\xbb\xbf")
+          ? new TextDecoder().decode(content)
+          : raw,
+    );
+  }
+  return texts;
 }
 
 /** The forms of `text` that `bytes` (from `pdfBytes`) contains: as ASCII, as UTF-16BE, and either in hex. */

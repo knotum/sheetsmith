@@ -109,6 +109,18 @@ items:
 Answers belong only in `solution`, `result`, gaps such as `{{4 cm}}` and the `correct` marks of
 choices. Everything else can reach students, including titles, labels and a figure's `alt`.
 
+**Tip for a chart's `alt`:** name the axes with units and ranges, and one or two points a sighted student
+can read off, but not the ones you ask for. “A rising line” is too little to work with. Say a task asks
+how far a bike gets in 10 s and how fast it is:
+
+```yaml
+alt: >-
+  Distance in metres (0 to 100) against time in seconds (0 to 30). A straight line
+  starts at the origin and passes through the grid points 5 s, 20 m and 25 s, 100 m.
+```
+
+The student can work out both answers, but neither is stated.
+
 The key lists each gap by itself, in the order printed, without the table's head: here `4 cm; 8 cm`.
 So put the unit inside the gap where the answer needs one. Do not repeat gap answers in a `result`,
 or the key prints them twice. A `result` is for a further answer.
@@ -221,10 +233,16 @@ The command only writes a local folder. Sharing it is up to the tutor, not the a
 new folder that the command names. **Never share `build/` or `document.yaml`.** Both hold the answers,
 also after a build of student copies only.
 
-Read the PDF in the new folder once more, then look for answers where
-[the command cannot check](handout.md#what-it-cannot-check). In `document.yaml`, read every prompt,
-label and `alt`, the `title` and the `authors`. This checks the source, not the PDF's own alt text
-and metadata: if you did not read those, say so.
+Look at the PDF in the new folder once more. Then print what it holds, with the path the command named:
+
+```sh
+pnpm inspect:pdf ../my-sheets/handout/spring/spring.pdf
+```
+
+Compare the title, page text, reading order, alt texts and metadata with your answers. The report finds
+no answers by itself, and [some places it cannot read](handout.md#read-what-is-inside-the-pdf). It runs
+locally and sends nothing. Tell the tutor what you read and what you could not check. The tutor should
+look at the PDF too before sharing it.
 
 `handout` rebuilds the student copy without images, so its PNGs in `build/` are gone. Run `build`
 with `--png` again if you need them. After any change, create a new handout.

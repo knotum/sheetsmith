@@ -399,6 +399,7 @@ What users rely on, and what costs rights or data when wrong:
 | Theme switch restyles text and figures | Render: staged SVG and font checks |
 | `sheetsmith new` creates a worksheet that builds, or changes nothing | Logic: temporary folders; Render: both samples |
 | A handout is a new folder with student PDFs only, or nothing is created | Render: the command on the leak fixture |
+| `pnpm inspect:pdf` shows what a PDF holds and names what it could not read | Logic: hand-written PDFs, one without tags and one with nested marked content; Render: a teacher PDF and a handout of the leak fixture |
 | `build --format json` names exactly the files its own run wrote, and every error | Render: a budget failure and a killed Typst |
 | The pinned runner never uses another Typst | Logic |
 | One writer per content root: overlapping commands never damage a build, a crash does not block the next command, and a lock that may be held is never removed | Logic: a second process; render: overlapping builds |

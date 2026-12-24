@@ -122,6 +122,45 @@ If the command is killed while it copies, an empty folder or a hidden
 `.sheetsmith-handout-*` folder can remain. Delete it. No folder with a visible name ever
 holds half a handout.
 
+## Read what is inside the PDF
+
+A PDF also holds text you do not see on the page. In a source checkout, print it for one
+of your own files:
+
+```sh
+pnpm inspect:pdf fixtures/content/handout/pendulum/pendulum.pdf
+```
+
+The report starts with the file and its page count, then lists:
+
+| Section | What to look for |
+| --- | --- |
+| Document properties, Custom properties, XMP metadata | Title, authors, dates and any added keys |
+| Bookmarks | Headings, which a PDF viewer lists beside the page |
+| Page n: text with header and footer | All text of the page. Fractions and other formulas come out in pieces |
+| Page n: tagged reading order, [alt text] | The page's tagged text in the order of its tags, with alt texts in brackets. Header and footer are not part of it |
+| Alt texts, Actual texts | Every description or replacement text in the file, in quotes. Alt texts of formulas are LaTeX. `\u{a0}` is a no-break space, as in “Figure 1” |
+| Links and annotations, Attachments | Targets, notes and file names. Attachments are not opened |
+| Limits | What this report could not read, such as a PDF without tags |
+
+Compare the report with your answers. The command does not search for answers and does
+not approve a file. It cannot read text inside images or text drawn as shapes, so look at
+the pages too. The report of a teacher PDF contains the answers, so do not share it.
+
+The reading order is not a screen reader test. Screen readers use the same tags, but differ in how
+they speak formulas, tables and replacement texts. The report shows the characters on the page and
+lists replacement texts separately. It does not show headings, lists or table structure. To know how
+a sheet sounds, listen to it with the student's own software.
+
+Add `--format json` for a script, and call `pnpm --silent inspect:pdf` to keep pnpm's own
+line out of the output. In JSON, `readingOrder` is `null` for a PDF without tags.
+
+The command reads one local file and writes no files. It is not part of the `sheetsmith`
+command and needs the checkout's development dependencies (`pnpm install`). Exit status 0
+only means that the report was printed. Status 1 means the file could not be read, for
+example because it is missing, damaged or needs a password. Status 2 means invalid usage,
+such as a URL or two files. Both errors print to standard error only.
+
 ## What it cannot check
 
 The command leaves out what the format marks as an answer: `solution`, `result`,
@@ -131,11 +170,15 @@ your text. Check these yourself, as they reach students exactly as written:
 - **Answers in the wrong place:** in a prompt, title, caption, table, given value,
   starter code or field label.
 - **Alt text** of figures. It is not visible on the page, but screen readers read it and
-  anyone can extract it. Describe what the figure shows, not the answer.
+  anyone can extract it. Describe what the figure shows, not the answer. For a chart, see the
+  [tip with an example](agent-guide.md#1-create-the-file).
 - **Figures** with answers drawn into them. Text in an SVG can be searched and copied.
 - **Metadata and footer:** the PDF contains the title and the `authors`, and the footer
   what the theme prints, by default with a revision stamp. File names contain the slug,
   so avoid one like `test-answers-7b`.
+
+[Read what is inside the PDF](#read-what-is-inside-the-pdf) shows the parts you cannot see
+on the page.
 
 The folder is an ordinary one. Files you add to it later are not checked, and other
 programs with your permissions can change it. Create a new handout after every change
