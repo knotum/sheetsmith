@@ -41,6 +41,7 @@
  *   `position` alone; refused, the rule can be loosened later without breaking a document.
  * - `lint/gap-in-axis-label`: a graph's `x` and `y` (docs/specs/lab.md, slice C1a). `compact` leaves the field out,
  *   and the gap would go with it.
+ * - `lint/gap-in-plot`: the labels in a plot (docs/specs/plots.md), which stand wherever the renderer finds room.
  * - `lint/gap-in-choice`: the texts and the label of `choices` and `truefalse` (docs/specs/lab.md, slice C1b).
  *
  * Tables and notes (slice B4) are blocks like a text item: their cells, captions, titles and text take the gap policy
@@ -64,8 +65,10 @@ import type {
   Part,
   Side,
   SideItem,
+  SolutionFigure,
   SolutionItem,
 } from "../schema/items.ts";
+import { linePath, pairOf, type Plot } from "../schema/plot.ts";
 import type { SolutionNote } from "../schema/note.ts";
 import {
   DEFAULT_ALIGN,
@@ -80,6 +83,7 @@ import {
   type Validated,
 } from "../schema/validate.ts";
 import type { InlineSource, TextSource } from "../schema/values.ts";
+import { axisCells, inCells, tickNumbers } from "../plot/geometry.ts";
 import { formulaHandler } from "../math/formula.ts";
 import type { DecimalSeparator } from "../math/normalise.ts";
 import { foldedLineBreak } from "../text/folded.ts";
@@ -101,6 +105,7 @@ import {
   type IrItem,
   type IrMeta,
   type IrPart,
+  type IrPlot,
   type IrProblem,
   type IrSide,
   type IrSideItem,
@@ -181,6 +186,18 @@ const IN_AXIS_LABEL: GapPolicy = {
   },
 };
 
+/** The gap policy of the labels in a plot; in a solution, its own refusal stands. */
+const inPlot = (gaps: GapPolicy): GapPolicy =>
+  "refuse" in gaps
+    ? gaps
+    : {
+        refuse: {
+          code: "lint/gap-in-plot",
+          message: "a gap in a label of a plot",
+          hint: String.raw`The labels stand where the plot has room, too little to write in: leave the label out and ask for it in a prompt, or put the gap in the figure's caption. A literal {{ is \{{.`,
+        },
+      };
+
 /** The gap policy of a field of options or statements, its label too: the boxes are what a student fills in. */
 const IN_CHOICE: GapPolicy = {
   refuse: {
@@ -234,6 +251,8 @@ class IrBuilder {
    * once the locale is loaded and the document numbered.
    */
   private parse: ParseOptions = {};
+  /** The decimal separator of the numbers at a plot's axes, once the locale is loaded. */
+  private decimal: DecimalSeparator = ".";
   /** The printed forms of the document's targets, once the locale is loaded: every target carries its own. */
   private printed: PrintedForms = { target: notLoaded, partLabel: notLoaded };
 
@@ -248,8 +267,9 @@ class IrBuilder {
     const lang = document.lang ?? this.options.defaults.lang;
     const labels = this.labels(lang, document.subject);
     this.printed = printedForms(labels, document.shorthand);
+    this.decimal = decimalOf(labels);
     this.parse = {
-      formula: formulaHandler(decimalOf(labels)),
+      formula: formulaHandler(this.decimal),
       references: referenceResolver(
         this.numbering.targets,
         this.printed.target,
@@ -661,24 +681,25 @@ class IrBuilder {
   /** A numbered figure: an item, or one of a row or a side block. */
   private numberedFigure(figure: Figure, at: Path, gaps: GapPolicy): IrFigure {
     const target = this.numbering.figure(figure);
-    return {
-      ...this.figure(figure, at, gaps),
+    const numbered = {
       ...optional("id", figure.id),
       number: target.number,
       printed: this.printed.target(target),
     };
+    // Spread apart, so each kind of figure keeps its type.
+    const fields = this.figure(figure, at, gaps);
+    return fields.type === "plot"
+      ? { ...fields, ...numbered }
+      : { ...fields, ...numbered };
   }
 
   /** The keys every figure has, numbered or not; `gaps` owns or refuses the gaps of its caption. */
   private figure(
-    figure: Omit<Figure, "id">,
+    figure: SolutionFigure,
     at: Path,
     gaps: GapPolicy,
-  ): Extract<IrSolutionItem, { type: "figure" }> {
-    const file = path.resolve(this.folder, figure.src);
-    return {
-      type: "figure",
-      src: path.relative(this.options.root, file).split(path.sep).join("/"),
+  ): Extract<IrSolutionItem, { type: "figure" | "plot" }> {
+    const shown = {
       alt: figure.alt,
       ...optional(
         "caption",
@@ -686,9 +707,50 @@ class IrBuilder {
           this.inlineOf(figure.caption, [...at, "caption"], gaps),
       ),
       width: figure.width,
-      styled: figure.styled,
+    };
+    if ("plot" in figure) {
+      const plot = this.plot(figure.plot, [...at, "plot"], inPlot(gaps));
+      return { type: "plot", ...shown, ...plot };
+    }
+    const file = path.resolve(this.folder, figure.src);
+    return {
+      type: "figure",
+      src: path.relative(this.options.root, file).split(path.sep).join("/"),
+      ...shown,
+      styled: figure.styled ?? true,
       ...optional("source", figure.source),
       ...optional("license", figure.license),
+    };
+  }
+
+  /** What a plot draws, in cells of its grid (`src/plot/geometry.ts`), with its numbers in the document's language. */
+  private plot(
+    plot: Plot,
+    at: Path,
+    gaps: GapPolicy,
+  ): Pick<IrPlot, "x" | "y" | "lines" | "points"> {
+    const label = (value: InlineSource | undefined, where: Path) =>
+      optional(
+        "label",
+        value && this.inlineOf(value, [...at, ...where, "label"], gaps),
+      );
+    const axis = (name: "x" | "y") => ({
+      ...axisCells(plot[name]),
+      numbers: tickNumbers(plot[name], this.decimal),
+      ...label(plot[name].label, [name]),
+    });
+    return {
+      x: axis("x"),
+      y: axis("y"),
+      lines: plot.lines.map((line, index) => ({
+        // The schema refused a line that misses the plot.
+        path: (linePath(line, plot) ?? []).map((corner) => [...corner]),
+        ...label(line.label, ["lines", index]),
+      })),
+      points: plot.points.map((point, index) => ({
+        at: [...inCells(pairOf(point.at), plot)],
+        ...label(point.label, ["points", index]),
+      })),
     };
   }
 

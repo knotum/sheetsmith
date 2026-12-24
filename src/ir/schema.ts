@@ -26,13 +26,15 @@
  * so every variant prints the same numbers. Tables (slice B4) have their own counter. A table or note in a
  * solution has neither id nor number. A figure row and a side block (slice B5) hold figures of the same shape as a
  * figure item, each with its number; a side block's `items` are text, headings and parts, and its `ratio` and
- * `position` are written out. A table's cells are inline roots like any inline field, so a gap in a cell is
+ * `position` are written out. A figure drawn from numbers (docs/specs/plots.md) is a `plot` wherever a figure stands.
+ * A table's cells are inline roots like any inline field, so a gap in a cell is
  * an ordinary gap node, which the student form strips of its answer like every other. Not a stable public interface
  * before the web phase.
  */
 import { z } from "zod";
 
 import { answer, figureShape, side } from "../schema/items.ts";
+import { PLOT_LABELS } from "../schema/plot.ts";
 import { noteKind } from "../schema/note.ts";
 import { columnAligns, tableShape } from "../schema/table.ts";
 import { documentFields } from "../schema/document.ts";
@@ -153,25 +155,76 @@ function blocksOf<
       .describe(
         "A share of the column the figure stands in (its own in a figure row or a side block), or a length; the document's default is applied.",
       ),
-    styled: figureShape.styled,
+    styled: figureShape.styled
+      .unwrap()
+      .describe("Whether the file takes the theme's colours and fonts."),
     source: figureShape.source,
     license: figureShape.license,
   };
 
-  /** A numbered figure: an item, or one of a row or a side block. */
-  const figureItem = z
-    .strictObject({
-      ...figureFields,
-      id: id.optional(),
-      number: z
+  const plotAxis = (name: "x" | "y") =>
+    z.strictObject({
+      first: z
         .int()
-        .min(1)
         .describe(
-          "Figures are numbered in document order, from 1, also in rows and side blocks.",
+          "The first grid line, counted in steps from 0: negative left of or below it.",
         ),
-      printed: printed('The figure as its caption prints it: "Figure 2"'),
-    })
+      cells: z.int().min(1).describe("The cells of the grid along the axis."),
+      numbers: z
+        .array(z.string().min(1))
+        .min(2)
+        .describe(
+          "The number at every grid line, as printed in the document's language.",
+        ),
+      label: inlineRoot.optional().describe(PLOT_LABELS[name]),
+    });
+  const cell = z
+    .array(z.number())
+    .length(2)
+    .describe("[x, y] in cells from the lower left corner of the grid.");
+  /**
+   * A figure drawn from numbers (docs/specs/plots.md): in the document a figure with `plot`, here a type of its own.
+   * Lines are cut to the plot and every place is in cells, so the renderer only scales.
+   */
+  const plotFields = {
+    type: z.literal("plot"),
+    alt: figureFields.alt,
+    caption: figureFields.caption,
+    width: figureFields.width,
+    x: plotAxis("x"),
+    y: plotAxis("y"),
+    lines: z.array(
+      z.strictObject({
+        path: z.array(cell).min(2),
+        label: inlineRoot.optional().describe(PLOT_LABELS.line),
+      }),
+    ),
+    points: z.array(
+      z.strictObject({
+        at: cell,
+        label: inlineRoot.optional().describe(PLOT_LABELS.point),
+      }),
+    ),
+  };
+
+  /** What a numbered figure of either kind has: an item, or one of a row or a side block. */
+  const numbered = {
+    id: id.optional(),
+    number: z
+      .int()
+      .min(1)
+      .describe(
+        "Figures are numbered in document order, from 1, also in rows and side blocks.",
+      ),
+    printed: printed('The figure as its caption prints it: "Figure 2"'),
+  };
+  const figureItem = z
+    .strictObject({ ...figureFields, ...numbered })
     .meta({ id: `${prefix}figure` });
+  const plotItem = z
+    .strictObject({ ...plotFields, ...numbered })
+    .meta({ id: `${prefix}plot_figure` });
+  const anyFigure = z.discriminatedUnion("type", [figureItem, plotItem]);
 
   const given = z.array(
     z.strictObject({ label: inlineRoot, value: inlineRoot }),
@@ -217,13 +270,23 @@ function blocksOf<
     }),
     figureFields,
     figureItem,
+    plotFields,
+    plotItem,
     figuresItem: z.strictObject({
       type: z.literal("figures"),
-      figures: z.array(figureItem).min(2).max(3),
+      figures: z.array(anyFigure).min(2).max(3),
     }),
     solutionFiguresItem: z.strictObject({
       type: z.literal("figures"),
-      figures: z.array(z.strictObject(figureFields)).min(2).max(3),
+      figures: z
+        .array(
+          z.discriminatedUnion("type", [
+            z.strictObject(figureFields),
+            z.strictObject(plotFields),
+          ]),
+        )
+        .min(2)
+        .max(3),
     }),
     tableFields,
     tableItem: z.strictObject({
@@ -243,7 +306,7 @@ function blocksOf<
     sideItem: <Part extends z.core.$ZodTypeDiscriminable>(part: Part) =>
       z.strictObject({
         type: z.literal("side"),
-        figure: figureItem,
+        figure: anyFigure,
         items: z
           .array(
             z.discriminatedUnion("type", [
@@ -350,6 +413,7 @@ const solutionItem = z.discriminatedUnion("type", [
   full.textItem,
   full.headingItem,
   z.strictObject(full.figureFields),
+  z.strictObject(full.plotFields),
   full.solutionFiguresItem,
   z.strictObject(full.tableFields),
   z.strictObject(full.noteFields),
@@ -381,6 +445,7 @@ export const irSchema = documentOf(
     full.breakItem,
     part,
     full.figureItem,
+    full.plotItem,
     full.figuresItem,
     full.sideItem(part),
     full.tableItem,
@@ -405,6 +470,7 @@ export const studentIrSchema = documentOf(
     student.breakItem,
     studentPart,
     student.figureItem,
+    student.plotItem,
     student.figuresItem,
     student.sideItem(studentPart),
     student.tableItem,
@@ -428,7 +494,9 @@ export type IrPart = Extract<IrItem, { type: "part" }>;
 export type IrSolutionItem = z.output<typeof solutionItem>;
 export type IrWorkField = IrPart["work"][number];
 export type IrTable = Extract<IrItem, { type: "table" }>;
-export type IrFigure = Extract<IrItem, { type: "figure" }>;
+/** A numbered figure of either kind: an image file or a plot. */
+export type IrFigure = Extract<IrItem, { type: "figure" | "plot" }>;
+export type IrPlot = Extract<IrItem, { type: "plot" }>;
 export type IrSide = Extract<IrItem, { type: "side" }>;
 export type IrSideItem = IrSide["items"][number];
 export type IrNote = Extract<IrItem, { type: "note" }>;

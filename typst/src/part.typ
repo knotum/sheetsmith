@@ -167,7 +167,7 @@
     table-with-caption(entry, theme, at, space)
   } else if entry.type == "note" {
     note-block(entry, ir, theme, at, space)
-  } else if entry.type == "figure" {
+  } else if entry.type in ("figure", "plot") {
     figure-block(entry, theme, at, figure-bytes, space)
   } else if entry.type == "figures" {
     figure-row(entry, theme, at, figure-bytes, space)

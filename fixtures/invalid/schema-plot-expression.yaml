@@ -1,0 +1,14 @@
+# expect: schema/wrong-type 13:26
+schema: 1
+kind: worksheet
+title: Straight lines
+subject: maths
+level: { from: 9 }
+topic: Linear functions
+items:
+  - figure:
+      plot:
+        x: { from: -4, to: 6, step: 1 }
+        y: { from: -3, to: 5, step: 1 }
+        lines: [{ slope: 1/2, intercept: 0 }]
+      alt: A coordinate system.

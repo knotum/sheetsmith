@@ -135,6 +135,15 @@
   ])
 }
 
+/// Something in a plot (plot.typ) larger than its room, as a marker for the CLI (layout/oversize at the plot). `at` names
+/// the figure: `(block: at)`, with `within`, its index in a figure row or "figure" in a side block. `what` is "cell",
+/// "x-numbers", "y-numbers", "x", "y" (an axis's label), or "point" or "line" with `nth`, whose label it is; "line-place"
+/// is the label of a line that finds no place `needed` away from every other line.
+#let plot-misfit(at, what, needed, room, side: "width", nth: none) = place(top + left, {
+  let entry = if nth != none { (nth: nth) }
+  [#metadata((..at, what: what, side: side, needed: needed / 1pt, room: room / 1pt, ..entry))<sheetsmith-plot>]
+})
+
 /// The bottom and right edges of the text area in points from the top and the left of the page, once per sheet: the
 /// line no unit may cross, and where a gap of width `line` ends.
 #let area-marker(theme) = context [
@@ -151,7 +160,7 @@
 /// What `typst eval` hands the CLI after layout: the page count, the text area's edges, every unit marker with its page
 /// and its distance from the left and the top of the page, every gap marker (gaps.typ: the top left and bottom right
 /// corner of each blank and slot, in document order), every piece marker, every column marker and every grid marker with
-/// its page and position, and every misfit marker, in points.
+/// its page and position, and every misfit marker of a work field and of a plot, in points.
 #let layout-report() = (
   pages: query(<sheetsmith-end>).first().location().page(),
   area: query(<sheetsmith-area>).first().value,
@@ -169,6 +178,7 @@
   )),
   pieces: query(<sheetsmith-piece>).map(marker => marker.value),
   misfits: query(<sheetsmith-misfit>).map(marker => marker.value),
+  plots: query(<sheetsmith-plot>).map(marker => marker.value),
   grids: query(<sheetsmith-grid>).map(marker => (
     ..marker.value,
     page: marker.location().page(),

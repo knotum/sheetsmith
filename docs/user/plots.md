@@ -1,0 +1,136 @@
+# Plots
+
+Draw a coordinate system from numbers, without an image file. Create
+`documents/maths/line-plot/document.yaml` in a content root whose config has the
+subject `maths`:
+
+```yaml
+schema: 1
+kind: worksheet
+title: Reading a straight line
+subject: maths
+level: { from: 8 }
+topic: Linear functions
+items:
+  - figure:
+      id: graph
+      plot:
+        x: { from: -4, to: 6, step: 1, label: $x$ }
+        y: { from: -3, to: 5, step: 1, label: $y$ }
+        lines:
+          - { slope: 0.5, intercept: -1, label: $g$ }
+        points:
+          - { at: [2, 0], label: N }
+      alt: >-
+        A coordinate system with the straight line g. It passes through the grid
+        points 0, minus 1 and 4, 1 and through the marked point N on the x axis.
+      caption: The line $g$
+  - part:
+      id: equation
+      prompt: |
+        Find the slope of $g$ in [@graph] and write down its equation.
+      work: { squares: 40mm }
+      solution:
+        - text: |
+            From $(0 \mid -1)$ to $(2 \mid 0)$ the line rises by 1 over 2 units.
+        - figure:
+            plot:
+              x: { from: -1, to: 3, step: 1, label: $x$ }
+              y: { from: -2, to: 1, step: 1, label: $y$ }
+              lines:
+                - { slope: 0.5, intercept: -1, label: $g$ }
+                - { connect: [[0, -1], [2, -1], [2, 0]], label: slope triangle }
+            alt: The line g with a slope triangle, 2 to the right and 1 up.
+            width: 0.4
+      result: |
+        $g(x) = \num{0.5}x - 1$
+```
+
+Then build it and look at the pages in `build/line-plot/`:
+
+```sh
+sheetsmith build line-plot --png
+```
+
+A plot is a [figure](figures.md): `alt` is required, `id`, `caption` and `width`
+are optional, and it has a number that `[@graph]` refers to. It also works in
+[figure rows and side blocks](figures.md#rows-and-side-blocks). Write `plot` in
+place of `src`; `styled`, `source` and `license` belong to image files only.
+
+To change the graph, change its numbers. Nothing else in the document moves.
+
+## Axes
+
+`x` and `y` each take `from`, `to` and `step`, and an optional `label`.
+
+- `step` is the distance between two grid lines. It has at most three decimals.
+- `from` and `to` are multiples of `step`, with at most 50 steps between them:
+  `{ from: -3, to: 3, step: 0.5 }`, not `{ from: -3.2, to: 3, step: 0.5 }`.
+- One cell of the grid is always square. So the two steps set the shape of the
+  plot: for a flatter one, give `y` a larger step or a shorter range. `width` sets
+  its size, with the numbers beside the grid included.
+- Every step has a grid line. Where the numbers would touch, only every second,
+  fifth or tenth is printed.
+- The axes cross at 0. If 0 is not in the range, as with years, the axis stands at
+  the left or lower edge.
+
+Write numbers with a decimal point in every language: `[2.5, 0]`. They are printed
+with the document's decimal separator, such as `2,5` in German. Quote a label that
+holds braces, commas or `: ` inside `{ … }`: `label: '$\frac{F}{s}$ in N/m'`.
+
+## Lines
+
+`lines` holds up to six entries. Each has one of these forms and an optional `label`:
+
+| Form | Draws |
+| --- | --- |
+| `{ slope: 0.5, intercept: -1 }` | The straight line y = 0.5x − 1 |
+| `{ through: [[-3, 1], [0, 2]] }` | The straight line through two points, such as one with the slope 1/3 |
+| `{ through: [[2, 0], [2, 1]] }` | A vertical line |
+| `{ connect: [[0, 1.2], [1, 1.9], [2, 3.1]] }` | Measured values, 2 to 50 points joined in order |
+
+Straight lines run from edge to edge of the plot and are cut off there. `connect`
+ends at its first and last point and marks none of them; add `points` for that.
+Numbers are never calculated: `slope: 1/3` is an error, use `through`.
+
+The theme gives each line its colour and dashes, in this order. Name lines with
+`label` when a task refers to them, as colours can get lost in a copy.
+
+## Points
+
+`points` holds up to 50 entries `{ at: [2, 0], label: N }`; `label` is optional.
+
+Labels of points and lines are one line of inline text. Each finds its own place
+near its point or line, away from other lines and labels where there is room.
+
+A line's label is always clearly nearer to its own line than to another. If lines run
+too close together for that, the build stops with `layout/oversize` at the label. Give
+the figure more `width`, choose a range where the lines are further apart, shorten the
+label or leave it out. Where lines share a stretch, the label goes where they have
+parted. A line that lies wholly on a longer one has no such place: leave out its label
+and name it in the caption. Two lines that match from end to end may both have one.
+Look at the labels of points that lie close together yourself.
+
+Without `lines` and `points`, a plot is an empty coordinate system with numbers. For
+an area of a set height to draw in, use a [`graph` field](authoring.md#writing-space-and-page-breaks).
+
+## Keep answers out
+
+A plot in `items` is printed for students, with its labels and `alt`. Put a graph
+that shows the answer in the part's `solution`. Check that `alt` describes what is
+drawn without stating what students should find.
+
+## Fix errors
+
+| Error | Correction |
+| --- | --- |
+| `schema/plot-axis` | Make `to` larger than `from`, both multiples of `step`, or choose a larger `step`. |
+| `schema/outside-plot` | Correct the point or line, or extend the axis with `from` and `to`. |
+| `schema/wrong-type` at a point | Write two numbers with decimal points: `[2.5, 0]`, not `[2,5, 0]`. |
+| `schema/wrong-type` at `through` or `connect` | Give at least two different points. Mark a single point with `points`. |
+| `lint/gap-in-plot` | Put the gap in the caption or a prompt. |
+| `layout/oversize` | Give the figure more `width`, use a larger `step`, or shorten or leave out the label. |
+
+The colours, line widths and text size come from the [theme](themes.md):
+`color.figure-series` for lines, `color.text` for axes and points, `figure.grid` for
+the grid, `figure.stroke`, `stroke.rule`, `stroke.hairline` and `figure.font-size`.

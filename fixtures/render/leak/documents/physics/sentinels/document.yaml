@@ -11,6 +11,8 @@
 # caption (QXGAPCAPTION) and in the caption of a figure in a row (QXGAPFIGROW), and a side block with a part beside its
 # figure with a gap, a solution and a result (QXGAPSIDE, QXSOLSIDE, QXRESSIDE). The caption of a side block's figure
 # holds no gap (lint/gap-in-side-caption).
+# Plots (docs/specs/plots.md): one in the solution of a part (QXSOLPLOT…, and the number 864.212 at its axis), whose
+# lines, labels, numbers and alt text belong to the solution, and one of the worksheet itself.
 # Lab slice C1a: a graph and a code field in the part whose solution and result hold sentinels. They print no answer of
 # their own; the leak probe plants one in the starter.
 schema: 1
@@ -84,7 +86,24 @@ problems:
                 width: 0.2
                 source: Drawn for the Sheetsmith fixtures
                 license: MIT
+            - figure:
+                plot:
+                  x: { from: 864.21, to: 864.214, step: 0.001, label: QXSOLPLOTX }
+                  y: { from: 0, to: 4, step: 1, label: QXSOLPLOTY }
+                  lines:
+                    - { through: [[864.21, 0], [864.214, 4]], label: QXSOLPLOTLINE }
+                  points:
+                    - { at: [864.212, 2], label: QXSOLPLOTPOINT }
+                alt: The swing gets longer. QXSOLPLOTALT
           result: It takes longer. QXRESFIELD
+      - figure:
+          plot:
+            x: { from: 0, to: 4, step: 1, label: $l$ }
+            y: { from: 0, to: 4, step: 1, label: $T$ }
+            points:
+              - { at: [1, 2], label: P }
+          alt: An empty coordinate system with the point P.
+          width: 0.3
       - figure:
           src: figures/bob.svg
           alt: A bob on a string.

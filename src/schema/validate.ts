@@ -334,7 +334,11 @@ function found(node: Node | undefined): string {
   if (isMap(node)) return "a map";
   if (isSeq(node)) return "a list";
   if (isScalar(node)) {
-    return node.value === null ? "empty" : JSON.stringify(node.value);
+    if (node.value === null) return "empty";
+    // JSON has no form for .inf and .nan.
+    return typeof node.value === "number"
+      ? String(node.value)
+      : JSON.stringify(node.value);
   }
   return "empty";
 }

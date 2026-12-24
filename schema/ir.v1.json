@@ -355,6 +355,9 @@
                       "$ref": "#/$defs/figure"
                     },
                     {
+                      "$ref": "#/$defs/plot_figure"
+                    },
+                    {
                       "type": "object",
                       "properties": {
                         "type": {
@@ -366,7 +369,14 @@
                           "maxItems": 3,
                           "type": "array",
                           "items": {
-                            "$ref": "#/$defs/figure"
+                            "oneOf": [
+                              {
+                                "$ref": "#/$defs/figure"
+                              },
+                              {
+                                "$ref": "#/$defs/plot_figure"
+                              }
+                            ]
                           }
                         }
                       },
@@ -384,7 +394,14 @@
                           "const": "side"
                         },
                         "figure": {
-                          "$ref": "#/$defs/figure"
+                          "oneOf": [
+                            {
+                              "$ref": "#/$defs/figure"
+                            },
+                            {
+                              "$ref": "#/$defs/plot_figure"
+                            }
+                          ]
                         },
                         "items": {
                           "minItems": 1,
@@ -948,6 +965,9 @@
                       "$ref": "#/$defs/student_figure"
                     },
                     {
+                      "$ref": "#/$defs/student_plot_figure"
+                    },
+                    {
                       "type": "object",
                       "properties": {
                         "type": {
@@ -959,7 +979,14 @@
                           "maxItems": 3,
                           "type": "array",
                           "items": {
-                            "$ref": "#/$defs/student_figure"
+                            "oneOf": [
+                              {
+                                "$ref": "#/$defs/student_figure"
+                              },
+                              {
+                                "$ref": "#/$defs/student_plot_figure"
+                              }
+                            ]
                           }
                         }
                       },
@@ -977,7 +1004,14 @@
                           "const": "side"
                         },
                         "figure": {
-                          "$ref": "#/$defs/student_figure"
+                          "oneOf": [
+                            {
+                              "$ref": "#/$defs/student_figure"
+                            },
+                            {
+                              "$ref": "#/$defs/student_plot_figure"
+                            }
+                          ]
                         },
                         "items": {
                           "minItems": 1,
@@ -2035,9 +2069,8 @@
                     "description": "A share of the column the figure stands in (its own in a figure row or a side block), or a length; the document's default is applied."
                   },
                   "styled": {
-                    "default": true,
-                    "description": "Whether the figure takes the theme's colours and fonts (true, the default). false allows other colours; sentinel colours are still replaced.",
-                    "type": "boolean"
+                    "type": "boolean",
+                    "description": "Whether the file takes the theme's colours and fonts."
                   },
                   "source": {
                     "description": "Where the figure comes from (attribution). Required unless a script with the same name and .py lies beside src.",
@@ -2064,6 +2097,174 @@
                 "properties": {
                   "type": {
                     "type": "string",
+                    "const": "plot"
+                  },
+                  "alt": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "What the figure shows, for screen readers and the PDF's text layer. It is printed into student sheets, so it must not state an answer."
+                  },
+                  "caption": {
+                    "description": "The caption below the figure.",
+                    "$ref": "#/$defs/inline_text"
+                  },
+                  "width": {
+                    "anyOf": [
+                      {
+                        "type": "number",
+                        "exclusiveMinimum": 0,
+                        "maximum": 1
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^(\\d+(?:\\.\\d+)?)(mm|cm)$"
+                      }
+                    ],
+                    "description": "A share of the column the figure stands in (its own in a figure row or a side block), or a length; the document's default is applied."
+                  },
+                  "x": {
+                    "type": "object",
+                    "properties": {
+                      "first": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991,
+                        "description": "The first grid line, counted in steps from 0: negative left of or below it."
+                      },
+                      "cells": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 9007199254740991,
+                        "description": "The cells of the grid along the axis."
+                      },
+                      "numbers": {
+                        "minItems": 2,
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "description": "The number at every grid line, as printed in the document's language."
+                      },
+                      "label": {
+                        "description": "What the horizontal axis shows, such as $x$ or $t$ in s (inline text without a gap).",
+                        "$ref": "#/$defs/inline_text"
+                      }
+                    },
+                    "required": [
+                      "first",
+                      "cells",
+                      "numbers"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "y": {
+                    "type": "object",
+                    "properties": {
+                      "first": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991,
+                        "description": "The first grid line, counted in steps from 0: negative left of or below it."
+                      },
+                      "cells": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 9007199254740991,
+                        "description": "The cells of the grid along the axis."
+                      },
+                      "numbers": {
+                        "minItems": 2,
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "description": "The number at every grid line, as printed in the document's language."
+                      },
+                      "label": {
+                        "description": "What the vertical axis shows, such as $y$ or $v$ in m/s (inline text without a gap).",
+                        "$ref": "#/$defs/inline_text"
+                      }
+                    },
+                    "required": [
+                      "first",
+                      "cells",
+                      "numbers"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "lines": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "path": {
+                          "minItems": 2,
+                          "type": "array",
+                          "items": {
+                            "minItems": 2,
+                            "maxItems": 2,
+                            "type": "array",
+                            "items": {
+                              "type": "number"
+                            },
+                            "description": "[x, y] in cells from the lower left corner of the grid."
+                          }
+                        },
+                        "label": {
+                          "description": "The line's name, such as $g$, printed beside it (inline text without a gap).",
+                          "$ref": "#/$defs/inline_text"
+                        }
+                      },
+                      "required": [
+                        "path"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "points": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "at": {
+                          "minItems": 2,
+                          "maxItems": 2,
+                          "type": "array",
+                          "items": {
+                            "type": "number"
+                          },
+                          "description": "[x, y] in cells from the lower left corner of the grid."
+                        },
+                        "label": {
+                          "description": "The point's name, such as N or $S$, printed beside it (inline text without a gap).",
+                          "$ref": "#/$defs/inline_text"
+                        }
+                      },
+                      "required": [
+                        "at"
+                      ],
+                      "additionalProperties": false
+                    }
+                  }
+                },
+                "required": [
+                  "type",
+                  "alt",
+                  "width",
+                  "x",
+                  "y",
+                  "lines",
+                  "points"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": "string",
                     "const": "figures"
                   },
                   "figures": {
@@ -2071,64 +2272,235 @@
                     "maxItems": 3,
                     "type": "array",
                     "items": {
-                      "type": "object",
-                      "properties": {
-                        "type": {
-                          "type": "string",
-                          "const": "figure"
-                        },
-                        "src": {
-                          "type": "string",
-                          "pattern": "^(?!\\/)[^\\\\:]+\\.(?:svg|png|jpg)$",
-                          "description": "The image file, relative to the content root (for a document checked on its own: to its folder)."
-                        },
-                        "alt": {
-                          "type": "string",
-                          "minLength": 1,
-                          "description": "What the figure shows, for screen readers and the PDF's text layer. It is printed into student sheets, so it must not state an answer."
-                        },
-                        "caption": {
-                          "description": "The caption below the figure.",
-                          "$ref": "#/$defs/inline_text"
-                        },
-                        "width": {
-                          "anyOf": [
-                            {
-                              "type": "number",
-                              "exclusiveMinimum": 0,
-                              "maximum": 1
-                            },
-                            {
+                      "oneOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "type": {
                               "type": "string",
-                              "pattern": "^(\\d+(?:\\.\\d+)?)(mm|cm)$"
+                              "const": "figure"
+                            },
+                            "src": {
+                              "type": "string",
+                              "pattern": "^(?!\\/)[^\\\\:]+\\.(?:svg|png|jpg)$",
+                              "description": "The image file, relative to the content root (for a document checked on its own: to its folder)."
+                            },
+                            "alt": {
+                              "type": "string",
+                              "minLength": 1,
+                              "description": "What the figure shows, for screen readers and the PDF's text layer. It is printed into student sheets, so it must not state an answer."
+                            },
+                            "caption": {
+                              "description": "The caption below the figure.",
+                              "$ref": "#/$defs/inline_text"
+                            },
+                            "width": {
+                              "anyOf": [
+                                {
+                                  "type": "number",
+                                  "exclusiveMinimum": 0,
+                                  "maximum": 1
+                                },
+                                {
+                                  "type": "string",
+                                  "pattern": "^(\\d+(?:\\.\\d+)?)(mm|cm)$"
+                                }
+                              ],
+                              "description": "A share of the column the figure stands in (its own in a figure row or a side block), or a length; the document's default is applied."
+                            },
+                            "styled": {
+                              "type": "boolean",
+                              "description": "Whether the file takes the theme's colours and fonts."
+                            },
+                            "source": {
+                              "description": "Where the figure comes from (attribution). Required unless a script with the same name and .py lies beside src.",
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "license": {
+                              "description": "The figure's licence: an SPDX id such as CC-BY-4.0, or proprietary. Required unless a script with the same name and .py lies beside src.",
+                              "type": "string",
+                              "pattern": "^[A-Za-z0-9][A-Za-z0-9.+-]*$"
                             }
+                          },
+                          "required": [
+                            "type",
+                            "src",
+                            "alt",
+                            "width",
+                            "styled"
                           ],
-                          "description": "A share of the column the figure stands in (its own in a figure row or a side block), or a length; the document's default is applied."
+                          "additionalProperties": false
                         },
-                        "styled": {
-                          "default": true,
-                          "description": "Whether the figure takes the theme's colours and fonts (true, the default). false allows other colours; sentinel colours are still replaced.",
-                          "type": "boolean"
-                        },
-                        "source": {
-                          "description": "Where the figure comes from (attribution). Required unless a script with the same name and .py lies beside src.",
-                          "type": "string",
-                          "minLength": 1
-                        },
-                        "license": {
-                          "description": "The figure's licence: an SPDX id such as CC-BY-4.0, or proprietary. Required unless a script with the same name and .py lies beside src.",
-                          "type": "string",
-                          "pattern": "^[A-Za-z0-9][A-Za-z0-9.+-]*$"
+                        {
+                          "type": "object",
+                          "properties": {
+                            "type": {
+                              "type": "string",
+                              "const": "plot"
+                            },
+                            "alt": {
+                              "type": "string",
+                              "minLength": 1,
+                              "description": "What the figure shows, for screen readers and the PDF's text layer. It is printed into student sheets, so it must not state an answer."
+                            },
+                            "caption": {
+                              "description": "The caption below the figure.",
+                              "$ref": "#/$defs/inline_text"
+                            },
+                            "width": {
+                              "anyOf": [
+                                {
+                                  "type": "number",
+                                  "exclusiveMinimum": 0,
+                                  "maximum": 1
+                                },
+                                {
+                                  "type": "string",
+                                  "pattern": "^(\\d+(?:\\.\\d+)?)(mm|cm)$"
+                                }
+                              ],
+                              "description": "A share of the column the figure stands in (its own in a figure row or a side block), or a length; the document's default is applied."
+                            },
+                            "x": {
+                              "type": "object",
+                              "properties": {
+                                "first": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991,
+                                  "description": "The first grid line, counted in steps from 0: negative left of or below it."
+                                },
+                                "cells": {
+                                  "type": "integer",
+                                  "minimum": 1,
+                                  "maximum": 9007199254740991,
+                                  "description": "The cells of the grid along the axis."
+                                },
+                                "numbers": {
+                                  "minItems": 2,
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string",
+                                    "minLength": 1
+                                  },
+                                  "description": "The number at every grid line, as printed in the document's language."
+                                },
+                                "label": {
+                                  "description": "What the horizontal axis shows, such as $x$ or $t$ in s (inline text without a gap).",
+                                  "$ref": "#/$defs/inline_text"
+                                }
+                              },
+                              "required": [
+                                "first",
+                                "cells",
+                                "numbers"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "y": {
+                              "type": "object",
+                              "properties": {
+                                "first": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991,
+                                  "description": "The first grid line, counted in steps from 0: negative left of or below it."
+                                },
+                                "cells": {
+                                  "type": "integer",
+                                  "minimum": 1,
+                                  "maximum": 9007199254740991,
+                                  "description": "The cells of the grid along the axis."
+                                },
+                                "numbers": {
+                                  "minItems": 2,
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string",
+                                    "minLength": 1
+                                  },
+                                  "description": "The number at every grid line, as printed in the document's language."
+                                },
+                                "label": {
+                                  "description": "What the vertical axis shows, such as $y$ or $v$ in m/s (inline text without a gap).",
+                                  "$ref": "#/$defs/inline_text"
+                                }
+                              },
+                              "required": [
+                                "first",
+                                "cells",
+                                "numbers"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "lines": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "path": {
+                                    "minItems": 2,
+                                    "type": "array",
+                                    "items": {
+                                      "minItems": 2,
+                                      "maxItems": 2,
+                                      "type": "array",
+                                      "items": {
+                                        "type": "number"
+                                      },
+                                      "description": "[x, y] in cells from the lower left corner of the grid."
+                                    }
+                                  },
+                                  "label": {
+                                    "description": "The line's name, such as $g$, printed beside it (inline text without a gap).",
+                                    "$ref": "#/$defs/inline_text"
+                                  }
+                                },
+                                "required": [
+                                  "path"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "points": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "at": {
+                                    "minItems": 2,
+                                    "maxItems": 2,
+                                    "type": "array",
+                                    "items": {
+                                      "type": "number"
+                                    },
+                                    "description": "[x, y] in cells from the lower left corner of the grid."
+                                  },
+                                  "label": {
+                                    "description": "The point's name, such as N or $S$, printed beside it (inline text without a gap).",
+                                    "$ref": "#/$defs/inline_text"
+                                  }
+                                },
+                                "required": [
+                                  "at"
+                                ],
+                                "additionalProperties": false
+                              }
+                            }
+                          },
+                          "required": [
+                            "type",
+                            "alt",
+                            "width",
+                            "x",
+                            "y",
+                            "lines",
+                            "points"
+                          ],
+                          "additionalProperties": false
                         }
-                      },
-                      "required": [
-                        "type",
-                        "src",
-                        "alt",
-                        "width",
-                        "styled"
-                      ],
-                      "additionalProperties": false
+                      ]
                     }
                   }
                 },
@@ -2377,9 +2749,8 @@
           "description": "A share of the column the figure stands in (its own in a figure row or a side block), or a length; the document's default is applied."
         },
         "styled": {
-          "default": true,
-          "description": "Whether the figure takes the theme's colours and fonts (true, the default). false allows other colours; sentinel colours are still replaced.",
-          "type": "boolean"
+          "type": "boolean",
+          "description": "Whether the file takes the theme's colours and fonts."
         },
         "source": {
           "description": "Where the figure comes from (attribution). Required unless a script with the same name and .py lies beside src.",
@@ -2412,6 +2783,190 @@
         "alt",
         "width",
         "styled",
+        "number",
+        "printed"
+      ],
+      "additionalProperties": false
+    },
+    "plot_figure": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "plot"
+        },
+        "alt": {
+          "type": "string",
+          "minLength": 1,
+          "description": "What the figure shows, for screen readers and the PDF's text layer. It is printed into student sheets, so it must not state an answer."
+        },
+        "caption": {
+          "description": "The caption below the figure.",
+          "$ref": "#/$defs/inline_text"
+        },
+        "width": {
+          "anyOf": [
+            {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "maximum": 1
+            },
+            {
+              "type": "string",
+              "pattern": "^(\\d+(?:\\.\\d+)?)(mm|cm)$"
+            }
+          ],
+          "description": "A share of the column the figure stands in (its own in a figure row or a side block), or a length; the document's default is applied."
+        },
+        "x": {
+          "type": "object",
+          "properties": {
+            "first": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991,
+              "description": "The first grid line, counted in steps from 0: negative left of or below it."
+            },
+            "cells": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991,
+              "description": "The cells of the grid along the axis."
+            },
+            "numbers": {
+              "minItems": 2,
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "description": "The number at every grid line, as printed in the document's language."
+            },
+            "label": {
+              "description": "What the horizontal axis shows, such as $x$ or $t$ in s (inline text without a gap).",
+              "$ref": "#/$defs/inline_text"
+            }
+          },
+          "required": [
+            "first",
+            "cells",
+            "numbers"
+          ],
+          "additionalProperties": false
+        },
+        "y": {
+          "type": "object",
+          "properties": {
+            "first": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991,
+              "description": "The first grid line, counted in steps from 0: negative left of or below it."
+            },
+            "cells": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991,
+              "description": "The cells of the grid along the axis."
+            },
+            "numbers": {
+              "minItems": 2,
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "description": "The number at every grid line, as printed in the document's language."
+            },
+            "label": {
+              "description": "What the vertical axis shows, such as $y$ or $v$ in m/s (inline text without a gap).",
+              "$ref": "#/$defs/inline_text"
+            }
+          },
+          "required": [
+            "first",
+            "cells",
+            "numbers"
+          ],
+          "additionalProperties": false
+        },
+        "lines": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "path": {
+                "minItems": 2,
+                "type": "array",
+                "items": {
+                  "minItems": 2,
+                  "maxItems": 2,
+                  "type": "array",
+                  "items": {
+                    "type": "number"
+                  },
+                  "description": "[x, y] in cells from the lower left corner of the grid."
+                }
+              },
+              "label": {
+                "description": "The line's name, such as $g$, printed beside it (inline text without a gap).",
+                "$ref": "#/$defs/inline_text"
+              }
+            },
+            "required": [
+              "path"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "points": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "at": {
+                "minItems": 2,
+                "maxItems": 2,
+                "type": "array",
+                "items": {
+                  "type": "number"
+                },
+                "description": "[x, y] in cells from the lower left corner of the grid."
+              },
+              "label": {
+                "description": "The point's name, such as N or $S$, printed beside it (inline text without a gap).",
+                "$ref": "#/$defs/inline_text"
+              }
+            },
+            "required": [
+              "at"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "number": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991,
+          "description": "Figures are numbered in document order, from 1, also in rows and side blocks."
+        },
+        "printed": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The figure as its caption prints it: \"Figure 2\"; a no-break space joins its words where it has two. The same in every variant, and the same as every reference to it prints."
+        }
+      },
+      "required": [
+        "type",
+        "alt",
+        "width",
+        "x",
+        "y",
+        "lines",
+        "points",
         "number",
         "printed"
       ],
@@ -3166,9 +3721,8 @@
           "description": "A share of the column the figure stands in (its own in a figure row or a side block), or a length; the document's default is applied."
         },
         "styled": {
-          "default": true,
-          "description": "Whether the figure takes the theme's colours and fonts (true, the default). false allows other colours; sentinel colours are still replaced.",
-          "type": "boolean"
+          "type": "boolean",
+          "description": "Whether the file takes the theme's colours and fonts."
         },
         "source": {
           "description": "Where the figure comes from (attribution). Required unless a script with the same name and .py lies beside src.",
@@ -3201,6 +3755,190 @@
         "alt",
         "width",
         "styled",
+        "number",
+        "printed"
+      ],
+      "additionalProperties": false
+    },
+    "student_plot_figure": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "plot"
+        },
+        "alt": {
+          "type": "string",
+          "minLength": 1,
+          "description": "What the figure shows, for screen readers and the PDF's text layer. It is printed into student sheets, so it must not state an answer."
+        },
+        "caption": {
+          "description": "The caption below the figure.",
+          "$ref": "#/$defs/student_inline_text"
+        },
+        "width": {
+          "anyOf": [
+            {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "maximum": 1
+            },
+            {
+              "type": "string",
+              "pattern": "^(\\d+(?:\\.\\d+)?)(mm|cm)$"
+            }
+          ],
+          "description": "A share of the column the figure stands in (its own in a figure row or a side block), or a length; the document's default is applied."
+        },
+        "x": {
+          "type": "object",
+          "properties": {
+            "first": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991,
+              "description": "The first grid line, counted in steps from 0: negative left of or below it."
+            },
+            "cells": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991,
+              "description": "The cells of the grid along the axis."
+            },
+            "numbers": {
+              "minItems": 2,
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "description": "The number at every grid line, as printed in the document's language."
+            },
+            "label": {
+              "description": "What the horizontal axis shows, such as $x$ or $t$ in s (inline text without a gap).",
+              "$ref": "#/$defs/student_inline_text"
+            }
+          },
+          "required": [
+            "first",
+            "cells",
+            "numbers"
+          ],
+          "additionalProperties": false
+        },
+        "y": {
+          "type": "object",
+          "properties": {
+            "first": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991,
+              "description": "The first grid line, counted in steps from 0: negative left of or below it."
+            },
+            "cells": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991,
+              "description": "The cells of the grid along the axis."
+            },
+            "numbers": {
+              "minItems": 2,
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "description": "The number at every grid line, as printed in the document's language."
+            },
+            "label": {
+              "description": "What the vertical axis shows, such as $y$ or $v$ in m/s (inline text without a gap).",
+              "$ref": "#/$defs/student_inline_text"
+            }
+          },
+          "required": [
+            "first",
+            "cells",
+            "numbers"
+          ],
+          "additionalProperties": false
+        },
+        "lines": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "path": {
+                "minItems": 2,
+                "type": "array",
+                "items": {
+                  "minItems": 2,
+                  "maxItems": 2,
+                  "type": "array",
+                  "items": {
+                    "type": "number"
+                  },
+                  "description": "[x, y] in cells from the lower left corner of the grid."
+                }
+              },
+              "label": {
+                "description": "The line's name, such as $g$, printed beside it (inline text without a gap).",
+                "$ref": "#/$defs/student_inline_text"
+              }
+            },
+            "required": [
+              "path"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "points": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "at": {
+                "minItems": 2,
+                "maxItems": 2,
+                "type": "array",
+                "items": {
+                  "type": "number"
+                },
+                "description": "[x, y] in cells from the lower left corner of the grid."
+              },
+              "label": {
+                "description": "The point's name, such as N or $S$, printed beside it (inline text without a gap).",
+                "$ref": "#/$defs/student_inline_text"
+              }
+            },
+            "required": [
+              "at"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "number": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991,
+          "description": "Figures are numbered in document order, from 1, also in rows and side blocks."
+        },
+        "printed": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The figure as its caption prints it: \"Figure 2\"; a no-break space joins its words where it has two. The same in every variant, and the same as every reference to it prints."
+        }
+      },
+      "required": [
+        "type",
+        "alt",
+        "width",
+        "x",
+        "y",
+        "lines",
+        "points",
         "number",
         "printed"
       ],

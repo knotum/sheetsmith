@@ -46,6 +46,7 @@ import {
   overflows,
   oversizeDiagnostics,
   parseLayoutReport,
+  plotDiagnostics,
   wideCellDiagnostics,
   wideGapDiagnostics,
   widePieceDiagnostics,
@@ -349,6 +350,7 @@ async function renderDocument(
             ...wideCellDiagnostics(layout, ir, variant, locate),
             ...widePieceDiagnostics(layout, ir, variant, locate, gaps),
             ...misfitDiagnostics(layout, ir, variant, locate),
+            ...plotDiagnostics(layout, ir, variant, locate),
             ...budgetDiagnostics(counted, variant, paper, locate),
           );
         }

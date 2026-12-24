@@ -19,6 +19,7 @@ import { z } from "zod";
 import { fillKey, starterLines, work, workFields } from "./fields.ts";
 import { note, solutionNote } from "./note.ts";
 import { oneKeyObject, type LaterKey } from "./one-key.ts";
+import { plot } from "./plot.ts";
 import { license, variant } from "./shared.ts";
 import { solutionTable, table } from "./table.ts";
 import type { RefinementParams } from "./validate.ts";
@@ -46,7 +47,11 @@ const figureWidth = (where: keyof typeof DEFAULT_WIDTH) =>
         : `The figure's width: a fraction of its own column in the row or side block above 0 up to 1, or a length such as 60mm. Default ${DEFAULT_WIDTH.grouped}, the whole column.`,
     );
 
-/** The figure keys (spec: _Figure keys_). `source` and `license` are required unless a script lies beside `src`. */
+/**
+ * The figure keys (spec: _Figure keys_). `src` names an image file and `plot` (docs/specs/plots.md) draws a coordinate
+ * system from numbers: a figure has exactly one of the two. `styled`, `source` and `license` are about a file;
+ * `source` and `license` are then required unless a script lies beside `src`.
+ */
 export const figureShape = {
   id: id.optional(),
   src: z
@@ -55,6 +60,7 @@ export const figureShape = {
     .describe(
       "The image file, relative to the document folder with forward slashes: an .svg, .png or .jpg such as figures/pendulum.svg.",
     ),
+  plot,
   alt: plain.describe(
     "What the figure shows, for screen readers and the PDF's text layer. It is printed into student sheets, so it must not state an answer.",
   ),
@@ -64,7 +70,7 @@ export const figureShape = {
   width: figureWidth("alone"),
   styled: z
     .boolean()
-    .default(true)
+    .optional()
     .describe(
       "Whether the figure takes the theme's colours and fonts (true, the default). false allows other colours; sentinel colours are still replaced.",
     ),
@@ -80,35 +86,60 @@ export const figureShape = {
     ),
 };
 
-const FIGURE_DESCRIPTION =
-  "A numbered figure, centred: { id, src, alt, caption, width, styled, source, license }; src and alt are required.";
+/** What every figure is: an image file or a plot, with the keys that only a file takes. */
+const figureKinds = {
+  noun: "figure",
+  types: { src: figureShape.src, plot: figureShape.plot },
+  own: {
+    src: {
+      styled: figureShape.styled,
+      source: figureShape.source,
+      license: figureShape.license,
+    },
+  },
+  later: {},
+};
 
-export const figure = z.strictObject(figureShape).describe(FIGURE_DESCRIPTION);
+/** The keys a figure of either kind takes, its width a share of the column or, `grouped`, of its own. */
+const figureOptions = (where: keyof typeof DEFAULT_WIDTH) => ({
+  alt: figureShape.alt,
+  caption: figureShape.caption,
+  width: figureWidth(where),
+});
+
+const FILE_OR_PLOT =
+  "src and alt for an image file, with source and license, or plot and alt for a coordinate system drawn from numbers";
+
+export const figure = oneKeyObject({
+  ...figureKinds,
+  options: { id: figureShape.id, ...figureOptions("alone") },
+  description: `A numbered figure, centred: ${FILE_OR_PLOT}; optionally id, caption and width, and styled for a file.`,
+});
 
 /** A figure inside a solution: no `id`, since it is neither numbered nor referenced. */
-const solutionFigure = z
-  .strictObject(figureShape)
-  .omit({ id: true })
-  .describe(
-    "A figure in a solution: { src, alt, caption, width, styled, source, license }, without an id.",
-  );
+const solutionFigure = oneKeyObject({
+  ...figureKinds,
+  options: figureOptions("alone"),
+  description: `A figure in a solution: ${FILE_OR_PLOT}; optionally caption and width, and styled for a file, without an id.`,
+});
 
 export type Figure = z.output<typeof figure>;
+export type SolutionFigure = z.output<typeof solutionFigure>;
 
 /** A figure in a figure row or a side block: the keys of a figure, its width a share of its own column. */
-const groupedFigure = figure
-  .extend({ width: figureWidth("grouped") })
-  .describe(
-    "A numbered figure in its own column: { id, src, alt, caption, width, styled, source, license }; src and alt are required.",
-  )
-  .meta({ id: "grouped_figure" });
+const groupedFigure = oneKeyObject({
+  ...figureKinds,
+  options: { id: figureShape.id, ...figureOptions("grouped") },
+  description: `A numbered figure in its own column: ${FILE_OR_PLOT}; optionally id, caption and width, and styled for a file.`,
+  id: "grouped_figure",
+});
 
 /** A figure in a figure row of a solution: without an id, its width a share of its own column. */
-const groupedSolutionFigure = solutionFigure
-  .extend({ width: figureWidth("grouped") })
-  .describe(
-    "A figure of a row in a solution: { src, alt, caption, width, styled, source, license }, without an id.",
-  );
+const groupedSolutionFigure = oneKeyObject({
+  ...figureKinds,
+  options: figureOptions("grouped"),
+  description: `A figure of a row in a solution: ${FILE_OR_PLOT}; optionally caption and width, and styled for a file, without an id.`,
+});
 
 /** A figure row's rule: two or three figures side by side (spec: _Blocks_). */
 const ROW_SIZE = "a figure row holds two or three figures";
@@ -119,7 +150,7 @@ export const figureRow = z
   .min(2, ROW_SIZE)
   .max(3, ROW_SIZE)
   .describe(
-    "Two or three figures side by side, bottom-aligned, each with its caption below it: a list of figures (src, alt, …).",
+    "Two or three figures side by side, bottom-aligned, each with its caption below it: a list of figures (src or plot, alt, …).",
   );
 
 /** A row of figures in a solution: without ids, like every block there. */
@@ -128,7 +159,7 @@ const solutionFigureRow = z
   .min(2, ROW_SIZE)
   .max(3, ROW_SIZE)
   .describe(
-    "Two or three figures side by side in a solution, without ids: a list of figures (src, alt, …).",
+    "Two or three figures side by side in a solution, without ids: a list of figures (src or plot, alt, …).",
   );
 
 const textItem = text.describe(
@@ -340,7 +371,7 @@ export const DEFAULT_RATIO = 0.35;
 export const side = z
   .strictObject({
     figure: groupedFigure.describe(
-      "The figure, in its own column: a figure (src, alt, caption, …), numbered with the other figures.",
+      "The figure, in its own column: a figure (src or plot, alt, caption, …), numbered with the other figures.",
     ),
     items: z
       .array(sideItem)

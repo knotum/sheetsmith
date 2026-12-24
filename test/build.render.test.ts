@@ -205,7 +205,7 @@ const item = (
 ): string[] => {
   if (entry.type === "side") {
     return readingOrder(entry).flatMap((inner) =>
-      inner.type === "figure"
+      inner.type === "figure" || inner.type === "plot"
         ? block(inner, variant, labels)
         : item(inner, variant, labels),
     );
@@ -371,6 +371,7 @@ it("every document of the fixture content root builds, figures too (slice B5)", 
       ...rendered,
       ...["fall", "coil", "line", "stretch", "sketches"],
       ...["example-1", "example-1-de", "glyphs", "plot", "rest", "quick-check"],
+      "slopes",
     ].sort(),
   );
 });
@@ -543,7 +544,7 @@ it.each(themes)(
 
 // Spec, slice B1 _Tests_: no LaTeX reaches the page; and no gap syntax, text or math (slice B2). Reference example 1
 // (slice B6) in both languages, for B1's acceptance: every formula of the reference examples renders.
-it.each(["fall", "coil", "example-1", "example-1-de"])(
+it.each(["fall", "coil", "slopes", "example-1", "example-1-de"])(
   "%s, every variant: the PDF text holds no \\, $ or {{",
   async (slug) => {
     const outputs = report.outputs.filter((output) => output.slug === slug);
@@ -920,6 +921,26 @@ it("an oversize part or gap fails with layout/oversize at its place", async () =
       message: `a gap 300 mm wide runs off the right edge of the page in ${variant ?? ""}`,
       at: `documents/physics/widegap/document.yaml:${at ?? ""}`,
     })),
+    // In plots (docs/specs/plots.md): cells too small, a point's label wider than the grid, an axis label of one word
+    // wider than the figure, and an axis with room for one number; in a figure row at the plot's own keys. Then a line
+    // between two others too close for its label, whose neighbours' labels stand on their free sides. Last a vertical
+    // line, drawn downwards, that is a piece of a longer one: its name could be read as the longer one's.
+    ...["write", "compact", "solution"].flatMap((variant) =>
+      [
+        ["12:39", "the cells of the grid in figure 1 would be"],
+        ["21:39", "the label of point 1 in figure 2 is"],
+        ["19:46", "in the label of the x axis in figure 2 is"],
+        ["30:52", "a number of the x axis in figure 4 is"],
+        ["40:48", "the label of line 2 in figure 5 has no place"],
+        ["50:58", "the label of line 2 in figure 6 has no place"],
+      ].map(([at, message]) => ({
+        code: "layout/oversize",
+        message: expect.stringMatching(
+          new RegExp(`${message ?? ""} .* in ${variant}$`),
+        ) as string,
+        at: `documents/physics/wideplot/document.yaml:${at ?? ""}`,
+      })),
+    ),
     // Each piece no line break can split at its head entry, cell or field; none of the text that breaks between them.
     // The gap cell's answer, the solution's second block and the result only where they are printed.
     ...["write", "compact", "solution"].flatMap((variant) =>
@@ -965,6 +986,7 @@ it("an oversize part or gap fails with layout/oversize at its place", async () =
     "widecode, key",
     "widegap, solution",
     "widegap, key",
+    "wideplot, key",
     "wideword, key",
   ]);
   expect(
@@ -1434,6 +1456,172 @@ it.each([
   const text = words(await bodyText(output?.pdf ?? "", margin)).join(" ");
   expect(text).toMatch(shown);
   expect(text.split("def y(x):")).toHaveLength(variant === "solution" ? 1 : 2);
+});
+
+// docs/specs/plots.md: the numbers of a plot measure its grid. In write of slopes, x runs from -4 to 6 and y from -3 to
+// 5, so the numbers show the minus sign, stand one square cell apart and leave the plot's labels inside the figure.
+it("slopes, write: the numbers at the axes stand one square cell apart", async () => {
+  const output = report.outputs.find(
+    ({ slug, variant }) => slug === "slopes" && variant === "write",
+  );
+  const all = await textRuns(output?.pdf ?? "");
+  // What is read between the text above the figure and its caption.
+  const start = all.findIndex(({ str }) => str.includes("Koordinatensystem"));
+  const end = all.findIndex(
+    ({ str }, index) => index > start && str.startsWith("Abbildung"),
+  );
+  const runs = all
+    .slice(start, end)
+    .filter(({ str }) => /^\u2212?\d$/.test(str));
+  // Below the grid, all on the lowest baseline of the numbers; the others stand left of it.
+  const lowest = Math.min(...runs.map(({ y }) => y));
+  const across = runs.filter(({ y }) => y === lowest);
+  const up = runs.filter(({ y }) => y !== lowest);
+  expect(across.map(({ str }) => str).join(" ")).toBe(
+    "−4 −3 −2 −1 0 1 2 3 4 5 6",
+  );
+  expect(up.map(({ str }) => str).join(" ")).toBe("−3 −2 −1 0 1 2 3 4 5");
+  const steps = (places: number[]) =>
+    places.slice(1).map((place, index) => place - (places[index] ?? NaN));
+  const [cell = NaN] = steps(up.map(({ y }) => y));
+  for (const step of [
+    ...steps(across.map(({ x, width }) => x + width / 2)),
+    ...steps(up.map(({ y }) => y)),
+  ]) {
+    expect(step).toBeCloseTo(cell, 1);
+  }
+});
+
+// docs/specs/plots.md, P-12 and P-13: a name beside the wrong line gives a wrong answer. Four lines through the origin
+// lie close together; at every width each name stands clearly nearer to its own line than to another. So it does where
+// b, written from its far end, shares only a stretch with a. The distances are taken from the letters and the numbers
+// at the axes in the PDF. In the last figure two lines on each other all the way are not refused, and a tall axis
+// label, a fraction, stands below the long number that it would otherwise cover.
+it("plots at five widths: a line's name is nearest to its line, a tall axis label covers no number", async () => {
+  const content = mkdtempSync(path.join(tmpdir(), "sheetsmith-names-"));
+  type Corners = [number, number][];
+  const straight = (slope: number): Corners => [
+    [-5 / Math.max(slope, 1), -5 * Math.min(slope, 1)],
+    [5 / Math.max(slope, 1), 5 * Math.min(slope, 1)],
+  ];
+  const [a, b, c, d] = [2, 1.5, 1, 0.5].map(straight) as [
+    Corners,
+    Corners,
+    Corners,
+    Corners,
+  ];
+  const bundles: { width: number; lines: Record<string, Corners> }[] = [
+    ...[0.35, 0.4, 0.5, 0.6, 1].map((width) => ({
+      width,
+      lines: { a, b, c, d },
+    })),
+    {
+      width: 0.5,
+      lines: {
+        a: straight(1),
+        b: [
+          [5, 4],
+          [-3, -3],
+          [-5, -5],
+        ],
+        c: [
+          [-5, -5],
+          [-3, -4],
+          [5, 3],
+        ],
+      },
+    },
+  ];
+  const axis = "{ from: -5, to: 5, step: 1 }";
+  const fans = bundles.map(({ width, lines }) => {
+    // Two points draw a line from edge to edge, as every pair here ends at the edges.
+    const written = Object.entries(lines).map(
+      ([label, corners]) =>
+        `{ ${corners.length === 2 ? "through" : "connect"}: ${JSON.stringify(corners)}, label: ${label} }`,
+    );
+    return `- figure: { alt: Lines., width: ${width}, plot: { x: ${axis}, y: ${axis}, lines: [${written.join(", ")}] } }\n`;
+  });
+  try {
+    cpSync(
+      path.join(root, "sheetsmith.config.yaml"),
+      path.join(content, "sheetsmith.config.yaml"),
+    );
+    const folder = path.join(content, "documents", "maths", "names");
+    mkdirSync(folder, { recursive: true });
+    writeFileSync(
+      path.join(folder, "document.yaml"),
+      `schema: 1
+kind: worksheet
+title: Lines
+subject: maths
+level: { from: 9 }
+topic: Linear functions
+items:
+${fans.join("")}- figure:
+    alt: Two lines on each other.
+    width: 0.8
+    plot:
+      x: { from: 0, to: 1000000, step: 100000, label: '$\\frac{F}{s}$' }
+      y: { from: 0, to: 1, step: 1 }
+      lines:
+        - { through: [[0, 0], [1000000, 1]], label: a }
+        - { connect: [[1000000, 1], [500000, 0.5], [0, 0]], label: b }
+`,
+    );
+    const built = await buildContent({
+      cwd: content,
+      variants: ["write"],
+      png: false,
+    });
+    expect(built.diagnostics).toEqual([]);
+    const runs = await textRuns(built.outputs[0]?.pdf ?? "");
+    // The runs of each figure end with its "Figure n".
+    const ends = runs.flatMap(({ str }, index) =>
+      str.startsWith("Figure") ? [index] : [],
+    );
+    const figures = ends.map((end, index) =>
+      runs.slice(index === 0 ? 0 : ends[index - 1], end),
+    );
+    expect(figures).toHaveLength(bundles.length + 1);
+    const centre = (run: TextRun | undefined) =>
+      (run?.x ?? NaN) + (run?.width ?? NaN) / 2;
+    bundles.forEach(({ width, lines }, index) => {
+      // Each number is printed on both axes: the lower one, below the grid, is the x axis's.
+      const at = (number: string) =>
+        (figures[index] ?? [])
+          .filter(({ str }) => str === number)
+          .sort((one, other) => one.y - other.y);
+      const [across, up] = at("0");
+      const cell = (centre(across) - centre(at("\u22124")[0])) / 4;
+      for (const [name, own] of Object.entries(lines)) {
+        const [label] = at(name);
+        const x = (centre(label) - centre(across)) / cell;
+        const y = ((label?.y ?? NaN) - (up?.y ?? NaN)) / cell;
+        // From the name to the nearest place on a line, in cells.
+        const distance = (corners: Corners) =>
+          Math.min(
+            ...corners.slice(1).map(([bx, by], nth) => {
+              const [ax, ay] = corners[nth] ?? [NaN, NaN];
+              const [dx, dy] = [bx - ax, by - ay];
+              const t = ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy);
+              const on = Math.min(1, Math.max(0, t));
+              return Math.hypot(x - ax - on * dx, y - ay - on * dy);
+            }),
+          );
+        const others = Object.values(lines).filter((line) => line !== own);
+        expect(
+          Math.min(...others.map(distance)),
+          `${name} in figure ${index + 1}, width ${width}`,
+        ).toBeGreaterThan(1.25 * distance(own));
+      }
+    });
+    const last = figures.at(-1) ?? [];
+    const baseline = (text: string) =>
+      last.find(({ str }) => str === text)?.y ?? NaN;
+    expect(baseline("\u{1d439}")).toBeLessThan(baseline("1000000"));
+  } finally {
+    rmSync(content, { recursive: true, force: true });
+  }
 });
 
 // Spec, slice B6 _Acceptance_: one fixture passes PDF/UA-1. Reference example 1 is built in both languages with no

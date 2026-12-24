@@ -33,6 +33,14 @@
  * in `src/ir/student.ts`) keeps every gap and leaks QXGAPCAPTION into the student IR and the alt text of write and
  * compact: the write and compact rows and the student IR test fail (3 failed, 3 passed).
  *
+ * Plots (docs/specs/plots.md): a plot in a solution, whose labels, alt text and numbers at the axes are held to the
+ * solution's. One number, 864.212, is its own sentinel, long enough not to match by chance.
+ *
+ * Mutation probe (docs/specs/plots.md): drawing the solution's plot in place of the worksheet's in the student form
+ * (`studentIr` in `src/ir/student.ts`) keeps every item and passes the closed schema: the write and compact rows and the
+ * student IR test fail, naming its labels, its number and its alt text (3 failed, 19 passed). Adding it as a further item
+ * shifts the layout markers, so the build stops before these searches.
+ *
  * Slice B6 holds reference example 1, a worksheet in plain words, to the same rules in both languages (`example-1`,
  * `example-1-de`). Its answers are no sentinels, so each is named by a phrase only its answer holds, long enough not
  * to match by chance in the bytes (a short number would match a coordinate there): prose, found in the text layer,
@@ -89,6 +97,13 @@ const sentinels = {
     "QXSOLFIGCAPTION",
     "QXSOLFIGALT",
     "QXSOLSIDE",
+    "QXSOLPLOTX",
+    "QXSOLPLOTY",
+    "QXSOLPLOTLINE",
+    "QXSOLPLOTPOINT",
+    "QXSOLPLOTALT",
+    // A number at the solution plot's axis.
+    "864.212",
   ],
   result: ["QXRESULT", "QXRESMATH", "QXRESSIDE", "QXRESFIELD"],
   answer: ["QXANSWER", "QXUNIT"],
@@ -175,9 +190,10 @@ it("the same searches find the sentinels where they belong", async () => {
   expect(solution).toEqual(
     expect.arrayContaining([
       ...[...sentinels.solution, ...sentinels.result]
-        .filter((text) => text !== "QXSOLFIGALT")
+        .filter((text) => !text.endsWith("ALT"))
         .map((text) => `${text} in the text layer`),
       "QXSOLFIGALT in the bytes as ASCII",
+      "QXSOLPLOTALT in the bytes as ASCII",
       "QXHEADASCII in the bytes as ASCII",
       "QXHEADUTF in the bytes as UTF-16BE in hex",
       "QXSOLMATH in the bytes as ASCII",

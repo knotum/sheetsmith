@@ -182,6 +182,7 @@ it.each([
   ["sketches", "spring-beside", "figure", "Figure\u00a05"],
   ["sketches", "bands-photo", "figure", "Figure\u00a06"],
   ["sketches", "motion", "part", "2\u00a0a)", "a)"],
+  ["slopes", "graph", "figure", "Abbildung\u00a01"],
 ])(
   "in %s, [@%s] is a %s printed %j",
   (slug, target, kind, printed, label?: string) => {

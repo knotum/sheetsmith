@@ -26,6 +26,7 @@ import {
   type IrItem,
   type IrMeta,
   type IrPart,
+  type IrPlot,
   type IrSideItem,
   type IrWorkField,
   type StudentIr,
@@ -33,7 +34,7 @@ import {
 
 type StudentProblem = StudentIr["problems"][number];
 type StudentItem = StudentProblem["items"][number];
-type StudentFigure = StudentItem & { type: "figure" };
+type StudentFigure = StudentItem & { type: "figure" | "plot" };
 type StudentSideItem = (StudentItem & { type: "side" })["items"][number];
 type StudentField = (StudentItem & { type: "part" })["work"][number];
 type StudentText = StudentProblem["items"][number] & { type: "text" };
@@ -118,6 +119,7 @@ function item(entry: IrItem): StudentItem {
     case "break":
       return entry;
     case "figure":
+    case "plot":
       return figure(entry);
     case "figures":
       return { type: "figures", figures: entry.figures.map(figure) };
@@ -163,10 +165,30 @@ function sideItem(entry: IrSideItem): StudentSideItem {
 }
 
 function figure(entry: IrFigure): StudentFigure {
+  if (entry.type === "plot") return plot(entry);
   const { caption, ...fields } = entry;
   return {
     ...fields,
     ...(caption === undefined ? {} : { caption: inline(caption) }),
+  };
+}
+
+/** A plot of the worksheet itself: its keys by name, so one that a later change adds stays out until listed here. */
+function plot(entry: IrPlot): StudentFigure {
+  const labelled = ({ label }: { label?: InlineRoot | undefined }) =>
+    label === undefined ? {} : { label: inline(label) };
+  const axis = (from: IrPlot["x"]) => ({
+    ...pick(from, ["first", "cells", "numbers"]),
+    ...labelled(from),
+  });
+  const { caption, x, y, lines, points } = entry;
+  return {
+    ...pick(entry, ["type", "alt", "width", "id", "number", "printed"]),
+    ...(caption === undefined ? {} : { caption: inline(caption) }),
+    x: axis(x),
+    y: axis(y),
+    lines: lines.map((line) => ({ path: line.path, ...labelled(line) })),
+    points: points.map((point) => ({ at: point.at, ...labelled(point) })),
   };
 }
 

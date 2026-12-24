@@ -73,7 +73,7 @@ export interface OneKeySpec<
   readonly noun: string;
   /** The type keys of this slice and their values. */
   readonly types: Types;
-  /** Keys every type may carry, such as a field's `label`; each schema is already optional. */
+  /** Keys every type may carry, such as a field's `label`; a key whose schema is not optional is required with each. */
   readonly options: Options;
   /** Keys only one type may carry, by that type's key; each schema is already optional and has no default. */
   readonly own?: Own;
@@ -106,10 +106,16 @@ export function oneKeyObject<
     Object.entries(shape).map(([key, schema]) => ({ type, key, schema })),
   );
   const listed = listOf(typeKeys);
-  const optionKeys = Object.keys(spec.options);
+  const optionKeys = (optional: boolean) =>
+    Object.entries(spec.options).flatMap(([key, schema]) =>
+      (schema as z.ZodType).safeParse(undefined).success === optional
+        ? [key]
+        : [],
+    );
+  const [required, optional] = [optionKeys(false), optionKeys(true)];
   const rule = `Each ${spec.noun} is a map with exactly one of the keys ${listed}${
-    optionKeys.length === 0 ? "" : `, and optionally ${listOf(optionKeys)}`
-  }.`;
+    required.length === 0 ? "" : `, with ${required.join(" and ")}`
+  }${optional.length === 0 ? "" : `, and optionally ${listOf(optional)}`}.`;
 
   const described = z
     .strictObject({

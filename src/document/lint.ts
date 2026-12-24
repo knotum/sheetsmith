@@ -36,10 +36,10 @@ import { fallbacks, nameIn } from "../locale/tag.ts";
 import type { DocumentInput } from "../schema/document.ts";
 import { workFields } from "../schema/fields.ts";
 import {
-  figure as figureSchema,
-  type Figure,
+  figureShape,
   type Item,
   type SideItem,
+  type SolutionFigure,
   type SolutionItem,
 } from "../schema/items.ts";
 import { gapOwners } from "../ir/gaps.ts";
@@ -271,7 +271,7 @@ function subjectFindings(
  */
 function* figuresOf(
   problems: readonly ProblemView[],
-): Generator<{ figure: Omit<Figure, "id">; path: Path }> {
+): Generator<{ figure: SolutionFigure; path: Path }> {
   for (const { item, path: itemPath } of problems.flatMap((problem) => [
     ...itemsOf(problem),
   ])) {
@@ -287,7 +287,7 @@ function* figuresOf(
 function blockFigures(
   item: Item | SideItem | SolutionItem,
   at: Path,
-): { figure: Omit<Figure, "id">; path: Path }[] {
+): { figure: SolutionFigure; path: Path }[] {
   if ("figure" in item)
     return [{ figure: item.figure, path: [...at, "figure"] }];
   if ("figures" in item) {
@@ -317,6 +317,8 @@ function figureFindings(
   const sources = new Map<string, string | undefined>();
   const linted = new Set<string>();
   for (const { figure, path: figurePath } of figuresOf(problems)) {
+    // A plot is drawn from the document's own numbers: it has no file.
+    if (!("src" in figure)) continue;
     const target = path.resolve(folder, figure.src);
     const srcPath = [...figurePath, "src"];
     if (context.root !== undefined && liesOutside(context.root, target)) {
@@ -363,7 +365,7 @@ function figureFindings(
       }
     }
     const svg = sources.get(target);
-    if (figure.styled && svg !== undefined && !linted.has(target)) {
+    if (figure.styled !== false && svg !== undefined && !linted.has(target)) {
       linted.add(target);
       findings.push(...svgDiagnostics(target, svg, sentinelFindings));
     }
@@ -377,7 +379,7 @@ function figureFindings(
           figurePath,
           "schema/missing-field",
           `missing required key "${key}" in the figure "${figure.src}"`,
-          `Add it. ${figureSchema.shape[key].description ?? ""}`,
+          `Add it. ${figureShape[key].description ?? ""}`,
         ),
       );
     }
@@ -460,7 +462,7 @@ function* stringFields(
   }
   for (const { figure, path: figurePath } of figuresOf(problems)) {
     yield { value: figure.alt, path: [...figurePath, "alt"] };
-    if (figure.source !== undefined) {
+    if ("src" in figure && figure.source !== undefined) {
       yield { value: figure.source, path: [...figurePath, "source"] };
     }
   }

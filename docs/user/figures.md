@@ -1,7 +1,10 @@
 # Figures
 
+A figure shows an image file or a coordinate system. To draw straight lines, measured
+values and points from numbers, without an image, see [plots](plots.md).
+
 Keep image files within the content root, normally in the document's folder or
-its `figures/` subfolder. A `figure` needs `src` and `alt`:
+its `figures/` subfolder. Such a `figure` needs `src` and `alt`:
 
 ```yaml
 figure:
@@ -23,7 +26,7 @@ are centred with their number and caption below.
 
 ## Rows and side blocks
 
-`figures` takes a list of two or three figures with the same keys. They share the
+`figures` takes a list of two or three figures, images or plots, with the same keys. They share the
 width equally, align at the bottom, and each has a caption below.
 
 `side` takes `figure` and `items`. Items can be `text`, `heading` or `part`.

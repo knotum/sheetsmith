@@ -109,7 +109,7 @@
     if mode in item.variants { pagebreak(weak: true) }
   } else if item.type == "part" {
     part(item, ir, mode, theme, at, figure-bytes, levels.solution, before)
-  } else if item.type == "figure" {
+  } else if item.type in ("figure", "plot") {
     figure-block(item, theme, at, figure-bytes, size(theme.space.block), indent: gutter)
   } else if item.type == "figures" {
     figure-row(item, theme, at, figure-bytes, size(theme.space.block), indent: gutter)
