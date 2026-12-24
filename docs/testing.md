@@ -333,6 +333,10 @@ below are in the experimental [`specs/lab.md`](specs/lab.md).
     text, tags or bytes, and the same search finds them in the teacher PDFs. No run changes an earlier handout, takes
     another worksheet's slug as its folder name or accepts an `--out` that exists or lies in `build/`, `documents/` or
     an earlier handout. A failed or refused run leaves no handout. Not guarded: file systems that ignore case.
+  - **Build report** (`test/build-report.render.test.ts`): `build --format json` on copies of `ramp` and `rope`, with one
+    variant over its budget and Typst's death simulated after it wrote its files. The report has both errors as
+    diagnostics and names exactly the PDFs and PNGs on disk; text mode ends with the runner's error alone. A later run
+    names only its own file. A `handout` whose second variant is killed reports the error and creates no folder.
   - **Leak test** (`test/leak.render.test.ts`): `fixtures/render/leak/` is a document whose solution, result,
     answer, hints and mistakes carry sentinel words (`QX…`). Each variant's PDF must contain none of those it may not
     show (spec: _Rules of the arc_) - not in the text layer (pdf.js through the fonts' ToUnicode maps, whitespace
@@ -395,6 +399,7 @@ What users rely on, and what costs rights or data when wrong:
 | Theme switch restyles text and figures | Render: staged SVG and font checks |
 | `sheetsmith new` creates a worksheet that builds, or changes nothing | Logic: temporary folders; Render: both samples |
 | A handout is a new folder with student PDFs only, or nothing is created | Render: the command on the leak fixture |
+| `build --format json` names exactly the files its own run wrote, and every error | Render: a budget failure and a killed Typst |
 | The pinned runner never uses another Typst | Logic |
 | One writer per content root: overlapping commands never damage a build, a crash does not block the next command, and a lock that may be held is never removed | Logic: a second process; render: overlapping builds |
 

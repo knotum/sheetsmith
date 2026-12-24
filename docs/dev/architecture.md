@@ -57,7 +57,7 @@ gap logic. Keep answer material out of plain strings, metadata and figure alt te
 Builds, checks and handouts of one content root share its `build/`, so the CLI commands hold a
 lock while they use it: [`lockBuild(root)`](../../src/lock.ts) takes it and returns the
 function that releases it. It never waits. While another command holds the lock, it
-throws `build/busy`, which `check --format json` lists under `errors`. Other content
+throws `build/busy`, which `--format json` lists under `errors`. Other content
 roots are unaffected, and every path to the same `build/`, such as a symbolic link,
 leads to the same lock.
 
@@ -83,7 +83,7 @@ const root = findRoot(cwd, options.root);
 const release = lockBuild(root);
 try {
   const report = await buildContent({ cwd, root, variants, png: false });
-  // Copy the files of report.outputs here.
+  // With any report.diagnostics, outputs may be missing. Otherwise copy the files of report.outputs here.
 } finally {
   release();
 }

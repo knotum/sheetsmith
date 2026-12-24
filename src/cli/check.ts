@@ -18,11 +18,11 @@ import { removeIr, writeIr } from "../ir/write.ts";
 import { lockBuild } from "../lock.ts";
 import {
   count,
-  diagnosticJson,
   displayPath,
   formatDiagnostic,
   formatNote,
-  REPORT_FORMATS,
+  parseFormat,
+  printJson,
   type ReportFormat,
 } from "./report.ts";
 import { UsageError } from "./usage.ts";
@@ -59,19 +59,23 @@ export function check(
         file: displayPath(cwd, file),
         ir: irPath(slug),
       })),
-      errors: diagnostics.map((diagnostic) => diagnosticJson(diagnostic, cwd)),
-      notes: notes.map((note) => diagnosticJson(note, cwd)),
     };
-    process.stdout.write(`${JSON.stringify(json, null, 2)}\n`);
+    printJson(json, diagnostics, notes, cwd);
   } else {
     const lines = [
       ...notes.map((note) => formatNote(note, cwd)),
       ...diagnostics.map((diagnostic) => formatDiagnostic(diagnostic, cwd)),
     ];
     const documents = count(report?.documents.length ?? 0, "document");
+    // One document's own path; the pattern stands for several.
+    const [only, ...others] = written.values();
+    const ir =
+      only === undefined || others.length > 0
+        ? "build/<slug>/ir.json"
+        : displayPath(cwd, only);
     lines.push(
       diagnostics.length === 0
-        ? `Checked ${documents}: no errors; IR written to build/<slug>/ir.json.\n`
+        ? `Checked ${documents}: no errors; IR written to ${ir}.\n`
         : `${count(diagnostics.length, "error")} (${documents} checked).\n`,
     );
     process.stdout.write(lines.join(""));
@@ -120,11 +124,9 @@ function parseCheckArgs(args: readonly string[]): {
   if (positionals.length > 1) {
     throw new UsageError(`unexpected argument "${positionals[1] ?? ""}"`);
   }
-  const format = REPORT_FORMATS.find((name) => name === values.format);
-  if (format === undefined) {
-    throw new UsageError(
-      `--format must be text or json, not "${values.format}"`,
-    );
-  }
-  return { slug: positionals[0], root: values.root, format };
+  return {
+    slug: positionals[0],
+    root: values.root,
+    format: parseFormat(values.format),
+  };
 }

@@ -1,0 +1,25 @@
+# Spec amendment: Build report
+
+> Status: Experimental, second lab run, 2026-12-24. Applies to the local branch `sheetsmith-lab` only and is not signed
+> off by the maintainer. Where it is silent, [core](core.md) and the [lab amendment](lab.md) apply.
+
+Goal: an agent runs one command and knows which files it got, what failed and where to fix it. The user guide has the
+[format and an example](../user/commands.md#machine-readable-build-report). This page has the reasons.
+
+## Decisions
+
+| # | Decision | Reason and tradeoff | Way back |
+| --- | --- | --- | --- |
+| R-01 | `build --format json` has the shape of `check --format json`: `root`, `documents`, `errors`, `notes`, with paths relative to the working directory. | One reader handles both commands. As in `check`, `root` is `null` if the command ends before it reads the content, also for an unknown slug. | Drop the flag. |
+| R-02 | Every requested variant of every selected document has an entry, and `pdf` is `null` unless this run wrote it. | A missing variant cannot be overlooked. | List only what was built. |
+| R-03 | The report comes from the build's own results. It never reads `build/` or `pages.json`. | Files of earlier builds can lie beside new ones. | None needed. |
+| R-04 | A runner or revision error that ends the build is reported with what was written before it. The variant it hit keeps no file. | Earlier PDFs would otherwise go unmentioned. `buildContent` returns such an error as `stopped`, also in `diagnostics`, and no longer throws it. Direct callers must look at `diagnostics`, as they do for every other error. | Throw it again. |
+| R-05 | Text output and exit codes stay the same. A build that ends early prints its error on stderr only. | Scripts may depend on it. | Print the outputs there too. |
+| R-06 | The report has no titles, exercises or answers, and does not name the IR. | It can go to a log. Messages are those of the text output, though, and can quote a short piece of the source. | Add fields. |
+| R-07 | `check` names the IR file in text if it wrote exactly one. | The path can be opened. Several documents keep the pattern `build/<slug>/ir.json`. The JSON is unchanged. | Restore the pattern. |
+
+## Left open
+
+- A variant field in `errors`. Layout and Typst messages name the variant in their text only.
+- Unexpected failures, such as a full disk, are treated as bugs: a stack on stderr, exit code 1 and no JSON. `check`
+  does the same.

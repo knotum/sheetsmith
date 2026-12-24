@@ -49,7 +49,8 @@ it("a root another process holds is busy under every path, others are free, and 
   const alias = path.join(scratch, "alias");
   cpSync(root, other, { recursive: true });
   symlinkSync(root, alias, "dir");
-  expect(check([], root)).toBe(0);
+  expect(check(["ramp", "--root", "root"], scratch)).toBe(0);
+  expect(stdout.mock.calls.join("")).toContain(" root/build/ramp/ir.json.\n");
   const ir = path.join(root, "build", "ramp", "ir.json");
   const before = readFileSync(ir, "utf8");
   // This document fails its check, which removes the IR when nothing else uses the root.
@@ -72,13 +73,16 @@ it("a root another process holds is busy under every path, others are free, and 
   try {
     await once(holder.stdout, "data");
     for (const dir of [root, alias]) {
-      stdout.mockClear();
-      expect(check(["--root", dir, "--format", "json"], scratch)).toBe(1);
-      expect(JSON.parse(stdout.mock.calls.join(""))).toMatchObject({
-        root: null,
-        documents: [],
-        errors: [{ code: "build/busy", file: null }],
-      });
+      for (const command of [check, build]) {
+        stdout.mockClear();
+        const args = ["--root", dir, "--format", "json"];
+        expect(await command(args, scratch)).toBe(1);
+        expect(JSON.parse(stdout.mock.calls.join(""))).toMatchObject({
+          root: null,
+          documents: [],
+          errors: [{ code: "build/busy", file: null }],
+        });
+      }
       await expect(build(["--root", dir], scratch)).rejects.toMatchObject({
         code: "build/busy",
       });
@@ -108,7 +112,16 @@ it("a root another process holds is busy under every path, others are free, and 
 
   // Both failed commands get the lock now, and leave nothing of it.
   expect(check([], root)).toBe(1);
-  expect(await build([], root)).toBe(1);
+  stdout.mockClear();
+  expect(await build(["--variant", "key", "--format", "json"], root)).toBe(1);
+  const nothing = { variant: "key", pages: null, max: null, pdf: null };
+  expect(JSON.parse(stdout.mock.calls.join(""))).toMatchObject({
+    root: ".",
+    documents: [{ slug: "ramp", variants: [{ ...nothing, pngs: [] }] }],
+    errors: expect.arrayContaining([
+      expect.objectContaining({ file: path.relative(root, file), line: 1 }),
+    ]) as unknown,
+  });
   expect(readdirSync(path.dirname(ir))).toEqual([]);
   expect(readdirSync(path.join(root, "build"))).toEqual(["ramp"]);
 });

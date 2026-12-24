@@ -51,7 +51,7 @@ const COMMANDS: Readonly<Record<string, Command>> = {
   build: {
     run: (args) => build(args),
     usage:
-      "build [slug] [--root <dir>] [--variant write|compact|solution|key]… [--paper a4|letter] [--png] [--pdf-standard ua-1|none]",
+      "build [slug] [--root <dir>] [--variant write|compact|solution|key]… [--paper a4|letter] [--png] [--pdf-standard ua-1|none] [--format text|json]",
     summary:
       "Check, then render the PDFs of the content root's documents (or one) into build/<slug>/; --png adds review pages; Typst enforces PDF/UA-1 unless --pdf-standard none",
   },

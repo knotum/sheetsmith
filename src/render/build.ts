@@ -18,14 +18,20 @@
  * before anything is rendered. A variant whose render failed leaves no PDF behind, and a document that is not rendered
  * at all (a check error, a broken theme, a missing font) keeps no staged file, PDF, PNG or page report of an
  * earlier build. The page report, `build/<slug>/pages.json`, lists every variant this build laid out, also one that
- * failed.
+ * failed. `BuildReport.documents` covers every requested variant, from this build's own results and never from the
+ * files in `build/`.
  */
 import { readdirSync, rmSync } from "node:fs";
 import path from "node:path";
 
 import { contentTheme, normaliseContent } from "../check.ts";
+import type { DocumentEntry } from "../config/discover.ts";
 import type { Config } from "../config/schema.ts";
-import type { Diagnostic, SourceLocation } from "../errors.ts";
+import {
+  SheetsmithError,
+  type Diagnostic,
+  type SourceLocation,
+} from "../errors.ts";
 import type { Ir } from "../ir/schema.ts";
 import { buildDir, removeIr, writeIr } from "../ir/write.ts";
 import { toolPaths } from "../paths.ts";
@@ -53,6 +59,7 @@ import {
   removePageReport,
   variantPages,
   writePageReport,
+  type VariantPages,
 } from "./pages.ts";
 import { revisionOf, type Revision } from "./revision.ts";
 import {
@@ -87,10 +94,33 @@ export interface BuildOutput {
   readonly layout: LayoutReport;
 }
 
+/** What this build made of one requested variant. */
+export interface VariantResult {
+  readonly variant: Variant;
+  /** Its page count once it was laid out, also if it then failed. */
+  readonly pages?: number | undefined;
+  /** Its page budget, when its document sets one and passed the check. */
+  readonly max?: number | undefined;
+  /** Its files, when this build wrote all of them. */
+  readonly output?: BuildOutput | undefined;
+}
+
+/** A selected document with every requested variant, rendered or not. */
+export interface BuiltDocument extends DocumentEntry {
+  readonly variants: readonly VariantResult[];
+}
+
 export interface BuildReport {
-  readonly root?: string;
+  /** The absolute path of the content root. */
+  readonly root: string;
+  /** The paper size asked for, else the config's; absent when the config did not load either. */
+  readonly paper?: Config["paper"] | undefined;
+  readonly documents: readonly BuiltDocument[];
+  /** Every output in `documents`, in the same order. */
   readonly outputs: readonly BuildOutput[];
   readonly diagnostics: readonly Diagnostic[];
+  /** The last of `diagnostics`, when it ended the build before every document was rendered. */
+  readonly stopped?: SheetsmithError | undefined;
   /** The theme's accepted print-safety findings; they fail nothing. */
   readonly notes: readonly Diagnostic[];
 }
@@ -114,7 +144,10 @@ const PNG_PPI = "144";
  * Builds the content root's documents (or the one with `slug`). Two builds at once in one content root break each
  * other: a caller that cannot rule that out holds `lockBuild(root)` (`src/lock.ts`), as the CLI does.
  *
- * @throws {SheetsmithError} as `normaliseContent` does, and from the runner and the revision stamp
+ * An error of the runner or the revision stamp ends the build too, but earlier outputs may be written by then, so it is
+ * reported with them (`stopped`) instead of thrown.
+ *
+ * @throws {SheetsmithError} as `normaliseContent` does
  */
 export async function buildContent(
   options: BuildOptions,
@@ -123,6 +156,37 @@ export async function buildContent(
   const { root, config } = report;
   const theme = config && contentTheme(root, config);
   const notes = theme?.ok === true ? theme.value.notes : [];
+  const rendered = new Map<string, readonly RenderedVariant[]>();
+  const finish = (
+    diagnostics: readonly Diagnostic[],
+    stopped?: SheetsmithError,
+  ): BuildReport => {
+    const documents = report.documents.map((entry) => ({
+      ...entry,
+      variants: options.variants.map((variant) => {
+        const result = rendered
+          .get(entry.slug)
+          ?.find((candidate) => candidate.variant === variant);
+        return {
+          variant,
+          pages: result?.pages,
+          max: report.budgets.get(entry.slug)?.[variant],
+          output: result?.output,
+        };
+      }),
+    }));
+    return {
+      root,
+      paper: options.paper ?? config?.paper,
+      documents,
+      outputs: documents.flatMap(({ variants }) =>
+        variants.flatMap(({ output }) => output ?? []),
+      ),
+      diagnostics: stopped ? [...diagnostics, stopped] : diagnostics,
+      stopped,
+      notes,
+    };
+  };
   // A build that renders nothing for a document leaves nothing of an earlier build for it either.
   if (
     report.diagnostics.length > 0 ||
@@ -133,48 +197,54 @@ export async function buildContent(
       removeIr(root, slug);
       removeRendered(root, slug);
     }
-    return { root, outputs: [], diagnostics: report.diagnostics, notes };
+    return finish(report.diagnostics);
   }
   for (const ir of report.irs) writeIr(root, ir);
 
   if (!theme.ok) {
     for (const { slug } of report.documents) removeRendered(root, slug);
-    return { root, outputs: [], diagnostics: theme.diagnostics, notes };
+    return finish(theme.diagnostics);
   }
   stageShared(root, theme.value);
   const fonts = fontCheck(root, theme.value);
 
-  const outputs: BuildOutput[] = [];
   const diagnostics: Diagnostic[] = [];
-  for (const [index, ir] of report.irs.entries()) {
-    const entry = report.documents[index];
-    if (entry === undefined) throw new Error("an IR without its document");
-    const locate = placeIn(entry.file);
-    const mathPackage = mathPackageDiagnostic(ir, locate);
-    if (mathPackage !== undefined) diagnostics.push(mathPackage);
-    const font = fonts(ir);
-    diagnostics.push(...font.diagnostics);
-    const unreadable = await probeFigures(root, ir, locate);
-    diagnostics.push(...unreadable);
-    if (mathPackage !== undefined || !font.ready || unreadable.length > 0) {
-      removeRendered(root, ir.slug);
-      continue;
+  try {
+    for (const [index, ir] of report.irs.entries()) {
+      const entry = report.documents[index];
+      if (entry === undefined) throw new Error("an IR without its document");
+      const locate = placeIn(entry.file);
+      const mathPackage = mathPackageDiagnostic(ir, locate);
+      if (mathPackage !== undefined) diagnostics.push(mathPackage);
+      const font = fonts(ir);
+      diagnostics.push(...font.diagnostics);
+      const unreadable = await probeFigures(root, ir, locate);
+      diagnostics.push(...unreadable);
+      if (mathPackage !== undefined || !font.ready || unreadable.length > 0) {
+        removeRendered(root, ir.slug);
+        continue;
+      }
+      stageFigures(root, ir, theme.value);
+      const results = await renderDocument(root, ir, theme.value, {
+        variants: options.variants,
+        paper: options.paper ?? config.paper,
+        png: options.png,
+        pdfStandard: options.pdfStandard ?? defaultPdfStandard,
+        suffixes: config.suffixes,
+        budget: report.budgets.get(ir.slug),
+        revision: revisionOf(path.dirname(entry.file)),
+        locate,
+      });
+      rendered.set(ir.slug, results);
+      diagnostics.push(...results.flatMap((result) => result.diagnostics));
+      const stopped = results.find((result) => result.stopped)?.stopped;
+      if (stopped !== undefined) return finish(diagnostics, stopped);
     }
-    stageFigures(root, ir, theme.value);
-    const rendered = await renderDocument(root, ir, theme.value, {
-      variants: options.variants,
-      paper: options.paper ?? config.paper,
-      png: options.png,
-      pdfStandard: options.pdfStandard ?? defaultPdfStandard,
-      suffixes: config.suffixes,
-      budget: report.budgets.get(ir.slug),
-      revision: revisionOf(path.dirname(entry.file)),
-      locate,
-    });
-    outputs.push(...rendered.outputs);
-    diagnostics.push(...rendered.diagnostics);
+  } catch (error) {
+    if (!(error instanceof SheetsmithError)) throw error;
+    return finish(diagnostics, error);
   }
-  return { root, outputs, diagnostics, notes };
+  return finish(diagnostics);
 }
 
 interface RenderOptions {
@@ -190,13 +260,20 @@ interface RenderOptions {
   readonly locate: (at: Path) => SourceLocation;
 }
 
+/** A variant after its render: with its output, or with what kept it from being written. */
+interface RenderedVariant extends VariantResult {
+  readonly diagnostics: readonly Diagnostic[];
+  /** The error that ended its render from outside, such as a killed Typst; not in `diagnostics`. */
+  readonly stopped?: SheetsmithError;
+}
+
 /** Stages one document and renders its variants, side by side. */
 async function renderDocument(
   root: string,
   ir: Ir,
   theme: Theme,
   options: RenderOptions,
-): Promise<{ outputs: BuildOutput[]; diagnostics: Diagnostic[] }> {
+): Promise<RenderedVariant[]> {
   removePageReport(root, ir.slug);
   const staged = stageDocument(root, ir, theme);
   const dir = buildDir(root, ir.slug);
@@ -226,7 +303,7 @@ async function renderDocument(
   ];
 
   const settled = await Promise.allSettled(
-    options.variants.map(async (variant) => {
+    options.variants.map(async (variant): Promise<RenderedVariant> => {
       const name = `${ir.slug}${options.suffixes[variant]}`;
       const pdf = path.join(dir, `${name}.pdf`);
       const pngPattern = new RegExp(`^${escapeRegExp(name)}-\\d+\\.png$`);
@@ -235,8 +312,11 @@ async function renderDocument(
           .filter((file) => pngPattern.test(file))
           .sort()
           .map((file) => path.join(dir, file));
-      for (const stale of pngsNow()) rmSync(stale);
-      rmSync(pdf, { force: true });
+      const removeOutput = () => {
+        for (const png of pngsNow()) rmSync(png);
+        rmSync(pdf, { force: true });
+      };
+      removeOutput();
 
       const args = [
         ...common,
@@ -246,74 +326,76 @@ async function renderDocument(
         `mode=${variant}`,
       ];
       const run = { what: `${ir.slug}, ${variant}`, theme };
-      // Lay out and check first; compile only what passed.
-      const laidOut = await runTypst([
-        "eval",
-        ...args,
-        "--in",
-        staged.entry,
-        LAYOUT_EXPRESSION,
-      ]);
-      const found = typstDiagnostics(laidOut, run);
-      const layout =
-        found.length === 0 ? parseLayoutReport(laidOut.stdout) : undefined;
-      const pages =
-        layout && variantPages(layout.pages, variant, options.budget);
-      if (layout !== undefined && pages !== undefined) {
-        const { locate, paper } = options;
-        const gaps = wideGapDiagnostics(layout, ir, variant, locate);
-        found.push(
-          ...oversizeDiagnostics(overflows(layout), ir, variant, locate),
-          ...gaps,
-          ...wideCellDiagnostics(layout, ir, variant, locate),
-          ...widePieceDiagnostics(layout, ir, variant, locate, gaps),
-          ...misfitDiagnostics(layout, ir, variant, locate),
-          ...budgetDiagnostics(pages, variant, paper, locate),
-        );
+      let counted: VariantPages | undefined;
+      try {
+        // Lay out and check first; compile only what passed.
+        const laidOut = await runTypst([
+          "eval",
+          ...args,
+          "--in",
+          staged.entry,
+          LAYOUT_EXPRESSION,
+        ]);
+        const found = typstDiagnostics(laidOut, run);
+        const layout =
+          found.length === 0 ? parseLayoutReport(laidOut.stdout) : undefined;
+        if (layout !== undefined) {
+          const { locate, paper } = options;
+          counted = variantPages(layout.pages, variant, options.budget);
+          const gaps = wideGapDiagnostics(layout, ir, variant, locate);
+          found.push(
+            ...oversizeDiagnostics(overflows(layout), ir, variant, locate),
+            ...gaps,
+            ...wideCellDiagnostics(layout, ir, variant, locate),
+            ...widePieceDiagnostics(layout, ir, variant, locate, gaps),
+            ...misfitDiagnostics(layout, ir, variant, locate),
+            ...budgetDiagnostics(counted, variant, paper, locate),
+          );
+        }
+        if (found.length === 0) {
+          found.push(
+            ...typstDiagnostics(
+              await runTypst([
+                "compile",
+                ...args,
+                ...(options.pdfStandard === "none"
+                  ? []
+                  : ["--pdf-standard", options.pdfStandard]),
+                staged.entry,
+                pdf,
+              ]),
+              run,
+            ),
+          );
+        }
+        if (found.length === 0 && options.png) {
+          found.push(
+            ...typstDiagnostics(
+              await runTypst([
+                "compile",
+                ...args,
+                "--format",
+                "png",
+                "--ppi",
+                PNG_PPI,
+                staged.entry,
+                path.join(dir, `${name}-{0p}.png`),
+              ]),
+              run,
+            ),
+          );
+        }
+        if (found.length > 0 || layout === undefined) {
+          removeOutput();
+          return { variant, ...counted, diagnostics: found };
+        }
+        const output = { slug: ir.slug, variant, pdf, pngs: pngsNow(), layout };
+        return { variant, ...counted, output, diagnostics: [] };
+      } catch (error) {
+        if (!(error instanceof SheetsmithError)) throw error;
+        removeOutput();
+        return { variant, ...counted, diagnostics: [], stopped: error };
       }
-      if (found.length === 0) {
-        found.push(
-          ...typstDiagnostics(
-            await runTypst([
-              "compile",
-              ...args,
-              ...(options.pdfStandard === "none"
-                ? []
-                : ["--pdf-standard", options.pdfStandard]),
-              staged.entry,
-              pdf,
-            ]),
-            run,
-          ),
-        );
-      }
-      if (found.length === 0 && options.png) {
-        found.push(
-          ...typstDiagnostics(
-            await runTypst([
-              "compile",
-              ...args,
-              "--format",
-              "png",
-              "--ppi",
-              PNG_PPI,
-              staged.entry,
-              path.join(dir, `${name}-{0p}.png`),
-            ]),
-            run,
-          ),
-        );
-      }
-      if (found.length > 0 || layout === undefined) {
-        rmSync(pdf, { force: true });
-        for (const page of pngsNow()) rmSync(page);
-        return { variant, pages, diagnostics: found };
-      }
-      return {
-        variant,
-        pages,
-        output: { slug: ir.slug, variant, pdf, pngs: pngsNow(), layout },
-      };
     }),
   );
   // A variant that throws ends the build only when the others have stopped writing, so the caller can release its lock.
@@ -325,25 +407,21 @@ async function renderDocument(
     root,
     ir.slug,
     options.paper,
-    results.flatMap((result) =>
-      result.pages === undefined
+    results.flatMap(({ variant, pages, output }) =>
+      pages === undefined
         ? []
         : [
             [
-              result.variant,
-              { ...result.pages, built: "output" in result },
+              variant,
+              {
+                ...variantPages(pages, variant, options.budget),
+                built: output !== undefined,
+              },
             ] as const,
           ],
     ),
   );
-  return {
-    outputs: results.flatMap((result) =>
-      "output" in result ? [result.output] : [],
-    ),
-    diagnostics: results.flatMap((result) =>
-      "diagnostics" in result ? result.diagnostics : [],
-    ),
-  };
+  return results;
 }
 
 const escapeRegExp = (text: string): string =>

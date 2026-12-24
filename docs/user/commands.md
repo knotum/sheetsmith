@@ -45,7 +45,7 @@ runs from the checkout, so there you need `--root`.
 
 ```sh
 pnpm sheetsmith check --root fixtures/content
-pnpm sheetsmith check pendulum --root fixtures/content --format json
+pnpm --silent sheetsmith check pendulum --root fixtures/content --format json
 ```
 
 Without `--root`, Sheetsmith searches upward for the nearest
@@ -56,7 +56,8 @@ Diagnostics use `path:line:col code message`, followed by a `hint:` line.
 `--format json` provides structured diagnostics and names the written IR files.
 Exit status is 0 for success, 1 for content or build errors, and 2 for invalid usage.
 
-A successful check writes `build/<slug>/ir.json` under the content root. This is
+A successful check writes `build/<slug>/ir.json` under the content root, and prints
+the file's path if it checked one document. This is
 the parsed document with defaults and numbering, including answers. A failed check
 removes stale IR for the checked documents. The [IR schema](../../schema/ir.v1.json)
 describes this internal format; it is not a stable interface before the web phase.
@@ -88,6 +89,7 @@ pnpm sheetsmith build pendulum --root fixtures/content --variant write --paper l
 | `--paper a4\|letter` | Overrides the config's paper size |
 | `--png` | Also writes every page as a 144 ppi PNG for review |
 | `--pdf-standard ua-1\|none` | Enforces PDF/UA-1 through Typst (`ua-1`, the default) or skips it (`none`) |
+| `--format text\|json` | Prints lines to read (`text`, the default) or a [report for tools](#machine-readable-build-report) |
 
 Run one `build`, `check` or `handout` at a time in a content root. A second one stops with
 `build/busy` and changes nothing; run it again when the first has finished. After a crash,
@@ -103,6 +105,62 @@ headings form an outline without skipped levels. By default, Typst holds every P
 to PDF/UA-1, the standard for accessible PDF, and fails the build on what it finds.
 Its checks do not replace a full validator. For that, use
 `verapdf --flavour ua1 <pdf>`.
+
+## Machine-readable build report
+
+```sh
+pnpm --silent sheetsmith build ramp --root fixtures/content --variant write --png --format json
+```
+
+`--silent` keeps pnpm's own lines out of the output, which is then JSON only:
+
+```json
+{
+  "root": "fixtures/content",
+  "paper": "a4",
+  "documents": [
+    {
+      "slug": "ramp",
+      "subject": "physics",
+      "file": "fixtures/content/documents/physics/ramp/document.yaml",
+      "variants": [
+        {
+          "variant": "write",
+          "pages": 2,
+          "max": null,
+          "pdf": "fixtures/content/build/ramp/ramp.pdf",
+          "pngs": [
+            "fixtures/content/build/ramp/ramp-1.png",
+            "fixtures/content/build/ramp/ramp-2.png"
+          ]
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "notes": []
+}
+```
+
+The report covers this run only. `documents` lists the selected documents, each with every
+variant you asked for. Paths are relative to the working directory.
+
+| Field | Meaning |
+| --- | --- |
+| `pdf` | The PDF this run wrote, or `null` if the variant failed or was not rendered. A file of an earlier build can still lie in the folder |
+| `pngs` | The review pages in order. Empty without `--png` or if the variant failed |
+| `pages` | The page count, also if the variant then failed. `null` if it was not laid out |
+| `max` | Its number in `max_pages`. `null` without one, or if the document failed its check |
+| `errors`, `notes` | As in [`check`](#check-content): `file`, `line`, `column`, `code`, `message` and `hint`. The place is `null` for an error that belongs to no file |
+
+Exit status is 0 only if `errors` is empty. With status 1 the report still lists what was
+built. If the command ends before it reads the content, for example with `build/busy`,
+`config/not-found` or an unknown slug, `root` and `paper` are `null` and `documents` is empty.
+Invalid usage (status 2) prints no JSON, only a message on stderr. So does an unexpected
+failure of the tool, such as a full disk, with status 1.
+
+The report itself holds no exercises or answers, but a message can quote a short piece of
+the source or an absolute path. The files it names for `solution` and `key` do hold the answers.
 
 ## Hand out student copies
 

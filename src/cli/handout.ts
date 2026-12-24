@@ -36,11 +36,11 @@ import { buildContent } from "../render/build.ts";
 import type { Variant } from "../schema/shared.ts";
 import {
   count,
-  diagnosticJson,
   displayPath,
   formatDiagnostic,
   formatNote,
-  REPORT_FORMATS,
+  parseFormat,
+  printJson,
 } from "./report.ts";
 import { UsageError } from "./usage.ts";
 
@@ -97,10 +97,8 @@ export async function handout(
               file: displayPath(cwd, path.join(folder, name)),
               pages,
             })),
-      errors: diagnostics.map((diagnostic) => diagnosticJson(diagnostic, cwd)),
-      notes: notes.map((note) => diagnosticJson(note, cwd)),
     };
-    process.stdout.write(`${JSON.stringify(json, null, 2)}\n`);
+    printJson(json, diagnostics, notes, cwd);
   } else {
     const lines = [
       ...notes.map((note) => formatNote(note, cwd)),
@@ -400,12 +398,7 @@ function parseHandoutArgs(args: readonly string[]) {
       `--paper must be one of ${papers.join(", ")}, not "${values.paper}"`,
     );
   }
-  const format = REPORT_FORMATS.find((name) => name === values.format);
-  if (format === undefined) {
-    throw new UsageError(
-      `--format must be text or json, not "${values.format}"`,
-    );
-  }
+  const format = parseFormat(values.format);
   if (values.out === "") throw new UsageError("--out needs a folder name");
   return {
     slug,
