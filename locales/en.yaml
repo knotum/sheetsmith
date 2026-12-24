@@ -18,6 +18,13 @@ note:
   formula: Formula
   example: Example
   warning: Warning
+# Fields to tick: the head of true/false statements, and the alt text of a box.
+choice:
+  statement: Statement
+  "true": "True"
+  "false": "False"
+  empty: Empty box
+  crossed: Crossed box
 given: Given
 page: Page
 decimal: "."

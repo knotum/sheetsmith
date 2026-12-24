@@ -892,6 +892,55 @@
           "maximum": 200,
           "description": "Numbered rows for handwritten code: how many, a whole number from 1 to 200. The pitch comes from the theme."
         },
+        "choices": {
+          "minItems": 2,
+          "maxItems": 8,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "text": {
+                "type": "string",
+                "minLength": 1,
+                "description": "The option as printed beside its box (inline text without a gap)."
+              },
+              "correct": {
+                "default": false,
+                "description": "Whether the option is correct. Default false.",
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "text"
+            ],
+            "additionalProperties": false
+          },
+          "description": "Options to tick: 2 to 8 entries { text, correct }, printed in this order. Exactly one is correct, or with multiple: true at least one."
+        },
+        "truefalse": {
+          "minItems": 1,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "text": {
+                "type": "string",
+                "minLength": 1,
+                "description": "The statement to judge (inline text without a gap)."
+              },
+              "correct": {
+                "type": "boolean",
+                "description": "Whether the statement is true: correct: true or false."
+              }
+            },
+            "required": [
+              "text",
+              "correct"
+            ],
+            "additionalProperties": false
+          },
+          "description": "Statements to mark as true or false: a list of entries { text, correct }, printed in this order."
+        },
         "x": {
           "description": "The label at the arrow of the horizontal axis (inline text without a gap), such as $t$ in s.",
           "type": "string",
@@ -931,6 +980,16 @@
           "type": "string",
           "minLength": 1
         },
+        "multiple": {
+          "description": "Whether several options may be correct. Default false. It is not printed: say in the prompt how many to tick.",
+          "type": "boolean"
+        },
+        "columns": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4,
+          "description": "How many columns the options are printed in, from 1 (the default) to 4; they run down each column."
+        },
         "label": {
           "description": "A bold lead-in such as \"Observation:\", at the start of the first writing line or above the area.",
           "type": "string",
@@ -968,6 +1027,16 @@
           "required": [
             "code"
           ]
+        },
+        {
+          "required": [
+            "choices"
+          ]
+        },
+        {
+          "required": [
+            "truefalse"
+          ]
         }
       ],
       "dependentRequired": {
@@ -991,9 +1060,15 @@
         ],
         "starter": [
           "code"
+        ],
+        "multiple": [
+          "choices"
+        ],
+        "columns": [
+          "choices"
         ]
       },
-      "description": "A writing space: { lines: 4 }, { box: 40mm }, { dots: 40mm }, { squares: 40mm }, { graph: 80mm } or { code: 6 }, optionally with a label. Only the last field of a part may be fill."
+      "description": "A writing space: { lines: 4 }, { box: 40mm }, { dots: 40mm }, { squares: 40mm }, { graph: 80mm } or { code: 6 }, or boxes to tick: choices or truefalse with a list of { text, correct }. Optionally with a label. Only the last field of a part may be fill."
     },
     "solution_item": {
       "type": "object",

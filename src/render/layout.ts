@@ -151,16 +151,17 @@ const gridMarker = z.strictObject({
 
 /**
  * Something of a part's work field that never breaks and is larger than its room (docs/specs/lab.md, slice C1a): the
- * widest line of a code field's starter, a graph's axis label or the grid, whose cells keep their size. In points.
+ * widest line of a code field's starter, a graph's axis label or the grid, whose cells keep their size; or (slice C1b)
+ * the widest piece of an option or a statement. In points.
  */
 const misfitMarker = z.strictObject({
   ...partUnit,
-  what: z.enum(["starter", "x", "y", "grid"]),
+  what: z.enum(["starter", "entry", "x", "y", "grid"]),
   side: z.enum(["width", "height"]),
   needed: z.number(),
   room: z.number(),
-  /** The line of the starter, from 1. */
-  line: z.int().min(1).optional(),
+  /** The line of the starter, or the option or statement, from 1. */
+  nth: z.int().min(1).optional(),
 });
 
 const layoutReportSchema = z.strictObject({
@@ -338,7 +339,8 @@ export function oversizeDiagnostics(
         throw new Error(`a layout marker names the unknown part "${part}"`);
       }
       const diagnostic: Diagnostic =
-        field === 0
+        // Only write sets the prompt and the first field as one unit.
+        field === 0 && variant === "write"
           ? {
               code: "layout/oversize",
               message: `part "${part}" does not fit in ${variant}: its prompt with its first work field ${problem}`,
@@ -348,7 +350,7 @@ export function oversizeDiagnostics(
           : {
               code: "layout/oversize",
               message: `part "${part}" does not fit in ${variant}: its work field ${field + 1} ${problem}`,
-              hint: "A work field up to 120 mm is never split across pages: make it smaller, or write it as two fields. A graph is never split at all.",
+              hint: "A work field up to 120 mm is never split across pages: make it smaller, or write it as two fields. A graph, choices and true/false statements are never split at all.",
               location: locate([...partPath, "work", field]),
             };
       return [{ path: partPath, diagnostic }];
@@ -710,13 +712,14 @@ export function widePieceDiagnostics(
 const MISFIT_HINTS = {
   starter:
     "A line of the starter is never wrapped, as a line break can change what code means: shorten the line, or write it as two.",
+  entry: `${PIECE_HINT} Fewer columns give each option more room.`,
   axis: "The label of an axis is one line beside its arrow, inside the grid: shorten it, or make the graph larger. The prompt can say what the axes show.",
   grid: "The cells of a grid keep the size the theme gives them: a side block with another ratio, or no side block, gives the field more width.",
 } as const;
 
 /**
  * `layout/oversize` for each misfit of `report`, at its work field: a starter line, in `write` and `compact`, an axis
- * label or a grid. Typst would wrap the line over the row above, or set the label over the axes.
+ * label, a grid, or an option or a statement, in every variant but `key`. Typst would wrap the line over the row above, or set the label over the axes.
  *
  * @throws {Error} for a marker whose part the IR does not hold: a bug in Sheetsmith
  */
@@ -728,17 +731,19 @@ export function misfitDiagnostics(
 ): Diagnostic[] {
   const paths = partPaths(ir);
   return report.misfits.map(
-    ({ part, field, what, side, needed, room, line }) => {
+    ({ part, field, what, side, needed, room, nth = 1 }) => {
       const partPath = paths.get(part);
       if (partPath === undefined) {
         throw new Error(`a layout marker names the unknown part "${part}"`);
       }
       const [name, hint] =
         what === "starter"
-          ? [`line ${line ?? 1} of the starter`, MISFIT_HINTS.starter]
-          : what === "grid"
-            ? ["the grid", MISFIT_HINTS.grid]
-            : [`the label of the ${what} axis`, MISFIT_HINTS.axis];
+          ? [`line ${nth} of the starter`, MISFIT_HINTS.starter]
+          : what === "entry"
+            ? [`${PIECE} in entry ${nth}`, MISFIT_HINTS.entry]
+            : what === "grid"
+              ? ["the grid", MISFIT_HINTS.grid]
+              : [`the label of the ${what} axis`, MISFIT_HINTS.axis];
       return {
         code: "layout/oversize",
         message: `${name} in part "${part}" is ${wider(needed, room, side === "width" ? undefined : "high, higher")}, in ${variant}`,

@@ -1,0 +1,83 @@
+# yaml-language-server: $schema=../../../../../schema/document.v1.json
+schema: 1
+kind: worksheet
+lang: de
+title: Kurz-Check Geraden
+subject: maths
+level: { from: 8, to: 9 }
+topic: Lineare Funktionen
+duration: 15
+license: MIT
+header_fields: [name, class, date]
+max_pages: { write: 1, compact: 1, solution: 1, key: 1 }
+given:
+  - label: Funktion
+    value: |
+      $f(x) = -2x + 6$
+items:
+  - part:
+      id: graph
+      prompt: |
+        Wie verläuft der Graph von $f$? Kreuze **genau eine** Antwort an und begründe sie.
+      work:
+        - choices:
+            - text: Er steigt und schneidet die $y$-Achse bei $6$.
+            - text: Er fällt und schneidet die $y$-Achse bei $6$.
+              correct: true
+            - text: Er fällt und schneidet die $y$-Achse bei $-2$.
+            - text: Er fällt und schneidet die $x$-Achse bei $6$.
+        - { lines: 2, label: 'Begründung:' }
+      solution: |
+        Die Steigung $-2$ ist negativ, also fällt der Graph. Wegen $f(0) = 6$ schneidet er die
+        $y$-Achse bei $6$. Die $x$-Achse schneidet er bei $3$, denn $f(3) = 0$.
+  - part:
+      id: points
+      prompt: |
+        Welche Punkte liegen auf dem Graphen von $f$? Kreuze **alle** passenden Punkte an.
+      work:
+        - choices:
+            - { text: '$(0 \mid 6)$', correct: true }
+            - text: $(6 \mid 0)$
+            - text: $(-1 \mid 4)$
+            - { text: '$(4 \mid -2)$', correct: true }
+          multiple: true
+          columns: 4
+        - { squares: 20mm, label: Rechnung }
+      solution: |
+        Einsetzen ergibt $f(0) = 6$, $f(6) = -6$, $f(-1) = 8$ und $f(4) = -2$. Nur beim ersten und beim
+        letzten Punkt stimmt der $y$-Wert.
+  - part:
+      id: statements
+      prompt: |
+        Wahr oder falsch? Kreuze in jeder Zeile an. Berichtige danach eine falsche Aussage.
+      work:
+        - truefalse:
+            - text: Der Graph jeder linearen Funktion ist eine Gerade.
+              correct: true
+            - text: Verdoppelt man bei $y = 2x + 3$ den $x$-Wert, dann verdoppelt sich immer auch der $y$-Wert.
+              correct: false
+            - text: Zwei Geraden mit gleicher Steigung und verschiedenen $y$-Achsenabschnitten schneiden sich nie.
+              correct: true
+            - text: Eine Gerade mit der Steigung $0$ verläuft parallel zur $y$-Achse.
+              correct: false
+        - { lines: 1, label: 'Berichtigung:' }
+      solution: |
+        Zur zweiten Aussage: Für $x = 1$ ist $y = 5$, für $x = 2$ aber $y = 7$ und nicht $10$. Verdoppeln
+        klappt nur bei $y = mx$. Zur vierten Aussage: Die Gerade verläuft parallel zur $x$-Achse.
+  - part:
+      id: candle
+      prompt: |
+        Eine Kerze ist $12$ cm hoch und wird jede Stunde um $\num{1.5}$ cm kürzer. Welcher Term gibt ihre
+        Höhe in cm nach $x$ Stunden an? Kreuze **genau einen** Term an.
+      work:
+        choices:
+          - text: |
+              $\num{1.5} - 12x$
+          - text: |
+              $12 + \num{1.5}x$
+          - text: |
+              $12 - \num{1.5}x$
+            correct: true
+          - text: |
+              $-\num{1.5}x$
+        columns: 4

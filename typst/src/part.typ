@@ -2,11 +2,11 @@
 // lists parts in key.typ. What a variant shows follows the spec's table:
 //
 // - write: the prompt and the work fields with their labels;
-// - compact: the prompt, and the starter of a code field as plain lines;
-// - solution: the prompt, then the solution and the result, highlighted;
+// - compact: the prompt, the starter of a code field as plain lines, and the fields to tick (choices.typ);
+// - solution: the prompt, the fields to tick with their correct boxes crossed, the solution and the result, highlighted;
 // - answer, hints and mistakes: in no variant.
 //
-// write and compact read the student form of the IR (E-07), which holds no solution or result at all, so nothing
+// write and compact read the student form of the IR (E-07), which holds no solution, result or correct box, so nothing
 // here decides whether an answer is printed in a student variant: the data has none.
 //
 // The part label sits in the gutter (space.label-gutter) beside the prompt; fields, solution and result sit in the
@@ -15,6 +15,7 @@
 #import "tokens.typ": rule, size, text-area
 #import "text.typ": block-node, inline-text, not-implemented, sub-heading, text-blocks
 #import "fields.typ": field-parts, is-fill, starter-block
+#import "choices.typ": is-ticked
 #import "gaps.typ": highlighted
 #import "markers.typ": piece-marker, unit
 #import "table.typ": table-with-caption
@@ -85,13 +86,15 @@
 ///
 /// `before()` is what moves to the next page with the part, such as its problem's header (body.typ, `introduction`): it
 /// counts towards the page, or it would stay behind alone.
-#let write-part(item, theme, before) = {
+#let write-part(item, labels, theme, before) = {
   let fields = item.work
   if fields.len() == 0 {
     block(above: size(theme.space.part), labelled(item, theme))
     return
   }
-  let parts = fields.enumerate().map(((index, field)) => field-parts(field, (part: item.id, field: index), theme))
+  let parts = fields
+    .enumerate()
+    .map(((index, field)) => field-parts(field, (part: item.id, field: index), labels, theme))
   if not is-fill(fields.last()) {
     field-units(item, parts, theme)
     return
@@ -111,13 +114,23 @@
   pagebreak(weak: true)
 }
 
-/// compact: the prompt, then the starter of each code field, to which the prompt keeps across a page break.
-#let compact-part(item, theme) = {
-  let starters = item.work.enumerate().filter(((index, field)) => "starter" in field)
-  block(above: size(theme.space.part), sticky: starters.len() > 0, labelled(item, theme))
-  for (index, field) in starters {
-    let key = (part: item.id, field: index)
-    block(above: size(theme.space.paragraph), in-column(theme, starter-block(field, key, theme)))
+/// A field to tick (choices.typ) in compact and solution, with its label, as one unit.
+#let ticked-field(item, index, labels, theme) = {
+  let key = (part: item.id, field: index)
+  let (head, _) = field-parts(item.work.at(index), key, labels, theme)
+  unit(key, above: size(theme.space.paragraph), in-column(theme, head))
+}
+
+/// compact: the prompt, then the starter of each code field and the fields to tick; the prompt keeps to the first of
+/// them across a page break.
+#let compact-part(item, labels, theme) = {
+  let drawn = item.work.enumerate().filter(((index, field)) => "starter" in field or is-ticked(field))
+  block(above: size(theme.space.part), sticky: drawn.len() > 0, labelled(item, theme))
+  for (index, field) in drawn {
+    if is-ticked(field) { ticked-field(item, index, labels, theme) } else {
+      let key = (part: item.id, field: index)
+      block(above: size(theme.space.paragraph), in-column(theme, starter-block(field, key, theme)))
+    }
   }
 }
 
@@ -175,15 +188,10 @@
   })
 }
 
-/// solution: the solution is printed once where the part's first field would be, or after the prompt when it has
-/// none (spec: Solution placement); in phase A every field follows the prompt, so both places are the same. The
-/// result follows it. A rule in the accent colour at the left sets them apart from the prompt; the prompt keeps
-/// to the start of its solution, and the result to its end, across a page break.
-#let solution-part(item, ir, theme, at, figure-bytes, level) = {
+/// The solution, then the result, with a rule in the accent colour at the left that sets them apart from the prompt; the
+/// result keeps to the end of the solution across a page break.
+#let answer-block(item, ir, theme, at, figure-bytes, level) = {
   let solution = item.at("solution", default: ())
-  let shown = solution.len() > 0 or "result" in item
-  block(above: size(theme.space.part), sticky: shown, labelled(item, theme))
-  if not shown { return }
   block(
     above: size(theme.space.paragraph),
     in-column(theme, block(
@@ -209,16 +217,31 @@
   )
 }
 
+/// solution: the prompt, the fields to tick in their order, and the solution once, where the first removed field was, or
+/// after the prompt when none is removed (spec: Solution placement). The prompt keeps to what follows it across a page
+/// break.
+#let solution-part(item, ir, theme, at, figure-bytes, level) = {
+  let answered = "solution" in item or "result" in item
+  let ticked = item.work.enumerate().filter(((_, field)) => is-ticked(field)).map(((index, _)) => index)
+  let place = item.work.position(field => not is-ticked(field))
+  if place == none { place = 0 }
+  let draw(indices) = for index in indices { ticked-field(item, index, ir.labels, theme) }
+  block(above: size(theme.space.part), sticky: answered or ticked.len() > 0, labelled(item, theme))
+  draw(ticked.filter(index => index < place))
+  if answered { answer-block(item, ir, theme, at, figure-bytes, level) }
+  draw(ticked.filter(index => index >= place))
+}
+
 /// A part in `mode` (write, compact or solution); it starts on a new page in the variants of its `page_break`. `at` is
 /// its place in the IR (body.typ); `figure-bytes` reads the figures of its solution, whose headings are at `level`;
 /// `before` is what introduces it (`write-part`), nothing after such a page break.
 #let part(item, ir, mode, theme, at, figure-bytes, level, before) = {
   if mode in item.page_break { pagebreak(weak: true) }
   if mode == "write" {
-    write-part(item, theme, if mode in item.page_break { () => none } else { before })
+    write-part(item, ir.labels, theme, if mode in item.page_break { () => none } else { before })
   } else if mode == "solution" {
     solution-part(item, ir, theme, at, figure-bytes, level)
   } else {
-    compact-part(item, theme)
+    compact-part(item, ir.labels, theme)
   }
 }

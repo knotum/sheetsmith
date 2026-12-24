@@ -1,5 +1,5 @@
-// Work fields (docs/specs/core.md, Work fields; docs/specs/lab.md, slices C1a and C2): writing lines, an empty box, dots,
-// squares, a graph and rows for code, each with an optional bold label. The geometry comes from tokens only:
+// Work fields (docs/specs/core.md, Work fields; docs/specs/lab.md, slices C1a to C2): writing lines, an empty box, dots,
+// squares, a graph, rows for code and boxes to tick (choices.typ), each with an optional bold label. The geometry comes from tokens only:
 // field.line-pitch, stroke.field, color.field-line and radius.box here, field.grid in ruled.typ. Documents never set
 // any of it.
 //
@@ -10,6 +10,7 @@
 #import "text.typ": inline-text, measurable, not-implemented
 #import "markers.typ": grid-marker, misfit-marker, piece-marker
 #import "ruled.typ": cells, graph-area, ruled-area, ruled-rows
+#import "choices.typ": is-ticked, ticked-area
 
 /// Page breaking (spec): a field up to this height is unbreakable; a taller one keeps only its first `kept` with
 /// what comes before it and then breaks between writing lines, or anywhere in a box. Spec values, not tokens.
@@ -72,7 +73,7 @@
 #let starter-misfit(starter, room, key) = {
   let widths = starter.map(source => measure(raw(source)).width)
   let widest = calc.max(..widths)
-  misfit-marker(key, "starter", widest, room, line: widths.position(width => width == widest) + 1)
+  misfit-marker(key, "starter", widest, room, nth: widths.position(width => width == widest) + 1)
 }
 
 /// The starter of a code field alone, as compact prints it: plain lines without rows or numbers.
@@ -197,8 +198,8 @@
 /// A field as `(head, tail)`: the head is what belongs to the field's unbreakable unit, the tail (`none` for a field
 /// up to `unbreakable-max`) follows it and breaks freely. The tail of a `fill` field is never none: set in a block as
 /// high as the rest of the page (part.typ), it continues the field as far as whole rows, or the box, go. `key` names
-/// the field in its layout markers (markers.typ).
-#let field-parts(field, key, theme) = {
+/// the field in its layout markers (markers.typ); `labels` are the locale's strings.
+#let field-parts(field, key, labels, theme) = {
   if field.type == "lines" {
     line-parts(field, key, theme)
   } else if field.type == "box" {
@@ -212,6 +213,8 @@
     let rows(start, end) = layout(region => stack(..code-rows(field, key, theme, region.width).slice(start, end)))
     let tail = layout(region => code-rows(field, key, theme, region.width).slice(count).join())
     ({ label-above(field, theme); rows(0, count) }, if count < field.code { tail })
+  } else if is-ticked(field) {
+    ({ label-above(field, theme); ticked-area(field, key, labels, theme) }, none)
   } else {
     not-implemented(field.type)
   }

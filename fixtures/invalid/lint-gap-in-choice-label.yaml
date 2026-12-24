@@ -1,0 +1,17 @@
+# expect: lint/gap-in-choice 17:22
+schema: 1
+kind: worksheet
+title: A pendulum
+subject: physics
+level: { from: 9 }
+topic: Oscillations
+items:
+  - part:
+      id: string
+      prompt: |
+        Tick what makes the swing slower.
+      work:
+        choices:
+          - { text: A longer string, correct: true }
+          - { text: A heavier bob }
+        label: 'Tick {{one}}:'

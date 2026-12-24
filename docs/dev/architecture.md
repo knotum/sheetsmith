@@ -34,7 +34,8 @@ Typst runs without network access and uses packages in `vendor/`.
 ## Student output
 
 `write` and `compact` receive `ir.student.json`. The projection strips solutions,
-results, answer specs, hints, mistakes and gap answers before rendering. Text gaps
+results, answer specs, hints, mistakes, gap answers and the `correct` of options and
+statements before rendering. Text gaps
 keep their widths; formulas with gaps keep only `tex_blank`, containing numbered
 slots, plus gap widths. Equation alt text uses this blank LaTeX in student PDFs
 and answer-bearing LaTeX in solution and key.
@@ -95,7 +96,7 @@ identical PDF bytes; the render suite checks this.
 ## Current limits
 
 Only `worksheet` documents and the three CLI commands `setup`, `check` and `build`
-are implemented. Code listings, open tables, canvas, choice and matching fields,
+are implemented. Code listings, open tables, canvas and matching fields,
 theme functions and publishing remain planned work. Layout checks find words and formulas
 wider than their column in table cells and side blocks only, not in figure row
 captions. PDF/UA-1 validation with veraPDF and visual review are manual checks; see

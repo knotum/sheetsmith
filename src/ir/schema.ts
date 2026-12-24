@@ -13,7 +13,7 @@
  * Two forms share this schema (E-07, _Rules of the arc_): the **full** IR that the normaliser writes, which the
  * `solution` and `key` variants receive, and the **student** form that `write` and `compact` receive
  * (`src/ir/student.ts`). The student form has no `solution`, `result`, `answer`, `hints` or `mistakes` in a part, no
- * answer or owner in a gap, and of a formula with gaps only `tex_blank` and the gaps' widths: its objects are closed
+ * `correct` in an option or a statement, no answer or owner in a gap, and of a formula with gaps only `tex_blank` and the gaps' widths: its objects are closed
  * and its math nodes refuse `\gap` and `\gapanswer`, so such a key or formula fails the schema rather than reaching
  * Typst. `form` says which one a file holds, and the renderer refuses a full IR for a student variant.
  *
@@ -39,6 +39,7 @@ import { documentFields } from "../schema/document.ts";
 import {
   AXIS_LABELS,
   boxHeight,
+  choiceColumns,
   codeRows,
   dotsHeight,
   FIELD_LABEL,
@@ -74,9 +75,14 @@ const printed = (what: string) =>
 
 /**
  * The schemas both forms build alike from their text roots. `prefix` keeps the ids of the two forms' definitions
- * apart in the generated JSON Schema, as for the text nodes.
+ * apart in the generated JSON Schema, as for the text nodes; `entryAnswer` is what an option or a statement holds
+ * besides its text: its answer in the full form, nothing in the student form.
  */
-function blocksOf<Text extends z.ZodType, Inline extends z.ZodType>(
+function blocksOf<
+  Text extends z.ZodType,
+  Inline extends z.ZodType,
+  Answer extends z.ZodRawShape,
+>(
   {
     textRoot,
     inlineRoot,
@@ -85,8 +91,11 @@ function blocksOf<Text extends z.ZodType, Inline extends z.ZodType>(
     inlineRoot: Inline;
   },
   prefix: string,
+  entryAnswer: Answer,
 ) {
   const label = inlineRoot.optional().describe(FIELD_LABEL);
+  /** An option or a statement: its text and, in the full form, its answer. */
+  const entry = z.strictObject({ text: inlineRoot, ...entryAnswer });
 
   const workField = z.discriminatedUnion("type", [
     z.strictObject({ type: z.literal("lines"), lines: lineCount, label }),
@@ -116,6 +125,17 @@ function blocksOf<Text extends z.ZodType, Inline extends z.ZodType>(
         .min(1)
         .optional()
         .describe("The printed code, one entry per row from row 1."),
+      label,
+    }),
+    z.strictObject({
+      type: z.literal("choices"),
+      choices: z.array(entry).min(2).max(8),
+      columns: choiceColumns,
+      label,
+    }),
+    z.strictObject({
+      type: z.literal("truefalse"),
+      truefalse: z.array(entry).min(1),
       label,
     }),
   ]);
@@ -319,7 +339,11 @@ function documentOf<
     .describe(description);
 }
 
-const full = blocksOf(fullNodes, "");
+const full = blocksOf(fullNodes, "", {
+  correct: z
+    .boolean()
+    .describe("Whether the option is correct, or the statement true."),
+});
 
 /** A block of a worked solution: never numbered, never referenced. */
 const solutionItem = z.discriminatedUnion("type", [
@@ -365,7 +389,7 @@ export const irSchema = documentOf(
   "The intermediate representation of a Sheetsmith document, with every answer (form full): the normaliser's output, and the input of the solution and key variants.",
 );
 
-const student = blocksOf(studentNodes, "student_");
+const student = blocksOf(studentNodes, "student_", {});
 const studentPart = z
   .strictObject(student.partFields)
   .meta({ id: "student_part" });

@@ -93,10 +93,10 @@ report nor PDFs.
 
 | Variant | Shows |
 | --- | --- |
-| `write` | Prompts, blank gaps, writing space and its labels |
-| `compact` | Prompts, blank gaps and the starter of a code field |
-| `solution` | Prompts followed by solutions and highlighted results; filled gaps |
-| `key` | Results followed by owned gap answers, separated by semicolons |
+| `write` | Prompts, blank gaps, writing space and its labels, empty boxes to tick |
+| `compact` | Prompts, blank gaps, the starter of a code field and empty boxes to tick |
+| `solution` | Prompts, solutions and highlighted results; filled gaps, crossed boxes |
+| `key` | Results, owned gap answers and correct choices, separated by semicolons; true/false answers in order |
 
 The key has one line per owner with something to list. Part lines use labels such
 as “1 a)”, or “a)” in an `items` document. A problem's own gaps precede its parts,
@@ -116,7 +116,7 @@ changes. A folder without history uses `HEAD` with `+`. Outside git, supply
 Prompts stay with their first writing field. For fields taller than 120 mm, only
 the first 30 mm must stay with the prompt. Further fields up to 120 mm stay whole;
 taller lines, code rows, squares and dots break between rows and taller boxes can
-break anywhere. A graph stays whole at any height. A part that ends with a `fill` field
+break anywhere. A graph, choices and true/false statements stay whole at any height. A part that ends with a `fill` field
 stays whole if it fits on a page with the headings before it; see
 [writing space](authoring.md#writing-space-and-page-breaks).
 
@@ -133,7 +133,7 @@ Before compilation, layout checks reject oversized indivisible content with
 `layout/oversize`: parts, rows, table heads, notes, figures, rows of figures and
 side blocks. They also catch oversized gaps, decimal numbers wider than their
 cells, columns left without room by `widths`, and in work fields a starter line, an
-axis label or a grid cell without enough room. Nested failures are reported
+axis label, a grid cell or a word of an option or statement without enough room. Nested failures are reported
 once. In table cells and side blocks they catch every
 [word, formula or inline code wider than its column](authoring.md#words-wider-than-their-column).
 They do not check words in the captions of a [figure row](figures.md#rows-and-side-blocks)

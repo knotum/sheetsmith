@@ -1857,6 +1857,92 @@
                   "code"
                 ],
                 "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "const": "choices"
+                  },
+                  "choices": {
+                    "minItems": 2,
+                    "maxItems": 8,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "text": {
+                          "$ref": "#/$defs/inline_text"
+                        },
+                        "correct": {
+                          "type": "boolean",
+                          "description": "Whether the option is correct, or the statement true."
+                        }
+                      },
+                      "required": [
+                        "text",
+                        "correct"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "columns": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 4,
+                    "description": "How many columns the options are printed in, from 1 (the default) to 4; they run down each column."
+                  },
+                  "label": {
+                    "description": "A bold lead-in such as \"Observation:\", at the start of the first writing line or above the area.",
+                    "$ref": "#/$defs/inline_text"
+                  }
+                },
+                "required": [
+                  "type",
+                  "choices",
+                  "columns"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "const": "truefalse"
+                  },
+                  "truefalse": {
+                    "minItems": 1,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "text": {
+                          "$ref": "#/$defs/inline_text"
+                        },
+                        "correct": {
+                          "type": "boolean",
+                          "description": "Whether the option is correct, or the statement true."
+                        }
+                      },
+                      "required": [
+                        "text",
+                        "correct"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "label": {
+                    "description": "A bold lead-in such as \"Observation:\", at the start of the first writing line or above the area.",
+                    "$ref": "#/$defs/inline_text"
+                  }
+                },
+                "required": [
+                  "type",
+                  "truefalse"
+                ],
+                "additionalProperties": false
               }
             ]
           }
@@ -2937,6 +3023,82 @@
                 "required": [
                   "type",
                   "code"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "const": "choices"
+                  },
+                  "choices": {
+                    "minItems": 2,
+                    "maxItems": 8,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "text": {
+                          "$ref": "#/$defs/student_inline_text"
+                        }
+                      },
+                      "required": [
+                        "text"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "columns": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 4,
+                    "description": "How many columns the options are printed in, from 1 (the default) to 4; they run down each column."
+                  },
+                  "label": {
+                    "description": "A bold lead-in such as \"Observation:\", at the start of the first writing line or above the area.",
+                    "$ref": "#/$defs/student_inline_text"
+                  }
+                },
+                "required": [
+                  "type",
+                  "choices",
+                  "columns"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "const": "truefalse"
+                  },
+                  "truefalse": {
+                    "minItems": 1,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "text": {
+                          "$ref": "#/$defs/student_inline_text"
+                        }
+                      },
+                      "required": [
+                        "text"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "label": {
+                    "description": "A bold lead-in such as \"Observation:\", at the start of the first writing line or above the area.",
+                    "$ref": "#/$defs/student_inline_text"
+                  }
+                },
+                "required": [
+                  "type",
+                  "truefalse"
                 ],
                 "additionalProperties": false
               }

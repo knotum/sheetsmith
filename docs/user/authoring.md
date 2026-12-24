@@ -34,7 +34,7 @@ a problem header. Items appear in order; each has one block key: `text`, `headin
 `break`, `part`, `figure`, `figures`, `side`, `table` or `note`.
 
 A part has `id` and `prompt`, and may have `work`, `solution` and `result`.
-Each part needs a solution unless it owns a gap. A solution is text or a list of
+Each part needs a solution unless it owns a gap or has [boxes to tick](#choices-and-truefalse-statements). A solution is text or a list of
 `text`, `heading`, `figure`, `figures`, `table` and `note` blocks. Solution blocks
 have no ids or numbers. `result` is a short final answer, highlighted in the solution
 and listed in the key. `answer`, `hints` and `mistakes` are experimental and never
@@ -56,10 +56,12 @@ For editor completion, add a comment with the relative path to the schema:
 | `{ squares: 40mm }`, `{ dots: 40mm }` | A squared or dotted area |
 | `{ graph: 80mm }` | A squared grid with two axes to plot on |
 | `{ code: 6 }` | Numbered rows for handwritten code |
+| `choices`, `truefalse` | [Boxes to tick](#choices-and-truefalse-statements) |
 
 A field can have a `label`; multiple fields use a list. Lengths use `mm` or `cm`.
 Labels are bold, above the area or on the first writing line; a label wider than half
-the column moves above the lines. Only `write` prints writing space and its labels.
+the column moves above the lines. Only `write` prints writing space and its labels;
+boxes to tick are also in `compact` and `solution`.
 
 Squares, dots and graphs consist of whole cells of the theme's grid (5 mm by default),
 so a height is rounded down: `dots: 62mm` gives 12 rows. The limit is `2000mm`.
@@ -121,6 +123,53 @@ Code listings and other work fields are not implemented and produce `schema/not-
 whole number of at least 1. Leave out the variants without a limit. `check` only
 validates the numbers; `build` compares them with the laid-out pages. See
 [page budgets and the page report](commands.md#page-budgets-and-the-page-report).
+
+## Choices and true/false statements
+
+Both are fields of `work`. Mark the correct entries, and the student copies show empty
+boxes, the solution crosses the right ones and the key lists them:
+
+```yaml
+- part:
+    id: slope
+    prompt: |
+      Which line falls? Tick **exactly one**, and give a reason.
+    work:
+      - choices:
+          - text: $y = 2x - 3$
+          - text: $y = -2x + 3$
+            correct: true
+          - text: $y = 3$
+        columns: 3
+      - { lines: 2, label: 'Reason:' }
+    solution: |
+      Its slope $-2$ is negative.
+- part:
+    id: lines
+    prompt: |
+      True or false?
+    work:
+      truefalse:
+        - { text: Every straight line has a slope., correct: false }
+        - { text: Parallel lines have the same slope., correct: true }
+```
+
+`choices` takes 2 to 8 options. Exactly one is `correct: true`; with `multiple: true` one
+or more are. Nothing on the sheet shows which of the two applies, so say in the prompt how
+many boxes to tick. `columns` (1 to 4) prints short options side by side; they run down
+each column. `truefalse` takes one or more statements, and each needs `correct`.
+
+Options are printed in the order you write them, so vary the place of the correct one.
+Texts are inline text. Neither they nor the `label` can hold a gap (`lint/gap-in-choice`).
+
+Such a part needs no `solution`. If you write one, it is printed where the first other
+field was, as the lines for the reason above, or right after the prompt, before the
+options, when there is no other field.
+
+A field never splits across pages; split a long list of statements into two fields. A word
+or formula wider than its option or statement fails with `layout/oversize`: use fewer
+columns. See [quick-check](../../fixtures/content/documents/maths/quick-check/document.yaml)
+for a complete sheet.
 
 ## Tables and notes
 

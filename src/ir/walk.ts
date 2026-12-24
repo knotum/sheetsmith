@@ -164,6 +164,13 @@ function* inItem(
           if (field.y !== undefined) yield* inInline(field.y, fieldAt);
           if (field.x !== undefined) yield* inInline(field.x, fieldAt);
         }
+        const entries =
+          field.type === "choices"
+            ? field.choices
+            : field.type === "truefalse"
+              ? field.truefalse
+              : [];
+        for (const { text } of entries) yield* inInline(text, fieldAt);
         yield { kind: "field", field, path: fieldAt };
       }
       // A text solution and a list of solution blocks are one list in the IR. A text is named by its entry: the path of

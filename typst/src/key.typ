@@ -1,9 +1,8 @@
 // The answer key (docs/specs/core.md, Output variants, Key layout): after the title block, one line per part with
 // something to show: the part's `printed` form from the IR, "1 a)" ("a)" in a document written with items), composed
 // once in src/ir/references.ts as a reference to the part prints it; then its result and the answers of the gaps it
-// owns, in document order. A problem that owns gaps of its own (before its first part) gets a line before its parts,
-// under its number from the IR; in a document written with items that line has no label. The texts of correct choices
-// come with slice C1. The key never shows a prompt, a solution, an answer spec, hints or mistakes. A part beside a side
+// owns, in document order, and what is correct in its fields to tick (choices.typ). A problem that owns gaps of its own (before its first part) gets a line before its parts,
+// under its number from the IR; in a document written with items that line has no label. The key never shows a prompt, a solution, an answer spec, hints or mistakes. A part beside a side
 // block's figure is listed like any other, where the block is read (slice B5: the left column first).
 //
 // Visual details no token covers (decided in slice B2): the result and the answers follow each other on the line,
@@ -17,6 +16,7 @@
 #import "tokens.typ": size
 #import "text.typ": inline-text
 #import "math.typ": formula
+#import "choices.typ": correct-entries, is-ticked
 
 /// The figure and the items of a side block in reading order: the left column, then the right.
 #let reading-order(side) = if side.position == "left" { (side.figure,) + side.items } else { side.items + (side.figure,) }
@@ -87,6 +87,7 @@
         if "key" in item.page_break { pending = true }
         let shown = if "result" in item { (inline-text(item.result, theme),) } else { () }
         shown += answers.at(item.id, default: ()).map(answer-content)
+        shown += item.work.filter(is-ticked).map(field => correct-entries(field, ir.labels, theme)).join(default: ())
         if shown.len() > 0 {
           lines.push((label: item.printed, shown: shown, new-page: pending))
           pending = false

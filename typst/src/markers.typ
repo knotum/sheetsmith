@@ -125,10 +125,10 @@
 #let grid-marker(key, edge) = [#metadata((..key, edge: edge))<sheetsmith-grid>]
 
 /// Something in the work field `key` that never breaks and is larger than its room, as a marker for the CLI
-/// (layout/oversize at the field); nothing when it fits. `what` names it: "starter" (with its `line`), "x", "y" or
-/// "grid"; `side` is the dimension compared.
-#let misfit-marker(key, what, needed, room, side: "width", line: none) = if needed > room + width-tolerance {
-  let at = if line != none { (line: line) }
+/// (layout/oversize at the field); nothing when it fits. `what` names it: "starter" or "entry" (an option or a
+/// statement), with `nth`, the starter's line or the entry from 1, "x", "y" or "grid"; `side` is the dimension compared.
+#let misfit-marker(key, what, needed, room, side: "width", nth: none) = if needed > room + width-tolerance {
+  let at = if nth != none { (nth: nth) }
   place(top + left, [
     #metadata((..key, what: what, side: side, needed: needed / 1pt, room: room / 1pt, ..at))<sheetsmith-misfit>
   ])

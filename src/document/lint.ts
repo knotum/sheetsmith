@@ -23,8 +23,8 @@
  *   an author meant as a gap would print its answer there (spec: _Rules of the arc_, "not in alt text").
  * - `lint/missing-solution`: a part without `solution` that owns no gap. It needs the parsed gaps and their owners,
  *   so it runs on the IR (`missingSolutions`), after the builder has assigned them (spec: _Gaps_, "Ownership"). A
- *   `choices`, `truefalse` or `matching` field will exempt a part too; those fields come with slice C1, which adds
- *   them to this rule.
+ *   `choices` or `truefalse` field, whose correct boxes the solution variant crosses, exempts a part too; so will
+ *   `matching` once it exists.
  */
 import { readFileSync } from "node:fs";
 import path from "node:path";
@@ -509,13 +509,16 @@ function gapsInStrings(
 }
 
 /**
- * `lint/missing-solution` for every part of `ir` (built from `yaml`) without a solution that owns no gap: the solution
- * variant would show nothing for it.
+ * `lint/missing-solution` for every part of `ir` (built from `yaml`) without a solution that owns no gap and has no
+ * `choices` or `truefalse` field: the solution variant would show nothing for it.
  */
 export function missingSolutions(ir: Ir, yaml: YamlFile): Diagnostic[] {
   const owners = gapOwners(ir);
   return [...partsOf(ir)].flatMap(({ part, path: where }) => {
-    if (part.solution !== undefined || owners.has(part.id)) return [];
+    const ticked = part.work.some(
+      ({ type }) => type === "choices" || type === "truefalse",
+    );
+    if (part.solution !== undefined || owners.has(part.id) || ticked) return [];
     return [
       {
         code: "lint/missing-solution",

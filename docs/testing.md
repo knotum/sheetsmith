@@ -184,7 +184,10 @@ What the tests guard, on which layer, and how to run them. The rules for adding 
     (`schema/starter-too-long`), `ruling: mm` (`schema/not-in-this-slice`), `graph: fill`, a height above 2000 mm
     and a blank starter (`schema/wrong-type`), an option of another type (`schema/unknown-key`), and a gap in an axis label
     (`lint/gap-in-axis-label`) or in a starter (`lint/gap-in-string`). `schema/misplaced-fill` (lab slice C2) has two:
-    `fill` before another field and `fill` beside a figure.
+    `fill` before another field and `fill` beside a figure. Choices and true/false statements (lab slice C1b) have one
+    fixture per rule: a single option, five columns, two correct options without `multiple` and none with it
+    (`schema/wrong-type`), a statement without `correct` (`schema/missing-field`), and a gap in a statement and in a
+    label (`lint/gap-in-choice`). That such a part needs no solution is shown by `quick-check`, which checks clean.
 - **Render** (Vitest with the pinned Typst, `*.render.test.ts`): builds fixture documents and reads the PDFs back -
   text, bytes, fonts and layout markers - with `unpdf` (`test/pdf.ts`; the text as the PDF maps it, without pdf.js's
   Unicode normalisation, which would read µ as μ; fonts by the `/FontName` of their descriptors, as `pdffonts` would
@@ -300,7 +303,10 @@ What the tests guard, on which layer, and how to run them. The rules for adding 
     none of an earlier build); and `broken`, a figure whose SVG is not well-formed (`render/figure-file` at the
     place Typst's SVG reader names in it, no PDF either). Lab slice C1a adds `widecode`, a starter line wider than its
     row although it could break at its spaces (`layout/oversize` at the field in `write` and `compact`), and two axis
-    labels without room, one too wide and one too high (at the field, in `write` only).
+    labels without room, one too wide and one too high (at the field, in `write` only). Lab slice C1b adds
+    `widechoice`, a word wider than its option's column, a formula wider than its statement's and statements taller
+    than a page (at the field in `write`, `compact` and `solution`, the last at the part in `write`), while a longer
+    option that wraps is not reported.
   - **Ruled areas and code rows** (same file, lab slice C1a): in `plot`'s `write`, the layout markers at the corners of
     each ruled area give 32 × 8 cells of 5 mm for `squares: 40mm`, 32 × 16 for `graph: 80mm`, whose axes cross at
     column 16 and row 8, and 32 × 18 for `dots: fill`. The code field prints rows 1 to 6 with the starter on row 1 in
@@ -345,6 +351,13 @@ What the tests guard, on which layer, and how to run them. The rules for adding 
     needle it may not show, the student IR holds none, and the positive controls find the solution's, the results' and
     the gaps' needles in `solution`, the results' and the gaps' in `key`, and the answer spec's, the hint's and the
     mistake's in the full IR. Its mutation probes are recorded in the test file.
+
+    Choices and true/false statements (lab slice C1b) need another test, as a crossed box is no word to search for: a
+    document in English and in German is built twice outside git with the same stamp, the second time with every
+    `correct` inverted. The student IR and the PDFs of `write` and `compact` must be byte-identical. As the positive
+    control, the alt text of the crossed boxes in `solution`, counted in the bytes, and the lines of the `key` change
+    with the answers, and `write` has no crossed box. The same test holds the order in `solution`: a solution stands
+    where the removed field between two others was, or after the prompt. The look of the boxes is checked by hand.
 
 ## Test contract
 

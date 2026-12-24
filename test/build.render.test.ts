@@ -370,7 +370,7 @@ it("every document of the fixture content root builds, figures too (slice B5)", 
     [
       ...rendered,
       ...["fall", "coil", "line", "stretch", "sketches"],
-      ...["example-1", "example-1-de", "glyphs", "plot", "rest"],
+      ...["example-1", "example-1-de", "glyphs", "plot", "rest", "quick-check"],
     ].sort(),
   );
 });
@@ -883,6 +883,20 @@ it("an oversize part or gap fails with layout/oversize at its place", async () =
         at: `documents/physics/tall/document.yaml:${at ?? ""}`,
       })),
     ),
+    // Fields to tick (lab slice C1b), in every variant that draws them; the prompt is part of the unit in write only.
+    ...["write", "compact", "solution"].flatMap((variant) =>
+      [
+        variant === "write"
+          ? ["29:7", `^part "many" .* in write: its prompt with its first`]
+          : ["33:9", `^part "many" .* in ${variant}: its work field 1 is`],
+        ["15:9", `in entry 2 in part "options" is .* in ${variant}$`],
+        ["26:11", `in entry 1 in part "statements" is .* in ${variant}$`],
+      ].map(([at, message]) => ({
+        code: "layout/oversize",
+        message: expect.stringMatching(new RegExp(message ?? "")) as string,
+        at: `documents/physics/widechoice/document.yaml:${at ?? ""}`,
+      })),
+    ),
     // The starter's line at its field, also in compact; the axis labels in write, the only variant with the graph.
     ...[
       ["write", "15:11", "line 2 of the starter", "wide"],
@@ -948,6 +962,7 @@ it("an oversize part or gap fails with layout/oversize at its place", async () =
     "oversize, solution",
     "oversize, key",
     "tall, key",
+    "widechoice, key",
     "widecode, solution",
     "widecode, key",
     "widegap, solution",

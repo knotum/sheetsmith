@@ -41,6 +41,7 @@
  *   `position` alone; refused, the rule can be loosened later without breaking a document.
  * - `lint/gap-in-axis-label`: a graph's `x` and `y` (docs/specs/lab.md, slice C1a). `compact` leaves the field out,
  *   and the gap would go with it.
+ * - `lint/gap-in-choice`: the texts and the label of `choices` and `truefalse` (docs/specs/lab.md, slice C1b).
  *
  * Tables and notes (slice B4) are blocks like a text item: their cells, captions, titles and text take the gap policy
  * of where they stand, and in a solution they refuse gaps like every solution block. A table's `align` is written out
@@ -177,6 +178,15 @@ const IN_AXIS_LABEL: GapPolicy = {
     code: "lint/gap-in-axis-label",
     message: "a gap in the label of an axis",
     hint: String.raw`The compact variant leaves the graph out, so the gap would be missing there: ask for the label in the prompt and leave x or y out, or put the gap in the prompt. A literal {{ is \{{.`,
+  },
+};
+
+/** The gap policy of a field of options or statements, its label too: the boxes are what a student fills in. */
+const IN_CHOICE: GapPolicy = {
+  refuse: {
+    code: "lint/gap-in-choice",
+    message: "a gap in a field of choices or true/false statements",
+    hint: String.raw`Students tick a box here and write nothing: put the gap in the prompt, or write the text without it. A literal {{ is \{{.`,
   },
 };
 
@@ -493,10 +503,28 @@ class IrBuilder {
   }
 
   private field(field: WorkField, at: Path, gaps: GapPolicy): IrWorkField {
+    const ticked = "choices" in field || "truefalse" in field;
     const label = optional(
       "label",
-      field.label && this.inlineOf(field.label, [...at, "label"], gaps),
+      field.label &&
+        this.inlineOf(field.label, [...at, "label"], ticked ? IN_CHOICE : gaps),
     );
+    if ("choices" in field) {
+      const { choices, columns = 1 } = field;
+      return {
+        type: "choices",
+        choices: this.entries(choices, [...at, "choices"]),
+        columns,
+        ...label,
+      };
+    }
+    if ("truefalse" in field) {
+      return {
+        type: "truefalse",
+        truefalse: this.entries(field.truefalse, [...at, "truefalse"]),
+        ...label,
+      };
+    }
     if ("lines" in field)
       return { type: "lines", lines: field.lines, ...label };
     if ("box" in field) return { type: "box", box: field.box, ...label };
@@ -527,6 +555,17 @@ class IrBuilder {
       ),
       ...label,
     };
+  }
+
+  /** The options of a choice, or statements. */
+  private entries(
+    entries: readonly { text: InlineSource; correct: boolean }[],
+    at: Path,
+  ): { text: InlineRoot; correct: boolean }[] {
+    return entries.map(({ text, correct }, index) => ({
+      text: this.inlineOf(text, [...at, index, "text"], IN_CHOICE),
+      correct,
+    }));
   }
 
   /** A text solution becomes one text block, so the renderer reads one form. */

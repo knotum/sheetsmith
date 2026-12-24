@@ -226,7 +226,8 @@ const partShape = {
 
 /**
  * The rules of a part's fields (spec: _Work fields_): `fill` takes the rest of the page, so a field after it would have
- * no room, and beside a figure (`beside`) it has no meaning, as a side block is one unbreakable unit; a starter has at most as many lines as its field has rows.
+ * no room, and beside a figure (`beside`) it has no meaning, as a side block is one unbreakable unit; a starter has at most as many lines as its field has rows;
+ * and exactly one option of `choices` is correct, with `multiple` at least one.
  */
 function fieldRules(
   value: { readonly work?: z.output<typeof work> | undefined },
@@ -252,6 +253,23 @@ function fieldRules(
         hint: beside
           ? "A side block is printed on one page as a whole: give this field a size (lines: 4, box: 40mm), or move the part after the block."
           : "fill extends a field to the bottom margin, so no field can follow it: give this field a size (lines: 4, box: 40mm), or move it to the end.",
+      } satisfies RefinementParams,
+    });
+  });
+  fields.forEach((field, index) => {
+    if (!("choices" in field)) return;
+    const correct = field.choices.filter((entry) => entry.correct).length;
+    if (correct === 1 || (field.multiple === true && correct > 0)) return;
+    context.addIssue({
+      code: "custom",
+      path: [...at(index), "choices"],
+      message:
+        correct === 0
+          ? "no option is correct"
+          : `${correct} options are correct, but only one may be`,
+      params: {
+        code: "wrong-type",
+        hint: "Mark the correct option with correct: true. For more than one, add multiple: true beside choices and say so in the prompt.",
       } satisfies RefinementParams,
     });
   });

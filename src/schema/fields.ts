@@ -1,7 +1,7 @@
 /**
  * Work fields: the writing space of a part (spec: _Work fields_). A field is a map with exactly one type key plus
- * that type's options: writing lines, an empty box, and (docs/specs/lab.md, slice C1a) dots, squares, a graph and rows
- * for code; the other types come later. Field geometry (pitch, strokes, colours) comes from the theme's tokens, so a
+ * that type's options: writing lines, an empty box, and (docs/specs/lab.md, slices C1a and C1b) dots, squares, a graph,
+ * rows for code, choices and true/false statements; the other types come later. Field geometry (pitch, strokes, colours) comes from the theme's tokens, so a
  * field holds only its size, what is printed in it and an optional `label`.
  */
 import { z } from "zod";
@@ -11,12 +11,10 @@ import type { RefinementParams } from "./validate.ts";
 import { fill, inline, length, plain } from "./values.ts";
 
 const LATER_FIELDS = Object.fromEntries(
-  ["table", "canvas", "choices", "truefalse", "matching"].map(
-    (key): [string, LaterKey] => [
-      key,
-      { slice: "C1", what: "the remaining work fields" },
-    ],
-  ),
+  ["table", "canvas", "matching"].map((key): [string, LaterKey] => [
+    key,
+    { slice: "C1", what: "the remaining work fields" },
+  ]),
 );
 
 /** The sizes of the fields and the descriptions of their options; the IR schema (`src/ir/schema.ts`) reuses them. */
@@ -71,6 +69,48 @@ export const codeRows = z
     "Numbered rows for handwritten code: how many, a whole number from 1 to 200. The pitch comes from the theme.",
   );
 
+const choices = z
+  .array(
+    z.strictObject({
+      text: inline.describe(
+        "The option as printed beside its box (inline text without a gap).",
+      ),
+      correct: z
+        .boolean()
+        .default(false)
+        .describe("Whether the option is correct. Default false."),
+    }),
+  )
+  .min(2)
+  .max(8)
+  .describe(
+    "Options to tick: 2 to 8 entries { text, correct }, printed in this order. Exactly one is correct, or with multiple: true at least one.",
+  );
+
+const truefalse = z
+  .array(
+    z.strictObject({
+      text: inline.describe(
+        "The statement to judge (inline text without a gap).",
+      ),
+      correct: z
+        .boolean()
+        .describe("Whether the statement is true: correct: true or false."),
+    }),
+  )
+  .min(1)
+  .describe(
+    "Statements to mark as true or false: a list of entries { text, correct }, printed in this order.",
+  );
+
+export const choiceColumns = z
+  .int()
+  .min(1)
+  .max(4)
+  .describe(
+    "How many columns the options are printed in, from 1 (the default) to 4; they run down each column.",
+  );
+
 export const FIELD_LABEL =
   'A bold lead-in such as "Observation:", at the start of the first writing line or above the area.';
 
@@ -103,6 +143,8 @@ export const workField = oneKeyObject({
     squares: squaresHeight,
     graph: graphHeight,
     code: codeRows,
+    choices,
+    truefalse,
   },
   options: { label: inline.optional().describe(FIELD_LABEL) },
   own: {
@@ -142,10 +184,19 @@ export const workField = oneKeyObject({
           "Code printed on the first rows as written, one line per row, also in the compact variant. Write it as a block scalar (starter: |).",
         ),
     },
+    choices: {
+      multiple: z
+        .boolean()
+        .optional()
+        .describe(
+          "Whether several options may be correct. Default false. It is not printed: say in the prompt how many to tick.",
+        ),
+      columns: choiceColumns.optional(),
+    },
   },
   later: LATER_FIELDS,
   description:
-    "A writing space: { lines: 4 }, { box: 40mm }, { dots: 40mm }, { squares: 40mm }, { graph: 80mm } or { code: 6 }, optionally with a label. Only the last field of a part may be fill.",
+    "A writing space: { lines: 4 }, { box: 40mm }, { dots: 40mm }, { squares: 40mm }, { graph: 80mm } or { code: 6 }, or boxes to tick: choices or truefalse with a list of { text, correct }. Optionally with a label. Only the last field of a part may be fill.",
   twoOfThem: "Two fields are a list: work: [{ lines: 3 }, { box: 40mm }].",
   id: "work_field",
 });

@@ -38,9 +38,14 @@ theme functions, header bar, logo and accent mark, theme assets, C4 reference pa
 | L-08 | **`extends`.** `null`, a built-in name (`^[a-z0-9_-]+$`) or a path relative to the directory of the `tokens.json` that names it. A theme that extends may omit any token; the theme at the end of the chain is complete. A path is never absolute, and from a theme inside the content root it leads, links followed, to a theme inside it. Cycles are found by real path. |
 | L-09 | **Print lint** runs when a theme is loaded, so in `check` and `build`. Blackness is compared unrounded, with room only for floating-point error (10⁻¹²): `#999999`, exactly 0.40, passes, `#9a9999` (0.399) fails. Lengths compare in points the same way. **Departure from core:** `color.text` is held to the same blackness, so white text on white paper fails; `lint.allow` accepts it like any other. Apart from the lint, and not to be allowed, `field.grid` and `field.line-pitch` are at least 1 mm (`theme/wrong-type`): a tiny pitch would draw lines without end. |
 | L-10 | **Letter** stays a build input (config `paper`, `--paper`), never a token or document field. |
-| L-11 | **True/false in the key** (C1b) lists the locale's words in statement order, not "correct texts only": no text marks a statement as false. |
+| L-11 | **True/false in the key** (C1b) lists the locale's words (`choice.true`, `choice.false`) in statement order, not "correct texts only": no text marks a statement as false. |
 | L-12 | **Column widths** are checked as the local branch `column-oversize` does it, taken over ahead of C1a: see [Words wider than their column](#words-wider-than-their-column). |
 | L-13 | **What moves with a `fill` field.** Core moves the part. So the prompt, all earlier fields and the minimum are one unit when they fit on a page together with the headings, given values (also the document's, before the first problem) and short texts that move with them. When they do not, the part breaks as any other does (prompt with first field, then field by field) and the `fill` field moves alone; otherwise a part that is legal without `fill`, such as `lines: 30` before the last field, could not be built. A single field whose minimum does not fit with its prompt fails with `layout/oversize`. Reversible: it changes page breaks only. |
+| L-14 | **Box.** A square of `field.grid` on the text's first line, an image with alt text rather than a font glyph. Its edge is `stroke.field` in `color.text`, not `color.field-line`: it is a control to find, and grey at the print lint's limit has a contrast below 3 : 1. The cross is `stroke.rule` in `highlight.color`; its shape, not its colour, carries the mark. |
+| L-15 | **Accessible structure.** Options are a PDF list with the box as the item's label, statements a table with the head "Statement, True, False", so each box is announced with its text or word. The alt text says only "Empty box" or "Crossed box", the same for every entry, and comes from the locale (`choice.empty`, `choice.crossed`). The boxes are for print: no form fields. |
+| L-16 | **Order.** Entries are printed as written, never shuffled. With `columns` they run down each column, so each column is one list and is read as it looks. In the key, texts are separated by semicolons and the words of one `truefalse` field by commas, so the field stays one group. |
+| L-17 | **`multiple` is a rule, not a mark.** It only decides how many entries may be correct; it is printed nowhere and stays out of the IR, so the prompt has to say how many crosses to make. |
+| L-18 | **No gap in the label of these fields.** `compact` prints this label but no other field's; the refusal keeps one rule for the whole field and can be lifted later. |
 
 ## Reference fixture
 
@@ -160,20 +165,42 @@ Order: C1a → C2 → C3 → C1b. C3 shares no file with the others. Shared file
   - [x] A theme of three lines (`extends`, one colour) builds the fixture; its unsafe colour fails until allowed.
   - [x] With `--paper letter` the fixture has 33 grid columns and its `fill` ends between 256.4 and 261.4 mm.
 
-**C1b - Choices and true/false.** _(outline; after C2)_
+**C1b - Choices and true/false.** _(after C2)_
 
-- `choices`: 2 to 8 entries `{ text, correct }` (`correct` defaults to `false`), `multiple` (default `false`),
-  `columns` 1 to 4 (default 1). Exactly one entry is correct, with `multiple` at least one, else `schema/wrong-type`.
-  `truefalse`: at least one `{ text, correct }`, `correct` required; new locale keys `true` and `false`.
-- A drawn box of `field.grid` (no font glyph) stands before each choice text; a true/false statement has one box under
-  each word. `write` and `compact` show empty boxes; `solution` crosses the correct box and highlights a correct
-  choice text; `key` lists correct choice texts and, for true/false, the words in order (L-11).
-- The student IR holds `text` only, and its closed schema rejects `correct`. Either field exempts its part from
-  `lint/missing-solution`. A choice or statement text holds no gap (`lint/gap-in-choice`).
+- _Technique:_ `choices` and `truefalse` move from `LATER_FIELDS` to `types`; the rule on correct entries joins the
+  part's field rules; the IR's two forms differ in the entries (`correct` in the full form only); `studentIr` names
+  `text` alone; `typst/src/choices.typ` draws both fields, `part.typ` places them, `key.typ` lists them; the locale
+  group `choice` holds the words and the boxes' alt texts.
+- _Format:_
+  - `choices`: 2 to 8 entries `{ text, correct }`, `correct` defaults to `false`; `multiple` (default `false`);
+    `columns` 1 to 4 (default 1). Exactly one entry is correct, with `multiple` at least one, else
+    `schema/wrong-type` at `choices`.
+  - `truefalse`: at least one `{ text, correct }`; `correct` is required, so a forgotten one is no "false".
+  - Entry texts are inline text. They and the field's `label` hold no gap (`lint/gap-in-choice`), references do work.
+  - Either field exempts its part from `lint/missing-solution`. Neither takes `fill`.
+- _Rules:_
+  - Variants: `write` and `compact` draw the field with its label and empty boxes. `solution` crosses the correct box,
+    or for a statement the box of the correct word, and highlights a correct choice text. `key` lists, after the
+    result and the gap answers, each field in order: its correct choice texts or its words (L-11, L-16).
+  - Mixed fields: the fields a variant draws stay in the author's order. In `solution` the solution and result stand
+    once where the first removed field was; without a removed field they follow the prompt, before the options, as
+    core's _Solution placement_ says. A `lines` field after the options puts the reasoning below them.
+  - Breaking: a field never splits, however tall; one taller than a page fails with `layout/oversize`. The prompt
+    stays with the first field drawn.
+  - Width: a word, formula or inline code wider than its option's or statement's room fails with `layout/oversize` at
+    the field, naming the entry, in every variant that draws it. Longer texts wrap beside their box.
+- _Check:_ `--png` of `fixtures/content/documents/maths/quick-check` in all variants.
+- _Tests:_ a negative fixture per rule; the byte test below in German and English; the words and marks in `solution`
+  and `key` as its positive control; the order in a part with mixed fields; a render fixture for a wide word and a
+  field taller than a page.
 - _Acceptance criteria:_
-  - [ ] The student IR and the `write` and `compact` PDF bytes stay the same when every `correct` is inverted.
-  - [ ] The leak probe (cross the correct boxes in `write`) makes that test fail.
-  - [ ] `solution` and `key` show the marks and lines above for a fixture with both fields.
+  - [x] With a fixed revision, `ir.student.json` and the `write` and `compact` PDFs stay byte-identical when every
+        `correct` is inverted, while `solution` and `key` differ. The fixture has a single choice of two options, a
+        multiple choice of mixed ones and statements, so the inverted document is valid too.
+  - [x] The leak probe makes that test fail: `correct` passed through the projection and the student schema, so that
+        `write` crosses the boxes. (Changing the template alone proves nothing: its data has no answer.)
+  - [x] `solution` and `key` show the marks and lines above in both languages.
+  - [x] Every variant passes Typst's PDF/UA-1 check; the boxes are figures with alt text in a list or a table.
 
 ## New error codes
 

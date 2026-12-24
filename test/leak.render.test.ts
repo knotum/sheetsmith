@@ -49,11 +49,23 @@
  * Mutation probe (docs/specs/lab.md, slice C1a): appending the sentinel of a part's result to the starter of its code
  * field in the student form (`part` in `src/ir/student.ts`) leaks QXRESFIELD into the student IR and the text layer of
  * write and compact: the write and compact rows and the student IR test fail (3 failed, 13 passed).
+ *
+ * Mutation probe (docs/specs/lab.md, slice C1b): passing `correct` through the projection (`entry` in
+ * `src/ir/student.ts`) and the student schema crosses the correct boxes in write and compact: both choices tests fail in
+ * both languages, the first naming the student IR, write and compact (4 failed, 16 passed). Through the projection
+ * alone, the closed schema stops the build.
  */
-import { cpSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import {
+  cpSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { toolDir } from "../src/paths.ts";
 import { buildContent, type BuildReport } from "../src/render/build.ts";
@@ -187,6 +199,121 @@ it("the same searches find the sentinels where they belong", async () => {
       sentinels.gaps.map((text) => `${text} in the text layer`),
     ),
   );
+});
+
+/**
+ * docs/specs/lab.md, slice C1b _Acceptance_: which box is correct reaches no student variant. A document is built twice
+ * outside git with the same stamp, the second time with every `correct` inverted, which stays valid: the student IR and
+ * the PDFs of write and compact must not change by a byte, so they tell nothing about the answers. The solution and the
+ * key are the positive control. The first part has a removed field between two others, where its solution belongs; the
+ * second has none, so its solution follows the prompt.
+ */
+describe.each([
+  { lang: "en", words: ["True", "False"], crossed: "Crossed box" },
+  { lang: "de", words: ["Wahr", "Falsch"], crossed: "Angekreuztes Kästchen" },
+])("choices and true/false statements, $lang", ({ lang, words, crossed }) => {
+  const [yes = "", no = ""] = words;
+  const content = mkdtempSync(path.join(tmpdir(), "sheetsmith-choices-"));
+  const document = (first: boolean) => `schema: 1
+kind: worksheet
+lang: ${lang}
+title: QXTITLE
+subject: physics
+level: { from: 9 }
+topic: QXTOPIC
+items:
+- part:
+    id: mixed
+    prompt: QXPROMPT
+    work:
+    - choices: [{ text: QXONE, correct: ${first} }, { text: QXTWO, correct: ${!first} }]
+      label: QXLABEL
+    - lines: 1
+    - truefalse: [{ text: QXTHREE, correct: ${first} }, { text: QXFOUR, correct: ${first} }, { text: QXFIVE, correct: ${!first} }]
+    solution: QXSOLUTION
+- part:
+    id: several
+    prompt: QXPROMPT
+    work:
+      choices: [{ text: QXSIX, correct: ${first} }, { text: QXSEVEN, correct: ${!first} }, { text: QXEIGHT, correct: ${first} }]
+      multiple: true
+      columns: 2
+    solution: QXSOLUTION
+`;
+  const built = async (first: boolean) => {
+    const root = path.join(content, String(first));
+    const folder = path.join(root, "documents", "physics", "ticks");
+    mkdirSync(folder, { recursive: true });
+    cpSync(
+      path.join(toolDir, "fixtures/content/sheetsmith.config.yaml"),
+      path.join(root, "sheetsmith.config.yaml"),
+    );
+    writeFileSync(path.join(folder, "document.yaml"), document(first));
+    const { diagnostics, outputs } = await buildContent({
+      cwd: root,
+      variants,
+      png: false,
+    });
+    expect(diagnostics).toEqual([]);
+    const pdf = (variant: Variant) =>
+      outputs.find((output) => output.variant === variant)?.pdf ?? "";
+    const texts = async (variant: Variant) =>
+      (await pdfText(pdf(variant))).replace(/\s+/g, " ");
+    return { root, pdf, texts };
+  };
+  let original: Awaited<ReturnType<typeof built>>;
+  let inverted: Awaited<ReturnType<typeof built>>;
+  beforeAll(async () => {
+    vi.stubEnv("SHEETSMITH_REVISION", "1a2b3c4");
+    vi.stubEnv("SHEETSMITH_DATE", "2026-01-31");
+    original = await built(true);
+    inverted = await built(false);
+  });
+  afterAll(() => {
+    vi.unstubAllEnvs();
+    rmSync(content, { recursive: true, force: true });
+  });
+
+  it("inverting every answer changes no file a student gets", () => {
+    const files = ({ root, pdf }: typeof original) => ({
+      ir: path.join(root, "build/ticks/ir.student.json"),
+      write: pdf("write"),
+      compact: pdf("compact"),
+    });
+    const [before, after] = [files(original), files(inverted)];
+    const names = ["ir", "write", "compact"] as const;
+    expect(
+      names.filter(
+        (name) => !readFileSync(after[name]).equals(readFileSync(before[name])),
+      ),
+    ).toEqual([]);
+  });
+
+  it("the solution crosses the boxes in the author's order, the key lists the answers", async () => {
+    const solution = await original.texts("solution");
+    expect(solution.match(/QX(?!T[IO])[A-Z]+/g)).toEqual(
+      "PROMPT LABEL ONE TWO SOLUTION THREE FOUR FIVE PROMPT SOLUTION SIX SEVEN EIGHT"
+        .split(" ")
+        .map((word) => `QX${word}`),
+    );
+    // One cross per statement and correct option; Typst writes its alt text twice, in the structure tree and at the image.
+    const alt = /[\u0080-\uffff]/.test(crossed)
+      ? `feff${Buffer.from(crossed, "utf16le").swap16().toString("hex")}`
+      : `(${crossed.toLowerCase()})`;
+    const crosses = ({ pdf }: typeof original, variant: Variant) =>
+      pdfBytes(pdf(variant)).toLowerCase().split(alt).length - 1;
+    expect([
+      crosses(original, "solution"),
+      crosses(inverted, "solution"),
+      crosses(original, "write"),
+    ]).toEqual([12, 10, 0]);
+    expect(await original.texts("key")).toContain(
+      `a) QXONE; ${yes}, ${yes}, ${no} b) QXSIX; QXEIGHT`,
+    );
+    expect(await inverted.texts("key")).toContain(
+      `a) QXTWO; ${no}, ${no}, ${yes} b) QXSEVEN`,
+    );
+  });
 });
 
 /**
