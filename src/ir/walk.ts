@@ -35,12 +35,12 @@ import type {
 } from "./schema.ts";
 
 /**
- * What the checks and the staging read of an image file, wherever it is shown: an item, one of a row or a side block, a
- * solution's or the canvas of a part's work.
+ * What the checks, the staging and a copy read of an image file, wherever it is shown: an item, one of a row or a side
+ * block, a solution's or the canvas of a part's work.
  */
 export type IrFigureFields = Pick<
   Extract<IrSolutionItem, { type: "figure" }>,
-  "src" | "styled"
+  "src" | "styled" | "source" | "license"
 >;
 
 /** A plot in the same places. */

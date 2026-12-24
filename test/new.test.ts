@@ -3,6 +3,7 @@
  * the way leaves the disk as it was. Every case runs the command on a real temporary folder.
  */
 import {
+  cpSync,
   mkdirSync,
   mkdtempSync,
   readdirSync,
@@ -226,7 +227,230 @@ it.each([
   },
 );
 
+const fixtures = path.join(toolDir, "fixtures/content/documents");
+
 it.each([
+  { fixture: "sketches", image: "figures/bands.png" },
+  // Only the solution shows this one; the other image is a canvas.
+  { fixture: "drawing", image: "figures/lens-rays.svg" },
+])(
+  "a copy of $fixture holds the text and the named images only, and can be edited alone",
+  ({ fixture, image }) => {
+    const original = path.join(fixtures, "physics", fixture);
+    const folder = `a/documents/physics/${fixture}`;
+    given({
+      "a/sheetsmith.config.yaml": config(
+        "subjects:\n  physics: { en: Natural science, de: Naturkunde }\n",
+      ),
+    });
+    cpSync(original, path.join(dir, folder), { recursive: true });
+    given({
+      [`${folder}/.env`]: "mine",
+      [`${folder}/figures/spring.py`]: "mine",
+      [`${folder}/notes.txt`]: "mine",
+    });
+    const before = tree();
+    const from = `${folder}/document.yaml`;
+    const args = ["physics/copy", "--root", "b", "--from", from];
+    expect(newDocument(args, dir)).toBe(0);
+    expect(tree().filter((entry) => /^a\b/.test(entry))).toEqual(before);
+
+    const copy = path.join(dir, "b/documents/physics/copy");
+    const files = readdirSync(original, { recursive: true, encoding: "utf8" });
+    expect(files).toContain(image);
+    expect(readdirSync(copy, { recursive: true }).sort()).toEqual(files.sort());
+    for (const file of files.filter((name) => name.includes("."))) {
+      expect(readFileSync(path.join(copy, file))).toEqual(
+        readFileSync(path.join(original, file)),
+      );
+    }
+    expect(checkContent({ cwd: path.join(dir, "b") }).diagnostics).toEqual([]);
+    expect(
+      readFileSync(path.join(dir, "b/sheetsmith.config.yaml"), "utf8"),
+    ).toContain("physics: { en: Natural science, de: Naturkunde }");
+
+    const edited = path.join(copy, "document.yaml");
+    writeFileSync(edited, `${readFileSync(edited, "utf8")}# mine\n`);
+    const after = tree();
+    expect(() => newDocument(args, dir)).toThrow("already exists");
+    expect(tree()).toEqual(after);
+  },
+);
+
+const sheet = (figure = "") => `# A comment to keep
+schema: 1
+kind: worksheet
+title: Summen
+subject: maths
+topic: Addition
+level: { from: 5 }
+items:
+${figure}  - part: { id: z, prompt: Rechne., solution: '5' }
+`;
+const picture = (src: string, more = ", source: own, license: MIT") =>
+  sheet(`  - figure: { src: ${src}, alt: A box${more} }\n`);
+const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="9" height="9"/>';
+const source = "a/documents/maths/old";
+const german = config("lang: de-CH\nsubjects:\n  maths: { de: Rechnen }\n");
+
+it("a copy in a new root takes the original's language and subject name", () => {
+  given({
+    "a/sheetsmith.config.yaml": german,
+    [`${source}/document.yaml`]: sheet(),
+  });
+  const from = `${source}/document.yaml`;
+  expect(newDocument(["maths/x", "--root=b", "--from", from], dir)).toBe(0);
+  const report = checkContent({ cwd: path.join(dir, "b") });
+  expect(report.diagnostics).toEqual([]);
+  expect(
+    report.irs.map(({ meta, labels }) => [meta.lang, labels.subject]),
+  ).toEqual([["de-CH", "Rechnen"]]);
+
+  // The way out of new/from-language: with a lang of its own, that copy goes into a root in another language.
+  const copy = "b/documents/maths/x/document.yaml";
+  given({
+    [copy]: `lang: de-CH\n${sheet()}`,
+    "c/sheetsmith.config.yaml": config("subjects:\n  maths: { de: Mathe }\n"),
+  });
+  expect(newDocument(["maths/x", "--root=c", "--from", copy], dir)).toBe(0);
+  const { irs } = checkContent({ cwd: path.join(dir, "c") });
+  expect(irs.map(({ meta }) => meta.lang)).toEqual(["de-CH"]);
+});
+
+it.each([
+  { from: "license: MIT\n", note: "MIT for the original, none for the copy" },
+  { to: "license: MIT\n", note: "none for the original, MIT for the copy" },
+  { from: "license: MIT\n", to: "license: MIT\n" },
+  { own: "license: CC0-1.0\n", to: "license: MIT\n" },
+])(
+  "a copy from a root with $from to one with $to, own $own, notes: $note",
+  ({ from = "", to, own = "", note }) => {
+    const text = own + sheet();
+    given({
+      "a/sheetsmith.config.yaml": german + from,
+      [`${source}/document.yaml`]: text,
+      ...(to && { "b/sheetsmith.config.yaml": german + to }),
+    });
+    const args = ["maths/x", "--root=b", "--from", `${source}/document.yaml`];
+    expect(newDocument(args, dir)).toBe(0);
+    if (note === undefined) expect(stdout).not.toContain("note:");
+    else expect(stdout).toContain(note);
+    // The note is all: no file gains or loses a licence.
+    const written = (name: string) =>
+      readFileSync(path.join(dir, "b", name), "utf8");
+    expect(written("documents/maths/x/document.yaml")).toBe(text);
+    expect(written("sheetsmith.config.yaml").includes("license")).toBe(
+      to !== undefined,
+    );
+  },
+);
+
+it.each([
+  { name: "a missing file", from: "a/none.yaml", code: "new/from-file" },
+  { name: "a folder", from: source, code: "new/from-file" },
+  {
+    name: "a document.yaml outside a content root",
+    files: { "b/documents/maths/old/document.yaml": sheet() },
+    from: "b/documents/maths/old/document.yaml",
+    code: "new/from-file",
+  },
+  {
+    name: "a linked document.yaml",
+    files: { "a/documents/maths/link/document.yaml": "->../old/document.yaml" },
+    from: "a/documents/maths/link/document.yaml",
+    code: "new/from-file",
+  },
+  {
+    name: "a worksheet behind a linked folder",
+    files: { "a/documents/maths/link": "->old" },
+    from: "a/documents/maths/link/document.yaml",
+    code: "new/from-file",
+  },
+  { name: "another subject", args: ["art/x"], code: "new/from-subject" },
+  { name: "a taken slug", args: ["maths/old"], code: "new/exists" },
+  {
+    // Not the missing German name: adding it would be in vain.
+    name: "a root in another language and no lang",
+    files: { "b/sheetsmith.config.yaml": maths },
+    args: ["maths/x", "--root", "b"],
+    code: "new/from-language",
+  },
+  { name: "an invalid original", text: "a: 1\n", code: "schema/unknown-key" },
+  {
+    name: "an image beside the worksheet's folder",
+    files: { "a/documents/maths/box.svg": svg },
+    text: picture("../box.svg"),
+    code: "new/from-figure",
+  },
+  {
+    name: "a hidden image",
+    files: { [`${source}/.git/box.svg`]: svg },
+    text: picture(".git/box.svg"),
+    code: "new/from-figure",
+  },
+  {
+    name: "a linked image",
+    files: { [`${source}/box.svg`]: svg, [`${source}/link.svg`]: "->box.svg" },
+    text: picture("link.svg"),
+    code: "new/from-figure",
+  },
+  {
+    name: "an image that needs its script",
+    files: { [`${source}/box.svg`]: svg, [`${source}/box.py`]: "" },
+    text: picture("box.svg", ""),
+    code: "new/from-figure",
+  },
+])(
+  "refuses to copy $name: $code, and nothing changes",
+  ({ files = {}, text = sheet(), from, args = ["maths/x"], code }) => {
+    given({
+      "a/sheetsmith.config.yaml": german,
+      [`${source}/document.yaml`]: text,
+      ...files,
+    });
+    const before = tree();
+    const root = args.includes("--root") ? [] : ["--root", "a"];
+    const file = from ?? `${source}/document.yaml`;
+    let codes: string;
+    try {
+      expect(newDocument([...args, ...root, "--from", file], dir)).toBe(1);
+      codes = stdout;
+    } catch (error) {
+      if (!(error instanceof SheetsmithError)) throw error;
+      codes = error.code;
+    }
+    expect(codes).toContain(code);
+    expect(tree()).toEqual(before);
+  },
+);
+
+it("a copy that fails at an image removes the files before it", () => {
+  // The image's path is just short enough for the file system. With a longer slug it is too long.
+  const limit = process.platform === "darwin" ? 1024 : 4096;
+  let folder = "f";
+  while (path.join(dir, source, folder).length < limit - 150) {
+    folder += `/${"f".repeat(50)}`;
+  }
+  given({
+    "a/sheetsmith.config.yaml": german,
+    [`${source}/document.yaml`]: picture(`${folder}/box.svg`),
+    [`${source}/${folder}/box.svg`]: svg,
+  });
+  const copy = (slug: string) =>
+    newDocument(
+      [`maths/${slug}`, "--root=a", "--from", `${source}/document.yaml`],
+      dir,
+    );
+  const before = tree();
+  expect(() => copy("a".repeat(200))).toThrow("ENAMETOOLONG");
+  expect(tree()).toEqual(before);
+  expect(copy("new")).toBe(0);
+});
+
+it.each([
+  ["maths/sums", "--from", ""],
+  ["maths/sums", "--from", "a/document.yaml", "--title", "Mine"],
+  ["maths/sums", "--from", "a/document.yaml", "--lang", "de"],
   [],
   ["sums"],
   ["../maths/sums"],

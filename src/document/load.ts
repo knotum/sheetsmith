@@ -30,6 +30,8 @@ export interface DocumentContext extends LintContext {
 /** A document without errors: its IR, and its page budget, which only the build's page check reads. */
 export interface LoadedDocument {
   readonly ir: Ir;
+  /** Whether the document has no `lang` of its own, so that the config's applies. */
+  readonly inheritsLang: boolean;
   readonly maxPages: PageBudget | undefined;
 }
 
@@ -72,8 +74,9 @@ function loadParsed(
     }
   }
   if (built.ok && findings.length === 0) {
-    const maxPages = validated.value.max_pages;
-    return { ok: true, value: { ir: built.value, maxPages } };
+    const { lang, max_pages: maxPages } = validated.value;
+    const inheritsLang = lang === undefined;
+    return { ok: true, value: { ir: built.value, inheritsLang, maxPages } };
   }
   const diagnostics = [...findings, ...(built.ok ? [] : built.diagnostics)];
   return { ok: false, diagnostics: diagnostics.sort(byLocation) };

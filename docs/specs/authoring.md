@@ -23,6 +23,22 @@ Goal: from a blank folder to a printable worksheet with one command and no file 
 | N-10 | Common subject keys get an English and a German name. Any other key gets its own words as the name, in one language. | `maths` prints “Mathematik” on a German sheet. A key such as `franzoesisch` prints without its umlaut until the config is edited. | Edit the config. |
 | N-11 | No `.gitignore` is written. The tutorial says to ignore `build/` and to keep students out of the repository. | All output lies in `build/`, but every `document.yaml` holds the answers too, so ignoring `build/` would not make a repository safe to share. A folder given with `--root` can also belong to a repository with its own rules. Users of Git add one line. | Write `/build/` to a new root that has no `.gitignore`. |
 
+## Copying a worksheet
+
+Goal: base a worksheet on a fixture or on one's own with one command, `new <subject>/<slug> --from <document.yaml>`.
+The original is only read. The target goes through the same checks, exclusive writes and rollback as the sample.
+
+| # | Decision | Reason and tradeoff | Way back |
+| --- | --- | --- | --- |
+| N-12 | A flag of `new`, not a command of its own. | The rules for the target are the same, and `new` already guards them. | Remove the flag and `src/new/source.ts`. |
+| N-13 | The source is a real `documents/<subject>/<slug>/document.yaml` in a content root with a valid config, and passes the check. No links on the way below the root. | Its config gives the language and the subject's names. An error is fixed once, in the original, instead of in each copy. | Relax `readWorksheet`. |
+| N-14 | `document.yaml` is copied byte for byte, so `--title` and `--lang` are refused with `--from`. | Comments, ids and order stay. The title is changed by hand. A relative editor schema path in a comment can stop working. | Allow an override that edits one line. |
+| N-15 | The subject must be the same. | `subject` is in the text, so another folder would need an edit. | As above. |
+| N-16 | The language must not change. A new root takes the source's tag. In an existing root, a source without `lang` is refused if the config's `lang` differs. | German text would otherwise get English labels. The hint leads to a new root, and to a `lang` line in the copy there, never to an edit of the original, which can be a tracked fixture. This is checked before the subject, so nobody edits the config in vain. It costs a second copy. | Write the line into the copy. |
+| N-17 | A new root takes the subject's names from the source's config, and nothing else. Theme, paper, `header_fields` and licence are the target's. | Names such as “Französisch” cannot be derived from the key. The other settings belong to a root, not to a worksheet. The copy can therefore look different. If the licence in effect changes, a `note:` line names both. No licence is written, because granting one is the user's decision. | Copy more keys. |
+| N-18 | Only image files that a figure names in `src` are copied, including those in solutions, each at the same relative path. | Scripts, notes, hidden files and output stay behind. A photo keeps its metadata in the copy. The build removes it from the PDFs, as before. | None needed. |
+| N-19 | An image outside the worksheet's folder, behind a link or in a hidden folder is refused. So is one without `source` and `license`, which only its script excuses. | The copy must work alone and reveal nothing by surprise. Without the script it would fail its first check. | Copy such images to `figures/` and rewrite `src`. |
+
 ## Rules
 
 - **Check first.** The source passes the same YAML, schema, lint and text checks as a file on disk before anything is
@@ -37,7 +53,7 @@ Goal: from a blank folder to a printable worksheet with one command and no file 
 - **Print commands that work.** They repeat the caller's `--root`, quoted for a POSIX shell, and the way Sheetsmith was
   started: `pnpm sheetsmith`, `node <path>` or `sheetsmith`.
 
-New error codes: `new/exists`, `new/nested-root`, `new/no-starter`, `new/not-a-folder`, `new/not-empty`,
+New error codes: `new/exists`, `new/from-figure`, `new/from-file`, `new/from-language`, `new/from-subject`, `new/nested-root`, `new/no-starter`, `new/not-a-folder`, `new/not-empty`,
 `new/title`, `new/tool-folder` and `new/write-failed`. They have no place in a file. `config/duplicate-slug`,
 `lint/unknown-subject` and `lint/subject-name` keep their meaning.
 

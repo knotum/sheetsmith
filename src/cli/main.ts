@@ -32,9 +32,9 @@ const COMMANDS: Readonly<Record<string, Command>> = {
   new: {
     run: (args) => newDocument(args),
     usage:
-      "new <subject>/<slug> [--root <dir>] [--lang de|en] [--title <text>]",
+      "new <subject>/<slug> [--root <dir>] [--lang de|en] [--title <text>] [--from <document.yaml>]",
     summary:
-      "Create a sample worksheet to edit, and the config if --root is a new content root or the current folder is empty",
+      "Create a sample worksheet to edit, or with --from a copy of another worksheet, and the config if --root is a new content root or the current folder is empty",
   },
   check: {
     run: (args) => check(args),

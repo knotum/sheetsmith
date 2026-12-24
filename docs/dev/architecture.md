@@ -40,6 +40,7 @@ Typst runs without network access and uses packages in `vendor/`.
 
 `new` takes its starter from [starter.ts](../../src/new/starter.ts) and runs the same
 document check on it before [create.ts](../../src/new/create.ts) writes the first file.
+With `--from`, [source.ts](../../src/new/source.ts) reads another worksheet and its images instead.
 The reasons are in the [authoring specification](../specs/authoring.md).
 
 ## Schemas and field reference

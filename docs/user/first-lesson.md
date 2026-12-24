@@ -8,17 +8,20 @@ Your own worksheets live in `my-sheets` beside it, so updating the tool never to
 
 ## Copy the lesson
 
-**Always run this block as a whole. Never run `cp` alone:** it would overwrite your changes
-without asking.
-
 ```sh
-pnpm sheetsmith new maths/brueche-addieren --root ../my-sheets --lang de &&
-  cp fixtures/content/documents/maths/brueche-addieren/document.yaml ../my-sheets/documents/maths/brueche-addieren/
+pnpm sheetsmith new maths/brueche-addieren --root ../my-sheets --from fixtures/content/documents/maths/brueche-addieren/document.yaml
 ```
 
-`new` creates the folders and a sample worksheet. `cp` then replaces that new sample with the
-[lesson](../../fixtures/content/documents/maths/brueche-addieren/document.yaml). If the worksheet
-already exists, `new` stops with an error, `&&` skips `cp` and your file stays as it is.
+This copies the [lesson](../../fixtures/content/documents/maths/brueche-addieren/document.yaml) into
+your folder, which it creates if needed. The original stays as it is. If you already have a worksheet
+of this name, the command stops with an error and changes nothing. If your folder does not have the
+subject `maths` yet, the error gives the line to add to its config.
+
+A `note:` line says that the licence `MIT` is not carried over, as it stands in the config beside the
+original. You can go on with the lesson. [Check the licence](commands.md#copy-a-worksheet) before you publish
+the copy or pass it on.
+
+Then check the copy and build its PDFs:
 
 ```sh
 pnpm sheetsmith check brueche-addieren --root ../my-sheets --require-key
@@ -160,6 +163,17 @@ the answers.
 
 After a change, run `handout` again. It creates `brueche-addieren_2` and keeps the first handout.
 Check the new PDF in the same way, with its new path.
+
+## Base the next lesson on this one
+
+Copy your own worksheet in the same way, under a new name:
+
+```sh
+pnpm sheetsmith new maths/brueche-addieren-2 --root ../my-sheets --from ../my-sheets/documents/maths/brueche-addieren/document.yaml
+```
+
+Change the `title` and the exercises in the new `document.yaml`. The first lesson keeps its content.
+See [what is copied](commands.md#copy-a-worksheet).
 
 Next, [choose other writing spaces](authoring.md#writing-space-and-page-breaks) or
 [change the colours](themes.md).

@@ -114,7 +114,8 @@ below are in the experimental [`specs/lab.md`](specs/lab.md).
   another version on purpose).
   - **New worksheets** (`test/new.test.ts`): `sheetsmith new` in temporary folders. Titles that YAML could misread come
     back unchanged from a clean check, an existing config keeps its text and language, and every refusal, and a write
-    that fails halfway, leaves the folder as it was.
+    that fails halfway, leaves the folder as it was. A copy (`--from`) has the original's bytes and every image it
+    names, also a canvas and one in a solution, and a changed licence is noted, never written.
   - **Text grammar** (`src/text/parse.test.ts`): one `test.each` table with a row per construct of the spec's
     grammar table, per escape (every ASCII punctuation character) and per inline-only rule, and one with every
     `text/*` error at its offset in the loaded value, with a hint. The expected trees are written by hand. Where such

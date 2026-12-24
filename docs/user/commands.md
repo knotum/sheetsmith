@@ -20,6 +20,7 @@ lower-case letters a-z, digits and single hyphens, and start with a letter.
 | `--root <dir>` | Selects the content root, or the folder for a new one |
 | `--lang de\|en` | Language of the sample. Default: the config's `lang`, or `en` in a new root |
 | `--title <text>` | Replaces the sample's title. Write `--title='-5 degrees'` if it starts with a hyphen |
+| `--from <document.yaml>` | [Copies a worksheet](#copy-a-worksheet) instead of writing the sample. Not with `--lang` or `--title` |
 
 **In a content root,** found as for `check`, the command adds the document and leaves the config
 alone. A subject that the config lacks, or has no name for in that language, is an error. Its hint
@@ -40,6 +41,57 @@ runs from the checkout, so there you need `--root`.
 `check` and `build` follow a linked `documents`.
 
 `new` never replaces a file. If it fails, it removes the files and folders it had just created.
+
+### Copy a worksheet
+
+```sh
+pnpm sheetsmith new maths/slopes-2 --root ../my-sheets --from fixtures/content/documents/maths/slopes/document.yaml
+```
+
+`--from` takes the `document.yaml` of a worksheet in any content root: a fixture or one of your own,
+also in the same root. The path is relative to the current folder. The rules above apply to the
+copy, and the original is only read.
+
+- **Copied:** `document.yaml` without any change, and the images its figures name in `src`, at the
+  same place in the new folder. Everything else stays behind, such as notes, scripts and PDFs.
+- **Subject and language stay the same.** Use the original's subject in `<subject>/<slug>`. A new
+  root takes over the language and the subject's names.
+- **Not taken over:** the original root's theme, paper size, `header_fields` and licence. The copy
+  uses those of its own root, so it can look different.
+
+If the worksheet has no `license` of its own and the two roots differ, a `note:` line names the
+licence before and after. `new` never writes a licence for you. Before you share the copy, find out
+which one is right and add it as `license` to the new `document.yaml`.
+
+Edit the new `document.yaml` to change the title. If the command refuses to copy, nothing is created:
+
+| Code | Correction |
+| --- | --- |
+| `new/exists` | Choose another slug |
+| `new/from-file` | Name a `documents/<subject>/<slug>/document.yaml` below a `sheetsmith.config.yaml`, without symbolic links |
+| `new/from-subject` | Use the subject that the hint names |
+| `new/from-language` | The original has no `lang` and your root has another default. [Use a separate root](#copy-into-a-root-in-another-language) |
+| `new/from-figure` | Put the image itself into the worksheet's folder, not a link or a hidden file. If a script draws it, add `source` and `license` to the figure |
+
+Any other error is in the original or in a config, at the place it names. Correct it there first.
+
+#### Copy into a root in another language
+
+Many fixtures have no `lang` and are English through their config. A German root refuses them, because
+it would print German labels on English text. Copy them to a new root, which takes over the language:
+
+```sh
+pnpm sheetsmith new physics/spring --root ../my-sheets-en --from fixtures/content/documents/physics/spring/document.yaml
+```
+
+You can keep working there. To have the worksheet in your German root instead, add the line `lang: en`
+to `../my-sheets-en/documents/physics/spring/document.yaml`, then copy that file:
+
+```sh
+pnpm sheetsmith new physics/spring --root ../my-sheets --from ../my-sheets-en/documents/physics/spring/document.yaml
+```
+
+The fixture stays as it is, so it does not get in the way when you update the tool.
 
 ## Check content
 
