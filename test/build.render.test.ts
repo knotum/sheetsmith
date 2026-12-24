@@ -1214,6 +1214,79 @@ given: [{ label: Mass, value: 200 g }]
   },
 );
 
+// docs/specs/lab.md, L-20: of a long run of short texts, only the last ones move to the next page with the part. The
+// whole run would leave the title alone on page 1 (21 texts), and separate the prompt from its options when it does not
+// fit on page 2 with them either (24). The fill part fits on a page with those last texts, not with the whole run.
+it.each([
+  { count: 21, variant: "compact", field: "choices" },
+  { count: 24, variant: "compact", field: "choices" },
+  { count: 21, variant: "write", field: "fill" },
+] as const)(
+  "$count short texts, $variant: only the last ones move with a part with $field",
+  async ({ count, variant, field }) => {
+    const content = mkdtempSync(path.join(tmpdir(), "sheetsmith-run-"));
+    const choices = [1, 2, 3, 4, 5, 6].map(
+      (number) =>
+        `{ text: Option ${number}., correct: ${String(number === 1)} }`,
+    );
+    const work = {
+      choices: `[{ choices: [${choices.join(", ")}] }]`,
+      fill: "[{ box: 100mm }, { squares: fill }]",
+    }[field];
+    const steps = Array.from(
+      { length: count },
+      (_, index) => `- text: Step ${index + 1}.\n`,
+    );
+    const document = `schema: 1
+kind: worksheet
+title: A cart
+subject: physics
+level: { from: 9 }
+topic: Forces
+items:
+${steps.join("")}- part:
+    id: cart
+    prompt: Look at the cart.
+    work: ${work}
+    solution: It rolls.
+`;
+    try {
+      cpSync(
+        path.join(root, "sheetsmith.config.yaml"),
+        path.join(content, "sheetsmith.config.yaml"),
+      );
+      const folder = path.join(content, "documents", "physics", "run");
+      mkdirSync(folder, { recursive: true });
+      writeFileSync(path.join(folder, "document.yaml"), document);
+      const built = await buildContent({
+        cwd: content,
+        variants: [variant],
+        paper: "a4",
+        png: false,
+      });
+      expect(built.diagnostics).toEqual([]);
+      const [output] = built.outputs;
+      const pages = (await bodyPages(output?.pdf ?? "", margin)).map((page) =>
+        words(page).join(" "),
+      );
+      const pagesOf = (text: string) =>
+        pages.flatMap((page, index) => (page.includes(text) ? index + 1 : []));
+      expect(pages).toHaveLength(2);
+      expect(pagesOf("Step 1.")).toEqual([1]);
+      expect(pagesOf(`Step ${count}.`)).toEqual([2]);
+      expect(pagesOf("Look at the cart.")).toEqual([2]);
+      if (field === "choices") {
+        expect(pagesOf("Option 1.")).toEqual([2]);
+        expect(pagesOf("Option 6.")).toEqual([2]);
+      } else {
+        expect(output?.layout.grids.map(({ page }) => page)).toEqual([2, 2]);
+      }
+    } finally {
+      rmSync(content, { recursive: true, force: true });
+    }
+  },
+);
+
 // docs/specs/lab.md, slice C3: a theme two levels above default prints what each level sets: the grid of 10 mm of base,
 // 16 cells in a column of 162 mm, the body font of school, whose file default's fonts/ holds, and default's math font.
 it("a theme that extends another prints with the tokens and fonts of the whole chain", async () => {

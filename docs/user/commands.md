@@ -125,8 +125,9 @@ In `solution`, a result stays with the last block of its solution when both fit 
 one page. If that block is text, only its last paragraph, list or display formula
 moves with the result.
 
-Problem headers, headings, given values and short text (up to one sixth of the
-text area's height) stay with what follows. Longer text can break between lines.
+Problem headers, headings and given values stay with what follows. So do the short
+texts right before it, together up to one sixth of the text area's height; earlier
+texts can stay on the page before. Longer text can break between lines.
 Tables break between rows and repeat their head; captions stay with their table.
 Notes, figures with captions, figure rows and side blocks stay whole.
 

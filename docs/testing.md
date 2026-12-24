@@ -318,7 +318,8 @@ What the tests guard, on which layer, and how to run them. The rules for adding 
     whole when less than the minimum is left, two follow each other, and a `fill` field moves alone after fields that
     leave it no room on a page with them, or with them and the problem's header. A part below the
     document's given values, with `problems` and with `items`, breaks between its fields when it only fits on a page
-    without them, and does not leave them on a page of their own. That no hairline opens a page after a `fill` field
+    without them, and does not leave them on a page of their own. After a long run of short texts (L-20), only the last
+    ones move to page 2 with a part, whose options (`compact`) or `fill` field (`write`) stay with it. That no hairline opens a page after a `fill` field
     or a `break`, and that the field shows no seam at its minimum, is checked by hand.
   - **Leak test** (`test/leak.render.test.ts`): `fixtures/render/leak/` is a document whose solution, result,
     answer, hints and mistakes carry sentinel words (`QX…`). Each variant's PDF must contain none of those it may not

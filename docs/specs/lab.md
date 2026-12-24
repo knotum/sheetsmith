@@ -47,6 +47,7 @@ theme functions, header bar, logo and accent mark, theme assets, C4 reference pa
 | L-17 | **`multiple` is a rule, not a mark.** It only decides how many entries may be correct; it is printed nowhere and stays out of the IR, so the prompt has to say how many crosses to make. |
 | L-18 | **No gap in the label of these fields.** `compact` prints this label but no other field's; the refusal keeps one rule for the whole field and can be lifted later. |
 | L-19 | **Solution after the options. Departure from core:** its _Solution placement_ puts the solution after the prompt when no field is removed. A part whose fields are all `choices` or `truefalse` prints solution and result after the last of them. The prompt so stays with its boxes, as in the student variants, and a long solution still breaks across pages; before the options, it could leave the boxes alone on the next page. With a removed field, core's rule holds unchanged. |
+| L-20 | **Which texts move with a part.** Short texts before a part move to the next page with it only while they are together at most one sixth of the text area high, counted back from the part with the headings between them; earlier ones stay behind. The limit used to hold for each text alone: a long run of short texts moved as a whole and left the title alone on page 1, or, when it fit on no page with the part, parted the prompt from its options. The same rule decides what counts towards the page of a `fill` part (L-13). A long text, or any item but a heading, ends the run. |
 
 ## Reference fixture
 
