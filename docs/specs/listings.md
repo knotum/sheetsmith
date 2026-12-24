@@ -30,6 +30,8 @@ How to write it is in the [user guide](../user/authoring.md#code-listings).
 - [x] `id` is unique in the document (`lint/duplicate-id`) but no target: `[@laps]` is `lint/unknown-reference`.
 - [x] A listing is one unit with its caption. One taller than a page is `layout/oversize` at the listing. A line wider
   than its room is `layout/oversize` at that line of the file; the message gives its number and the listing's id.
+  The caption wraps. A word, formula or inline code in it wider than its room is `layout/oversize` at the caption
+  ([print details](print.md#decisions), P-03).
 
 | | `write`, `compact` | `solution` | `key` |
 | --- | --- | --- | --- |
@@ -67,4 +69,5 @@ example lives on as `schema-listing-blank.yaml`, the first rule that listing now
 - `test/leak.render.test.ts`: a listing in a solution, its caption, and a gap in the caption of one in the problem. Its
   header records the mutation probe.
 - `fixtures/render/refused/documents/physics/widelisting`: lines too wide in a problem, in a solution and beside a figure,
-  and a listing taller than a page.
+  a caption too wide beside a figure, and a listing taller than a page. `widetext` beside it has captions too wide in a
+  problem and in a solution, and one that fits.

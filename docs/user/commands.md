@@ -496,10 +496,11 @@ side blocks, word banks and code listings. They also catch oversized gaps, decim
 cells, columns left without room by `widths`, each line of a [code listing](authoring.md#code-listings)
 that is too wide, and in work fields a starter line, an
 axis label, a grid cell or a word of an option or statement without enough room. Nested failures are reported
-once. In table cells, side blocks and word banks they catch every
-[word, formula or inline code wider than its column](authoring.md#words-wider-than-their-column).
-They do not check words in the captions of a [figure row](figures.md#rows-and-side-blocks),
-in the caption of a code listing or in text across the whole page.
+once. In text, notes, captions, table cells and word banks, across the page or in a column,
+they catch every
+[word, formula or inline code wider than its room](authoring.md#words-wider-than-their-column).
+They do not check the sheet's title, a problem's title and `source`, or the running header and
+footer. In `key` they check results only, not gap answers or correct options.
 
 Typst warnings fail the build as `typst/warning`; missing theme fonts are reported
 at their font tokens. Failed variants leave no PDF.

@@ -254,14 +254,20 @@
   )
 }
 
+/// Whether `field` of the part `item` is printed in solution. An open table is removed when the solution holds a table
+/// block, whatever is in it.
+#let stays-in-solution(item, field) = {
+  let open = field.type == "table" and type(field.rows) == int
+  is-kept(field) and not (open and item.at("solution", default: ()).any(entry => entry.type == "table"))
+}
+
 /// solution: the prompt, the kept fields in their order, and the solution once, where the first removed field was
 /// (spec: Solution placement), or after them all when none is removed (lab spec, L-19). The prompt keeps to what follows
-/// it across a page break. An open table is removed when the solution holds a table block, whatever is in it.
+/// it across a page break.
 #let solution-part(item, ir, theme, at, figure-bytes, level) = {
   let item = with-open-rows(item, 0)
   let answered = "solution" in item or "result" in item
-  let has-table = item.at("solution", default: ()).any(entry => entry.type == "table")
-  let stays(field) = is-kept(field) and not (has-table and field.type == "table" and field.rows == 0)
+  let stays(field) = stays-in-solution(item, field)
   let kept = item.work.enumerate().filter(((_, field)) => stays(field)).map(((index, _)) => index)
   let place = item.work.position(field => not stays(field))
   if place == none { place = item.work.len() }

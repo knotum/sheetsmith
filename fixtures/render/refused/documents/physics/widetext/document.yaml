@@ -1,0 +1,108 @@
+# Words, formulas and inline code that no line break can split, wider than the text column or the column of a figure row
+# (docs/specs/print.md, P-03): each fails with layout/oversize at its field, in the variants that print it. The first
+# problem must not be reported: long text, formulas, a link and a full line that wrap, and gaps that take the rest of
+# their line, in captions too.
+schema: 1
+kind: worksheet
+title: Text wider than the page
+subject: physics
+level: { from: 9 }
+topic: Oscillations
+lead: 'Read `the_period_of_a_long_pendulum_measured_over_ten_full_swings_and_divided_by_ten_afterwards_in_the_laboratory` first.'
+given:
+  - { label: Period, value: '`the_period_of_a_long_pendulum_measured_over_ten_full_swings_and_divided_by_ten_afterwards_in_the_laboratory`' }
+problems:
+  - id: narrow
+    title: Fits
+    items:
+      - text: |
+          A pendulum swings from one side to the other side and then all the way back to where it started, again and again and again, until friction has used up all of its energy.
+
+          The sum $a + b + c + d + e + f + g + h + i + j + k + l + m + n + o + p + q + r + s + t + u + v + w + x + y + z + a + b + c + d + e + f$ wraps, and so does the [address](https://example.org/a/long/path/to/a/page/about/pendulums/that/goes/on/and/on/and/on/until/it/needs/a/second/line).
+
+          1. Measure ten swings with a stopwatch, starting and stopping where the bob passes its lowest point, as fast as you can.
+          2. Name the quantity: {{the period | width=line}}
+      - figures:
+          - src: figures/pole.svg
+            alt: A pole.
+            width: 0.1
+            caption: 'The pole {{stands still | width=line}}'
+            source: Drawn for the Sheetsmith fixtures
+            license: MIT
+          - src: figures/pole.svg
+            alt: A pole.
+            width: 0.1
+            caption: A pole that is described by a caption of several lines, each of them made of short words.
+            source: Drawn for the Sheetsmith fixtures
+            license: MIT
+      - table:
+          caption: 'Lengths {{in metres | width=line}}'
+          head: [Pendulum, Length]
+          rows:
+            - [first, '1.0']
+      - code:
+          caption: 'A program that prints the period of a pendulum again and again, with a caption of several short words that wraps {{here | width=line}}'
+          body: |
+            print(2)
+      - part:
+          id: fits
+          prompt: 'Complete: the period is {{the time of one swing | width=line}}'
+          work: { lines: 2 }
+          solution: The period is the time of one swing.
+          result: $T = 2 s$
+  - id: broad
+    title: Too wide
+    given:
+      - { label: Length, value: '`the_length_of_a_long_pendulum_measured_from_the_ceiling_down_to_the_middle_of_the_bob_in_the_laboratory`' }
+    items:
+      - text: |
+          Short words fit.
+
+          - Open `the_period_of_a_long_pendulum_measured_over_ten_full_swings_and_divided_by_ten_afterwards_in_the_laboratory`.
+      - heading: '`the_period_of_a_long_pendulum_measured_over_ten_full_swings_and_divided_by_ten_afterwards_in_the_laboratory`'
+      - figures:
+          - src: figures/pole.svg
+            alt: A pole.
+            width: 0.1
+            caption: The Schwingungsdauermessgerätehalterungsschraube.
+            source: Drawn for the Sheetsmith fixtures
+            license: MIT
+          - src: figures/pole.svg
+            alt: A pole.
+            width: 0.1
+            caption: Another pole.
+            source: Drawn for the Sheetsmith fixtures
+            license: MIT
+          - src: figures/pole.svg
+            alt: A pole.
+            width: 0.1
+            caption: A third pole.
+            source: Drawn for the Sheetsmith fixtures
+            license: MIT
+      - note:
+          kind: rule
+          text: 'Use `the_period_of_a_long_pendulum_measured_over_ten_full_swings_and_divided_by_ten_afterwards_in_the_laboratory`.'
+      - part:
+          id: wide
+          prompt: |
+            Rearrange this.
+
+            $$a + b + c + d + e + f + g + h + i + j + k + l + m + n + o + p + q + r + s + t + u + v + w + x + y + z + a + b + c + d + e + f$$
+          work:
+            - box: 20mm
+              label: '`the_period_of_a_long_pendulum_measured_over_ten_full_swings_and_divided_by_ten_afterwards_in_the_laboratory`'
+          solution: 'Call `the_period_of_a_long_pendulum_measured_over_ten_full_swings_and_divided_by_ten_afterwards_in_the_laboratory`.'
+          result: '`the_period_of_a_long_pendulum_measured_over_ten_full_swings_and_divided_by_ten_afterwards_in_the_laboratory`'
+      - code:
+          id: swings
+          caption: 'Runs `the_period_of_a_long_pendulum_measured_over_ten_full_swings_and_divided_by_ten_afterwards_in_the_laboratory`'
+          body: |
+            print(20 / 10)
+      - part:
+          id: listed
+          prompt: Change the program.
+          solution:
+            - code:
+                caption: 'Runs `the_period_of_a_long_pendulum_measured_over_ten_full_swings_and_divided_by_ten_afterwards_in_the_laboratory`'
+                body: |
+                  print(30 / 10)

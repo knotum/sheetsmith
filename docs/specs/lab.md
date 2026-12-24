@@ -88,7 +88,8 @@ budgets of `4980b8a`. Core does not contain these rules here.
 - The values of a head entry of a transposed table are reported once, at the first that does not fit.
 - The check moves nothing on a page that builds. A variant that fails it still has its page count in `pages.json`, and
   a budget it exceeds is reported as well.
-- Not checked: the captions of a figure row outside a `side` block and text as wide as the page's text column.
+- Not checked in the first lab run: the captions of a figure row outside a `side` block and text as wide as the page's
+  text column. Decision P-03 in the [print details](print.md#decisions) closes this gap.
 
 ## Requirements
 

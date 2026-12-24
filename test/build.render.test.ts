@@ -1091,7 +1091,8 @@ it("an oversize part or gap fails with layout/oversize at its place", async () =
         ...(variant === "solution"
           ? [
               ["30:15", "^line 1 of the code listing is"],
-              ["46:21", "^line 1 of the code listing is"],
+              ["45:28", "in the items column of the side block of figure 1 is"],
+              ["47:21", "^line 1 of the code listing is"],
             ]
           : []),
       ].map(([at, message]) => ({
@@ -1133,6 +1134,45 @@ it("an oversize part or gap fails with layout/oversize at its place", async () =
           new RegExp(`${message ?? ""} .* in ${variant}$`),
         ) as string,
         at: `documents/physics/wideplot/document.yaml:${at ?? ""}`,
+      })),
+    ),
+    // Text as wide as the page and the captions of a figure row and of listings (docs/specs/print.md, P-03); nothing in the document's
+    // first problem, whose lines fit. The key prints the result only.
+    ...["write", "compact", "solution", "key"].flatMap((variant) =>
+      [
+        ...(variant === "key"
+          ? []
+          : [
+              ["11:7", "the lead"],
+              ["13:29", "the value of given value 1"],
+              ["56:33", "the value of given value 1"],
+              ["58:15", "item 1 of the list in the text"],
+              ["62:18", "the heading"],
+              ["67:22", "the caption of figure 3"],
+              ["84:17", "the note"],
+              ["87:19", 'display formula 1 in the prompt of part "wide"'],
+            ]),
+        ...(variant === "write"
+          ? [["92:15", 'the label of a work field of part "wide"']]
+          : []),
+        ...(variant === "solution"
+          ? [["94:21", 'the solution of part "wide"']]
+          : []),
+        ...(variant === "solution" || variant === "key"
+          ? [["95:19", 'the result of part "wide"']]
+          : []),
+        ...(variant === "key"
+          ? []
+          : [["98:20", 'the caption of the code listing "swings"']]),
+        ...(variant === "solution"
+          ? [["106:26", 'the solution of part "listed"']]
+          : []),
+      ].map(([at, where]) => ({
+        code: "layout/oversize",
+        message: expect.stringMatching(
+          new RegExp(`in ${where ?? ""} is .* in ${variant}$`),
+        ) as string,
+        at: `documents/physics/widetext/document.yaml:${at ?? ""}`,
       })),
     ),
     // Each piece no line break can split at its head entry, cell or field; none of the text that breaks between them.

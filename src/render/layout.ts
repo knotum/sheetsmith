@@ -31,14 +31,14 @@
  * `layout/oversize` at the cell, and a column that is left no room or ends right of the text area: Typst gives an
  * auto column no width at the text area's edge when the shares in `widths` leave it no room.
  *
- * In the text of a cell, a head entry or a column of a side block, a piece the line breaker cannot split (a word, a
- * formula between two of its operators, inline code between two spaces) may be wider than its room. The package finds
- * such a piece with Typst's own line breaker (`too-wide` in `markers.typ`) and reports it, and only it: a cell's end
- * marker gives the piece's width, and a text beside a side block's figure (its caption too) gets a marker with its
- * place in the block. `widePieceDiagnostics` fails each with `layout/oversize` at its cell or field, and so each line of
- * a code listing (docs/specs/listings.md) wider than its frame leaves room for, at that line of the file. Not checked are
- * the captions of a figure row outside a side block and text as wide as the page's text column: a word or formula wider
- * than its room there still runs over without an error.
+ * In any text, a piece the line breaker cannot split (a word, a formula between two of its operators, a display formula,
+ * inline code between two spaces) may be wider than its room. The package finds such a piece with Typst's own line
+ * breaker (`too-wide` in `markers.typ`) and reports it, and only it: a cell's end marker gives the piece's width, and
+ * any other text gets a marker with its place in the IR. `widePieceDiagnostics` fails each with `layout/oversize` at
+ * its cell or field, and so each line of a code listing (docs/specs/listings.md) wider than its frame leaves room for,
+ * at that line of the file. Not checked (docs/specs/print.md, P-03) are the title block, a problem's header and the
+ * running header and footer, and in the key everything but the results: a piece wider than its room there still runs
+ * over without an error.
  *
  * In a work field (docs/specs/lab.md, slice C1a) a line of a code field's starter, a graph's axis label and the cells
  * of a grid never break either: the package measures each and marks only one larger than its room, which
@@ -67,6 +67,8 @@ import type { Diagnostic, SourceLocation } from "../errors.ts";
 import {
   CANDIDATE_LABELS,
   type Ir,
+  type IrItem,
+  type IrSideItem,
   type IrWorkField,
   type IrWorkTable,
 } from "../ir/schema.ts";
@@ -148,13 +150,14 @@ const columnMarker = z.strictObject({
 });
 
 /**
- * A text of the side block `block` (or the name of a note's kind), or an entry of the word bank `block`, that holds a
- * piece wider than its room, by the keys and indices that lead to it in the IR's block, with the width of its widest
- * piece and the room, in points. `within` names the block of a text of several: its index and, for a list, the item's.
- * Or a line of the code listing `block`, also one in a solution, by its place in `body`.
+ * A text (or the name of a note's kind) that holds a piece wider than its room, by the keys and indices that lead to it
+ * from the item at `block` in the IR, `[problem, item]`, or from the problem, `[problem]`, or the meta, `[]`; with the
+ * width of its widest piece and the room, in points. `within` names the block of a text of several: its index and, for
+ * a list, the item's. Or a line of a code listing, by its place in `body`, `["body", line]`: `block` is then the place
+ * of the listing itself, also in a solution (`blockAt` in `src/ir/paths.ts`).
  */
 const pieceMarker = z.strictObject({
-  block: z.array(z.int().min(0)).min(2).max(4),
+  block: z.array(z.int().min(0)).max(4),
   path: z.array(z.union([z.string(), z.int().min(0)])).min(1),
   within: z.array(z.int().min(0)).max(2),
   piece: z.number(),
@@ -763,9 +766,14 @@ const PIECE = "a word, formula, inline code or gap";
 const PIECE_HINT =
   "A line breaks between words, after a hyphen, and in a formula after an operator or a relation: use shorter words, or a hyphen where a long one may break.";
 
+/** The same for a display formula, which Typst never breaks by itself. */
+const DISPLAY_HINT =
+  "A display formula is never broken into lines: split it yourself, with \\begin{aligned} … \\\\ … \\end{aligned}, or write two formulas.";
+
 /**
- * `layout/oversize` for each table cell and head entry, and for each text in a column of a side block, that holds a
- * piece no line break can split wider than its room, at that cell or field. The values of a head entry of a transposed
+ * `layout/oversize` for each table cell and head entry, and for each other text, that holds a
+ * piece no line break can split wider than its room, at that cell or field, and for each line of a code listing wider
+ * than its room, at that line. The values of a head entry of a transposed
  * table are reported once, at the first: they are its columns, which only get room together. `reported` are the
  * places of the gaps that do not fit (`wideGapDiagnostics`): a gap is such a piece too, and is not reported twice.
  *
@@ -786,6 +794,7 @@ export function widePieceDiagnostics(
     { piece, room }: { readonly piece: number; readonly room: number },
     hint: string,
     path: Path,
+    remedy = PIECE_HINT,
   ): Diagnostic[] => {
     const location = locate(path);
     if (known.has(JSON.stringify(location))) return [];
@@ -793,7 +802,7 @@ export function widePieceDiagnostics(
       {
         code: "layout/oversize",
         message: `${PIECE} in ${where} is ${wider(piece, room)}, in ${variant}`,
-        hint: `${PIECE_HINT} ${hint}`,
+        hint: `${remedy} ${hint}`.trimEnd(),
         location,
       },
     ];
@@ -815,8 +824,12 @@ export function widePieceDiagnostics(
     return found;
   });
   const texts = report.pieces.flatMap((marker) => {
-    const { block, path: blockPath } = blockAt(ir, marker.block);
-    if (block.type === "code") {
+    // Only a line of a listing is named by its place in `body`; a listing's caption is a text like any other.
+    if (marker.path[0] === "body") {
+      const { block, path: blockPath } = blockAt(ir, marker.block);
+      if (block.type !== "code") {
+        throw new Error(`no code listing at ${JSON.stringify(marker.block)}`);
+      }
       const line = Number(marker.path[1]);
       const { piece, room } = marker;
       // Every character of the theme's monospaced font is as wide as the others, and the IR holds no tabs.
@@ -831,9 +844,12 @@ export function widePieceDiagnostics(
         },
       ];
     }
-    if (block.type === "wordbank") {
+    const [problemIndex = -1, itemIndex = -1] = marker.block;
+    const problem = ir.problems[problemIndex];
+    const item = problem?.items[itemIndex];
+    if (item?.type === "wordbank") {
       // The entries are printed in another order than in the file, so the message quotes the entry.
-      const entry = block.words[Number(marker.path[1])];
+      const entry = item.words[Number(marker.path[1])];
       if (entry === undefined) {
         throw new Error(`no entry at ${JSON.stringify(marker.path)}`);
       }
@@ -841,16 +857,29 @@ export function widePieceDiagnostics(
         `the entry "${plainText(entry)}" of the word bank`,
         marker,
         "The entry already has the whole width of the box.",
-        [...blockPath, "words"],
+        [...blockAt(ir, marker.block).path, "words"],
       );
     }
-    const column = marker.path[0] === "figure" ? "figure" : "items";
-    const { path, name } = sideText(ir, block, marker);
+    const holder = item ?? problem ?? ir.meta;
+    const { path, name, display } = markedText(ir, holder, marker);
+    const remedy = display ? DISPLAY_HINT : PIECE_HINT;
+    // The key has no columns: it lists the parts beside a figure like any other.
+    if (item?.type === "side" && variant !== "key") {
+      const column = marker.path[0] === "figure" ? "figure" : "items";
+      return oversize(
+        `${name}the ${column} column of ${blockName(item)}`,
+        marker,
+        COLUMN_HINTS[column],
+        path,
+        remedy,
+      );
+    }
     return oversize(
-      `${name}the ${column} column of ${blockName(block)}`,
+      `${name}${textName(item, marker.path)}`,
       marker,
-      COLUMN_HINTS[column],
+      marker.path.includes("figures") ? COLUMN_HINTS.row : "",
       path,
+      remedy,
     );
   });
   return [...cells, ...texts];
@@ -1120,18 +1149,57 @@ const valueAt = (from: unknown, keys: readonly (string | number)[]): unknown =>
   );
 
 /**
- * The text of a side block that a piece marker names: its path in the file, as the walk over the IR has it, and which
- * block of it, "paragraph 2 in " or "item 3 of the list in ", unless the text is one paragraph. A note's label, the
- * printed name of its `kind`, stands beside the note's text.
+ * What the text at `keys` in `item` is, for a message; without an item, a text of the document's or a problem's own:
+ * the lead or a given value. A side block's texts are named by their column, except in the key.
  */
-function sideText(
+function textName(
+  item: IrItem | IrSideItem | undefined,
+  keys: LayoutReport["pieces"][number]["path"],
+): string {
+  const [key, index, ...rest] = keys;
+  switch (item?.type) {
+    case "side":
+      return textName(item.items[Number(index)], rest);
+    case undefined:
+      return key === "lead"
+        ? "the lead"
+        : `the ${keys.at(-1) ?? ""} of given value ${Number(index) + 1}`;
+    case "part": {
+      const field = key === "work" ? "label of a work field" : key;
+      return `the ${field ?? ""} of part "${item.id}"`;
+    }
+    case "figure":
+    case "plot":
+    case "table":
+    case "code":
+      return `the caption of ${blockName(item)}`;
+    case "figures":
+      return `the caption of figure ${item.figures[Number(index)]?.number ?? ""}`;
+    case "note":
+      return blockName(item);
+    default:
+      return `the ${item?.type ?? "text"}`;
+  }
+}
+
+/**
+ * The text that a piece marker names in `holder`, an item, a problem or the meta: its path in the file, as the walk
+ * over the IR has it, and which block of it, "paragraph 2 in " or "item 3 of the list in ", unless the text is one
+ * paragraph; `display` is whether that block is a display formula. A note's label, the printed name of its `kind`,
+ * stands beside the note's text.
+ */
+function markedText(
   ir: Ir,
-  block: MarkedBlock,
+  holder: unknown,
   { path: keys, within }: LayoutReport["pieces"][number],
-): { readonly path: Path; readonly name: string } {
+): {
+  readonly path: Path;
+  readonly name: string;
+  readonly display: boolean;
+} {
   const isKind = keys.at(-1) === "kind";
   const root = valueAt(
-    block,
+    holder,
     isKind ? [...keys.slice(0, -1), "text"] : keys,
   ) as TextRoot | InlineRoot | undefined;
   const first = root?.children[0];
@@ -1143,10 +1211,15 @@ function sideText(
       ? {
           path: [...visit.path.slice(0, -1), "kind"],
           name: "a note's label in ",
+          display: false,
         }
-      : { path: visit.path, name: blockInText(root, within) };
+      : {
+          path: visit.path,
+          name: blockInText(root, within),
+          display: root?.children[within[0] ?? 0]?.type === "math_display",
+        };
   }
-  throw new Error(`no text at ${JSON.stringify(keys)} of a side block`);
+  throw new Error(`no text at ${JSON.stringify(keys)} in the IR`);
 }
 
 /** The block of `root` at `within`, for a message, counted among its kind; "" for a text of one paragraph. */

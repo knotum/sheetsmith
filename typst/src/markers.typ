@@ -94,8 +94,8 @@
 ]))
 
 /// `value`, a part of the IR, with its place added to every text root in it, `(block: at, path: …)`: the keys and
-/// indices that lead to the root from the block at `at`. So `piece-marker` checks and names the text of a side block,
-/// whatever draws it.
+/// indices that lead to the root from what stands at `at`: an item, `(problem index, item index)`, or for the given
+/// values and the lead a problem, `(problem index,)`, or the document, `()`. So a marker names a text, whatever draws it.
 #let placed(value, at, path: ()) = if type(value) == array {
   value.enumerate().map(((index, entry)) => placed(entry, at, path: path + (index,)))
 } else if type(value) == dictionary {
@@ -104,21 +104,27 @@
   }
 } else { value }
 
-/// For a text `root` in a column of a side block or an entry of a word bank (`placed`; nothing elsewhere), a marker with
-/// its place when a piece of `body`, the root or a block of it as it is drawn, is wider than the room it has here
-/// (`too-wide`): Typst would set it over the next column without a warning. It goes in the same column as the text, before the text's block, but after a
+/// A marker with the place of the text `root` (`placed`) when a piece of `body`, the root or a block of it as it is drawn,
+/// is wider than its room in a column `width` wide (`too-wide`): Typst would set it over the next column or off the page
+/// without a warning. Else nothing. `beside` is what takes room beside `body` (a list's markers); `within` names the
+/// block of a text: its index among the text's blocks and, in a list, the item's index. Needs a context.
+#let wide-piece(root, body, width, beside: none, within: ()) = {
+  let room = width - measure(beside).width
+  let piece = too-wide(body, room)
+  if piece != none [
+    #metadata((..root.place, within: within, piece: piece / 1pt, room: room / 1pt))<sheetsmith-piece>
+  ]
+}
+
+/// `wide-piece` where the text is drawn, for a `root` in a column of a side block or an entry of a word bank (`placed`;
+/// nothing elsewhere). It goes in the same column as the text, before the text's block, but after a
 /// list: Typst sets a list closer to a paragraph right before it, and even an empty `place` between the two ends that
-/// (verified with Typst 0.15.1). Between other blocks it moves nothing. `beside` is what takes room beside `body` (a
-/// list's markers); `within` names the block of a text: its index among the text's blocks and, in a list, the item's
-/// index.
-#let piece-marker(root, body, beside: none, within: ()) = if "place" in root {
-  place(top + left, layout(region => {
-    let room = region.width - measure(beside).width
-    let piece = too-wide(body, room)
-    if piece != none [
-      #metadata((..root.place, within: within, piece: piece / 1pt, room: room / 1pt))<sheetsmith-piece>
-    ]
-  }))
+/// (verified with Typst 0.15.1). Between other blocks it moves nothing inside an unbreakable unit, as those two are.
+/// Never use it in a block that may break: where the text does not fit on the page, the empty `place` alone stays
+/// behind, and with it the sticky header or heading before the block (verified). Such text is measured outside the
+/// flow instead (widths.typ).
+#let piece-marker(root, body, ..args) = if "place" in root {
+  place(top + left, layout(region => wide-piece(root, body, region.width, ..args)))
 }
 
 /// A corner of the ruled area, or of a `fill` area of any type, of the work field `key` (`(part: id, field: n)`, as for

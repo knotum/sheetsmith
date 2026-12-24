@@ -549,7 +549,12 @@ a hyphen where it may break (`Schwingungs-Dauer`). Fractions and inline code
 without spaces do not break either. In a transposed table each header entry
 reports its values once, at the first that does not fit. The same check covers
 text and captions in a [side block](figures.md#rows-and-side-blocks), where
-`ratio` sets the widths.
+`ratio` sets the widths, the captions of figure rows and [code listings](#code-listings), and text
+across the whole page.
+
+A display formula (`$$ … $$`) never breaks by itself. Split a long one with
+`\begin{aligned} … \\ … \end{aligned}`. [Commands](commands.md#layout-errors-and-limits) lists what is
+not checked.
 
 ## References
 

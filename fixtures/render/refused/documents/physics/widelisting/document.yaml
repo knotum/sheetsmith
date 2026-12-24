@@ -1,6 +1,6 @@
 # Code listings that do not fit (docs/specs/listings.md): lines wider than the frame leaves room for, in a problem, in a
-# solution and beside a figure, though every space could take a line break, and a listing taller than a page with its
-# caption.
+# solution and beside a figure, though every space could take a line break, there with a caption of a word too wide, and a
+# listing taller than a page with its caption.
 schema: 1
 kind: worksheet
 title: Listings without room
@@ -42,5 +42,6 @@ items:
               Print the first point.
             solution:
               - code:
+                  caption: 'Runs `the_period_of_a_long_pendulum_measured_over_ten_full_swings_and_divided_by_ten_afterwards_in_the_laboratory`'
                   body: |
                     print("The first point lies at", 1, 2, 3, 4, 5, 6)

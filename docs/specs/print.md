@@ -1,6 +1,6 @@
 # Spec amendment: print details from the first rehearsal
 
-> Status: Experimental, 2026-12-24, second lab run. It applies to the branch `sheetsmith-lab` only and settles two
+> Status: Experimental, 2026-12-24, second lab run. It applies to the branch `sheetsmith-lab` only and settles three
 > details of the page that the [core spec](core.md) and the [lab amendment](lab.md) leave open. Facts marked
 > (verified) were run with the pinned Typst 0.15.1.
 
@@ -8,12 +8,16 @@ A tutor printed a worksheet's solution and found two faults. After a natural pag
 problems stood right below the running header's rule. And in a result made of formulas, such as `$m = 2$, $b = -1$`,
 bold type and the underline marked only the comma, so on a black and white print nothing marked the answer.
 
+The first lab run left a third fault open. A word, a formula or inline code wider than the text column, or than its
+column in a figure row, ran over the margin or the next caption while the build succeeded.
+
 ## Decisions
 
 | # | Decision | Reason | Tradeoff | Way back |
 | --- | --- | --- | --- | --- |
 | P-01 | **The hairline belongs to the problem before it.** It is drawn `space.problem` below that problem's end, on the same page, and left out when that place is below the text area. | A hairline can close a page but never open one, for any content, theme or paper size. | A problem that ends within `space.problem` of the page's foot has no hairline after it; the page break separates the two. A hairline still closes a page when the next problem moves on its own, as before. | `divider` in `typst/src/body.typ` |
 | P-02 | **A result with a formula gets one rule below all of it** when `highlight.underline` is set: `stroke.rule` in `highlight.color`, as wide as the result, clear of fractions. Its words have the weight of its formulas, except where the author writes `**bold**`. | The whole answer is marked without colour. Typst's underline skips formulas, and maths has no bold here, as bold letters are vectors. | `highlight.weight` does not apply to the words of such a result. A result of several lines has one rule below the last, not one per line. | `highlighted-result` in `typst/src/gaps.typ` |
+| P-03 | **A piece wider than the page's column fails the build** with `layout/oversize` at its field, as in table cells and side blocks. It covers the lead, given values, texts, headings, prompts, field labels, solutions, results, notes and the captions of figures, figure rows, tables and code listings, and in the key the results. | Cut-off text is noticed only on paper. | A sheet that used to print with such a piece no longer builds. The check repeats the insets of the body's templates. | The call of `text-widths` in `typst/src/sheet.typ` |
 
 No token, schema, IR or text changes. Results without a formula, gaps and the key look as before.
 
@@ -27,6 +31,12 @@ No token, schema, IR or text changes. Results without a formula, gaps and the ke
 - **P-02.** The rule is a block's bottom border outside its box, so it adds no height and moves no page break. Typst
   lets a formula in a line reach out of the line box by part of the leading (verified); the rule moves down by as much
   as the result's formulas do. A break inside a formula stays possible, which `math.underline` would prevent.
+- **P-03.** Typst's line breaker decides what a piece is, as in
+  [words wider than their column](lab.md#words-wider-than-their-column). So long text, formulas and addresses that
+  wrap, full lines and gaps of width `line` pass. A display formula never wraps and counts as one piece. The texts are
+  measured once after the body, outside the flow, and leave nothing behind when they fit. Markers beside the text, as
+  side blocks have them, moved pages: where a block breaks before its first line, the marker stayed on the page, and
+  the problem's header with it (verified).
 
 ## Limits
 
@@ -34,6 +44,12 @@ No token, schema, IR or text changes. Results without a formula, gaps and the ke
   and white printing should keep the underline.
 - The rule's distance is that of the deepest formula in the result, also when that formula is not in the last line.
 - A math gap's answer keeps its own underline below each formula.
+- P-03 does not check the title block, a problem's title and source, the running header and footer, or in the key gap
+  answers, table labels and correct options. The key's column is narrower than the solution's, so an answer can fit in
+  `solution` and still run over in `key`.
+- The message says "a word, formula, inline code or gap", as Typst does not say which piece it was. A label is reported
+  at its work field, as a gap in it is.
+- A change to an inset in the body's templates needs the same change in `typst/src/widths.typ`.
 
 ## Test
 
@@ -41,3 +57,7 @@ No token, schema, IR or text changes. Results without a formula, gaps and the ke
 distance from the foot of a page, in steps smaller than `space.problem`. Right above each problem's header is one
 long line, never two, and each result, a fraction in it, stands whole above one rule of its own width. The look, also
 in greys, is checked by hand.
+
+`fixtures/render/refused/documents/physics/widetext` has a piece too wide in each kind of field, and a first problem
+whose long text, formula, list and `line` gaps fit. `test/build.render.test.ts` expects each error at its field in the
+variants that print it, and none in that problem.

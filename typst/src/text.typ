@@ -64,51 +64,63 @@
   nodes.map(shown).join()
 }
 
+/// The look of a heading inside a problem or a solution, and the heading `root` to measure in it: outside a `heading`
+/// element, whose show rule sets the font (sheet.typ), so the font is set here.
+#let heading-style(theme, body) = text(size: size(theme.size.label), weight: "semibold", body)
+#let heading-pieces(root, theme) = {
+  set text(font: theme.font.heading)
+  heading-style(theme, measurable(root.children, theme))
+}
+
 /// A heading inside a problem or a solution at `level` of the document's outline, which body.typ decides from the
 /// structure around it (PDF/UA-1 lets no level be skipped). It is set in size.label and semibold at every level, so
 /// its look does not change with its level: the content's own text style overrides the heading's show rules.
 #let sub-heading(level, root, theme) = {
-  let styled = text.with(size: size(theme.size.label), weight: "semibold")
-  piece-marker(root, styled(measurable(root.children, theme)))
-  heading(level: level, styled(inlines(root.children, theme)))
+  piece-marker(root, heading-pieces(root, theme))
+  heading(level: level, heading-style(theme, inlines(root.children, theme)))
 }
 
 /// A value of the text class `inline`: one paragraph's content; `boxed` where it is set in a box (inline-node).
 #let inline-text(root, theme, boxed: false) = inlines(root.children, theme, boxed: boxed)
 
-/// One block: a paragraph, a flat list of inline items, or display math. A block with gaps gets the gap line pitch.
-/// `lead` is set at the start of a paragraph (a part's label, part.typ). `root` is the text the block belongs to and
-/// `index` its place among the text's blocks: where a piece wider than the column is reported.
+/// The block `node`, a paragraph, a flat list of inline items or display math, its inline nodes set by `inlines`; `lead`
+/// is set at the start of a paragraph.
+#let set-block(node, theme, inlines, lead: none) = if node.type == "paragraph" {
+  par(lead + inlines(node.children, theme))
+} else if node.type == "list" {
+  let items = node.items.map(item => inlines(item, theme))
+  if node.ordered { enum(..items) } else { list(..items) }
+} else if node.type == "math_display" {
+  formula(node, theme, block: true)
+} else {
+  not-implemented(node.type)
+}
+
+/// What of the block `node`, the text's block `index`, must fit the column, each as the arguments of `wide-piece`
+/// (markers.typ) after the root: `(body, (beside: …, within: …))`.
 ///
 /// Each item of a list is measured alone, in the room its marker leaves it, not the list as a whole: a list is a grid
 /// with an automatic column for the markers and one for the items. Typst measures the items in the width of both
 /// columns and then shrinks their column to the rest, so a list measures the full width, as if a piece did not fit, as
 /// soon as an item's line would have been a little longer without the marker (verified with Typst 0.15.1).
+#let block-pieces(node, theme, index) = if node.type == "list" {
+  // The list without its items' content: as wide as its markers with the space around them.
+  let markers = set-block(node, theme, (nodes, theme) => [])
+  node.items.enumerate().map(((item-index, item)) => (
+    measurable(item, theme),
+    (beside: markers, within: (index, item-index)),
+  ))
+} else { ((set-block(node, theme, measurable), (within: (index,))),) }
+
+/// One block of a text. A block with gaps gets the gap line pitch. `lead` is set at the start of a paragraph (a part's
+/// label, part.typ). `root` is the text the block belongs to and `index` its place among the text's blocks: where a
+/// piece wider than the column is reported.
 #let block-node(node, theme, root, index, lead: none) = {
-  let set-with(inlines, lead: none) = if node.type == "paragraph" {
-    par(lead + inlines(node.children, theme))
-  } else if node.type == "list" {
-    let items = node.items.map(item => inlines(item, theme))
-    if node.ordered { enum(..items) } else { list(..items) }
-  } else if node.type == "math_display" {
-    formula(node, theme, block: true)
-  } else {
-    not-implemented(node.type)
-  }
-  let body = set-with(inlines, lead: lead)
+  let body = set-block(node, theme, inlines, lead: lead)
   if block-has-gap(node) { body = pitched(theme, body) }
-  if node.type == "list" {
-    // The list first: a layout marker before it would move it away from a paragraph (markers.typ, `piece-marker`).
-    body
-    // The list without its items' content: as wide as its markers with the space around them.
-    let markers = set-with((nodes, theme) => [])
-    for (item-index, item) in node.items.enumerate() {
-      piece-marker(root, measurable(item, theme), beside: markers, within: (index, item-index))
-    }
-  } else {
-    piece-marker(root, set-with(measurable), within: (index,))
-    body
-  }
+  let markers = block-pieces(node, theme, index).map(((pieces, args)) => piece-marker(root, pieces, ..args)).join()
+  // A list first: a layout marker before it would move it away from a paragraph (markers.typ, `piece-marker`).
+  if node.type == "list" { body + markers } else { markers + body }
 }
 
 /// A value of the text class `text`: its blocks in order; `lead` starts the first block when it is a paragraph.
