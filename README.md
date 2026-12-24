@@ -38,6 +38,20 @@ pnpm sheetsmith build pendulum --root fixtures/content --variant write --variant
 Share only the student PDFs. The build directory also contains answers in `ir.json`,
 even when you build only student copies.
 
+Two German samples show the fields added by the experimental
+[lab amendment](docs/specs/lab.md), which is not accepted or signed off:
+
+```sh
+pnpm sheetsmith build plot --root fixtures/content
+pnpm sheetsmith build quick-check --root fixtures/content
+```
+
+[`plot`](fixtures/content/documents/maths/plot/document.yaml) has ruled areas, a graph,
+code rows and a `fill` field;
+[`quick-check`](fixtures/content/documents/maths/quick-check/document.yaml) has choices
+and true/false statements. Open the PDFs in `fixtures/content/build/plot/` and
+`fixtures/content/build/quick-check/`.
+
 ## Write your own worksheet
 
 In the [pendulum worksheet](fixtures/content/documents/physics/pendulum/document.yaml),
@@ -66,6 +80,7 @@ in a separate folder.
 - [Commands and output](docs/user/commands.md): options, diagnostics and PDF behaviour.
 - [Developer context](docs/dev/architecture.md): rendering, themes, locales and limitations.
 - [Core specification](docs/specs/core.md): design decisions and planned slices.
+- [Lab amendment](docs/specs/lab.md): status and decisions of this experimental branch.
 
 ## Development
 

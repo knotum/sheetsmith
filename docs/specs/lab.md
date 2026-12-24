@@ -39,7 +39,7 @@ theme functions, header bar, logo and accent mark, theme assets, C4 reference pa
 | L-09 | **Print lint** runs when a theme is loaded, so in `check` and `build`. Blackness is compared unrounded, with room only for floating-point error (10⁻¹²): `#999999`, exactly 0.40, passes, `#9a9999` (0.399) fails. Lengths compare in points the same way. **Departure from core:** `color.text` is held to the same blackness, so white text on white paper fails; `lint.allow` accepts it like any other. Apart from the lint, and not to be allowed, `field.grid` and `field.line-pitch` are at least 1 mm (`theme/wrong-type`): a tiny pitch would draw lines without end. |
 | L-10 | **Letter** stays a build input (config `paper`, `--paper`), never a token or document field. |
 | L-11 | **True/false in the key** (C1b) lists the locale's words (`choice.true`, `choice.false`) in statement order, not "correct texts only": no text marks a statement as false. |
-| L-12 | **Column widths** are checked as the local branch `column-oversize` does it, taken over ahead of C1a: see [Words wider than their column](#words-wider-than-their-column). |
+| L-12 | **Column widths** are checked as the branch `column-oversize` does it, taken over ahead of C1a: see [Words wider than their column](#words-wider-than-their-column). |
 | L-13 | **What moves with a `fill` field.** Core moves the part. So the prompt, all earlier fields and the minimum are one unit when they fit on a page together with the headings, given values (also the document's, before the first problem) and short texts that move with them. When they do not, the part breaks as any other does (prompt with first field, then field by field) and the `fill` field moves alone; otherwise a part that is legal without `fill`, such as `lines: 30` before the last field, could not be built. A single field whose minimum does not fit with its prompt fails with `layout/oversize`. Reversible: it changes page breaks only. |
 | L-14 | **Box.** A square of `field.grid` beside the text's first line, an image with alt text rather than a font glyph. Beside a first line made taller by a formula, such as a fraction, it sits at the top of that line, not at its middle or baseline. Its edge is `stroke.field` in `color.text`, not `color.field-line`: it is a control to find, and grey at the print lint's limit has a contrast below 3 : 1. The cross is `stroke.rule` in `highlight.color`; its shape, not its colour, carries the mark. |
 | L-15 | **Accessible structure.** Options are a PDF list with the box as the item's label, statements a table with the head "Statement, True, False", so each box is announced with its text or word. The alt text says only "Empty box" or "Crossed box", the same for every entry, and comes from the locale (`choice.empty`, `choice.crossed`). The boxes are for print: no form fields. |
@@ -47,7 +47,7 @@ theme functions, header bar, logo and accent mark, theme assets, C4 reference pa
 | L-17 | **`multiple` is a rule, not a mark.** It only decides how many entries may be correct; it is printed nowhere and stays out of the IR, so the prompt has to say how many crosses to make. |
 | L-18 | **No gap in the label of these fields.** `compact` prints this label but no other field's; the refusal keeps one rule for the whole field and can be lifted later. |
 | L-19 | **Solution after the options. Departure from core:** its _Solution placement_ puts the solution after the prompt when no field is removed. A part whose fields are all `choices` or `truefalse` prints solution and result after the last of them. The prompt so stays with its boxes, as in the student variants, and a long solution still breaks across pages; before the options, it could leave the boxes alone on the next page. With a removed field, core's rule holds unchanged. |
-| L-20 | **Which texts move with a part.** Short texts before a part move to the next page with it only while they are together at most one sixth of the text area high, counted back from the part with the headings between them; earlier ones stay behind. The limit used to hold for each text alone: a long run of short texts moved as a whole and left the title alone on page 1, or, when it fit on no page with the part, parted the prompt from its options. The same rule decides what counts towards the page of a `fill` part (L-13). A long text, or any item but a heading, ends the run. |
+| L-20 | **Which texts move with a part.** Short texts before a part move to the next page with it only while they are together at most one sixth of the text area high, counted back from the part with the headings between them; earlier ones stay behind. The limit used to hold for each text alone: a long run of short texts moved as a whole and left the title alone on page 1, or, when it fit on no page with the part, parted the prompt from its options. The same rule decides what counts towards the page of a `fill` part (L-13). A long text ends the run, as does any item other than a text, a heading or a `break` the variant does not print. |
 
 ## Reference fixture
 
@@ -86,8 +86,8 @@ budgets of `4980b8a`. Core does not contain these rules here.
 
 ## Requirements
 
-Order: C1a → C2 → C3 → C1b. C3 shares no file with the others. Shared files: `src/schema/fields.ts`,
-`src/ir/schema.ts`, `src/ir/student.ts`, `typst/src/fields.typ` (C1a, C2, C1b).
+Order: C1a → C2 → C3 → C1b. C3 depends on none of the others. Shared by the field slices (C1a, C2, C1b):
+`src/schema/fields.ts`, `src/ir/schema.ts`, `src/ir/student.ts`, `typst/src/fields.typ`.
 
 **C1a - Dots, squares, graph and code rows.**
 
@@ -106,8 +106,8 @@ Order: C1a → C2 → C3 → C1b. C3 shares no file with the others. Shared file
     as in every string field.
   - `x` and `y` hold no gap (`lint/gap-in-axis-label`): `compact` drops the field, and the gap with it.
 - _Check:_ `--png` of the reference fixture in all variants.
-- _Tests:_ negative fixtures for the two new codes, `ruling: mm` and `graph: fill` (`schema/wrong-type`); a render
-  fixture for the wide starter line; grid corners read from layout markers; the starter text in the PDF text of
+- _Tests:_ negative fixtures for the two new codes, `ruling: mm` (`schema/not-in-this-slice`) and `graph: fill`
+  (`schema/wrong-type`); a render fixture for the wide starter line; grid corners read from layout markers; the starter text in the PDF text of
   `write` and `compact` only. Leak probe for the changed student projection.
 - _Acceptance criteria:_
   - [x] On A4, `squares: 40mm` draws 32 × 8 cells and a field `dots: 62mm` 32 × 12, within 0.5 mm. (The fixture's

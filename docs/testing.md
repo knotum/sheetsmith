@@ -1,7 +1,8 @@
 # Testing
 
 What the tests guard, on which layer, and how to run them. The rules for adding a test are in
-[`AGENTS.md`](../AGENTS.md#test-budget); the plan is in [`specs/core.md`](specs/core.md).
+[`AGENTS.md`](../AGENTS.md#test-budget); the plan is in [`specs/core.md`](specs/core.md), and the lab slices named
+below are in the experimental [`specs/lab.md`](specs/lab.md).
 
 ## Commands
 

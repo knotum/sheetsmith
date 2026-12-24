@@ -1,9 +1,11 @@
 # Developer context
 
 The [README](../../README.md#development) covers setup. The
-[core specification](../specs/core.md) records decisions and future slices;
-[Testing](../testing.md) describes the checks. This page describes the implemented
-pipeline, not a separate contract.
+[core specification](../specs/core.md) records decisions and future slices. The
+[lab amendment](../specs/lab.md), an experimental draft for the `sheetsmith-lab`
+branch, defines the further work fields, page budgets and theme inheritance, and
+where they depart from core. [Testing](../testing.md) describes the checks. This
+page describes the implemented pipeline, not a separate contract.
 
 ## Pipeline and intermediate representation
 
@@ -96,7 +98,7 @@ identical PDF bytes; the render suite checks this.
 ## Current limits
 
 Only `worksheet` documents and the three CLI commands `setup`, `check` and `build`
-are implemented. Code listings, open tables, canvas and matching fields,
+are implemented. Code listings, word banks, open tables, canvas and matching fields,
 theme functions and publishing remain planned work. Layout checks find words and formulas
 wider than their column in table cells and side blocks only, not in figure row
 captions. PDF/UA-1 validation with veraPDF and visual review are manual checks; see

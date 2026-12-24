@@ -88,7 +88,8 @@ work:
     def y(x):
 ```
 
-`compact` prints the starter too, as plain lines. It may not have more lines than the
+`compact` prints the starter too, as plain lines. `solution` and `key` leave it out, so
+repeat in the solution any code its reader needs. The starter may not have more lines than the
 field has rows (`schema/starter-too-long`). Lines are never wrapped: one that is too wide
 fails the build with `layout/oversize`. `language` is stored but not printed. `code` can
 have up to 200 rows.
@@ -117,7 +118,8 @@ headings and given values before it, breaks between its fields instead, and the 
 field moves alone. Only the last field of a part can be `fill`, and none in a side block
 (`schema/misplaced-fill`).
 
-Code listings and other work fields are not implemented and produce `schema/not-in-this-slice`.
+Code listings, word banks and the `table`, `canvas` and `matching` fields are not
+implemented and produce `schema/not-in-this-slice`.
 
 `max_pages: { write: 2, compact: 1 }` sets the most pages a variant may have, each a
 whole number of at least 1. Leave out the variants without a limit. `check` only
