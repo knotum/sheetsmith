@@ -41,6 +41,12 @@ pnpm sheetsmith new physics/spring --root ../my-sheets --title 'Stretching a spr
 
 For a German worksheet, add `--lang de` and write `lang: de` in the file.
 
+To start from an existing worksheet instead, [find it](commands.md#find-a-worksheet) with
+`pnpm --silent sheetsmith list 'physics forces' --root ../my-sheets --format json`, then
+[copy it](commands.md#copy-a-worksheet) with `new --from` and its `file`. Read `documents` even if `list`
+exits with status 1: an unfinished draft elsewhere in the folder is enough for that, and the matches are
+still good. In a shell, quote a `file` with spaces or special characters.
+
 If `../my-sheets` already exists without the subject `physics`, the error gives the line to add
 to its config. The command writes a sample to `../my-sheets/documents/physics/spring/document.yaml`.
 Replace the whole sample, for this brief with:

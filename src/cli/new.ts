@@ -11,6 +11,7 @@ import { createDocument } from "../new/create.ts";
 import { starterLanguages } from "../new/starter.ts";
 import { idPattern } from "../schema/shared.ts";
 import { displayPath, formatDiagnostic } from "./report.ts";
+import { shellWord } from "./shell.ts";
 import { UsageError } from "./usage.ts";
 
 /** Names that match `idPattern` but that `build/` uses itself (`src/render/stage.ts`). */
@@ -134,7 +135,3 @@ function invocation(cwd: string): string {
 
 const rootFlag = (root: string): string =>
   ` --root${root.startsWith("-") ? "=" : " "}${shellWord(root)}`;
-
-/** `text` as one word of a POSIX shell. */
-const shellWord = (text: string): string =>
-  /^[A-Za-z0-9_./-]+$/.test(text) ? text : `'${text.replaceAll("'", "'\\''")}'`;

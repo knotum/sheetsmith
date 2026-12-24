@@ -1,7 +1,7 @@
 # Commands and output
 
 Run the examples from the tool checkout after the [quickstart setup](../../README.md#quickstart).
-`pnpm sheetsmith --help` lists the implemented commands: `setup`, `new`, `check`,
+`pnpm sheetsmith --help` lists the implemented commands: `setup`, `new`, `list`, `check`,
 `build`, `watch` and `handout`. There is no publishing command yet.
 
 ## Create a worksheet
@@ -63,6 +63,12 @@ If the worksheet has no `license` of its own and the two roots differ, a `note:`
 licence before and after. `new` never writes a licence for you. Before you share the copy, find out
 which one is right and add it as `license` to the new `document.yaml`.
 
+**Editor comment:** many fixtures start with `# yaml-language-server: $schema=../../../../../schema/document.v1.json`.
+The copy keeps this line, but outside the checkout the path usually leads nowhere, and the editor may report
+a missing schema. Only the editor reads it: `check` and `build` ignore it. Delete the line, or
+correct the path, which starts at the new `document.yaml`. With `my-sheets` beside a checkout named
+`sheetsmith`, it is `../../../../sheetsmith/schema/document.v1.json`.
+
 Edit the new `document.yaml` to change the title. If the command refuses to copy, nothing is created:
 
 | Code | Correction |
@@ -92,6 +98,54 @@ pnpm sheetsmith new physics/spring --root ../my-sheets --from ../my-sheets-en/do
 ```
 
 The fixture stays as it is, so it does not get in the way when you update the tool.
+
+## Find a worksheet
+
+```sh
+pnpm sheetsmith list 'fahrräder mathematik' --root fixtures/content
+```
+
+```text
+lineare-funktionen  Fahrräder mieten: Welcher Tarif passt?
+  Mathematik · years 8-9 · de · 45 min · Lineare Funktionen
+  fixtures/content/documents/maths/lineare-funktionen/document.yaml
+1 of 25 worksheets matched "fahrräder mathematik".
+```
+
+The last line of each entry is the path for [`new --from`](#copy-a-worksheet), ready to paste into a POSIX
+shell from the same folder: in quotes if it has spaces or other special characters, and with `./` in front
+of a leading hyphen. Without a query, `list` shows every worksheet. It writes nothing and also works while
+`build` or `watch` runs.
+
+A worksheet matches if every word occurs somewhere in its slug, subject, title, topic, unit, tags or
+language. Case does not matter, and `linear` finds “Lineare”. A word of one or two letters must stand
+alone: `list de` finds the German worksheets. The subject counts in every language of the config, so
+`Mathematik` finds English worksheets too. Level and duration are shown but not searched.
+
+**Worksheets with errors** are skipped and named below the results, whatever you search for, as are
+folders without a `document.yaml`. The exit status is then 1, but the results above are still good:
+
+```text
+my-sheets/documents/maths/sums/document.yaml:14:15 list/invalid-document the worksheet "sums" is not listed, it has errors: schema/wrong-type
+  hint: Run sheetsmith check sums with the same --root for the details. They can quote answers.
+```
+
+A slug used twice also gives status 1. Both worksheets are listed. No match is status 0.
+
+For tools, `pnpm --silent sheetsmith list … --format json` prints:
+
+| Field | Meaning |
+| --- | --- |
+| `root` | The content root, or `null` if none was found |
+| `query` | The words searched for, joined by single spaces. Empty without a query |
+| `documents` | The matches, each with `slug`, `subject`, `subject_name`, `title`, `topic`, `unit`, `level`, `lang`, `duration` in minutes, `tags` and `file`. `level` is `"uni"` or `{ from, to, school }`. A value the worksheet does not set is `null` |
+| `searched` | How many worksheets were searched |
+| `skipped` | The paths that could not be searched |
+| `errors` | As in [`check`](#check-content) |
+| `notes` | Always empty; there because every command's JSON has it |
+
+Paths are relative to the working directory and never quoted for a shell. The output holds no exercises or answers, unless an author
+wrote one into a title, topic, unit or tag. The [design notes](../specs/list.md) give the reasons.
 
 ## Check content
 

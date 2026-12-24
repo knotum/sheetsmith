@@ -168,8 +168,8 @@ identical PDF bytes; the render suite checks this.
 
 ## Current limits
 
-Only `worksheet` documents and the six CLI commands `setup`, `new`, `check`, `build`, `watch`
-and `handout` are implemented. Code listings,
+Only `worksheet` documents and the seven CLI commands `setup`, `new`, `list`, `check`, `build`,
+`watch` and `handout` are implemented. Code listings,
 theme functions and publishing remain planned work. Among blocks, layout checks find words and
 formulas wider than their room in table cells, side blocks and word banks, not in figure row
 captions. PDF/UA-1 validation with veraPDF and visual review are manual checks; see

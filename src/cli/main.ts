@@ -6,6 +6,7 @@ import { SheetsmithError } from "../errors.ts";
 import { build } from "./build.ts";
 import { check } from "./check.ts";
 import { handout } from "./handout.ts";
+import { list } from "./list.ts";
 import { newDocument } from "./new.ts";
 import { formatDiagnostic } from "./report.ts";
 import { setup } from "./setup.ts";
@@ -35,6 +36,12 @@ const COMMANDS: Readonly<Record<string, Command>> = {
       "new <subject>/<slug> [--root <dir>] [--lang de|en] [--title <text>] [--from <document.yaml>]",
     summary:
       "Create a sample worksheet to edit, or with --from a copy of another worksheet, and the config if --root is a new content root or the current folder is empty",
+  },
+  list: {
+    run: (args) => list(args),
+    usage: "list [query] [--root <dir>] [--format text|json]",
+    summary:
+      "List the worksheets of the content root, or those that match every word of the query, with the path for new --from; writes nothing",
   },
   check: {
     run: (args) => check(args),
