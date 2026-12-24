@@ -23,7 +23,7 @@ as `build` does. It only reads files and never runs Typst.
 figures. The package reads staged inputs only and calls `sheet` to render them.
 Each variant is evaluated for layout markers before it is compiled. See
 [the render pipeline](../specs/core.md#render-pipeline) and
-[layout diagnostics](../user/commands.md#layout-errors-and-limits).
+[layout diagnostics](../public/commands.md#layout-errors-and-limits).
 
 The runner uses only the release in [toolchain.json](../../toolchain.json).
 `setup` verifies its SHA-256 before extraction and caches it in `.cache/`.
@@ -55,7 +55,7 @@ Typst sees only the theme's fonts, and missing families fail the build.
 Footer templates support `{page}`, `{pages}`, `{title}`, `{topic}`, `{subject}`,
 `{license}`, `{authors}`, `{variant}` and `{t.<key>}` locale strings. Unknown
 placeholders fail the build. Figure copies substitute theme values for
-[SVG sentinels](../user/figures.md#svg-styling).
+[SVG sentinels](../public/figures.md#svg-styling).
 
 LaTeX is rendered by mitex 0.2.8, vendored with its Apache-2.0 licence in
 [vendor/preview/mitex/0.2.8/](../../vendor/preview/mitex/0.2.8/). Formulas use
