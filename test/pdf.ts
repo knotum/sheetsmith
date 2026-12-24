@@ -140,6 +140,47 @@ export async function textRuns(file: string): Promise<TextRun[]> {
   }
 }
 
+/** A node of a page's structure tree as pdf.js reads it: an element, or the marked content that `id` names. */
+interface StructNode {
+  readonly id?: string;
+  readonly alt?: string;
+  readonly children?: readonly StructNode[];
+}
+
+/**
+ * The tagged content of each page of the PDF `file` in the order of its structure tree, which a screen reader follows:
+ * the texts, and for an element with alt text `[alt]`. Headers and footers are not tagged.
+ */
+export async function taggedPages(file: string): Promise<string[]> {
+  const pdf = await getDocumentProxy(new Uint8Array(readFileSync(file)));
+  try {
+    const pages: string[] = [];
+    for (let number = 1; number <= pdf.numPages; number++) {
+      const page = await pdf.getPage(number);
+      const { items } = await page.getTextContent({
+        includeMarkedContent: true,
+        disableNormalization: true,
+      });
+      const texts = new Map<string, string>();
+      let id = "";
+      for (const item of items as (Partial<TextItem> & { id?: string })[]) {
+        if (item.str === undefined) id = item.id ?? "";
+        else texts.set(id, (texts.get(id) ?? "") + item.str);
+      }
+      const read = ({ id, alt, children = [] }: StructNode): string[] => {
+        if (alt !== undefined) return [`[${alt}]`];
+        return id === undefined
+          ? children.flatMap(read)
+          : [texts.get(id) ?? ""];
+      };
+      pages.push(read(await page.getStructTree()).join(" "));
+    }
+    return pages;
+  } finally {
+    await pdf.loadingTask.destroy();
+  }
+}
+
 /** A text as its words: every run of whitespace is one break, so line ends and spaces compare alike. */
 export const words = (text: string): string[] =>
   text.split(/\s+/).filter((word) => word !== "");

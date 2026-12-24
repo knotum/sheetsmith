@@ -355,10 +355,12 @@ What the tests guard, on which layer, and how to run them. The rules for adding 
     Choices and true/false statements (lab slice C1b) need another test, as a crossed box is no word to search for: a
     document in English and in German is built twice outside git with the same stamp, the second time with every
     `correct` inverted. The student IR and the PDFs of `write` and `compact` must be byte-identical. As the positive
-    control, the alt text of the crossed boxes in `solution`, counted in the bytes, and the lines of the `key` change
-    with the answers, and `write` has no crossed box. The same test holds the order in `solution`: a solution stands
-    where the removed field between two others was, or after the options, and a prompt moves to the next page with its
-    options. The look of the boxes is checked by hand.
+    control, the boxes are read from the PDF's structure tree, by their alt text and in reading order with the texts
+    beside them: in `solution` each is crossed or empty as its own entry says, for the document and for the inverted
+    one, and in `write` all are empty. The lines of the `key` change with the answers. The same reading holds the order
+    in `solution`: a solution stands where the removed field between two others was, or after the options, and a prompt
+    moves to the next page with its options. A further test reads from the texts' positions how the options are divided
+    among the columns. The look of the boxes is checked by hand.
 
 ## Test contract
 

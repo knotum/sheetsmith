@@ -51,7 +51,8 @@
   }
 }
 
-/// The options in `field.columns` columns, each a list of its own, filled one after the other.
+/// The options in `field.columns` columns, but never more than there are options. Each column is a list of its own, filled
+/// one after the other; when the options do not divide evenly, the first columns hold one more (L-16).
 #let choices-area(field, key, labels, theme) = layout(region => {
   let side = size(theme.field.grid)
   let (gutter, indent) = (size(theme.space.block), size(theme.space.paragraph))
@@ -61,23 +62,26 @@
     let styled = if correct(entry) { highlighted.with(theme) } else { body => body }
     (styled(inline-text(entry.text, theme)), styled(measurable(entry.text.children, theme)))
   })
-  let width = (region.width - (field.columns - 1) * gutter) / field.columns
+  let columns = calc.min(field.columns, entries.len())
+  let width = (region.width - (columns - 1) * gutter) / columns
   entry-misfits(bodies, width - side - indent, key)
-  let rows = calc.ceil(entries.len() / field.columns)
-  let column(first) = enum(
-    start: first + 1,
+  let (rows, longer) = (calc.quo(entries.len(), columns), calc.rem(entries.len(), columns))
+  // The index of the first option of `column`; that of the column after the last is the number of options.
+  let first-of(column) = column * rows + calc.min(column, longer)
+  let list(column) = enum(
+    start: first-of(column) + 1,
     // The number of an item only finds its box; nothing prints it.
     numbering: number => tick-box(correct(entries.at(number - 1)), labels, theme),
     number-align: start + top,
     indent: 0pt,
     body-indent: indent,
     spacing: indent + 2 * overhang(theme),
-    ..bodies.slice(first, calc.min(first + rows, entries.len())).map(((body, _)) => body),
+    ..bodies.slice(first-of(column), first-of(column + 1)).map(((body, _)) => body),
   )
   pad(y: overhang(theme), grid(
-    columns: (width,) * field.columns,
+    columns: (width,) * columns,
     column-gutter: gutter,
-    ..range(0, entries.len(), step: rows).map(column),
+    ..range(columns).map(list),
   ))
 })
 

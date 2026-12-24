@@ -52,8 +52,10 @@
  *
  * Mutation probe (docs/specs/lab.md, slice C1b): passing `correct` through the projection (`entry` in
  * `src/ir/student.ts`) and the student schema crosses the correct boxes in write and compact: both choices tests fail in
- * both languages, the first naming the student IR, write and compact (4 failed, 16 passed). Through the projection
- * alone, the closed schema stops the build.
+ * both languages, the first naming the student IR, write and compact (4 failed, 18 passed). Through the projection
+ * alone, the closed schema stops the build. Two faults that leak nothing but cross the wrong boxes in the solution, both
+ * in `typst/src/choices.typ`, each fail its test in both languages (2 failed): the boxes for true and false swapped, and
+ * every column of options reading the answers of the first.
  */
 import {
   cpSync,
@@ -70,7 +72,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { toolDir } from "../src/paths.ts";
 import { buildContent, type BuildReport } from "../src/render/build.ts";
 import { variants, type Variant } from "../src/schema/shared.ts";
-import { bodyPages, foundForms, pdfBytes, pdfText } from "./pdf.ts";
+import { foundForms, pdfBytes, pdfText, taggedPages, textRuns } from "./pdf.ts";
 
 const root = path.join(toolDir, "fixtures", "render", "leak");
 
@@ -205,14 +207,19 @@ it("the same searches find the sentinels where they belong", async () => {
  * docs/specs/lab.md, slice C1b _Acceptance_: which box is correct reaches no student variant. A document is built twice
  * outside git with the same stamp, the second time with every `correct` inverted, which stays valid: the student IR and
  * the PDFs of write and compact must not change by a byte, so they tell nothing about the answers. The solution and the
- * key are the positive control. The first part has a removed field between two others, where its solution belongs; the
+ * key are the positive control: the solution's boxes are read with their texts from the structure tree, so each has to be
+ * crossed or empty at its own entry, and no two columns of options have the same answers. The first part has a removed field between two others, where its solution belongs; the
  * second has none, so its solution follows the options (L-19). The long solution of the first leaves room for the prompt
  * of the second at the foot of page 1, but not for its options: they move to page 2 together.
  */
 describe.each([
-  { lang: "en", words: ["True", "False"], crossed: "Crossed box" },
-  { lang: "de", words: ["Wahr", "Falsch"], crossed: "Angekreuztes Kästchen" },
-])("choices and true/false statements, $lang", ({ lang, words, crossed }) => {
+  { lang: "en", words: ["True", "False"], boxes: ["Crossed box", "Empty box"] },
+  {
+    lang: "de",
+    words: ["Wahr", "Falsch"],
+    boxes: ["Angekreuztes Kästchen", "Leeres Kästchen"],
+  },
+])("choices and true/false statements, $lang", ({ lang, words, boxes }) => {
   const [yes = "", no = ""] = words;
   const content = mkdtempSync(path.join(tmpdir(), "sheetsmith-choices-"));
   const document = (first: boolean) => `schema: 1
@@ -228,6 +235,7 @@ items:
     prompt: QXPROMPT
     work:
     - choices: [{ text: QXONE, correct: ${first} }, { text: QXTWO, correct: ${!first} }]
+      columns: 4
       label: QXLABEL
     - lines: 1
     - truefalse: [{ text: QXTHREE, correct: ${first} }, { text: QXFOUR, correct: ${first} }, { text: QXFIVE, correct: ${!first} }]
@@ -237,9 +245,15 @@ items:
     id: several
     prompt: QXPROMPT
     work:
-      choices: [{ text: QXSIX, correct: ${first} }, { text: QXSEVEN, correct: ${!first} }, { text: QXEIGHT, correct: ${first} }]
+      choices:
+      - { text: QXSIX, correct: ${first} }
+      - { text: QXSEVEN, correct: ${!first} }
+      - { text: QXEIGHT, correct: ${!first} }
+      - { text: QXNINE, correct: ${first} }
+      - { text: QXTEN, correct: ${!first} }
+      - { text: QXELEVEN, correct: ${first} }
       multiple: true
-      columns: 2
+      columns: 4
     solution: QXSOLUTION
 `;
   const built = async (first: boolean) => {
@@ -292,35 +306,44 @@ items:
   });
 
   it("the solution crosses the boxes in the author's order, the key lists the answers", async () => {
-    const pages = await bodyPages(original.pdf("solution"), {
-      top: 0,
-      bottom: 0,
-    });
-    expect(
-      pages.map((page) =>
-        [...page.matchAll(/QX(?!T[IO])([A-Z]+)/g)].map(([, word]) => word),
-      ),
-    ).toEqual([
-      "PROMPT LABEL ONE TWO SOLUTION THREE FOUR FIVE".split(" "),
-      "PROMPT SIX SEVEN EIGHT SOLUTION".split(" "),
+    // Per page, each box (x crossed, o empty) and sentinel in reading order: an option's box stands before its text, a
+    // statement's boxes for true and false after it.
+    const marks = async ({ pdf }: typeof original, variant: Variant) =>
+      (await taggedPages(pdf(variant))).map((page) =>
+        [...page.matchAll(/\[(.+?)\]|QX(?!T[IO])([A-Z]+)/g)]
+          .map(([, alt = "", word]) => word ?? "xo"[boxes.indexOf(alt)] ?? alt)
+          .join(" "),
+      );
+    expect(await marks(original, "solution")).toEqual([
+      "PROMPT LABEL x ONE o TWO SOLUTION THREE x o FOUR x o FIVE o x",
+      "PROMPT x SIX o SEVEN o EIGHT x NINE o TEN x ELEVEN SOLUTION",
     ]);
-    // One cross per statement and correct option; Typst writes its alt text twice, in the structure tree and at the image.
-    const alt = /[\u0080-\uffff]/.test(crossed)
-      ? `feff${Buffer.from(crossed, "utf16le").swap16().toString("hex")}`
-      : `(${crossed.toLowerCase()})`;
-    const crosses = ({ pdf }: typeof original, variant: Variant) =>
-      pdfBytes(pdf(variant)).toLowerCase().split(alt).length - 1;
-    expect([
-      crosses(original, "solution"),
-      crosses(inverted, "solution"),
-      crosses(original, "write"),
-    ]).toEqual([12, 10, 0]);
+    expect(await marks(inverted, "solution")).toEqual([
+      "PROMPT LABEL o ONE x TWO SOLUTION THREE o x FOUR o x FIVE x o",
+      "PROMPT o SIX x SEVEN x EIGHT o NINE x TEN o ELEVEN SOLUTION",
+    ]);
+    expect(await marks(original, "write")).toEqual([
+      "PROMPT LABEL o ONE o TWO THREE o o FOUR o o FIVE o o PROMPT o SIX o SEVEN o EIGHT o NINE o TEN o ELEVEN",
+    ]);
     expect(await original.texts("key")).toContain(
-      `a) QXONE; ${yes}, ${yes}, ${no} b) QXSIX; QXEIGHT`,
+      `a) QXONE; ${yes}, ${yes}, ${no} b) QXSIX; QXNINE; QXELEVEN`,
     );
     expect(await inverted.texts("key")).toContain(
-      `a) QXTWO; ${no}, ${no}, ${yes} b) QXSEVEN`,
+      `a) QXTWO; ${no}, ${no}, ${yes} b) QXSEVEN; QXEIGHT; QXTEN`,
     );
+  });
+
+  it("options fill as many columns as asked for and possible, the first ones with one more", async () => {
+    const runs = await textRuns(original.pdf("write"));
+    const x = (word: string) =>
+      runs.find(({ str }) => str === `QX${word}`)?.x ?? NaN;
+    // In quarters of the part's width: six options in four columns, and two that ask for four and get halves.
+    const quarter = (x("ELEVEN") - x("SIX")) / 3;
+    expect(
+      ["SIX", "SEVEN", "EIGHT", "NINE", "TEN", "ELEVEN", "ONE", "TWO"].map(
+        (word) => Number(((x(word) - x("SIX")) / quarter).toFixed(2)),
+      ),
+    ).toEqual([0, 0, 1, 1, 2, 3, 0, 2]);
   });
 });
 

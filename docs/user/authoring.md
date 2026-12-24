@@ -157,7 +157,8 @@ boxes, the solution crosses the right ones and the key lists them:
 `choices` takes 2 to 8 options. Exactly one is `correct: true`; with `multiple: true` one
 or more are. Nothing on the sheet shows which of the two applies, so say in the prompt how
 many boxes to tick. `columns` (1 to 4) prints short options side by side; they run down
-each column. `truefalse` takes one or more statements, and each needs `correct`.
+each column, and the first columns hold one more when they do not divide evenly.
+`truefalse` takes one or more statements, and each needs `correct`.
 
 Options are printed in the order you write them, so vary the place of the correct one.
 Texts are inline text. Neither they nor the `label` can hold a gap (`lint/gap-in-choice`).
