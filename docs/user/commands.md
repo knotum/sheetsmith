@@ -69,6 +69,31 @@ and attribution, and missing solutions. A part needs a solution unless it has a 
 need but the theme lacks (`render/missing-font`), and tokens that would not print
 well (`theme/print-safety`). It never runs Typst.
 
+### Require a complete answer key
+
+```sh
+pnpm sheetsmith check slopes --root fixtures/content --require-key
+```
+
+The [key](#variants) leaves out a part that has nothing to list, even if it has a worked solution.
+`--require-key` reports each such part as `lint/missing-key-entry`. The example reports one part:
+
+```text
+fixtures/content/documents/maths/slopes/document.yaml:93:9 lint/missing-key-entry the part 2 a) (id "draw") has no entry in the answer key
+```
+
+A part has an entry if it has a `result`, a gap of its own, or a `choices` or `truefalse` field.
+Its own gaps include those in field labels and in the items after it, up to the next part. A gap
+before the first part belongs to the problem and does not count for any part.
+
+Add a `result` with the final answer. For an open task, give the expected points or a sample answer.
+Without the option, `check` accepts such parts, and `build` never reports them. The option does not
+judge whether an entry is correct or answers the whole part, so still read the printed key.
+As with any error, the exit status is 1 and the checked documents' `ir.json` is removed.
+The [design notes](../specs/key-coverage.md) give the reasons.
+
+### Accepted findings
+
 A finding that the theme [accepts](themes.md#print-safety) is a `note:` line in `check`
 and `build`, or an entry of `notes` beside `errors` in the JSON, and leaves the exit
 status at 0.

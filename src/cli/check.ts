@@ -1,7 +1,8 @@
 /**
- * `sheetsmith check [slug] [--root <dir>] [--format text|json]`: checks the content root's config and documents, and
+ * `sheetsmith check [slug] [--root <dir>] [--require-key] [--format text|json]`: checks the content root's config and documents, and
  * the fonts the documents need from the config's theme (`src/check.ts`), and prints every error, and as a `note:` line
  * (with `--format json` under `notes`) every print-safety finding the theme accepts. Exit code 1 on any error, 0 otherwise, so CI and editors can use it as is.
+ * `--require-key` adds an error for every part the answer key would leave out (docs/specs/key-coverage.md).
  *
  * Checking is the normalise step of the render pipeline, so a clean check writes its output: the IR of each checked
  * document to `build/<slug>/ir.json`, for tools that read the IR without rendering. Only a check without any error
@@ -32,12 +33,16 @@ export function check(
   args: readonly string[],
   cwd: string = process.cwd(),
 ): number {
-  const { slug, root, format } = parseCheckArgs(args);
+  const { slug, root, requireKey, format } = parseCheckArgs(args);
   let report: CheckReport | undefined;
   let written: ReadonlyMap<string, string> = new Map();
   let diagnostics: readonly Diagnostic[];
   try {
-    ({ report, written } = checkAndWrite(findRoot(cwd, root), slug));
+    ({ report, written } = checkAndWrite(
+      findRoot(cwd, root),
+      slug,
+      requireKey,
+    ));
     diagnostics = report.diagnostics;
   } catch (error) {
     if (!(error instanceof SheetsmithError)) throw error;
@@ -84,10 +89,14 @@ export function check(
 }
 
 /** Checks under the lock and writes or removes the IR. @returns the report and the IR files written, by slug */
-function checkAndWrite(root: string, slug: string | undefined) {
+function checkAndWrite(
+  root: string,
+  slug: string | undefined,
+  requireKey: boolean,
+) {
   const release = lockBuild(root);
   try {
-    const report = checkContent({ cwd: root, root, slug });
+    const report = checkContent({ cwd: root, root, slug, requireKey });
     const written = new Map<string, string>();
     if (report.diagnostics.length === 0) {
       for (const ir of report.irs) written.set(ir.slug, writeIr(root, ir));
@@ -103,6 +112,7 @@ function checkAndWrite(root: string, slug: string | undefined) {
 function parseCheckArgs(args: readonly string[]): {
   slug: string | undefined;
   root: string | undefined;
+  requireKey: boolean;
   format: ReportFormat;
 } {
   let parsed;
@@ -111,6 +121,7 @@ function parseCheckArgs(args: readonly string[]): {
       args: [...args],
       options: {
         root: { type: "string" },
+        "require-key": { type: "boolean", default: false },
         format: { type: "string", default: "text" },
       },
       allowPositionals: true,
@@ -127,6 +138,7 @@ function parseCheckArgs(args: readonly string[]): {
   return {
     slug: positionals[0],
     root: values.root,
+    requireKey: values["require-key"],
     format: parseFormat(values.format),
   };
 }

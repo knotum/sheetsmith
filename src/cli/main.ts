@@ -38,9 +38,9 @@ const COMMANDS: Readonly<Record<string, Command>> = {
   },
   check: {
     run: (args) => check(args),
-    usage: "check [slug] [--root <dir>] [--format text|json]",
+    usage: "check [slug] [--root <dir>] [--require-key] [--format text|json]",
     summary:
-      "Check the config and the documents of the content root (or one document)",
+      "Check the config and the documents of the content root (or one document); --require-key also reports every part without an entry in the answer key",
   },
   handout: {
     run: (args) => handout(args),

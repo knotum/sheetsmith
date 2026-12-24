@@ -231,6 +231,8 @@ For measurements, `rows` is the number of empty rows, from 1 to 20:
 `compact` prints one empty row. The solution prints only the head, or nothing of this table
 if your `solution` has a `table` block, for example with typical readings. The key lists
 nothing. Such a part still needs a `solution` (`lint/missing-solution`): say what to expect.
+For an entry in the key, add a `result` too, such as the expected readings.
+[`check --require-key`](commands.md#require-a-complete-answer-key) reports every part without an entry.
 
 What a cell holds decides who sees it:
 

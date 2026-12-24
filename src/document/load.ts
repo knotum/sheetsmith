@@ -13,7 +13,12 @@ import type { Ir } from "../ir/schema.ts";
 import { documentSchema, type PageBudget } from "../schema/document.ts";
 import { validate, type Validated } from "../schema/validate.ts";
 import { loadYaml, loadYamlFile, type YamlResult } from "../yaml/load.ts";
-import { lintDocument, missingSolutions, type LintContext } from "./lint.ts";
+import {
+  lintDocument,
+  missingKeyEntries,
+  missingSolutions,
+  type LintContext,
+} from "./lint.ts";
 import { normalise } from "./normalise.ts";
 
 /** What loading knows beyond the file; without a part, the rules and values that need it fall back. */
@@ -60,7 +65,12 @@ function loadParsed(
     root: context.root ?? folder,
     defaults: documentDefaults(context.config),
   });
-  if (built.ok) findings.push(...missingSolutions(built.value, loaded.yaml));
+  if (built.ok) {
+    findings.push(...missingSolutions(built.value, loaded.yaml));
+    if (context.requireKey === true) {
+      findings.push(...missingKeyEntries(built.value, loaded.yaml));
+    }
+  }
   if (built.ok && findings.length === 0) {
     const maxPages = validated.value.max_pages;
     return { ok: true, value: { ir: built.value, maxPages } };

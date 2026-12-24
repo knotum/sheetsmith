@@ -27,6 +27,8 @@
  *   so it runs on the IR (`missingSolutions`), after the builder has assigned them (spec: _Gaps_, "Ownership"). A
  *   `choices` or `truefalse` field, whose correct boxes the solution variant crosses, exempts a part too; so will
  *   `matching` once it exists.
+ * - `lint/missing-key-entry` (docs/specs/key-coverage.md): a part the key would not list. Only on request
+ *   (`check --require-key`, `LintContext.requireKey`), and on the IR as well (`missingKeyEntries`).
  */
 import { readFileSync } from "node:fs";
 import path from "node:path";
@@ -47,7 +49,7 @@ import {
 } from "../schema/items.ts";
 import { gapOwners } from "../ir/gaps.ts";
 import { partsOf } from "../ir/paths.ts";
-import type { Ir } from "../ir/schema.ts";
+import type { Ir, IrPart } from "../ir/schema.ts";
 import { locateInValue, locatePath, type Path } from "../schema/validate.ts";
 import { embeddedFindings } from "../svg/embedded.ts";
 import { referenceFindings } from "../svg/references.ts";
@@ -63,6 +65,8 @@ export interface LintContext {
   readonly config?: Config | undefined;
   /** The subject folder the document lies in. */
   readonly subjectFolder?: string | undefined;
+  /** Whether every part must have an entry in the key (`check --require-key`). */
+  readonly requireKey?: boolean | undefined;
 }
 
 /** Lints a validated document; `yaml` is its loaded file, for the positions. */
@@ -530,21 +534,59 @@ function gapsInStrings(
 }
 
 /**
+ * Whether a field of `part` holds its correct answers itself (`correct` marks), which the solution and the key show.
+ * Gaps are not looked at: they count through their owner, in whatever field they sit. A field type that stores
+ * answers in another way (`matching`) belongs here once `typst/src/key.typ` lists it.
+ */
+const hasTickedField = (part: IrPart): boolean =>
+  part.work.some(({ type }) => type === "choices" || type === "truefalse");
+
+/**
  * `lint/missing-solution` for every part of `ir` (built from `yaml`) without a solution that owns no gap and has no
  * `choices` or `truefalse` field: the solution variant would show nothing for it.
  */
 export function missingSolutions(ir: Ir, yaml: YamlFile): Diagnostic[] {
   const owners = gapOwners(ir);
   return [...partsOf(ir)].flatMap(({ part, path: where }) => {
-    const ticked = part.work.some(
-      ({ type }) => type === "choices" || type === "truefalse",
-    );
-    if (part.solution !== undefined || owners.has(part.id) || ticked) return [];
+    if (
+      part.solution !== undefined ||
+      owners.has(part.id) ||
+      hasTickedField(part)
+    ) {
+      return [];
+    }
     return [
       {
         code: "lint/missing-solution",
         message: `the part "${part.id}" has no solution`,
         hint: "Add solution: (text, or a list of blocks) for the solution variant, a gap such as {{answer}} in the prompt, or a choices or truefalse field; without any of them, the solution variant shows no answer for this part. For own measurements in an open table, say what readings to expect.",
+        location: locatePath(yaml, where, { key: true }),
+      },
+    ];
+  });
+}
+
+/**
+ * `lint/missing-key-entry` for every part of `ir` (built from `yaml`) that the key leaves out: no `result`, no gap of
+ * its own and no field with `correct` marks, the three things `key-lines` in `typst/src/key.typ` lists.
+ */
+export function missingKeyEntries(ir: Ir, yaml: YamlFile): Diagnostic[] {
+  const owners = gapOwners(ir);
+  return [...partsOf(ir)].flatMap(({ part, path: where }) => {
+    if (
+      part.result !== undefined ||
+      owners.has(part.id) ||
+      hasTickedField(part)
+    ) {
+      return [];
+    }
+    // An ordinary space for the label's no-break space, so a search for "1 b)" finds the message.
+    const label = part.printed.replaceAll("\u00a0", " ");
+    return [
+      {
+        code: "lint/missing-key-entry",
+        message: `the part ${label} (id "${part.id}") has no entry in the answer key`,
+        hint: "Add result: with the final answer; the key prints neither solution: nor answer:. For an open task, give the expected points or a sample answer as the result. If the key should leave this part out, check without --require-key.",
         location: locatePath(yaml, where, { key: true }),
       },
     ];
