@@ -1,0 +1,5 @@
+<!-- expect: lint/figure-file 4:16 -->
+<svg xmlns="http://www.w3.org/2000/svg" width="40mm" height="20mm" viewBox="0 0 40 20">
+  <line x1="2" y1="10" x2="20" y2="10" stroke="#ff00f1"/>
+  <image href="data:image/jpeg;base64,/9j/" x="22" y="2" width="16" height="16"/>
+</svg>

@@ -40,6 +40,38 @@ Solutions can contain single figures and rows, without ids or numbers, but canno
 contain side blocks. See the [sketches fixture](../../fixtures/content/documents/physics/sketches/document.yaml)
 for examples of these layouts.
 
+## Photos and private data
+
+A photo from a phone or camera often stores where, when and with which device it
+was taken, and a small preview that can still show parts you cropped away. The
+build removes this from every `.jpg` and from every JPEG embedded in an SVG, so it
+does not reach the PDF. It keeps the picture without loss, its colours and which way
+up it is. Your own file stays as it is, private data included: do not share it.
+
+**Sheetsmith does not look at the picture.** Before you hand out a sheet, check:
+
+- Faces, names, addresses, screens and number plates in the photo itself.
+- Content you cannot see. Transparent, white, covered or off-canvas text in an SVG
+  can still be copied out of the PDF. A photo that an SVG crops, covers or makes
+  transparent is in the PDF as a whole. Delete such content instead of hiding it,
+  and crop photos in an image editor before you embed them.
+- `alt` and `caption`, which are in the student PDFs.
+
+If the build could not remove the private data for certain, `check` and `build` stop
+with `lint/figure-file`:
+
+| Message | What to do |
+| --- | --- |
+| The JPEG “ends too early”, “has unknown data in it”, “is of a kind that is not supported” or “has a broken colour profile” | Open it in an image editor and export it again as an ordinary JPEG or as a PNG. |
+| “has Exif data whose orientation cannot be read” | The same. Check that the exported photo is the right way up. |
+| The figure embeds an image “whose data: URI cannot be read” | Embed the image again as a base64 `data:` URI. |
+| The figure embeds an SVG that “is compressed, nested too deeply or may hold a photo with private metadata” | Move the photo from the inner SVG to the outer one, or use it as a figure of its own. |
+| The figure “holds a data: URI in a place that cannot be checked for private metadata” | Delete the image if it is in a comment or another unused part. Otherwise save the figure again as a plain SVG. |
+| The figure “declares an entity that could hide a photo's private metadata” | Write the entity's content where it is used and remove the `<!ENTITY …>`. |
+
+A `.jpg` figure is turned as its orientation says. Inside an SVG it is not: rotate
+the photo in an image editor before you embed it.
+
 ## SVG styling
 
 Styled SVGs use these case-insensitive sentinels, replaced by theme values at build time:

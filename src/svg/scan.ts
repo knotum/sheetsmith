@@ -45,8 +45,13 @@ export interface Declaration {
   readonly delimiter: '"' | "'" | undefined;
 }
 
-/** A reference to a resource: an `href` (but a link's), or a `url(…)` in an attribute or a style sheet. */
+/** A reference: an `href`, or a `url(…)` in an attribute or a style sheet. */
 export interface Reference {
+  /**
+   * Where it stands: a whole `href`, that of a link (`<a>`), which loads nothing, or a `url(…)`, whose target is read
+   * up to its first space or `&`.
+   */
+  readonly kind: "href" | "link" | "url";
   /** What it refers to, as written: `#grad`, `data:image/png;base64,…`, `photo.png`. */
   readonly target: string;
   /** The offset of the target's first character in the file. */
@@ -83,8 +88,7 @@ export function elementsOf(svg: string): Element[] {
     const declarations = [...tag.declarations];
     const references = [...tag.references];
     if (tag.name === "style" && !tag.selfClosing) {
-      const close = svg.toLowerCase().indexOf("</", end);
-      const contentEnd = close === -1 ? svg.length : close;
+      const contentEnd = styleEnd(svg, end);
       declarations.push(...styleSheet(svg, end, contentEnd));
       references.push(...urls(svg.slice(end, contentEnd), end));
       end = contentEnd;
@@ -103,6 +107,15 @@ export function elementsOf(svg: string): Element[] {
 /** Every tracked declaration of `svg`, in file order. */
 export const declarationsOf = (svg: string): Declaration[] =>
   elementsOf(svg).flatMap((element) => element.declarations);
+
+/** Where the content of a `<style>` element ends: at the first end tag outside comments and CDATA. */
+function styleEnd(svg: string, from: number): number {
+  let at = svg.indexOf("<", from);
+  while (at !== -1 && !svg.startsWith("</", at)) {
+    at = svg.indexOf("<", skip(svg, at) ?? at + 1);
+  }
+  return at === -1 ? svg.length : at;
+}
 
 /** The end of a comment, processing instruction, doctype, CDATA section or end tag at `at`; nothing for a start tag. */
 function skip(svg: string, at: number): number | undefined {
@@ -127,8 +140,11 @@ function skip(svg: string, at: number): number | undefined {
   return undefined;
 }
 
-const NAME = /[A-Za-z_][\w:.-]*/y;
-const ATTRIBUTE = /\s+([^\s=/>]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/y;
+// A name ends at a delimiter, since XML allows most characters beyond ASCII in it. XML's whitespace is these four
+// characters; `\s` also matches some that a name may hold.
+const NAME = /[A-Za-z_:\u0080-\uffff][^ \t\r\n/>=<"']*/y;
+const ATTRIBUTE =
+  /[ \t\r\n]+([^ \t\r\n=/>]+)[ \t\r\n]*=[ \t\r\n]*(?:"([^"]*)"|'([^']*)')/y;
 const TAG_END = /\s*(\/?)>/y;
 
 /** The start tag at `at` with its tracked attributes, or nothing when none begins there. */
@@ -163,8 +179,9 @@ function startTag(
     // The value ends one character before the attribute does: its closing quote.
     const offset = attribute.index + whole.length - 1 - value.length;
     const property = localName(key);
-    if (property === "href" && element !== "a") {
-      references.push({ target: value, offset });
+    if (property === "href") {
+      const kind = element === "a" ? "link" : "href";
+      references.push({ kind, target: value, offset });
     } else {
       references.push(...urls(value, offset));
     }
@@ -191,6 +208,7 @@ function urls(text: string, offset: number): Reference[] {
   return [...text.matchAll(URL_TARGET)].map((match) => {
     const target = match[1] ?? "";
     return {
+      kind: "url",
       target,
       offset: offset + match.index + match[0].length - target.length,
     };

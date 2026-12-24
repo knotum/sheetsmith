@@ -220,6 +220,59 @@ export async function taggedPages(file: string): Promise<string[]> {
   }
 }
 
+/** An image the PDF draws: its decoded pixels, and the matrix that places its unit square (origin bottom left). */
+export interface DrawnImage {
+  readonly width: number;
+  readonly height: number;
+  readonly data: Uint8Array;
+  readonly matrix: readonly number[];
+}
+
+/** Every image drawn on page 1 of the PDF `file`, in drawing order, as pdf.js decodes and places it. */
+export async function drawnImages(file: string): Promise<DrawnImage[]> {
+  const { OPS } = await getResolvedPDFJS();
+  const pdf = await getDocumentProxy(new Uint8Array(readFileSync(file)));
+  try {
+    const page = await pdf.getPage(1);
+    const { fnArray, argsArray } = await page.getOperatorList();
+    const images: DrawnImage[] = [];
+    const saved: number[][] = [];
+    let matrix = [1, 0, 0, 1, 0, 0];
+    const apply = (by: ArrayLike<number>) => {
+      const [a = 1, b = 0, c = 0, d = 1, e = 0, f = 0] = matrix;
+      const [g = 1, h = 0, i = 0, j = 1, k = 0, l = 0] = Array.from(by);
+      matrix = [
+        ...[a * g + c * h, b * g + d * h, a * i + c * j, b * i + d * j],
+        ...[a * k + c * l + e, b * k + d * l + f],
+      ];
+    };
+    for (const [index, operator] of fnArray.entries()) {
+      const args = argsArray[index] as unknown[] | null;
+      if (operator === OPS.save) saved.push(matrix);
+      else if (operator === OPS.restore) matrix = saved.pop() ?? matrix;
+      else if (operator === OPS.transform) apply(args as number[]);
+      else if (operator === OPS.paintFormXObjectBegin) {
+        saved.push(matrix);
+        if (args?.[0]) apply(args[0] as number[]);
+      } else if (operator === OPS.paintFormXObjectEnd) {
+        matrix = saved.pop() ?? matrix;
+      } else if (operator === OPS.paintImageXObject) {
+        const id = args?.[0] as string;
+        const objects = id.startsWith("g_") ? page.commonObjs : page.objs;
+        const image = await new Promise<Omit<DrawnImage, "matrix">>(
+          (resolve) => {
+            objects.get(id, resolve);
+          },
+        );
+        images.push({ ...image, matrix });
+      }
+    }
+    return images;
+  } finally {
+    await pdf.loadingTask.destroy();
+  }
+}
+
 /** A text as its words: every run of whitespace is one break, so line ends and spaces compare alike. */
 export const words = (text: string): string[] =>
   text.split(/\s+/).filter((word) => word !== "");
