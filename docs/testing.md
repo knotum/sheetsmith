@@ -357,7 +357,8 @@ What the tests guard, on which layer, and how to run them. The rules for adding 
     `correct` inverted. The student IR and the PDFs of `write` and `compact` must be byte-identical. As the positive
     control, the alt text of the crossed boxes in `solution`, counted in the bytes, and the lines of the `key` change
     with the answers, and `write` has no crossed box. The same test holds the order in `solution`: a solution stands
-    where the removed field between two others was, or after the prompt. The look of the boxes is checked by hand.
+    where the removed field between two others was, or after the options, and a prompt moves to the next page with its
+    options. The look of the boxes is checked by hand.
 
 ## Test contract
 

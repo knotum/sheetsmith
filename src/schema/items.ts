@@ -200,7 +200,7 @@ const partShape = {
     ])
     .optional()
     .describe(
-      "The worked solution, shown only in the solution variant: text (solution: |) or a list of text, heading, figure, figures, table and note blocks. Required unless the part has a gap.",
+      "The worked solution, shown only in the solution variant: text (solution: |) or a list of text, heading, figure, figures, table and note blocks. Required unless the part has a gap or a choices or truefalse field.",
     ),
   result: inline
     .optional()

@@ -59,7 +59,7 @@ import { z } from "zod";
 
 import type { Diagnostic, SourceLocation } from "../errors.ts";
 import type { Ir } from "../ir/schema.ts";
-import { blockAt, partPaths, type MarkedBlock } from "../ir/paths.ts";
+import { blockAt, partPaths, partsOf, type MarkedBlock } from "../ir/paths.ts";
 import { walkIr } from "../ir/walk.ts";
 import type { Path } from "../schema/validate.ts";
 import type { Variant } from "../schema/shared.ts";
@@ -712,7 +712,8 @@ export function widePieceDiagnostics(
 const MISFIT_HINTS = {
   starter:
     "A line of the starter is never wrapped, as a line break can change what code means: shorten the line, or write it as two.",
-  entry: `${PIECE_HINT} Fewer columns give each option more room.`,
+  entry: PIECE_HINT,
+  column: `${PIECE_HINT} Fewer columns give each option more room.`,
   axis: "The label of an axis is one line beside its arrow, inside the grid: shorten it, or make the graph larger. The prompt can say what the axes show.",
   grid: "The cells of a grid keep the size the theme gives them: a side block with another ratio, or no side block, gives the field more width.",
 } as const;
@@ -729,18 +730,25 @@ export function misfitDiagnostics(
   variant: Variant,
   locate: (path: Path) => SourceLocation,
 ): Diagnostic[] {
-  const paths = partPaths(ir);
+  const parts = new Map(
+    [...partsOf(ir)].map((found) => [found.part.id, found]),
+  );
   return report.misfits.map(
     ({ part, field, what, side, needed, room, nth = 1 }) => {
-      const partPath = paths.get(part);
-      if (partPath === undefined) {
+      const found = parts.get(part);
+      if (found === undefined) {
         throw new Error(`a layout marker names the unknown part "${part}"`);
       }
+      const work = found.part.work[field];
+      const inColumns = work?.type === "choices" && work.columns > 1;
       const [name, hint] =
         what === "starter"
           ? [`line ${nth} of the starter`, MISFIT_HINTS.starter]
           : what === "entry"
-            ? [`${PIECE} in entry ${nth}`, MISFIT_HINTS.entry]
+            ? [
+                `${PIECE} in entry ${nth}`,
+                inColumns ? MISFIT_HINTS.column : MISFIT_HINTS.entry,
+              ]
             : what === "grid"
               ? ["the grid", MISFIT_HINTS.grid]
               : [`the label of the ${what} axis`, MISFIT_HINTS.axis];
@@ -748,7 +756,7 @@ export function misfitDiagnostics(
         code: "layout/oversize",
         message: `${name} in part "${part}" is ${wider(needed, room, side === "width" ? undefined : "high, higher")}, in ${variant}`,
         hint,
-        location: locate([...partPath, "work", field]),
+        location: locate([...found.path, "work", field]),
       };
     },
   );

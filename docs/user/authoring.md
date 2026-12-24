@@ -163,13 +163,14 @@ Options are printed in the order you write them, so vary the place of the correc
 Texts are inline text. Neither they nor the `label` can hold a gap (`lint/gap-in-choice`).
 
 Such a part needs no `solution`. If you write one, it is printed where the first other
-field was, as the lines for the reason above, or right after the prompt, before the
-options, when there is no other field.
+field was, as the lines for the reason above, or after all options and statements when
+there is no other field.
 
 A field never splits across pages; split a long list of statements into two fields. A word
-or formula wider than its option or statement fails with `layout/oversize`: use fewer
-columns. See [quick-check](../../fixtures/content/documents/maths/quick-check/document.yaml)
-for a complete sheet.
+or formula wider than its option or statement fails with `layout/oversize`: shorten it, or
+give a long word a hyphen to break at. For options side by side, fewer `columns` help too.
+See [quick-check](../../fixtures/content/documents/maths/quick-check/document.yaml) for a
+complete sheet.
 
 ## Tables and notes
 

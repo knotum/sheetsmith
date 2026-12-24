@@ -70,7 +70,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { toolDir } from "../src/paths.ts";
 import { buildContent, type BuildReport } from "../src/render/build.ts";
 import { variants, type Variant } from "../src/schema/shared.ts";
-import { foundForms, pdfBytes, pdfText } from "./pdf.ts";
+import { bodyPages, foundForms, pdfBytes, pdfText } from "./pdf.ts";
 
 const root = path.join(toolDir, "fixtures", "render", "leak");
 
@@ -206,7 +206,8 @@ it("the same searches find the sentinels where they belong", async () => {
  * outside git with the same stamp, the second time with every `correct` inverted, which stays valid: the student IR and
  * the PDFs of write and compact must not change by a byte, so they tell nothing about the answers. The solution and the
  * key are the positive control. The first part has a removed field between two others, where its solution belongs; the
- * second has none, so its solution follows the prompt.
+ * second has none, so its solution follows the options (L-19). The long solution of the first leaves room for the prompt
+ * of the second at the foot of page 1, but not for its options: they move to page 2 together.
  */
 describe.each([
   { lang: "en", words: ["True", "False"], crossed: "Crossed box" },
@@ -230,7 +231,8 @@ items:
       label: QXLABEL
     - lines: 1
     - truefalse: [{ text: QXTHREE, correct: ${first} }, { text: QXFOUR, correct: ${first} }, { text: QXFIVE, correct: ${!first} }]
-    solution: QXSOLUTION
+    solution: |
+      QXSOLUTION${"\n\n      Why.".repeat(22)}
 - part:
     id: several
     prompt: QXPROMPT
@@ -290,12 +292,18 @@ items:
   });
 
   it("the solution crosses the boxes in the author's order, the key lists the answers", async () => {
-    const solution = await original.texts("solution");
-    expect(solution.match(/QX(?!T[IO])[A-Z]+/g)).toEqual(
-      "PROMPT LABEL ONE TWO SOLUTION THREE FOUR FIVE PROMPT SOLUTION SIX SEVEN EIGHT"
-        .split(" ")
-        .map((word) => `QX${word}`),
-    );
+    const pages = await bodyPages(original.pdf("solution"), {
+      top: 0,
+      bottom: 0,
+    });
+    expect(
+      pages.map((page) =>
+        [...page.matchAll(/QX(?!T[IO])([A-Z]+)/g)].map(([, word]) => word),
+      ),
+    ).toEqual([
+      "PROMPT LABEL ONE TWO SOLUTION THREE FOUR FIVE".split(" "),
+      "PROMPT SIX SEVEN EIGHT SOLUTION".split(" "),
+    ]);
     // One cross per statement and correct option; Typst writes its alt text twice, in the structure tree and at the image.
     const alt = /[\u0080-\uffff]/.test(crossed)
       ? `feff${Buffer.from(crossed, "utf16le").swap16().toString("hex")}`

@@ -25,7 +25,8 @@ removes stale IR for the checked documents. The [IR schema](../../schema/ir.v1.j
 describes this internal format; it is not a stable interface before the web phase.
 
 Checks cover schemas, text and math syntax, unique ids, references, figure files
-and attribution, and missing solutions. Parts without gaps need a solution.
+and attribution, and missing solutions. A part needs a solution unless it has a gap or a
+`choices` or `truefalse` field.
 `check` also loads the config's theme and reports fonts that formulas or figures
 need but the theme lacks (`render/missing-font`), and tokens that would not print
 well (`theme/print-safety`). It never runs Typst.

@@ -523,7 +523,7 @@ export function missingSolutions(ir: Ir, yaml: YamlFile): Diagnostic[] {
       {
         code: "lint/missing-solution",
         message: `the part "${part.id}" has no solution`,
-        hint: "Add solution: (text, or a list of blocks) for the solution variant, or a gap such as {{answer}} in the prompt; without either, the solution variant shows nothing for this part.",
+        hint: "Add solution: (text, or a list of blocks) for the solution variant, a gap such as {{answer}} in the prompt, or a choices or truefalse field; without any of them, the solution variant shows nothing for this part.",
         location: locatePath(yaml, where, { key: true }),
       },
     ];

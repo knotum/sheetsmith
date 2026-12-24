@@ -41,11 +41,12 @@ theme functions, header bar, logo and accent mark, theme assets, C4 reference pa
 | L-11 | **True/false in the key** (C1b) lists the locale's words (`choice.true`, `choice.false`) in statement order, not "correct texts only": no text marks a statement as false. |
 | L-12 | **Column widths** are checked as the local branch `column-oversize` does it, taken over ahead of C1a: see [Words wider than their column](#words-wider-than-their-column). |
 | L-13 | **What moves with a `fill` field.** Core moves the part. So the prompt, all earlier fields and the minimum are one unit when they fit on a page together with the headings, given values (also the document's, before the first problem) and short texts that move with them. When they do not, the part breaks as any other does (prompt with first field, then field by field) and the `fill` field moves alone; otherwise a part that is legal without `fill`, such as `lines: 30` before the last field, could not be built. A single field whose minimum does not fit with its prompt fails with `layout/oversize`. Reversible: it changes page breaks only. |
-| L-14 | **Box.** A square of `field.grid` on the text's first line, an image with alt text rather than a font glyph. Its edge is `stroke.field` in `color.text`, not `color.field-line`: it is a control to find, and grey at the print lint's limit has a contrast below 3 : 1. The cross is `stroke.rule` in `highlight.color`; its shape, not its colour, carries the mark. |
+| L-14 | **Box.** A square of `field.grid` beside the text's first line, an image with alt text rather than a font glyph. Beside a first line made taller by a formula, such as a fraction, it sits at the top of that line, not at its middle or baseline. Its edge is `stroke.field` in `color.text`, not `color.field-line`: it is a control to find, and grey at the print lint's limit has a contrast below 3 : 1. The cross is `stroke.rule` in `highlight.color`; its shape, not its colour, carries the mark. |
 | L-15 | **Accessible structure.** Options are a PDF list with the box as the item's label, statements a table with the head "Statement, True, False", so each box is announced with its text or word. The alt text says only "Empty box" or "Crossed box", the same for every entry, and comes from the locale (`choice.empty`, `choice.crossed`). The boxes are for print: no form fields. |
 | L-16 | **Order.** Entries are printed as written, never shuffled. With `columns` they run down each column, so each column is one list and is read as it looks. In the key, texts are separated by semicolons and the words of one `truefalse` field by commas, so the field stays one group. |
 | L-17 | **`multiple` is a rule, not a mark.** It only decides how many entries may be correct; it is printed nowhere and stays out of the IR, so the prompt has to say how many crosses to make. |
 | L-18 | **No gap in the label of these fields.** `compact` prints this label but no other field's; the refusal keeps one rule for the whole field and can be lifted later. |
+| L-19 | **Solution after the options. Departure from core:** its _Solution placement_ puts the solution after the prompt when no field is removed. A part whose fields are all `choices` or `truefalse` prints solution and result after the last of them. The prompt so stays with its boxes, as in the student variants, and a long solution still breaks across pages; before the options, it could leave the boxes alone on the next page. With a removed field, core's rule holds unchanged. |
 
 ## Reference fixture
 
@@ -183,8 +184,7 @@ Order: C1a → C2 → C3 → C1b. C3 shares no file with the others. Shared file
     or for a statement the box of the correct word, and highlights a correct choice text. `key` lists, after the
     result and the gap answers, each field in order: its correct choice texts or its words (L-11, L-16).
   - Mixed fields: the fields a variant draws stay in the author's order. In `solution` the solution and result stand
-    once where the first removed field was; without a removed field they follow the prompt, before the options, as
-    core's _Solution placement_ says. A `lines` field after the options puts the reasoning below them.
+    once where the first removed field was; without a removed field they follow the last field to tick (L-19).
   - Breaking: a field never splits, however tall; one taller than a page fails with `layout/oversize`. The prompt
     stays with the first field drawn.
   - Width: a word, formula or inline code wider than its option's or statement's room fails with `layout/oversize` at

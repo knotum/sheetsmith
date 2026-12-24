@@ -217,14 +217,14 @@
   )
 }
 
-/// solution: the prompt, the fields to tick in their order, and the solution once, where the first removed field was, or
-/// after the prompt when none is removed (spec: Solution placement). The prompt keeps to what follows it across a page
-/// break.
+/// solution: the prompt, the fields to tick in their order, and the solution once, where the first removed field was
+/// (spec: Solution placement), or after them all when none is removed (lab spec, L-19). The prompt keeps to what follows
+/// it across a page break.
 #let solution-part(item, ir, theme, at, figure-bytes, level) = {
   let answered = "solution" in item or "result" in item
   let ticked = item.work.enumerate().filter(((_, field)) => is-ticked(field)).map(((index, _)) => index)
   let place = item.work.position(field => not is-ticked(field))
-  if place == none { place = 0 }
+  if place == none { place = item.work.len() }
   let draw(indices) = for index in indices { ticked-field(item, index, ir.labels, theme) }
   block(above: size(theme.space.part), sticky: answered or ticked.len() > 0, labelled(item, theme))
   draw(ticked.filter(index => index < place))
