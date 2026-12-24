@@ -17,7 +17,7 @@ you can use across worksheets.
 <!-- x-release-please-start-version -->
 
 ```yaml
-tool: 0.0.0
+tool: 0.1.0
 subjects:
   maths: { en: Maths }
 ```
