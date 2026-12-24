@@ -31,7 +31,7 @@ import { headerField } from "../schema/shared.ts";
 import { templateString } from "../theme/template.ts";
 
 /** A fixed string: never empty; its placeholders are checked like a template's, without `{t.…}`. */
-const phrase = templateString().min(1);
+const phrase = templateString("locale/unknown-placeholder").min(1);
 
 /** The locale keys whose string is a form with a placeholder of its own, not a phrase. */
 const FORM_KEYS: ReadonlySet<string> = new Set(["part"]);

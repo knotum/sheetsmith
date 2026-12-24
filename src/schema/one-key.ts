@@ -102,7 +102,7 @@ export function oneKeyObject<
             code: "custom",
             message: `this ${spec.noun} has none of the keys ${listed}`,
             params: {
-              code: "missing-field",
+              code: "schema/missing-field",
               hint: rule,
             } satisfies RefinementParams,
           });
@@ -112,7 +112,7 @@ export function oneKeyObject<
             path: [second],
             message: `"${first}" and "${second}" cannot share one ${spec.noun}`,
             params: {
-              code: "several-types",
+              code: "schema/several-types",
               // At whichever of the two the author wrote second, whatever their order in `types`.
               sameAs: first,
               at: "key",

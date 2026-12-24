@@ -105,7 +105,7 @@ function tableRules(value: TableValue, context: z.core.$RefinementCtx): void {
       path,
       message: `${what} has ${found} ${found === 1 ? "entry" : "entries"}, but the head has ${columns}`,
       params: {
-        code: "column-count",
+        code: "schema/column-count",
         hint: `Every row, and align and widths when given, holds one entry per head entry (${columns} here), in the head's order. A cell to be filled in is a gap, {{answer}}.`,
       } satisfies RefinementParams,
     });
@@ -121,7 +121,7 @@ function tableRules(value: TableValue, context: z.core.$RefinementCtx): void {
       path: ["widths"],
       message: 'a table with "transpose: true" takes no "widths"',
       params: {
-        code: "widths-and-transpose",
+        code: "schema/widths-and-transpose",
         sameAs: "transpose",
         at: "key",
         hint: "A transposed table prints each head entry as a row, so its columns hold the values of one row each and widths per head entry would size the wrong ones: remove widths, or remove transpose.",
@@ -141,7 +141,6 @@ function tableRules(value: TableValue, context: z.core.$RefinementCtx): void {
       path: ["widths"],
       message: `the widths add up to ${Number(total.toFixed(6))}, more than the text column`,
       params: {
-        code: "wrong-type",
         hint: "A width is a share of the text column, so together they are at most 1, such as [0.4, 0.3, auto].",
       } satisfies RefinementParams,
     });

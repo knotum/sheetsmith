@@ -237,7 +237,7 @@ function fillLast(
       path: ["work", index, "lines" in field ? "lines" : "box"],
       message: "only the last field of a part may be fill",
       params: {
-        code: "misplaced-fill",
+        code: "schema/misplaced-fill",
         hint: "fill extends a field to the bottom margin, so no field can follow it: give this field a size (lines: 4, box: 40mm), or move it to the end.",
       } satisfies RefinementParams,
     });
