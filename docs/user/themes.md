@@ -68,6 +68,17 @@ style, so supply all the weights and italics you use: a missing bold would come 
 the other theme's files. This holds for the math font too: a file without an OpenType
 MATH table that hides the inherited one fails with `render/missing-font`. `assets/` is not inherited; no token uses it yet.
 
+A bold math file hides the inherited one only for formulas inside `**…**`, and an italic
+one only for formulas inside `*…*`. `check` and `build` then name the file and refuse only
+the worksheets with such a formula. Remove that file, replace it with one that has a MATH
+table, or move the formula out of the emphasis. A formula with a gap also needs the file for
+plain formulas, because the key prints its answer without the emphasis. Headings and
+`\mathbf` do not need a bold math file.
+
+Avoid two equally good matches for a formula in one font folder. Sheetsmith and Typst can
+pick different files in a tie or when a font gives conflicting information about its style.
+Then `check` can reject a font that would work, or a build can still stop with a Typst warning.
+
 ### Characters a font lacks
 
 If a build names a [character it could not display](commands.md#characters-the-theme-cannot-print), put a font file

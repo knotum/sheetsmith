@@ -20,6 +20,7 @@ column in a figure row, ran over the margin or the next caption while the build 
 | P-03 | **A piece wider than the page's column fails the build** with `layout/oversize` at its field, as in table cells and side blocks. It covers the lead, given values, texts, headings, prompts, field labels, solutions, results, notes and the captions of figures, figure rows, tables and code listings, and in the key the results. | Cut-off text is noticed only on paper. | A sheet that used to print with such a piece no longer builds. The check repeats the insets of the body's templates. | The call of `text-widths` in `typst/src/sheet.typ` |
 | P-04 | **A character without a glyph is the author's to fix, not a bug.** The message names it with its code point and font. The code stays `typst/error`, and there is no source position. | The old hint blamed Sheetsmith and asked for the whole worksheet, which holds answers. The hint for real bugs now asks for a minimal made-up example. | Typst gives no position in the worksheet (verified), and the character can also come from a figure, the config or the theme. So the author has to search. The message no longer names the place in Sheetsmith's package. | `MISSING_GLYPH` in `src/render/diagnostics.ts` |
 | P-05 | **An introduction never takes a page by accident.** The headings, given values and short texts that move with a part fail as `layout/oversize` at the part when they do not fit on one page with its first unit, although that unit fits alone. The message names the page and the height to lose, rounded up to 0.1 mm. | No page break can help, and the page with only a heading costs a sheet per copy. The author can shorten a field or split a list, which the tool cannot decide. | A document that built with such a page now fails, also where the introduction stayed behind a prompt and its statements under [L-21](lab.md#decisions). A `page_break` on the part keeps the page on purpose. | `introductionDiagnostics` in `src/render/layout.ts` |
+| P-06 | **`check` finds a math file that only bold or italic formulas need.** A file without a MATH table that hides the inherited math font fails with `render/missing-font` at `font.math`, once per file, and only worksheets with such a formula are refused. | `check` passed, then the build stopped with a Typst warning that named no file. | The check repeats Typst's choice of a file, which a new Typst version may change. A formula only in a solution also stops a build of the student variants, as for plain formulas. | `formulaFace` in `src/theme/fonts.ts` |
 
 No token, schema, IR or text changes. Results without a formula, gaps and the key look as before.
 
@@ -43,6 +44,12 @@ No token, schema, IR or text changes. Results without a formula, gaps and the ke
   with its introduction, and a second marker tells the page on which the introduction starts. The build fails only when
   the height exceeds the text area and the two pages differ. A part with a unit that is too tall itself is reported for
   that alone.
+- **P-06.** Typst looks for weight 450 in a formula, plus 300 for each `**` around it, at most 900. Each `*` switches
+  between upright and italic, and an oblique file comes second to an italic one. Style counts before width and width
+  before weight. For a tie across themes, the nearest theme wins. The key sets the answer of a gap in a formula without the
+  emphasis around the formula, so such a formula needs the file for plain formulas too.
+  The weight of a heading or label and `\mathbf`, `\textbf`, `\textit` or `\emph` in a formula change nothing
+  (verified).
 
 ## Limits
 
@@ -61,6 +68,9 @@ No token, schema, IR or text changes. Results without a formula, gaps and the ke
 - P-05 covers a part's prompt with its first field in `write`, and with the field to tick or table right after it in
   `compact` and `solution`. A heading before a tall figure, note, side block or other block is not checked, nor is one
   before a prompt that a starter or a solution follows.
+- Within one directory the font check breaks ties in file name order. Typst can take the files in a different
+  order. The two can also disagree on a slant when the font's name and style flags disagree. Either can leave
+  a buildable worksheet failing `check`, or a worksheet that passed `check` failing to build on a Typst warning.
 
 ## Test
 
