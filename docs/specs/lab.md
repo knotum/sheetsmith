@@ -1,0 +1,164 @@
+# Spec amendment: Sheetsmith lab (a printable subset of phase C)
+
+> Status: Experimental draft, 2026-12-23. Not accepted and not signed off by the maintainer. It applies to the isolated
+> branch `sheetsmith-lab` only. The [core spec](core.md) stays unchanged and authoritative: where this amendment is
+> silent, core applies. Facts marked (verified) were run with the pinned Typst 0.15.1.
+
+## Scope
+
+One coherent classroom worksheet that prints: squared and dotted writing areas, a plotting grid, rows for handwritten
+code, a last field that takes the rest of the page, a page budget, A4 or Letter, and a theme that changes a few tokens
+of `default`. The amendment gives slices C1 to C3 of core's [requirements](core.md#requirements) testable definitions
+for that subset and settles only the [open questions](core.md#open-questions) it needs.
+
+Out of scope: open table, canvas, matching, word bank, the code listing block (they stay `schema/not-in-this-slice`),
+theme functions, header bar, logo and accent mark, theme assets, C4 reference pages and every sign-off, phase D.
+
+## Lab rules
+
+- The session mandate lifts "Stop after B6" and the Task, issue and pull request steps of core's
+  [rules for implementing agents](core.md#rules-for-implementing-agents) on this branch only. Nothing is pushed,
+  merged, released or published. Every other rule of `AGENTS.md` and core holds: synthetic content, no new dependency,
+  the pinned Typst, the test budget, the leak probe.
+- Boxes are ticked here, never in core, and record a lab result, not a review. Decisions, new error codes and probe
+  results go into the session report, which stands in for a PR.
+- The format stays `schema: 1` (E-04). Every refusal below can be lifted later without breaking a document.
+
+## Decisions
+
+| # | Decision |
+| --- | --- |
+| L-01 | **No new token.** Grids use `field.grid`, `stroke.field` and `color.field-line`; code rows use `field.line-pitch`, `font.mono` and `size.small`; axes use `stroke.rule` and `color.text`. A dot's diameter is three times `stroke.field`. |
+| L-02 | **One grid geometry** for `dots`, `squares` and `graph`: whole cells of `field.grid`, left-aligned. Columns = floor(column width / pitch), rows = floor(height / pitch), at least one each. Squares draw every line, dots every intersection, both including the border. |
+| L-03 | **Graph.** `ruling`: only `squares` (default); `mm` stays `schema/not-in-this-slice`, as the stroke minimum is unsettled. `origin`: `bottom-left` (default: axes on the grid lines one cell in from the left and bottom edge) or `center` (grid lines floor(columns / 2) and floor(rows / 2)). `ticks`: `false` (default) or `true`, a tick on every grid line along both axes, never numbered. `x`, `y`: optional axis labels at the arrow ends, inside the grid, in `size.small`. A graph never breaks across pages and takes no `fill`. |
+| L-04 | **Code rows.** `code: n` is n numbered rows at `field.line-pitch`. `starter` prints one source line per row from row 1, in `font.mono`, and never wraps. `language` is kept in the IR and printed nowhere: no highlighting, as a highlighter's colours are no tokens. |
+| L-05 | **`fill` is a minimum plus the rest.** A `fill` field is at least 40 mm, rounded up to whole rows or cells; that minimum is unbreakable with what forms its unit. A block of fractional height gets the rest of the page (verified), and content after it that still fits on the page would shrink it (verified), so a weak page break follows the field. |
+| L-06 | **`fill` where it has a meaning.** On `lines`, `box`, `dots` and `squares`, only in `write`. A part inside a `side` block refuses it (`schema/misplaced-fill`): the block is one unbreakable unit. Fields without a size take none. |
+| L-07 | **Page report.** `build/<slug>/pages.json` is `{ paper, variants: { <variant>: { pages, max? } } }` for every variant laid out in the run, also one over budget. Each PDF line on stdout ends with its page count. |
+| L-08 | **`extends`.** `null`, a built-in name (`^[a-z0-9_-]+$`) or a path relative to the directory of the `tokens.json` that names it. A theme that extends may omit any token; the theme at the end of the chain is complete. |
+| L-09 | **Print lint** runs when a theme is loaded, so in `check` and `build`. Blackness is rounded to two decimals before comparing (`#999999` is exactly 0.40). Lengths compare in points. |
+| L-10 | **Letter** stays a build input (config `paper`, `--paper`), never a token or document field. |
+| L-11 | **True/false in the key** (C1b) lists the locale's words in statement order, not "correct texts only": no text marks a statement as false. |
+
+## Reference fixture
+
+`fixtures/content/documents/maths/plot/document.yaml`, synthetic, grows with the slices and takes two pages in
+`write`. With the default theme its part column is 162 mm wide on A4 (210 − 22 − 18 − 8) and 167.9 mm on Letter.
+
+```yaml
+max_pages: { write: 2, compact: 1 }
+# … one part each:
+work: { squares: 40mm, label: Working }
+work: { graph: 80mm, x: $x$, y: $y$, origin: center, ticks: true }
+work:
+  - code: 6
+    language: python
+    starter: |
+      def y(x):
+  - { dots: fill }
+```
+
+## Requirements
+
+Order: C1a → C2 → C3 → C1b. C3 shares no file with the others. Shared files: `src/schema/fields.ts`,
+`src/ir/schema.ts`, `src/ir/student.ts`, `typst/src/fields.typ` (C1a, C2, C1b).
+
+**C1a - Dots, squares, graph and code rows.**
+
+- _Technique:_ move the four types from `LATER_FIELDS` to `types` (`dots`, `squares`: length or `fill`; `graph`:
+  length with `x`, `y`, `ruling`, `origin`, `ticks`; `code`: integer ≥ 1 with `language`, `starter`); IR field union;
+  the student projection names each field's keys instead of spreading them; `fields.typ` draws them (L-01 to L-04);
+  `walkIr` visits `x` and `y`; `unsupported.ts` also refuses `dots: fill` and `squares: fill` until C2.
+- _Rules:_
+  - Variants follow core's [matrix](core.md#output-variants): drawn in `write`; absent in `compact` and `key`; removed
+    in `solution`, where the solution takes the first removed field's place. `compact` prints a code field's `starter`
+    as plain lines without rows or numbers.
+  - Breaking: `dots` and `squares` follow `box` (unbreakable up to 120 mm; taller keeps its first 30 mm in whole rows
+    and breaks between rows); `code` follows `lines`; a label sits above every area and above code rows.
+  - `starter` with more lines than `code` fails with `schema/starter-too-long`. A starter line wider than its row
+    fails with `layout/oversize` at the field, in `write` and `compact`. `{{` in `starter` is `lint/gap-in-string`,
+    as in every string field.
+  - `x` and `y` hold no gap (`lint/gap-in-axis-label`): `compact` drops the field, and the gap with it.
+- _Check:_ `--png` of the reference fixture in all variants.
+- _Tests:_ negative fixtures for the two new codes, `ruling: mm` and `graph: fill` (`schema/wrong-type`); a render
+  fixture for the wide starter line; grid corners read from layout markers; the starter text in the PDF text of
+  `write` and `compact` only. Leak probe for the changed student projection.
+- _Acceptance criteria:_
+  - [ ] On A4, `squares: 40mm` draws 32 × 8 cells and a field `dots: 62mm` 32 × 12, within 0.5 mm.
+  - [ ] The graph of the fixture has its axes on grid lines 16 and 8 and prints both labels; no graph splits.
+  - [ ] `code: 6` prints rows 1 to 6 with the starter on row 1; `compact` shows `def y(x):` and no row.
+  - [ ] The student IR validates against its closed schema, and the leak probe fails for the planted answer.
+
+**C2 - `fill`, `max_pages` and the page report.** _(after C1a)_
+
+- _Technique:_ drop `fill` from `unsupported.ts`; `field-parts` returns the minimum as head and a block of height
+  `1fr` as tail, then the weak page break (L-05); the fill area's corners become layout markers; `max_pages` leaves
+  `LATER_DOCUMENT_FIELDS` (map variant → integer ≥ 1); `layout-report()` takes the page count from an end marker
+  (`typst eval` has no context for `counter(page).final()`, verified); budget check and `pages.json` in
+  `src/render/build.ts` (L-07).
+- _Rules:_
+  - The minimum is 5 rows for `lines` at a 9 mm pitch, 8 rows for a 5 mm grid, 40 mm for a `box`. With less room
+    the field moves to the next page, with the prompt when it is the part's first field.
+  - A `box` ends at the bottom of the text area; rows and cells end at most one pitch above it, never below.
+  - A page count above its budget fails that variant with `layout/page-budget` at its `max_pages` entry, naming both
+    numbers. Only variants built in the run are checked; `check` validates the map's shape only.
+- _Check:_ `--png` of the reference fixture in `write`.
+- _Tests:_ fill corners from layout markers, also after a move to the next page; a render fixture over budget;
+  `pages.json` against the PDF's page count; negative fixtures for `max_pages: { write: 0 }` and `fill` beside a
+  figure.
+- _Acceptance criteria:_
+  - [ ] `dots: fill` in the fixture ends within one pitch above the text area and is at least 40 mm tall.
+  - [ ] A `fill` field with less than its minimum left starts on the next page and fills it.
+  - [ ] `max_pages: { write: 1 }` on the fixture fails with `layout/page-budget`; the committed budget passes.
+  - [ ] `pages.json` lists `paper` and every built variant with its page count; two builds give the same bytes.
+
+**C3 - Letter, theme inheritance and print lint.** _(independent)_
+
+- _Technique:_ `src/theme/load.ts` follows `extends`, validates each file as a closed partial schema and the merge as
+  the complete one (deep merge, arrays and `null` replace), and remembers which file set each token; fonts come from
+  every theme of the chain, nearest first; `build/theme.json` holds the merged tokens with `extends: null`;
+  `schema/tokens.v1.json` from `just schema`; the print lint in `src/theme/` (L-09); `themes/_test` shrinks to what
+  differs from `default`. Letter needs no renderer change: the package already maps `letter`.
+- _Rules:_
+  - `theme/not-found` at an `extends` that names no theme; `theme/extends-cycle` at the `extends` that closes a cycle.
+    A schema or lint error names the file, line and column of the theme that set the value.
+  - `theme/print-safety`: blackness below 0.40 for `color.text-muted`, `color.line`, `color.field-line`,
+    `figure.grid`, `highlight.color`; a stroke (`stroke.*`, `figure.stroke`) below 0.4 pt; `size.body` below 10 pt;
+    any other `size.*` length or `figure.font-size` below 7 pt. The message gives the value and the minimum.
+  - `lint.allow` lists token paths (`color.line`). A listed finding is skipped and printed as a `note:` line; the exit
+    code stays. An entry that names no linted token fails with `theme/unknown-key`. The list replaces an inherited one.
+  - On Letter every page is 612 × 792 pt; margins, the oversize check, `fill` and the budget use its text area.
+- _Check:_ `--png` of the reference fixture with `--paper letter` and with `_test`.
+- _Tests:_ rows in `test/theme.test.ts` for merge, cycle, missing parent, a child's unknown key at the child's
+  position, one finding per lint rule and an allowed one; one render row for Letter (page size, `fill` end).
+- _Acceptance criteria:_
+  - [ ] The merged tokens of the shrunk `_test` equal today's file; the theme-switch tests pass unchanged.
+  - [ ] `default` and `_test` pass the print lint with `lint.allow: []`.
+  - [ ] A theme of three lines (`extends`, one colour) builds the fixture; its unsafe colour fails until allowed.
+  - [ ] With `--paper letter` the fixture has 33 grid columns and its `fill` ends between 256.4 and 261.4 mm.
+
+**C1b - Choices and true/false.** _(outline; after C2)_
+
+- `choices`: 2 to 8 entries `{ text, correct }` (`correct` defaults to `false`), `multiple` (default `false`),
+  `columns` 1 to 4 (default 1). Exactly one entry is correct, with `multiple` at least one, else `schema/wrong-type`.
+  `truefalse`: at least one `{ text, correct }`, `correct` required; new locale keys `true` and `false`.
+- A drawn box of `field.grid` (no font glyph) stands before each choice text; a true/false statement has one box under
+  each word. `write` and `compact` show empty boxes; `solution` crosses the correct box and highlights a correct
+  choice text; `key` lists correct choice texts and, for true/false, the words in order (L-11).
+- The student IR holds `text` only, and its closed schema rejects `correct`. Either field exempts its part from
+  `lint/missing-solution`. A choice or statement text holds no gap (`lint/gap-in-choice`).
+- _Acceptance criteria:_
+  - [ ] The student IR and the `write` and `compact` PDF bytes stay the same when every `correct` is inverted.
+  - [ ] The leak probe (cross the correct boxes in `write`) makes that test fail.
+  - [ ] `solution` and `key` show the marks and lines above for a fixture with both fields.
+
+## New error codes
+
+`schema/starter-too-long`, `lint/gap-in-axis-label`, `theme/extends-cycle`, `theme/print-safety`, and with C1b
+`lint/gap-in-choice`, after core's [error codes](core.md#error-codes). `layout/page-budget` and
+`schema/misplaced-fill` exist.
+
+## Left open
+
+Millimetre ruling and numbered ticks; a dot or tick token; `fill` in a `side` block; whether `language` prints;
+whether a stale `lint.allow` entry is an error; the look of every new field (the maintainer's page review, E-19).
