@@ -5,7 +5,8 @@
 // A field that extends to the bottom margin (`fill`) comes with slice C2; the CLI refuses it before Typst runs.
 
 #import "tokens.typ": rule, size
-#import "text.typ": inline-text, not-implemented
+#import "text.typ": inline-text, measurable, not-implemented
+#import "markers.typ": piece-marker
 
 /// Page breaking (spec): a field up to this height is unbreakable; a taller one keeps only its first `kept` with
 /// what comes before it and then breaks between writing lines, or anywhere in a box. Spec values, not tokens.
@@ -18,8 +19,11 @@
 /// The bold lead-in of a field, if it has one.
 #let field-label(field, theme) = if "label" in field { text(weight: "bold", inline-text(field.label, theme)) }
 
-/// A label on its own above a field, as a box always has it.
-#let label-above(label, theme) = if label != none { block(below: size(theme.space.paragraph) / 2, label) }
+/// The label of `field` on its own above it, as a box always has it.
+#let label-above(field, theme) = if "label" in field {
+  piece-marker(field.label, text(weight: "bold", measurable(field.label.children, theme)))
+  block(below: size(theme.space.paragraph) / 2, field-label(field, theme))
+}
 
 /// One writing line at the bottom of a row one pitch high. A short label sits on the line at its start, the line runs
 /// on after it; text rests on the line with its descenders below, as handwriting would. A row never breaks, so a page
@@ -54,7 +58,7 @@
       if label != none and measure(label).width <= region.width * inline-share {
         stack(line-row(pitch, stroke, label), ..rows.slice(1, count))
       } else {
-        label-above(label, theme)
+        label-above(field, theme)
         stack(..rows.slice(0, count))
       }
     })
@@ -63,7 +67,7 @@
     if field.box == "fill" { not-implemented("box: fill") }
     let height = size(field.box)
     let radius = size(theme.radius.box)
-    let above = label-above(label, theme)
+    let above = label-above(field, theme)
     if height <= unbreakable-max {
       return ({ above; block(width: 100%, height: height, stroke: stroke, radius: radius) }, none)
     }

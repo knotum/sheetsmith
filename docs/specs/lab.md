@@ -39,6 +39,7 @@ theme functions, header bar, logo and accent mark, theme assets, C4 reference pa
 | L-09 | **Print lint** runs when a theme is loaded, so in `check` and `build`. Blackness is rounded to two decimals before comparing (`#999999` is exactly 0.40). Lengths compare in points. |
 | L-10 | **Letter** stays a build input (config `paper`, `--paper`), never a token or document field. |
 | L-11 | **True/false in the key** (C1b) lists the locale's words in statement order, not "correct texts only": no text marks a statement as false. |
+| L-12 | **Column widths** are checked as the local branch `column-oversize` does it, taken over ahead of C1a: see [Words wider than their column](#words-wider-than-their-column). |
 
 ## Reference fixture
 
@@ -57,6 +58,23 @@ work:
       def y(x):
   - { dots: fill }
 ```
+
+## Words wider than their column
+
+This adds to core's [page breaking](core.md#page-layout-and-breaking) on this branch. Source: commits `650b96c`,
+`4a87adf` and `d4df511` of the same repository's branch `column-oversize`, based on `f208d0a` and adapted to the page
+budgets of `4980b8a`. Core does not contain these rules here.
+
+- In a table's cells and head and in the columns of a `side` block, a piece that no line break can split (a word, an
+  inline formula between two of its operators, inline code, a gap) and that is wider than its room fails with
+  `layout/oversize` at its cell or field. Typst's own line breaker decides what a piece is.
+- The room of a cell is its column's width inside the cell's insets, as for decimal numbers. The room of text in a
+  `side` block is the width of its column less what stands beside it there: the label gutter of a part, the insets of a
+  solution or a note, the marker of a list item.
+- The values of a head entry of a transposed table are reported once, at the first that does not fit.
+- The check moves nothing on a page that builds. A variant that fails it still has its page count in `pages.json`, and
+  a budget it exceeds is reported as well.
+- Not checked: the captions of a figure row outside a `side` block and text as wide as the page's text column.
 
 ## Requirements
 

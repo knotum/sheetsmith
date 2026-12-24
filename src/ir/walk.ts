@@ -162,14 +162,12 @@ function* inItem(
         if (field.label !== undefined) yield* inInline(field.label, fieldAt);
         yield { kind: "field", field, path: fieldAt };
       }
-      // A text solution and a list of solution blocks are one list in the IR; the field is the solution. Any other
-      // block can only stand in a list, so it is named by its entry.
+      // A text solution and a list of solution blocks are one list in the IR. A text is named by its entry: the path of
+      // one written as the solution itself falls back to `solution`.
       for (const [index, block] of (item.solution ?? []).entries()) {
-        if (block.type === "text") {
-          yield* inText(block.content, [...at, "solution"]);
-        } else if (block.type === "heading") {
-          yield* inInline(block.content, [...at, "solution"]);
-        } else yield* inItem(block, [...at, "solution", index]);
+        const entryAt = [...at, "solution", index];
+        if (block.type === "text") yield* inText(block.content, entryAt);
+        else yield* inItem(block, entryAt);
       }
       if (item.result !== undefined) {
         yield* inInline(item.result, [...at, "result"]);

@@ -13,12 +13,13 @@
  * formulas lack the vendored mitex or the theme's math font (`render/missing-package`, `math.ts`;
  * `render/missing-font`, `fonts.ts`), whose figures Typst cannot read (`render/figure-file`, `figures.ts`) or name a
  * font family the theme does not have (`render/missing-font`, `fonts.ts`), whose render makes Typst warn
- * (`typst/warning`), that has a unit taller than a page or a gap wider than the text column (`layout/oversize`) or
- * more pages than its budget (`layout/page-budget`, `pages.ts`), fails on its own, and the other documents still
- * build. Any other check error or a broken theme stops the build before anything is rendered. A variant whose render
- * failed leaves no PDF behind, and a document that is not rendered at all (a check error, a broken theme,
- * `render/not-implemented`) keeps no staged file, PDF, PNG or page report of an earlier build. The page report,
- * `build/<slug>/pages.json`, lists every variant this build laid out, also one that failed.
+ * (`typst/warning`), that has a unit taller than a page, a gap wider than the text column or a word or formula wider
+ * than its table or side column (`layout/oversize`) or more pages than its budget (`layout/page-budget`, `pages.ts`),
+ * fails on its own, and the other documents still build. Any other check error or a broken theme stops the build
+ * before anything is rendered. A variant whose render failed leaves no PDF behind, and a document that is not rendered
+ * at all (a check error, a broken theme, `render/not-implemented`) keeps no staged file, PDF, PNG or page report of an
+ * earlier build. The page report, `build/<slug>/pages.json`, lists every variant this build laid out, also one that
+ * failed.
  */
 import { readdirSync, rmSync } from "node:fs";
 import path from "node:path";
@@ -41,6 +42,7 @@ import {
   parseLayoutReport,
   wideCellDiagnostics,
   wideGapDiagnostics,
+  widePieceDiagnostics,
   type LayoutReport,
 } from "./layout.ts";
 import { probeFigures, stageFigures } from "./figures.ts";
@@ -263,16 +265,14 @@ async function renderDocument(
       const pages =
         layout && variantPages(layout.pages, variant, options.budget);
       if (layout !== undefined && pages !== undefined) {
+        const { locate, paper } = options;
+        const gaps = wideGapDiagnostics(layout, ir, variant, locate);
         found.push(
-          ...oversizeDiagnostics(
-            overflows(layout),
-            ir,
-            variant,
-            options.locate,
-          ),
-          ...wideGapDiagnostics(layout, ir, variant, options.locate),
-          ...wideCellDiagnostics(layout, ir, variant, options.locate),
-          ...budgetDiagnostics(pages, variant, options.paper, options.locate),
+          ...oversizeDiagnostics(overflows(layout), ir, variant, locate),
+          ...gaps,
+          ...wideCellDiagnostics(layout, ir, variant, locate),
+          ...widePieceDiagnostics(layout, ir, variant, locate, gaps),
+          ...budgetDiagnostics(pages, variant, paper, locate),
         );
       }
       if (found.length === 0) {

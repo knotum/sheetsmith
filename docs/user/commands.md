@@ -123,7 +123,10 @@ Before compilation, layout checks reject oversized indivisible content with
 `layout/oversize`: parts, rows, table heads, notes, figures, rows of figures and
 side blocks. They also catch oversized gaps, decimal numbers wider than their
 cells, and columns left without room by `widths`. Nested failures are reported
-once. Long words and formulas wider than their column are not yet caught.
+once. In table cells and side blocks they catch every
+[word, formula or inline code wider than its column](authoring.md#words-wider-than-their-column).
+They do not check words in the captions of a [figure row](figures.md#rows-and-side-blocks)
+or in text across the whole page.
 
 Typst warnings fail the build as `typst/warning`; missing theme fonts are reported
 at their font tokens. Failed variants leave no PDF. A `fill` work field fails with
