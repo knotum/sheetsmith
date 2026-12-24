@@ -1,0 +1,79 @@
+/**
+ * Contract (docs/user/commands.md): `<command> --help` prints that command's help and does nothing else. Text the user
+ * gives as a value is never taken for a request for help.
+ */
+import { mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+
+import { main } from "../src/cli/main.ts";
+
+let dir: string;
+let stdout: string;
+let stderr: string;
+beforeEach(() => {
+  dir = mkdtempSync(path.join(tmpdir(), "sheetsmith-help-"));
+  stdout = "";
+  stderr = "";
+  vi.spyOn(process, "cwd").mockReturnValue(dir);
+  vi.spyOn(process.stdout, "write").mockImplementation((text) => {
+    stdout += String(text);
+    return true;
+  });
+  vi.spyOn(process.stderr, "write").mockImplementation((text) => {
+    stderr += String(text);
+    return true;
+  });
+  // `setup` must not get as far as a download.
+  vi.stubGlobal("fetch", () => Promise.reject(new Error("no network")));
+});
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+  rmSync(dir, { recursive: true, force: true });
+});
+
+it.each([
+  ["setup", "--help"],
+  ["new", "maths/sums", "--title", "Sums", "--help"],
+  ["list", "-h", "sums"],
+  ["check", "--help"],
+  ["handout", "--variant", "key", "-h"],
+  ["build", "--format", "json", "--unknown", "--help"],
+  ["watch", "sums", "--help"],
+])("%s: help only, with status 0", async (...argv) => {
+  expect(await main(argv)).toBe(0);
+  expect(stdout).toMatch(new RegExp(`^Usage: sheetsmith ${argv[0]}\\b`));
+  expect(stdout).toContain("\nExamples:\n");
+  // Only this command's help, not the list of all.
+  expect(stdout).not.toContain("Commands:");
+  expect(stderr).toBe("");
+  expect(readdirSync(dir)).toEqual([]);
+});
+
+it.each(["--help", "-h"])("takes --title=%s as the title", async (title) => {
+  const argv = ["new", "maths/sums", "--root", "sheets", `--title=${title}`];
+  expect(await main(argv)).toBe(0);
+  const file = path.join(dir, "sheets/documents/maths/sums/document.yaml");
+  expect(readFileSync(file, "utf8")).toMatch(
+    new RegExp(`^title: ["']?${title}["']?$`, "m"),
+  );
+});
+
+it.each([
+  // No content root here, so a command that runs ends with 1.
+  { argv: ["list", "--", "--help"], status: 1 },
+  { argv: ["check", "--root=-h"], status: 1 },
+  { argv: ["new", "maths/sums", "--title", "--help"], status: 2 },
+  { argv: ["handout", "sums", "--out", "-h"], status: 2 },
+  { argv: ["build", "--help=sums"], status: 2 },
+  { argv: ["check", "--hlep"], status: 2 },
+  { argv: ["watch"], status: 2 },
+  { argv: ["setup", "--"], status: 2 },
+])("$argv is no request for help: status $status", async ({ argv, status }) => {
+  expect(await main(argv)).toBe(status);
+  expect(stdout).not.toContain("Usage:");
+  if (status === 2) expect(stderr).toContain(`sheetsmith ${argv[0] ?? ""}: `);
+  expect(readdirSync(dir)).toEqual([]);
+});

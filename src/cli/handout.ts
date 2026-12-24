@@ -26,7 +26,6 @@ import {
   writeFileSync,
 } from "node:fs";
 import path from "node:path";
-import { parseArgs } from "node:util";
 
 import { discoverDocuments, findRoot } from "../config/discover.ts";
 import { configSchema } from "../config/schema.ts";
@@ -42,7 +41,7 @@ import {
   parseFormat,
   printJson,
 } from "./report.ts";
-import { UsageError } from "./usage.ts";
+import { parseCommandLine, UsageError } from "./usage.ts";
 
 /** The variants a handout may hold, in the order they are listed, and the end of their file names. */
 const ENDINGS = {
@@ -357,25 +356,13 @@ function attempt<T>(action: () => T): T {
 }
 
 function parseHandoutArgs(args: readonly string[]) {
-  let parsed;
-  try {
-    parsed = parseArgs({
-      args: [...args],
-      options: {
-        root: { type: "string" },
-        variant: { type: "string", multiple: true },
-        paper: { type: "string" },
-        out: { type: "string" },
-        format: { type: "string", default: "text" },
-      },
-      allowPositionals: true,
-      strict: true,
-    });
-  } catch (error) {
-    // Node's message goes on about `--`; its first sentence names the problem.
-    throw new UsageError((error as Error).message.split(". ", 1)[0] ?? "");
-  }
-  const { positionals, values } = parsed;
+  const { positionals, values } = parseCommandLine(args, {
+    root: { type: "string" },
+    variant: { type: "string", multiple: true },
+    paper: { type: "string" },
+    out: { type: "string" },
+    format: { type: "string", default: "text" },
+  });
   const [slug, extra] = positionals;
   if (slug === undefined || slug === "") {
     throw new UsageError("name one document: handout <slug>");

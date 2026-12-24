@@ -4,6 +4,19 @@ Run the examples from the tool checkout after the [quickstart setup](../../READM
 `pnpm sheetsmith --help` lists the implemented commands: `setup`, `new`, `list`, `check`,
 `build`, `watch` and `handout`. There is no publishing command yet.
 
+For one command, add `--help` or `-h`:
+
+```sh
+pnpm sheetsmith check --help
+```
+
+This prints the command's usage, options, defaults and examples to copy. It runs nothing else, even if other
+arguments are wrong, and the exit status is 0. To use the text `--help` as a value, attach it with `=`, as in
+`--title='--help'`. After a separate `--`, it is an ordinary argument.
+
+Right after an option that lacks its value, as in `build --variant --help`, the request is ambiguous. It may
+still end as a usage error with status 2. Give the value or leave the option out.
+
 ## Create a worksheet
 
 ```sh

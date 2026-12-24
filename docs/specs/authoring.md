@@ -39,6 +39,12 @@ The original is only read. The target goes through the same checks, exclusive wr
 | N-18 | Only image files that a figure names in `src` are copied, including those in solutions, each at the same relative path. | Scripts, notes, hidden files and output stay behind. A photo keeps its metadata in the copy. The build removes it from the PDFs, as before. | None needed. |
 | N-19 | An image outside the worksheet's folder, behind a link or in a hidden folder is refused. So is one without `source` and `license`, which only its script excuses. | The copy must work alone and reveal nothing by surprise. Without the script it would fail its first check. | Copy such images to `figures/` and rewrite `src`. |
 
+## Command help
+
+| # | Decision | Reason and tradeoff | Way back |
+| --- | --- | --- | --- |
+| N-20 | `--help` or `-h` after any command prints that command's help with status 0, before the other arguments are judged. The parser decides, so an option's value and anything after `--` never count. | Whoever asks for help often has a wrong command line already. A bare `--title --help` stays a usage error, as before. The usage and summary are those of the root help. Only options and examples are added, and the guide keeps the details. | Remove `stopForHelp` and the `options` and `examples` in `src/cli/main.ts`. |
+
 ## Rules
 
 - **Check first.** The source passes the same YAML, schema, lint and text checks as a file on disk before anything is

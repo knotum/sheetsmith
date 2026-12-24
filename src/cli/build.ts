@@ -11,8 +11,6 @@
  *
  * Holds the content root's lock (`src/lock.ts`) from before staging until the last variant is written.
  */
-import { parseArgs } from "node:util";
-
 import { findRoot } from "../config/discover.ts";
 import { SheetsmithError, type Diagnostic } from "../errors.ts";
 import { lockBuild } from "../lock.ts";
@@ -32,7 +30,7 @@ import {
   parseFormat,
   printJson,
 } from "./report.ts";
-import { UsageError } from "./usage.ts";
+import { parseCommandLine, UsageError } from "./usage.ts";
 
 /**
  * @returns the process exit code
@@ -144,26 +142,14 @@ async function lockedBuild(
 
 /** The options of `build`; `format` and `pdfStandard` are undefined unless given. `watch` takes the others. */
 export function parseBuildArgs(args: readonly string[]) {
-  let parsed;
-  try {
-    parsed = parseArgs({
-      args: [...args],
-      options: {
-        root: { type: "string" },
-        variant: { type: "string", multiple: true },
-        paper: { type: "string" },
-        png: { type: "boolean", default: false },
-        "pdf-standard": { type: "string" },
-        format: { type: "string" },
-      },
-      allowPositionals: true,
-      strict: true,
-    });
-  } catch (error) {
-    // Node's message goes on about `--`; its first sentence names the problem.
-    throw new UsageError((error as Error).message.split(". ", 1)[0] ?? "");
-  }
-  const { positionals, values } = parsed;
+  const { positionals, values } = parseCommandLine(args, {
+    root: { type: "string" },
+    variant: { type: "string", multiple: true },
+    paper: { type: "string" },
+    png: { type: "boolean", default: false },
+    "pdf-standard": { type: "string" },
+    format: { type: "string" },
+  });
   if (positionals.length > 1) {
     throw new UsageError(`unexpected argument "${positionals[1] ?? ""}"`);
   }

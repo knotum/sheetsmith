@@ -10,8 +10,6 @@
  * to an error report. It holds the content root's lock (`src/lock.ts`) meanwhile, so it never touches the IR of a
  * running build; when a build holds it, the check reports `build/busy` like any other error.
  */
-import { parseArgs } from "node:util";
-
 import { checkContent, type CheckReport } from "../check.ts";
 import { findRoot } from "../config/discover.ts";
 import { SheetsmithError, type Diagnostic } from "../errors.ts";
@@ -26,7 +24,7 @@ import {
   printJson,
   type ReportFormat,
 } from "./report.ts";
-import { UsageError } from "./usage.ts";
+import { parseCommandLine, UsageError } from "./usage.ts";
 
 /** @returns the process exit code */
 export function check(
@@ -115,23 +113,11 @@ function parseCheckArgs(args: readonly string[]): {
   requireKey: boolean;
   format: ReportFormat;
 } {
-  let parsed;
-  try {
-    parsed = parseArgs({
-      args: [...args],
-      options: {
-        root: { type: "string" },
-        "require-key": { type: "boolean", default: false },
-        format: { type: "string", default: "text" },
-      },
-      allowPositionals: true,
-      strict: true,
-    });
-  } catch (error) {
-    // Node's message goes on about `--`; its first sentence names the problem.
-    throw new UsageError((error as Error).message.split(". ", 1)[0] ?? "");
-  }
-  const { positionals, values } = parsed;
+  const { positionals, values } = parseCommandLine(args, {
+    root: { type: "string" },
+    "require-key": { type: "boolean", default: false },
+    format: { type: "string", default: "text" },
+  });
   if (positionals.length > 1) {
     throw new UsageError(`unexpected argument "${positionals[1] ?? ""}"`);
   }

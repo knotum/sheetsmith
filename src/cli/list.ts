@@ -4,8 +4,6 @@
  * lock. Exit code 0 also when nothing matches; 1 if a worksheet could not be searched or a slug is used twice, with
  * the other worksheets still listed; 2 for a command line it cannot use.
  */
-import { parseArgs } from "node:util";
-
 import { SheetsmithError, type Diagnostic } from "../errors.ts";
 import { listContent, type ListedDocument, type ListReport } from "../list.ts";
 import {
@@ -16,7 +14,7 @@ import {
   printJson,
 } from "./report.ts";
 import { shellPath } from "./shell.ts";
-import { UsageError } from "./usage.ts";
+import { parseCommandLine, UsageError } from "./usage.ts";
 
 /** @returns the process exit code */
 export function list(
@@ -124,22 +122,10 @@ function summary(report: ListReport, query: string): string {
 }
 
 function parseListArgs(args: readonly string[]) {
-  let parsed;
-  try {
-    parsed = parseArgs({
-      args: [...args],
-      options: {
-        root: { type: "string" },
-        format: { type: "string", default: "text" },
-      },
-      allowPositionals: true,
-      strict: true,
-    });
-  } catch (error) {
-    // Node's message goes on about `--`; its first sentence names the problem.
-    throw new UsageError((error as Error).message.split(". ", 1)[0] ?? "");
-  }
-  const { positionals, values } = parsed;
+  const { positionals, values } = parseCommandLine(args, {
+    root: { type: "string" },
+    format: { type: "string", default: "text" },
+  });
   // An unset shell variable must not turn into the current folder.
   if (values.root === "") throw new UsageError("--root is empty");
   return {

@@ -116,6 +116,8 @@ below are in the experimental [`specs/lab.md`](specs/lab.md).
     back unchanged from a clean check, an existing config keeps its text and language, and every refusal, and a write
     that fails halfway, leaves the folder as it was. A copy (`--from`) has the original's bytes and every image it
     names, also a canvas and one in a solution, and a changed licence is noted, never written.
+  - **Command help** (`test/help.test.ts`): `--help` and `-h` after each command print its help with status 0 and
+    write nothing. The same text as an option's value or after `--` is not a request for help.
   - **Text grammar** (`src/text/parse.test.ts`): one `test.each` table with a row per construct of the spec's
     grammar table, per escape (every ASCII punctuation character) and per inline-only rule, and one with every
     `text/*` error at its offset in the loaded value, with a hint. The expected trees are written by hand. Where such
@@ -399,6 +401,7 @@ What users rely on, and what costs rights or data when wrong:
 | Gap sizes and the gap line pitch | Render: layout markers |
 | Theme switch restyles text and figures | Render: staged SVG and font checks |
 | `sheetsmith new` creates a worksheet that builds, or changes nothing | Logic: temporary folders; Render: both samples |
+| `<command> --help` prints help and does nothing else; a value is never taken for it | Logic: every command in an empty folder |
 | A handout is a new folder with student PDFs only, or nothing is created | Render: the command on the leak fixture |
 | `pnpm inspect:pdf` shows what a PDF holds and names what it could not read | Logic: hand-written PDFs, one without tags and one with nested marked content; Render: a teacher PDF and a handout of the leak fixture |
 | `build --format json` names exactly the files its own run wrote, and every error | Render: a budget failure and a killed Typst |

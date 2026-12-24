@@ -5,14 +5,13 @@
  * Exit code 1 when it creates nothing, 2 for a command line it cannot use.
  */
 import path from "node:path";
-import { parseArgs } from "node:util";
 
 import { createDocument } from "../new/create.ts";
 import { starterLanguages } from "../new/starter.ts";
 import { idPattern } from "../schema/shared.ts";
 import { displayPath, formatDiagnostic } from "./report.ts";
 import { shellWord } from "./shell.ts";
-import { UsageError } from "./usage.ts";
+import { parseCommandLine, UsageError } from "./usage.ts";
 
 /** Names that match `idPattern` but that `build/` uses itself (`src/render/stage.ts`). */
 const RESERVED_SLUGS: readonly string[] = ["theme-assets"];
@@ -63,24 +62,12 @@ export function newDocument(
 }
 
 function parseNewArgs(args: readonly string[]) {
-  let parsed;
-  try {
-    parsed = parseArgs({
-      args: [...args],
-      options: {
-        root: { type: "string" },
-        lang: { type: "string" },
-        title: { type: "string" },
-        from: { type: "string" },
-      },
-      allowPositionals: true,
-      strict: true,
-    });
-  } catch (error) {
-    // Node's message goes on about `--`; its first sentence names the problem.
-    throw new UsageError((error as Error).message.split(". ", 1)[0] ?? "");
-  }
-  const { positionals, values } = parsed;
+  const { positionals, values } = parseCommandLine(args, {
+    root: { type: "string" },
+    lang: { type: "string" },
+    title: { type: "string" },
+    from: { type: "string" },
+  });
   const [target, extra] = positionals;
   if (target === undefined) {
     throw new UsageError("name the worksheet, such as maths/fractions");
@@ -123,7 +110,7 @@ function parseNewArgs(args: readonly string[]) {
 }
 
 /** How the user started Sheetsmith, so that the printed commands work from the same folder. */
-function invocation(cwd: string): string {
+export function invocation(cwd: string): string {
   if (process.env.npm_lifecycle_event === "sheetsmith") {
     return "pnpm sheetsmith";
   }
