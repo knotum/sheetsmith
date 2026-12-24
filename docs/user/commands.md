@@ -117,7 +117,9 @@ changes. A folder without history uses `HEAD` with `+`. Outside git, supply
 Prompts stay with their first writing field. For fields taller than 120 mm, only
 the first 30 mm must stay with the prompt. Further fields up to 120 mm stay whole;
 taller lines, code rows, squares and dots break between rows and taller boxes can
-break anywhere. A graph, choices and true/false statements stay whole at any height. A part that ends with a `fill` field
+break anywhere. A graph, choices and true/false statements stay whole at any height.
+In `compact` and `solution`, choices or statements right after the prompt stay with it
+too; if the two do not fit on one page, the build fails. A part that ends with a `fill` field
 stays whole if it fits on a page with the headings before it; see
 [writing space](authoring.md#writing-space-and-page-breaks).
 

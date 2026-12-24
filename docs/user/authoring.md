@@ -169,7 +169,8 @@ Such a part needs no `solution`. If you write one, it is printed where the first
 field was, as the lines for the reason above, or after all options and statements when
 there is no other field.
 
-A field never splits across pages; split a long list of statements into two fields. A word
+A field never splits across pages, and the first one stays with the prompt; split a long
+list of statements into two fields. A word
 or formula wider than its option or statement fails with `layout/oversize`: shorten it, or
 give a long word a hyphen to break at. For options side by side, fewer `columns` help too.
 See [quick-check](../../fixtures/content/documents/maths/quick-check/document.yaml) for a

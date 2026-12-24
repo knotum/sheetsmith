@@ -16,7 +16,8 @@
  *
  * Units in phase A: a part's prompt with its first work field (field 0; only the field's first 30 mm when it is
  * taller than 120 mm; in lab slice C2 with all its fields when the last has the size `fill` and they fit on a page with
- * its minimum) and every further field up to 120 mm (field n), named by the part's id. Slice B4 adds a note and
+ * its minimum) and every further field up to 120 mm (field n), named by the part's id. In compact and solution (lab
+ * slice C1b) the prompt is one unit with the field to tick right after it, whatever its number, marked `prompt`. Slice B4 adds a note and
  * a table row, named by the block's place in the IR (`blockAt` in `src/ir/paths.ts`) and, for a row, its index among
  * the printed rows; every cell of a row is a unit with the row's name, and a table's head, which Typst lays out again
  * on every page the table spans, brings its markers along each time. So a name may occur more than once: its markers
@@ -99,7 +100,12 @@ const blockUnit = {
 };
 
 const marker = z.union([
-  z.strictObject({ ...position, ...partUnit }),
+  z.strictObject({
+    ...position,
+    ...partUnit,
+    /** The unit starts with the part's prompt: in compact and solution, the field to tick right after it. */
+    prompt: z.literal(true).optional(),
+  }),
   z.strictObject({ ...position, ...blockUnit }),
 ]);
 
@@ -189,11 +195,12 @@ export function parseLayoutReport(stdout: string): LayoutReport {
 }
 
 /**
- * A unit: a part's prompt with its first field (`field` 0) or its field n, or a note or a table's printed row `row`
- * (from 0, the head row first unless the table is transposed) at the place `block` in the IR.
+ * A unit: a part's prompt with its first field (`field` 0 in write; in compact and solution `prompt` with the field to
+ * tick right after it) or its field n, or a note or a table's printed row `row` (from 0, the head row first unless the
+ * table is transposed) at the place `block` in the IR.
  */
 export type Unit =
-  | { readonly part: string; readonly field: number }
+  | { readonly part: string; readonly field: number; readonly prompt?: true }
   | { readonly block: readonly number[]; readonly row?: number };
 
 /** A unit that does not fit: its end lies below the text area, or on another page than its start. */
@@ -205,7 +212,11 @@ export interface Overflow {
 /** The unit a marker belongs to. */
 const unitOf = (marker: LayoutReport["units"][number]): Unit =>
   "part" in marker
-    ? { part: marker.part, field: marker.field }
+    ? {
+        part: marker.part,
+        field: marker.field,
+        ...(marker.prompt === undefined ? {} : { prompt: marker.prompt }),
+      }
     : {
         block: marker.block,
         ...(marker.row === undefined ? {} : { row: marker.row }),
@@ -333,17 +344,16 @@ export function oversizeDiagnostics(
         );
         return [{ path, diagnostic }];
       }
-      const { part, field } = unit;
+      const { part, field, prompt } = unit;
       const partPath = paths.get(part);
       if (partPath === undefined) {
         throw new Error(`a layout marker names the unknown part "${part}"`);
       }
       const diagnostic: Diagnostic =
-        // Only write sets the prompt and the first field as one unit.
-        field === 0 && variant === "write"
+        prompt === true || (field === 0 && variant === "write")
           ? {
               code: "layout/oversize",
-              message: `part "${part}" does not fit in ${variant}: its prompt with its first work field ${problem}`,
+              message: `part "${part}" does not fit in ${variant}: its prompt with its ${field === 0 ? "first work field" : `work field ${field + 1}, the first it prints,`} ${problem}`,
               hint: "A part's prompt is printed on one page with its first field (only the first 30 mm of a field taller than 120 mm, about 40 mm of a fill field). Shorten the prompt (context before the part can be a text item of its own) or make the first field smaller.",
               location: locate(partPath),
             }

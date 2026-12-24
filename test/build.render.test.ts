@@ -883,12 +883,10 @@ it("an oversize part or gap fails with layout/oversize at its place", async () =
         at: `documents/physics/tall/document.yaml:${at ?? ""}`,
       })),
     ),
-    // Fields to tick (lab slice C1b), in every variant that draws them; the prompt is part of the unit in write only.
+    // Fields to tick (lab slice C1b), in every variant that draws them; the prompt is part of the unit (L-21).
     ...["write", "compact", "solution"].flatMap((variant) =>
       [
-        variant === "write"
-          ? ["29:7", `^part "many" .* in write: its prompt with its first`]
-          : ["33:9", `^part "many" .* in ${variant}: its work field 1 is`],
+        ["29:7", `^part "many" .* in ${variant}: its prompt with its first`],
         ["15:9", `in entry 2 in part "options" is .* in ${variant}$`],
         ["26:11", `in entry 1 in part "statements" is .* in ${variant}$`],
       ].map(([at, message]) => ({
@@ -1286,6 +1284,95 @@ ${steps.join("")}- part:
     }
   },
 );
+
+// docs/specs/lab.md, L-21. intro: prompt and statements fit on a page together, but not with the heading and the text
+// before them, which stay behind. tall: the statements alone fit on a page, with their prompt they do not. mixed: the
+// same below a writing field, which only write prints: compact then sets them right after the prompt, while in solution
+// the solution stands between the two.
+it("compact and solution keep a prompt with the statements right after it, or fail at the part", async () => {
+  const content = mkdtempSync(path.join(tmpdir(), "sheetsmith-prompt-"));
+  const statements = (count: number) =>
+    `{ truefalse: [${Array.from({ length: count }, (_, index) => `{ text: Row ${index + 1}., correct: true }`).join(", ")}] }`;
+  const introduction = "- heading: Carts\n- text: Read this first.\n";
+  const documents = [
+    { slug: "intro", before: introduction, work: statements(29) },
+    { slug: "mixed", before: "", work: `{ lines: 1 }, ${statements(31)}` },
+    { slug: "tall", before: "", work: statements(31) },
+  ];
+  try {
+    cpSync(
+      path.join(root, "sheetsmith.config.yaml"),
+      path.join(content, "sheetsmith.config.yaml"),
+    );
+    for (const { slug, before, work } of documents) {
+      const folder = path.join(content, "documents", "physics", slug);
+      mkdirSync(folder, { recursive: true });
+      writeFileSync(
+        path.join(folder, "document.yaml"),
+        `schema: 1
+kind: worksheet
+title: A cart
+subject: physics
+level: { from: 9 }
+topic: Forces
+items:
+${before}- part:
+    id: cart
+    prompt: Look at the cart.
+    work: [${work}]
+    solution: It rolls.
+`,
+      );
+    }
+    const built = await buildContent({
+      cwd: content,
+      variants: ["compact", "solution"],
+      paper: "a4",
+      png: false,
+    });
+    expect(
+      built.diagnostics.map(({ code, message, location }) => [
+        path.basename(path.dirname(location?.file ?? "")),
+        location?.line,
+        code,
+        message,
+      ]),
+    ).toEqual(
+      [
+        ["mixed", "compact", "work field 2, the first it prints,"],
+        ["tall", "compact", "first work field"],
+        ["tall", "solution", "first work field"],
+      ].map(([slug, variant, field]) => [
+        slug,
+        9,
+        "layout/oversize",
+        `part "cart" does not fit in ${variant ?? ""}: its prompt with its ${field ?? ""} is taller than a page`,
+      ]),
+    );
+    expect(built.outputs.map(({ slug, variant }) => [slug, variant])).toEqual([
+      ["intro", "compact"],
+      ["intro", "solution"],
+      ["mixed", "solution"],
+    ]);
+    for (const { slug, variant, pdf } of built.outputs) {
+      const pages = (await bodyPages(pdf, margin)).map((page) =>
+        words(page).join(" "),
+      );
+      const pageOf = (text: string) =>
+        pages.findIndex((page) => page.includes(text)) + 1;
+      const places = (
+        slug === "intro"
+          ? ["Read this first.", "Look at the cart.", "Row 1.", "Row 29."]
+          : ["Look at the cart.", "It rolls.", "Row 1.", "Row 31."]
+      ).map(pageOf);
+      expect(places, `${slug}, ${variant}`).toEqual(
+        slug === "intro" ? [2, 3, 3, 3] : [1, 1, 2, 2],
+      );
+    }
+  } finally {
+    rmSync(content, { recursive: true, force: true });
+  }
+});
 
 // docs/specs/lab.md, slice C3: a theme two levels above default prints what each level sets: the grid of 10 mm of base,
 // 16 cells in a column of 162 mm, the body font of school, whose file default's fonts/ holds, and default's math font.

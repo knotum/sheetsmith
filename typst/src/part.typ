@@ -114,19 +114,39 @@
   pagebreak(weak: true)
 }
 
-/// A field to tick (choices.typ) in compact and solution, with its label, as one unit.
-#let ticked-field(item, index, labels, theme) = {
+/// A field to tick (choices.typ) in compact and solution, with its label, as one unit; `prompted` with the part's
+/// prompt before it (`prompt-with`).
+#let ticked-field(item, index, labels, theme, prompted: false) = {
   let key = (part: item.id, field: index)
   let (head, _) = field-parts(item.work.at(index), key, labels, theme)
-  unit(key, above: size(theme.space.paragraph), in-column(theme, head))
+  let space = size(theme.space.paragraph)
+  if prompted {
+    unit((..key, prompt: true), above: size(theme.space.part), {
+      labelled(item, theme)
+      block(above: space, in-column(theme, head))
+    })
+  } else {
+    unit(key, above: space, in-column(theme, head))
+  }
+}
+
+/// The prompt in compact and solution. A field to tick right after it, at `index` of the part's work, is one unit with
+/// it, as the first field is in write (lab spec, L-21): a sticky prompt alone would stay behind when it fits on no page
+/// with the field and what introduces the part. Without such a field (`none`), the prompt is `sticky` when something
+/// that may break follows it.
+#let prompt-with(item, index, labels, theme, sticky: false) = if index != none {
+  ticked-field(item, index, labels, theme, prompted: true)
+} else {
+  block(above: size(theme.space.part), sticky: sticky, labelled(item, theme))
 }
 
 /// compact: the prompt, then the starter of each code field and the fields to tick; the prompt keeps to the first of
 /// them across a page break.
 #let compact-part(item, labels, theme) = {
   let drawn = item.work.enumerate().filter(((index, field)) => "starter" in field or is-ticked(field))
-  block(above: size(theme.space.part), sticky: drawn.len() > 0, labelled(item, theme))
-  for (index, field) in drawn {
+  let joined = if drawn.len() > 0 and is-ticked(drawn.first().last()) { drawn.first().first() }
+  prompt-with(item, joined, labels, theme, sticky: drawn.len() > 0)
+  for (index, field) in drawn.filter(((index, _)) => index != joined) {
     if is-ticked(field) { ticked-field(item, index, labels, theme) } else {
       let key = (part: item.id, field: index)
       block(above: size(theme.space.paragraph), in-column(theme, starter-block(field, key, theme)))
@@ -225,8 +245,12 @@
   let ticked = item.work.enumerate().filter(((_, field)) => is-ticked(field)).map(((index, _)) => index)
   let place = item.work.position(field => not is-ticked(field))
   if place == none { place = item.work.len() }
-  let draw(indices) = for index in indices { ticked-field(item, index, ir.labels, theme) }
-  block(above: size(theme.space.part), sticky: answered or ticked.len() > 0, labelled(item, theme))
+  // The field to tick right after the prompt: the first one, unless the solution stands between the two.
+  let joined = ticked.find(index => index < place or not answered)
+  let draw(indices) = for index in indices.filter(index => index != joined) {
+    ticked-field(item, index, ir.labels, theme)
+  }
+  prompt-with(item, joined, ir.labels, theme, sticky: answered)
   draw(ticked.filter(index => index < place))
   if answered { answer-block(item, ir, theme, at, figure-bytes, level) }
   draw(ticked.filter(index => index >= place))

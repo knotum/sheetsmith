@@ -48,6 +48,7 @@ theme functions, header bar, logo and accent mark, theme assets, C4 reference pa
 | L-18 | **No gap in the label of these fields.** `compact` prints this label but no other field's; the refusal keeps one rule for the whole field and can be lifted later. |
 | L-19 | **Solution after the options. Departure from core:** its _Solution placement_ puts the solution after the prompt when no field is removed. A part whose fields are all `choices` or `truefalse` prints solution and result after the last of them. The prompt so stays with its boxes, as in the student variants, and a long solution still breaks across pages; before the options, it could leave the boxes alone on the next page. With a removed field, core's rule holds unchanged. |
 | L-20 | **Which texts move with a part.** Short texts before a part move to the next page with it only while they are together at most one sixth of the text area high, counted back from the part with the headings between them; earlier ones stay behind. The limit used to hold for each text alone: a long run of short texts moved as a whole and left the title alone on page 1, or, when it fit on no page with the part, parted the prompt from its options. The same rule decides what counts towards the page of a `fill` part (L-13). A long text ends the run, as does any item other than a text, a heading or a `break` the variant does not print. |
+| L-21 | **Prompt and first field to tick are one unit** in `compact` and `solution` too, when the field stands right after the prompt there, whatever its place among the part's fields; core asks for this unit without naming variants. A sticky prompt alone stayed behind when heading, short text, prompt and field did not fit on one page together. A prompt and field taller than a page now fail with `layout/oversize` at the part, as in `write`, instead of parting without a word. Before a starter or a solution, which may break, the prompt stays sticky. |
 
 ## Reference fixture
 
@@ -187,7 +188,7 @@ Order: C1a → C2 → C3 → C1b. C3 depends on none of the others. Shared by th
   - Mixed fields: the fields a variant draws stay in the author's order. In `solution` the solution and result stand
     once where the first removed field was; without a removed field they follow the last field to tick (L-19).
   - Breaking: a field never splits, however tall; one taller than a page fails with `layout/oversize`. The prompt
-    stays with the first field drawn.
+    is one unit with a field right after it (L-21) and otherwise stays with the start of what follows.
   - Width: a word, formula or inline code wider than its option's or statement's room fails with `layout/oversize` at
     the field, naming the entry, in every variant that draws it. Longer texts wrap beside their box.
 - _Check:_ `--png` of `fixtures/content/documents/maths/quick-check` in all variants.

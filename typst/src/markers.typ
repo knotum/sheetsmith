@@ -46,7 +46,8 @@
 }
 
 /// An unbreakable unit with its markers. `key` names it for the CLI: `(part: id, field: n)` for a part's units, the
-/// part's prompt with its first field being field 0; `(block: at)` for a note, a figure, a figure row and a side block,
+/// part's prompt with its first field being field 0 in write and `(part: id, field: n, prompt: true)` in compact and
+/// solution, where n is the field to tick right after it; `(block: at)` for a note, a figure, a figure row and a side block,
 /// and `(block: at, row: n)` for the cells of a table's printed row n (from 0, the head row first unless transposed),
 /// where `at` is the block's place in the IR: `(problem index, item index)`, with the block's index in its part's
 /// solution after them for a solution block, and for a part beside a side block's figure the part's index among the
