@@ -281,6 +281,13 @@ function keyLines(ir: Ir): string[] {
   return lines;
 }
 
+/** The key of `walk`, whose work tables name their answers (docs/specs/key-coverage.md, K-06), written by hand. */
+const walkKey = [
+  "1 a) Distance in m: 1 → 1.5; 3 → 4.5; 4 → 6",
+  "1 b) ten times the speed",
+  "Speed in m/s → Distance in m: 0.8 → 8; 2.0 → 20",
+];
+
 function expected(ir: Ir, variant: Variant): string {
   const { meta, labels } = ir;
   const student = variant === "write" || variant === "compact";
@@ -337,8 +344,12 @@ it.each([
     const ir = JSON.parse(
       readFileSync(path.join(root, "build", slug, "ir.json"), "utf8"),
     ) as Ir;
+    const wanted =
+      slug === "walk" && variant === "key"
+        ? ["ANSWER KEY", ir.meta.title, ...walkKey].join("\n")
+        : expected(ir, variant);
     expect(words(await bodyText(output?.pdf ?? "", margin))).toEqual(
-      words(expected(ir, variant)),
+      words(wanted),
     );
   },
 );

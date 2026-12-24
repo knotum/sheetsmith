@@ -381,6 +381,18 @@ there, so prefer `{{…}}` unless the answer needs a formula.
 The solution shows this table with its answers and the key lists them under the part, so it
 needs no `solution`. If you write one, do not repeat the table there.
 
+The key names each answer by its printed row and column, here “$y$: 1 → 3; 2 → 5”. The names
+are the first row and the first column as printed, with or without `transpose`, so there is
+nothing to add. Each printed row with gaps gets its own line. If the gaps of several rows are
+all in one column, they share one line that also names the top left cell: “Speed in m/s →
+Distance in m: 0.8 → 8; 2.0 → 20”.
+
+Give every row and column its own label of text or a formula. The key lists all answers of
+the table without names, in printed order, if one of these holds outside the top left cell:
+
+- a label is empty, holds a gap, repeats, or contains other markup, `;` or `→`, or
+- a gap shares its cell with text, or is a `\gap` in a formula.
+
 For measurements, `rows` is the number of empty rows, from 1 to 20:
 
 ```yaml
@@ -406,7 +418,7 @@ What a cell holds decides who sees it:
 | Cell | Student copies | Solution | Key |
 | --- | --- | --- | --- |
 | `'1.5'` | 1.5 | 1.5 | – |
-| `'{{1.5}}'` | empty | 1.5, highlighted | 1.5 |
+| `'{{1.5}}'` | empty | 1.5, highlighted | 1.5, with its row and column |
 | `''` | empty | empty | – |
 
 Use `''`, with the quotes, for an observation without a fixed answer. It works in every table

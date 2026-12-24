@@ -368,7 +368,7 @@ shorten the text or its [writing space](authoring.md#writing-space-and-page-brea
 | `write` | Prompts, blank gaps, writing space and its labels, empty boxes to tick, pairs to match |
 | `compact` | Prompts, blank gaps, the starter of a code field, empty boxes to tick and pairs to match |
 | `solution` | Prompts, solutions and highlighted results; filled gaps, crossed boxes, letters of matched pairs |
-| `key` | Results, owned gap answers and correct choices, separated by semicolons; true/false answers in order; matched pairs as “1: C, 2: A” |
+| `key` | Results, owned gap answers and correct choices, separated by semicolons; true/false answers in order; matched pairs as “1: C, 2: A”; answers of a [table to fill in](authoring.md#tables-to-fill-in) with their row and column |
 
 The key has one line per owner with something to list. Part lines use labels such
 as “1 a)”, or “a)” in an `items` document. A problem's own gaps precede its parts,

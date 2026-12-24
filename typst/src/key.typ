@@ -7,7 +7,9 @@
 //
 // Visual details no token covers (decided in slice B2): the result and the answers follow each other on the line,
 // separated by semicolons (a middle dot read as a product beside formulas); a math gap's answer is set as a formula,
-// a text gap's as text.
+// a text gap's as text. The answers of a part's work table stand on a line per printed row, with the table's own labels,
+// "Row: column → answer; …", when these can name every answer; answers in one column of several rows share one line,
+// "Corner → column: row → answer; …" (docs/specs/key-coverage.md, K-06 to K-09).
 //
 // Breaks and page_break apply to the key as to every variant: a break or a part listing key starts the key's next line
 // on a new page, also when that part has no line of its own. A break before a problem's first gap of its own starts
@@ -17,6 +19,8 @@
 #import "text.typ": inline-text
 #import "math.typ": formula
 #import "choices.typ": correct-entries, is-ticked
+#import "gaps.typ": has-gap
+#import "table.typ": is-gap-cell
 
 /// The figure and the items of a side block in reading order: the left column, then the right.
 #let reading-order(side) = if side.position == "left" { (side.figure,) + side.items } else { side.items + (side.figure,) }
@@ -24,17 +28,61 @@
 /// A problem's items with each side block replaced by its figure and its items, in reading order.
 #let flat-items(items) = items.map(item => if item.type == "side" { reading-order(item) } else { (item,) }).join(())
 
+/// The label `cell` as a string to compare, or `none` for one that cannot name an answer: an empty cell, or anything
+/// but text and formulas without gaps. A ";" or an arrow would read as the key's own. Labels that print alike, such as
+/// `2` and `$2$`, give one string.
+#let label-text(cell) = {
+  if cell.type == "blank" or has-gap(cell.children) { return none }
+  if cell.children.any(node => node.type not in ("text", "math")) { return none }
+  let plain = cell.children.map(node => if node.type == "text" { node.value } else { node.tex }).join()
+  if plain.contains(regex("[;→]")) { return none }
+  plain.replace(regex("\\\\mathord|[{}\\s]"), "").replace("-", "−")
+}
+
+/// The answers of a part's work table by printed row (docs/specs/key-coverage.md, K-06 to K-09): for each row with gaps
+/// `(row: label, answers: ((label, gap), …))`, or `none` when the table's labels cannot name every answer.
+/// Several rows with all their answers in one column give one such group instead, named by that column, with the
+/// corner as `corner` when it can be a label (K-09). The answers keep their order: there is one per row.
+/// `printed` is the table as it is printed, so its first row and column are the labels, transposed or not.
+#let answers-by-row(printed) = {
+  let ((corner, ..columns), ..rows) = printed
+  for labels in (columns, rows.map(row => row.first())) {
+    let texts = labels.map(label-text)
+    if none in texts or texts.dedup().len() < texts.len() { return none }
+  }
+  let is-complex(cell) = cell.type != "blank" and has-gap(cell.children) and not is-gap-cell(cell)
+  if rows.any(row => row.any(is-complex)) { return none }
+  let answered = rows.filter(row => row.any(is-gap-cell))
+  let used = range(columns.len()).filter(index => answered.any(row => is-gap-cell(row.at(index + 1))))
+  if answered.len() > 1 and used.len() == 1 {
+    let index = used.first()
+    return ((
+      row: columns.at(index),
+      ..if label-text(corner) != none { (corner: corner) },
+      answers: answered.map(row => (row.first(), row.at(index + 1).children.first())),
+    ),)
+  }
+  rows
+    .map(((label, ..cells)) => {
+      let answers = columns.zip(cells).filter(((_, cell)) => is-gap-cell(cell))
+      (row: label, answers: answers.map(((column, cell)) => (column, cell.children.first())))
+    })
+    .filter(row => row.answers.len() > 0)
+}
+
 /// The answers of the gaps in `value` (any part of the IR), in document order, by owner: `(owner: (answer, …))`, a
-/// text gap's answer as `(text: …)`, a math gap's as `(tex: …)`. The IR's objects keep the document's order (a part's
-/// prompt comes before its fields' labels), so a walk over them meets the gaps as the document has them; a table is
-/// walked as it is printed, a side block as it is read. Answers sit only where gaps are allowed: the normaliser refuses a gap in a solution, a result, hints or mistakes.
-#let gap-answers(value, found: (:)) = {
+/// text gap's answer as `(text: …)`, a math gap's as `(tex: …)`, those of a row of a work table as `answers-by-row` has
+/// them. The IR's objects keep the document's order (a part's prompt comes before its fields' labels), so a walk over
+/// them meets the gaps as the document has them; a table is walked as it is printed, a side block as it is read.
+/// Answers sit only where gaps are allowed: the normaliser refuses a gap in a solution, a result, hints or mistakes.
+/// `in-work` is whether `value` is a part's work, the only place where a table's answers are grouped.
+#let gap-answers(value, found: (:), in-work: false) = {
   let add(found, owner, answer) = {
     found.insert(owner, found.at(owner, default: ()) + (answer,))
     found
   }
   if type(value) == array {
-    for entry in value { found = gap-answers(entry, found: found) }
+    for entry in value { found = gap-answers(entry, found: found, in-work: in-work) }
   } else if type(value) == dictionary {
     if value.at("type", default: none) == "gap" {
       found = add(found, value.owner, (text: value.answer))
@@ -46,23 +94,45 @@
       // A part's open table (docs/specs/tables.md) has a number of empty rows: nothing to list.
       let rows = if type(value.rows) == int { () } else { value.rows }
       let printed = if value.transpose {
-        range(value.head.len()).map(entry => rows.map(row => row.at(entry)))
-      } else { rows }
-      found = gap-answers((value.at("caption", default: ()), printed), found: found)
+        value.head.enumerate().map(((entry, head)) => (head, ..rows.map(row => row.at(entry))))
+      } else { (value.head, ..rows) }
+      let grouped = if in-work { answers-by-row(printed) }
+      if grouped != none {
+        for row in grouped { found = add(found, row.answers.first().last().owner, row) }
+      } else {
+        found = gap-answers((value.at("caption", default: ()), printed), found: found)
+      }
     } else if value.at("type", default: none) == "side" {
       // As the block is read (src/ir/walk.ts): the left column first, so the figure after the items by default.
       found = gap-answers(reading-order(value), found: found)
     } else {
-      for entry in value.values() { found = gap-answers(entry, found: found) }
+      for (key, entry) in value { found = gap-answers(entry, found: found, in-work: key == "work") }
     }
   }
   found
 }
 
+/// What a part's line shows, joined: entries by semicolons, a row of a work table, `(row: …)`, on a line of its own.
+#let joined(shown) = {
+  let is-row(entry) = type(entry) == dictionary
+  for (index, entry) in shown.enumerate() {
+    if index > 0 { if is-row(entry) or is-row(shown.at(index - 1)) { linebreak() } else { "; " } }
+    if is-row(entry) { entry.row } else { entry }
+  }
+}
+
 /// The key's lines, as `(label, shown, new-page)`: what a line shows, and whether it starts a new page.
 #let key-lines(ir, theme) = {
   let answers = gap-answers(ir.problems)
-  let answer-content(answer) = if "tex" in answer { formula(answer, theme) } else { answer.text }
+  let row-content(group) = {
+    let arrow = sym.space.nobreak + "→" + sym.space.nobreak
+    let entry((label, gap)) = inline-text(label, theme) + arrow + gap.answer
+    if "corner" in group { inline-text(group.corner, theme) + arrow }
+    inline-text(group.row, theme) + ": " + group.answers.map(entry).join("; ")
+  }
+  let answer-content(answer) = if "row" in answer { (row: row-content(answer)) } else if "tex" in answer {
+    formula(answer, theme)
+  } else { answer.text }
   let lines = ()
   // A break waiting for the next line: the page_break of a part without a line is not lost.
   let pending = false
@@ -109,7 +179,7 @@
       above: size(if index == 0 { theme.space.block } else { theme.space.paragraph }),
       grid(
         columns: (2 * size(theme.space.label-gutter), 1fr),
-        text(weight: "semibold", line.label), line.shown.join("; "),
+        text(weight: "semibold", line.label), joined(line.shown),
       ),
     )
   }

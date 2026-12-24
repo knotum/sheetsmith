@@ -37,9 +37,9 @@ problems:
       - part:
           id: gleichungen
           prompt: |
-            $A(t)$ und $B(t)$ sind die Preise in Euro für $t$ Stunden. Ergänze die Funktionsgleichungen.
+            $A(t)$ und $B(t)$ sind die Preise in Euro für $t$ Stunden. Schreibe die Funktionsgleichungen auf.
 
-            $A(t) = \gap[m]{2t + 4}$ und $B(t) = \gap[m]{t + 8}$
+            Erst A, dann B: $\gap[59mm]{A(t) = 2t + 4}$ und $\gap[59mm]{B(t) = t + 8}$
           solution: |
             Der Preis je Stunde ist die Steigung, die Grundgebühr ist der $y$-Achsenabschnitt.
   # Aufgabe 2: ein eigener Tarif, damit sie nichts über die Tarife A und B verrät.

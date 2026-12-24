@@ -1,6 +1,7 @@
 /**
  * Contract (docs/specs/key-coverage.md): `check --require-key` reports exactly the parts the printed key leaves out.
- * The key PDF is the oracle: `typst/src/key.typ` decides on its own what it lists.
+ * The key PDF is the oracle: `typst/src/key.typ` decides on its own what it lists. The answers of a work table are
+ * listed by printed row with the table's labels, or flat when a label cannot name an answer; none is lost either way.
  */
 import { existsSync } from "node:fs";
 import path from "node:path";
@@ -14,6 +15,18 @@ import { pdfText } from "./pdf.ts";
 const root = path.join(toolDir, "fixtures", "render", "key");
 
 afterEach(() => vi.restoreAllMocks());
+
+/** The text of the printed key of `slug`, with single spaces. */
+async function keyText(slug: string): Promise<string> {
+  const report = await buildContent({
+    cwd: root,
+    variants: ["key"],
+    png: false,
+  });
+  expect(report.diagnostics).toEqual([]);
+  const output = report.outputs.find((entry) => entry.slug === slug);
+  return (await pdfText(output?.pdf ?? "")).replace(/\s+/g, " ");
+}
 
 it("--require-key reports exactly the parts the printed key leaves out, and only on request", async () => {
   const stdout = vi.spyOn(process.stdout, "write").mockReturnValue(true);
@@ -41,15 +54,8 @@ it("--require-key reports exactly the parts the printed key leaves out, and only
   });
   expect(existsSync(ir)).toBe(false);
 
-  const report = await buildContent({
-    cwd: root,
-    variants: ["key"],
-    png: false,
-  });
-  expect(report.diagnostics).toEqual([]);
-  const pdf = await pdfText(report.outputs[0]?.pdf ?? "");
-  const text = pdf.replaceAll("\u00a0", " ");
-  expect(text).toMatch(/2 e\)\s*7/);
+  const text = await keyText("coverage");
+  expect(text).toMatch(/2 e\) 3\.5: (?:y|𝑦) → 7/u);
   expect(text.match(/\d [a-z]\)/g)).toEqual([
     "1 a)",
     "1 c)",
@@ -61,4 +67,21 @@ it("--require-key reports exactly the parts the printed key leaves out, and only
     "2 e)",
     "2 g)",
   ]);
+});
+
+it("the key names a work table's answers by row and column, and lists them all when it cannot", async () => {
+  expect(await keyText("table-rows")).toContain(
+    [
+      "a) North: one → n1; three → n3 East: two → e2",
+      "b) North: one → n1; three → n3 East: two → e2",
+      "c) Result; prompt; label North: one → first South: one → second after; end",
+      "d) a1; a2; a3",
+      "e) b1; b2",
+      "f) c1; c2",
+      "g) d1; d2",
+      "h) e1; e2",
+      "i) Read; f1; f2",
+      "j) one: North → g1; East → g2",
+    ].join(" "),
+  );
 });
