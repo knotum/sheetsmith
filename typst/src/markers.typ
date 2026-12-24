@@ -160,12 +160,13 @@
 /// a weak page break at the end it stays on the page before, so it adds no page (both verified with Typst 0.15.1).
 #let end-marker = [#metadata(none)<sheetsmith-end>]
 
-/// What `typst eval` hands the CLI after layout: the page count, the text area's edges, every unit marker with its page
-/// and its distance from the left and the top of the page, every gap marker (gaps.typ: the top left and bottom right
+/// What `typst eval` hands the CLI after layout: the page count, how far down its last page the sheet ends (at the foot
+/// after a page break or a `fill` field), the text area's edges, every unit marker with its page and its distance from the left and the top of the page, every gap marker (gaps.typ: the top left and bottom right
 /// corner of each blank and slot, in document order), every piece marker, every column marker and every grid marker with
 /// its page and position, and every misfit marker of a work field and of a plot, in points.
 #let layout-report() = (
   pages: query(<sheetsmith-end>).first().location().page(),
+  end: query(<sheetsmith-end>).first().location().position().y / 1pt,
   area: query(<sheetsmith-area>).first().value,
   units: query(<sheetsmith-unit>).map(marker => (
     ..marker.value,

@@ -58,6 +58,9 @@ import { fontCheck } from "./fonts.ts";
 import { mathPackageDiagnostic } from "./math.ts";
 import {
   budgetDiagnostics,
+  fitAdvice,
+  fitOf,
+  measuringBottom,
   prepareOverflow,
   removeOverflow,
   removePageReport,
@@ -357,13 +360,16 @@ async function renderDocument(
       let overBudget: Diagnostic[] = [];
       try {
         // Lay out and check first; compile only what passed.
-        const laidOut = await runTypst([
-          "eval",
-          ...args,
-          "--in",
-          staged.entry,
-          LAYOUT_EXPRESSION,
-        ]);
+        const layOut = (...inputs: string[]) =>
+          runTypst([
+            "eval",
+            ...args,
+            ...inputs,
+            "--in",
+            staged.entry,
+            LAYOUT_EXPRESSION,
+          ]);
+        const laidOut = await layOut();
         const found = typstDiagnostics(laidOut, run);
         const layout =
           found.length === 0 ? parseLayoutReport(laidOut.stdout) : undefined;
@@ -382,6 +388,35 @@ async function renderDocument(
           overBudget = budgetDiagnostics(counted, variant, paper, locate);
         }
         const max = counted?.max;
+        let advice: string | undefined;
+        if (
+          layout !== undefined &&
+          counted !== undefined &&
+          found.length === 0 &&
+          overBudget.length > 0 &&
+          max === 1
+        ) {
+          // Only with one page is the overhang the height to lose: more pages leave space where a block did not fit.
+          const bottom = `bottom=${measuringBottom(layout)}`;
+          const measured = await layOut("--input", bottom);
+          const failed = typstDiagnostics(measured, run);
+          found.push(...failed);
+          const fit =
+            failed.length === 0
+              ? fitOf(layout, parseLayoutReport(measured.stdout))
+              : undefined;
+          if (fit !== undefined) {
+            const { locate, paper } = options;
+            advice = fitAdvice(fit, variant, theme.tokens.field);
+            overBudget = budgetDiagnostics(
+              counted,
+              variant,
+              paper,
+              locate,
+              advice,
+            );
+          }
+        }
         if (
           found.length === 0 &&
           overBudget.length > 0 &&
@@ -389,7 +424,7 @@ async function renderDocument(
           max !== undefined
         ) {
           // The page count is all that failed: show where the limit falls, with the arguments of any other render.
-          const overflow = prepareOverflow(root, ir.slug, variant, max);
+          const overflow = prepareOverflow(root, ir.slug, variant, max, advice);
           const { hint, pngs, pattern, pages } = overflow;
           const failed = await compilePngs(pattern, "--pages", pages);
           if (failed.length === 0) {
@@ -433,7 +468,7 @@ async function renderDocument(
       } catch (error) {
         if (!(error instanceof SheetsmithError)) throw error;
         removeOutput();
-        // Non-empty only when Typst died on the overflow pages.
+        // Non-empty only when Typst died while it measured the overhang or drew the overflow pages.
         return { variant, ...counted, diagnostics: overBudget, stopped: error };
       }
     }),

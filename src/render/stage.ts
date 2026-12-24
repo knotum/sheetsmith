@@ -225,6 +225,7 @@ function renderTypst(): string {
     "  sys.inputs.revision,",
     "  sys.inputs.date,",
     "  figure-bytes: figure-bytes,",
+    '  bottom: if "bottom" in sys.inputs { float(sys.inputs.bottom) },',
     ")",
     "",
   ].join("\n");

@@ -13,8 +13,10 @@
 #let papers = (a4: "a4", letter: "us-letter")
 
 /// Renders `ir` in the variant `mode`. `revision` and `date` are empty strings when there is no stamp; `figure-bytes`
-/// reads a figure by its path from the content root.
-#let sheet(ir, mode, theme, paper, revision, date, figure-bytes: none) = {
+/// reads a figure by its path from the content root. `bottom`, in points from the top of the page, replaces the bottom
+/// edge of the paper's text area: the CLI lays a sheet out on one tall page to measure how far it runs over its only
+/// allowed page (src/render/pages.ts), and never prints that page.
+#let sheet(ir, mode, theme, paper, revision, date, figure-bytes: none, bottom: none) = {
   assert(ir.ir == 1, message: "sheetsmith: this package reads IR version 1, not " + str(ir.ir))
   assert(mode in variants, message: "sheetsmith: unknown variant " + mode)
   let student = mode in ("write", "compact")
@@ -31,6 +33,7 @@
   set document(title: meta.title, author: meta.at("authors", default: ()))
   set page(
     paper: papers.at(paper),
+    ..if bottom != none { (height: bottom * 1pt + size(theme.page.margin.bottom)) },
     margin: (
       left: size(theme.page.margin.left),
       right: size(theme.page.margin.right),

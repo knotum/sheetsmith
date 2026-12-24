@@ -216,6 +216,8 @@ const plotMarker = z.union([
 const layoutReportSchema = z.strictObject({
   /** How many pages the variant has. */
   pages: z.int().min(1),
+  /** Where the sheet ends on its last page, from the top, in points; read only to measure a fit (`pages.ts`). */
+  end: z.number(),
   /** The bottom and right edges of the text area, from the top and the left of the page, in points. */
   area: z.strictObject({ bottom: z.number(), right: z.number() }),
   units: z.array(marker),

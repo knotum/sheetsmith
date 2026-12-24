@@ -204,16 +204,25 @@ Do not remove a task, a solution or a limit from the brief just to get rid of an
 | `build/busy` | Another command uses the folder | Wait until it has finished, then run yours again |
 
 **When the page is too full,** the variant gets no PDF, and its `pngs` are empty. If this is its only
-error, a build with `--png` lists two images under `overflow` instead: the last allowed page and
-the first extra one. With `squares: 120mm` in c), they are:
+error and the limit is one page, the `hint` says how much is too much. With `squares: 120mm` in c):
+
+```text
+The content is about 23.4 mm too tall for one page.
+```
+
+Squares come in steps of 5 mm, so take away 25 mm: `squares: 95mm` fits. Go by the hint, not by how
+much stands on the second page, as a block moves there whole. If the hint names a page break
+instead, shortening does not help. [Page budgets](commands.md#how-much-is-too-much) has the details.
+
+A build with `--png` also lists two images under `overflow`, the last allowed page and the first
+extra one:
 
 ```text
 ../my-sheets/build/spring/overflow/write/page-1.png
 ../my-sheets/build/spring/overflow/write/page-2.png
 ```
 
-The first shows how much room is left, the second what did not fit. Here c) moved as a whole, and
-about half of its squares would do. Reduce the space, but leave enough to write the answer.
+Here c) moved as a whole. Shorten where there is space to spare, and leave enough to write the answer.
 
 **When two fixed requirements conflict,** for example a longer c), unchanged a) and b), and one page,
 first shorten only what you were asked to change. If that is not enough, do not edit other

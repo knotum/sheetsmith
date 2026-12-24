@@ -6,6 +6,7 @@
 import {
   cpSync,
   existsSync,
+  mkdirSync,
   mkdtempSync,
   readdirSync,
   readFileSync,
@@ -106,6 +107,7 @@ it("overflow pages: for a page budget alone, gone after any other result", async
       code: 1,
       json: { errors: [{ code: "layout/page-budget" }] },
     });
+    expect(printed).toMatch(/page-2\.png .* about [\d.]+ mm too tall/);
     expect(shown()).toEqual(overflowPages);
   };
   const errors = async (text: string, ...args: string[]) => {
@@ -132,6 +134,7 @@ it("overflow pages: for a page budget alone, gone after any other result", async
     "layout/oversize",
     "layout/page-budget",
   ]);
+  expect(printed).not.toContain("mm too tall");
   // Another variant's build, and Typst's death on the pages themselves.
   await overBudget();
   expect(
@@ -150,6 +153,81 @@ it("overflow pages: for a page budget alone, gone after any other result", async
   expect(await handout(["ramp", "--root", "sheets"], scratch)).toBe(1);
   expect(shown()).toEqual([]);
   expect(existsSync(path.join(scratch, "sheets/handout"))).toBe(false);
+});
+
+// docs/specs/build-report.md, R-10: a box shorter by the hinted height fits, one 0.15 mm higher does not; no number
+// where shortening is not what helps, or not by a height that can be told.
+it.each([
+  { paper: "a4", tokens: {}, grid: "5mm" },
+  {
+    paper: "letter",
+    tokens: { page: { margin: { bottom: "31mm" } }, field: { grid: "4mm" } },
+    grid: "4mm",
+  },
+])("the fit hint on $paper", async ({ paper, tokens, grid }) => {
+  const sheets = path.join(scratch, "sheets");
+  const config = path.join(sheets, "sheetsmith.config.yaml");
+  writeFileSync(
+    config,
+    readFileSync(config, "utf8").replace("theme: default", "theme: ./own"),
+  );
+  mkdirSync(path.join(sheets, "own"));
+  writeFileSync(
+    path.join(sheets, "own/tokens.json"),
+    JSON.stringify({ extends: "default", ...tokens }),
+  );
+  const file = path.join(sheets, "documents/physics/rope/document.yaml");
+  const hints = async (items: string, max = 1, ...variants: string[]) => {
+    writeFileSync(
+      file,
+      `schema: 1\nkind: worksheet\ntitle: Fit\nsubject: physics\nlevel: { from: 8 }\ntopic: T\nmax_pages: { write: ${max}, compact: ${max}, key: ${max} }\nitems:\n${items}`,
+    );
+    const chosen = ["write", ...variants].flatMap((name) => [
+      "--variant",
+      name,
+    ]);
+    const args = ["rope", "--paper", paper, "--format", "json", ...chosen];
+    const { errors } = (await run(...args)).json as {
+      errors: { code: string; hint: string }[];
+    };
+    expect(errors.filter(({ code }) => code !== "layout/page-budget")).toEqual(
+      [],
+    );
+    return errors.map(({ hint }) => hint);
+  };
+  const part = (id: string, work: string) =>
+    `- part: { id: ${id}, prompt: Explain it., work: ${work}, solution: So., result: Yes }\n`;
+  const text = "- text: A last line without a marker.\n";
+  const stop = "- break: []\n";
+
+  const tall = (box: number) =>
+    part("a", `{ box: ${box.toFixed(2)}mm }`) +
+    part("b", "{ squares: 60mm }") +
+    text;
+  const filled = (box: number) =>
+    part("a", `[{ box: ${box.toFixed(2)}mm }, { dots: fill }]`);
+  for (const sheet of [tall, filled]) {
+    const [hint = ""] = await hints(sheet(210));
+    expect(hint).toContain(`in steps of ${grid}`);
+    expect(hint.includes("least height")).toBe(sheet === filled);
+    const fits = 210 - Number(/about ([\d.]+) mm/.exec(hint)?.[1]);
+    expect(await hints(sheet(fits))).toEqual([]);
+    expect(await hints(sheet(fits + 0.15))).toHaveLength(1);
+  }
+
+  const small = part("b", "{ box: 20mm }");
+  const forced = [
+    ...(await hints(tall(20) + stop + small.replace("b", "c"), 1, "key")),
+    ...(await hints(filled(20) + small)),
+  ];
+  expect(forced).toHaveLength(3);
+  for (const hint of forced) expect(hint).toMatch(/^Shortening alone/);
+  const unsure = [
+    ...(await hints(tall(210) + stop)),
+    ...(await hints(tall(600), 2)),
+  ];
+  expect(unsure).toHaveLength(2);
+  for (const hint of unsure) expect(hint).toMatch(/^Shorten the content or/);
 });
 
 it("the JSON names the files of its own run, of a build that Typst's death ends too", async () => {

@@ -319,6 +319,27 @@ budget or with `layout/oversize`. A variant that Typst could not lay out is miss
 A document that is not rendered, for example because it fails the check, keeps neither
 report nor PDFs.
 
+### How much is too much
+
+If a variant may have one page and the page count is its only error, the hint of `layout/page-budget`
+gives the height to lose, rounded up to 0.1 mm, with or without `--png`:
+
+```text
+hint: The content is about 23.4 mm too tall for one page. Make it at least that much shorter in print, …
+```
+
+The number holds for this variant, paper size and theme only. Before you use it, note:
+
+- **Steps:** squares and dots shrink by whole cells, writing lines and code rows by whole rows. The hint
+  gives both sizes from the theme. Shorter text helps only when a printed line goes.
+- **`fill`:** a `fill` field at the end counts at its least height, so shorten what comes before it.
+- **Side blocks:** only the taller column counts.
+- **Other variants:** less writing space does not shorten `compact`, `solution` or `key`.
+
+The hint has no number if a page break, or content after a `fill` field, starts a new page: then
+shortening alone does not help, and it says so. It also stays general with a limit of two or more pages,
+where blocks that move whole leave gaps, and with a `break` at the very end.
+
 ### See what does not fit
 
 To shorten a worksheet without raising its limit, build it with `--png`. With
@@ -336,7 +357,8 @@ shorten the text or its [writing space](authoring.md#writing-space-and-page-brea
 - There are always two pages, however many are over. The PDF/UA-1 check runs only once
   the worksheet fits.
 - They appear only if the page budget is the variant's only error. Fix the others first.
-- The next `build` or `handout` of the worksheet removes them, whichever variants it builds.
+- The next `build` or `handout` that gets to the worksheet removes them, whichever variants it builds. One of
+  several worksheets that stops early, for example when Typst is killed, can leave those of later ones.
 - For `solution` and `key` they show answers. `handout` never copies them.
 
 ## Variants
