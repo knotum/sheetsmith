@@ -5,6 +5,7 @@
 import { SheetsmithError } from "../errors.ts";
 import { build } from "./build.ts";
 import { check } from "./check.ts";
+import { handout } from "./handout.ts";
 import { newDocument } from "./new.ts";
 import { formatDiagnostic } from "./report.ts";
 import { setup } from "./setup.ts";
@@ -39,6 +40,13 @@ const COMMANDS: Readonly<Record<string, Command>> = {
     usage: "check [slug] [--root <dir>] [--format text|json]",
     summary:
       "Check the config and the documents of the content root (or one document)",
+  },
+  handout: {
+    run: (args) => handout(args),
+    usage:
+      "handout <slug> [--variant write|compact]… [--root <dir>] [--paper a4|letter] [--out <new-directory>] [--format text|json]",
+    summary:
+      "Build a document's student PDFs afresh into a new folder that holds nothing else, handout/<slug>/ by default",
   },
   build: {
     run: (args) => build(args),

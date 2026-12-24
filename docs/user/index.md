@@ -35,9 +35,8 @@ pnpm sheetsmith build class-trip --root ../my-sheets
 | `class-trip-solution.pdf` | Worked solutions with highlighted results |
 | `class-trip-key.pdf` | The results only |
 
-**Give students only the first two PDFs.** The rest of the `build` folder contains answers.
-If you keep your worksheets in Git, add `build/` to `.gitignore`. Each `document.yaml` holds the
-answers too, so do not give students access to the repository.
+**Never share the `build` folder.** It contains answers. When the worksheet is ready,
+[create a handout](#hand-it-out).
 
 ## Change an exercise
 
@@ -65,7 +64,29 @@ PDFs leave out `solution` and `result`, but print everything in `prompt`. Then a
 
 If `check` reports an error, it names the line and the column, and a `hint:` says what to change.
 
-## What the command created
+## Hand it out
+
+```sh
+pnpm sheetsmith handout class-trip --root ../my-sheets
+```
+
+This builds the student copy afresh and puts it in a new folder that holds nothing else:
+
+```text
+Handout: ../my-sheets/handout/class-trip
+  class-trip.pdf (write, 1 page)
+Created 1 student PDF. Read the pages before you share the folder.
+```
+
+Open the PDF, read it and share that folder. After a change, run the command again: it creates
+`class-trip_2` and leaves the first folder as it is. Add `--variant write --variant compact`
+for both student PDFs. See [what the command cannot check](handout.md#what-it-cannot-check).
+
+If you keep your worksheets in Git, add `/build/` and `/handout/` to a `.gitignore` in
+`my-sheets`. Each `document.yaml` holds the answers too, so do not give students access to the
+repository.
+
+## What `new` created
 
 Besides the worksheet, a new folder gets a `sheetsmith.config.yaml` with the settings all its
 worksheets share:

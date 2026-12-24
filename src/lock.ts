@@ -1,7 +1,7 @@
 /**
- * One writer per content root: `sheetsmith build` and `check` write below the same `build/` (the staged package and
- * theme, each document's IR and output), so two of them at once would remove files the other is rendering from. Each
- * command holds this lock while it writes there.
+ * One writer per content root: `sheetsmith build`, `check` and `handout` write below the same `build/` (the staged
+ * package and theme, each document's IR and output), so two of them at once would remove files the other is rendering
+ * from. Each command holds this lock while it writes there, `handout` until its copies are in place.
  *
  * The lock is the folder `build/.sheetsmith-lock` with one empty file, the marker, whose name says who holds it:
  * `<pid>.<nonce>.<scope>`. It is prepared beside its place and renamed into it, which succeeds only where no folder or

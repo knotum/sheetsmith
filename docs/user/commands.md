@@ -1,8 +1,8 @@
 # Commands and output
 
 Run the examples from the tool checkout after the [quickstart setup](../../README.md#quickstart).
-`pnpm sheetsmith --help` lists the implemented commands: `setup`, `new`, `check` and `build`.
-There is no publishing command yet.
+`pnpm sheetsmith --help` lists the implemented commands: `setup`, `new`, `check`,
+`build` and `handout`. There is no publishing command yet.
 
 ## Create a worksheet
 
@@ -89,7 +89,7 @@ pnpm sheetsmith build pendulum --root fixtures/content --variant write --paper l
 | `--png` | Also writes every page as a 144 ppi PNG for review |
 | `--pdf-standard ua-1\|none` | Enforces PDF/UA-1 through Typst (`ua-1`, the default) or skips it (`none`) |
 
-Run one `build` or `check` at a time in a content root. A second one stops with
+Run one `build`, `check` or `handout` at a time in a content root. A second one stops with
 `build/busy` and changes nothing; run it again when the first has finished. After a crash,
 the next command normally recovers by itself. If it still reports `build/busy`, see
 [how to recover](../dev/architecture.md#one-writer-per-content-root).
@@ -103,6 +103,17 @@ headings form an outline without skipped levels. By default, Typst holds every P
 to PDF/UA-1, the standard for accessible PDF, and fails the build on what it finds.
 Its checks do not replace a full validator. For that, use
 `verapdf --flavour ua1 <pdf>`.
+
+## Hand out student copies
+
+```sh
+pnpm sheetsmith handout pendulum --root fixtures/content
+```
+
+`handout <slug>` builds the student PDFs of one worksheet afresh and puts them, and nothing
+else, in a new folder, by default `handout/<slug>/` in the content root. Share that folder,
+never `build/`. [Hand out student copies](handout.md) has the options, the folder names, the
+errors and what to check before you share.
 
 ## Page budgets and the page report
 

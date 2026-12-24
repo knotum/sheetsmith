@@ -47,13 +47,14 @@ slots, plus gap widths. Equation alt text uses this blank LaTeX in student PDFs
 and answer-bearing LaTeX in solution and key.
 
 Full IR and teacher PDFs still contain answers. A build directory is not a student
-distribution folder. Follow the [leak rules](../specs/core.md#rules-of-the-arc) and
+distribution folder; [`handout`](../user/handout.md) creates one from the student PDFs
+its own build reports. Follow the [leak rules](../specs/core.md#rules-of-the-arc) and
 [mutation-probe guidance](../../test/AGENTS.md#leak-probe) when changing variant or
 gap logic. Keep answer material out of plain strings, metadata and figure alt text.
 
 ## One writer per content root
 
-Builds and checks of one content root share its `build/`, so the CLI commands hold a
+Builds, checks and handouts of one content root share its `build/`, so the CLI commands hold a
 lock while they use it: [`lockBuild(root)`](../../src/lock.ts) takes it and returns the
 function that releases it. It never waits. While another command holds the lock, it
 throws `build/busy`, which `check --format json` lists under `errors`. Other content
@@ -75,7 +76,7 @@ delete `build/.sheetsmith-lock`. A kill at the wrong moment can also leave an un
 
 `buildContent` and `checkContent` do not take the lock, so direct callers keep their
 behaviour and a command can hold it for longer than one build. A command that copies
-its output holds it from before staging until the last copy:
+its output, as `handout` does, holds it from before staging until the last copy:
 
 ```ts
 const root = findRoot(cwd, options.root);
@@ -146,8 +147,8 @@ identical PDF bytes; the render suite checks this.
 
 ## Current limits
 
-Only `worksheet` documents and the four CLI commands `setup`, `new`, `check` and `build`
-are implemented. Code listings, word banks, open tables, canvas and matching fields,
+Only `worksheet` documents and the five CLI commands `setup`, `new`, `check`, `build` and
+`handout` are implemented. Code listings, word banks, open tables, canvas and matching fields,
 theme functions and publishing remain planned work. Layout checks find words and formulas
 wider than their column in table cells and side blocks only, not in figure row
 captions. PDF/UA-1 validation with veraPDF and visual review are manual checks; see

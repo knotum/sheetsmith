@@ -328,6 +328,11 @@ below are in the experimental [`specs/lab.md`](specs/lab.md).
   - **New worksheets** (`test/new.render.test.ts`): the English and German samples of `sheetsmith new`, created in a
     fresh folder with a space in its path, build in every variant on one page of A4 and Letter. No answer is in the
     student copies or the student IR, and the solution and key show theirs.
+  - **Handout** (`test/handout.render.test.ts`): `sheetsmith handout` on a copy of the leak fixture whose teacher PDFs in
+    `build/` have the names of the student files. The new folder holds fresh student PDFs only, without a sentinel in
+    text, tags or bytes, and the same search finds them in the teacher PDFs. No run changes an earlier handout, takes
+    another worksheet's slug as its folder name or accepts an `--out` that exists or lies in `build/`, `documents/` or
+    an earlier handout. A failed or refused run leaves no handout. Not guarded: file systems that ignore case.
   - **Leak test** (`test/leak.render.test.ts`): `fixtures/render/leak/` is a document whose solution, result,
     answer, hints and mistakes carry sentinel words (`QX…`). Each variant's PDF must contain none of those it may not
     show (spec: _Rules of the arc_) - not in the text layer (pdf.js through the fonts' ToUnicode maps, whitespace
@@ -389,6 +394,7 @@ What users rely on, and what costs rights or data when wrong:
 | Gap sizes and the gap line pitch | Render: layout markers |
 | Theme switch restyles text and figures | Render: staged SVG and font checks |
 | `sheetsmith new` creates a worksheet that builds, or changes nothing | Logic: temporary folders; Render: both samples |
+| A handout is a new folder with student PDFs only, or nothing is created | Render: the command on the leak fixture |
 | The pinned runner never uses another Typst | Logic |
 | One writer per content root: overlapping commands never damage a build, a crash does not block the next command, and a lock that may be held is never removed | Logic: a second process; render: overlapping builds |
 

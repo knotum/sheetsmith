@@ -35,8 +35,13 @@ To build only the student copies:
 pnpm sheetsmith build pendulum --root fixtures/content --variant write --variant compact
 ```
 
-Share only the student PDFs. The build directory also contains answers in `ir.json`,
-even when you build only student copies.
+Never share the build directory. It contains answers in `ir.json`, even when you build
+only student copies. [Create a handout](docs/user/handout.md) instead, a new folder with
+student PDFs only:
+
+```sh
+pnpm sheetsmith handout pendulum --root fixtures/content
+```
 
 Two German samples show the fields added by the experimental
 [lab amendment](docs/specs/lab.md), which is not accepted or signed off:
@@ -78,6 +83,7 @@ in a separate folder.
 - [Figures](docs/user/figures.md): images, figure rows and theme styling.
 - [Themes](docs/user/themes.md): your own colours, fonts and grid, and print safety.
 - [Commands and output](docs/user/commands.md): options, diagnostics and PDF behaviour.
+- [Handouts](docs/user/handout.md): student PDFs to share, and what to check first.
 - [Developer context](docs/dev/architecture.md): rendering, themes, locales and limitations.
 - [Core specification](docs/specs/core.md): design decisions and planned slices.
 - [Lab amendment](docs/specs/lab.md): status and decisions of this experimental branch.
