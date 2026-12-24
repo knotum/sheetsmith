@@ -169,7 +169,7 @@ pnpm --silent sheetsmith check pendulum --root fixtures/content --format json
 
 Without `--root`, Sheetsmith searches upward for the nearest
 `sheetsmith.config.yaml`. Without a slug, it checks every document. A slug selects
-one document; config and discovery errors can still prevent that check.
+one document. See [what else can stop it](#unfinished-worksheets-beside-it).
 
 Diagnostics use `path:line:col code message`, followed by a `hint:` line.
 `--format json` provides structured diagnostics and names the written IR files.
@@ -216,6 +216,21 @@ The [design notes](../specs/key-coverage.md) give the reasons.
 A finding that the theme [accepts](themes.md#print-safety) is a `note:` line in `check`
 and `build`, or an entry of `notes` beside `errors` in the JSON, and leaves the exit
 status at 0.
+
+### Unfinished worksheets beside it
+
+A folder without a `document.yaml`, or a YAML file outside a worksheet folder, is a
+`config/missing-document` error when you check or build the whole content root. If you name another
+worksheet, `check`, `build`, `watch` and `handout` go on and only print a note:
+
+```text
+note: my-sheets/documents/mathe/fit-probe:1:1 config/missing-document the document folder "fit-probe" holds no document.yaml
+  hint: Each document is documents/<subject>/<slug>/document.yaml, in a file named exactly document.yaml: …
+```
+
+It stays an error if it has the name you asked for, even if another subject has a valid worksheet
+with that name. Errors in the config and any slug used twice (`config/duplicate-slug`) always stop
+these four commands.
 
 ## Build PDFs
 
@@ -273,6 +288,9 @@ defaults. One variant is the quickest.
 
 - **After an error,** correct the file and save. As with `build`, a variant that fails has no
   PDF until then, and some viewers need the file opened again.
+- **If the worksheet is still a [draft](#unfinished-worksheets-beside-it),** such as a folder
+  without a `document.yaml`, `watch` reports `config/missing-document` and builds once the file
+  is in place.
 - **If you save during a build,** another build follows with the latest state.
 - **If another command is using `build/`,** `watch` waits and then builds. In the other
   direction, `build`, `check` or `handout` can report `build/busy` while `watch` is
@@ -280,7 +298,8 @@ defaults. One variant is the quickest.
 - **To stop,** wait for `Waiting for changes…`, then press Ctrl-C. Ctrl-C during a
   build can interrupt it and leave its PDFs missing. `watch` then says that the latest state
   was not built. Run `build` with the same arguments to get the PDFs. The exit status is 0 in
-  both cases. It is 1 if the first build cannot start, for example for an unknown slug.
+  both cases. It is 1 if the first build cannot start, for example for a slug with neither a
+  worksheet nor a draft.
 
 `watch` does not notice changes to figures outside the worksheet's folder, to files in
 linked folders, to other worksheets or to Git commits. Save `document.yaml` again to build with

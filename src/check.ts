@@ -12,6 +12,7 @@ import type { Config } from "./config/schema.ts";
 import {
   discoverDocuments,
   findRoot,
+  type DiscoveryDiagnostic,
   type DocumentEntry,
 } from "./config/discover.ts";
 import { CONFIG_FILE, loadConfig } from "./config/load.ts";
@@ -45,7 +46,10 @@ export interface CheckReport {
   /** The page budgets of the documents in `irs` that set one, by slug. */
   readonly budgets: ReadonlyMap<string, PageBudget>;
   readonly diagnostics: readonly Diagnostic[];
-  /** The theme's accepted print-safety findings; they fail nothing. Empty until the theme is loaded. */
+  /**
+   * What fails nothing: with a `slug`, documents missing elsewhere in the content root; then, once the theme is loaded,
+   * its accepted print-safety findings.
+   */
   readonly notes: readonly Diagnostic[];
 }
 
@@ -61,7 +65,7 @@ export function checkContent(options: CheckOptions): CheckReport {
   const fonts = theme.ok ? fontCheck(report.root, theme.value) : undefined;
   return {
     ...report,
-    notes: theme.ok ? theme.value.notes : [],
+    notes: [...report.notes, ...(theme.ok ? theme.value.notes : [])],
     diagnostics: [
       ...report.diagnostics,
       ...(theme.ok ? [] : theme.diagnostics),
@@ -85,7 +89,11 @@ export function contentTheme(root: string, config: Config): Validated<Theme> {
  * The normalise step of the render pipeline (spec: _Render pipeline_, step 1), which `sheetsmith build` starts with:
  * the content root and its documents (or the one with `slug`), without the theme.
  *
- * @throws {SheetsmithError} `config/not-found` without a content root, `config/unknown-slug` for a slug it lacks
+ * With a `slug`, a `config/missing-document` that belongs to another name is a note. One that belongs to the slug stays
+ * an error, also when the content root has no other document with it.
+ *
+ * @throws {SheetsmithError} `config/not-found` without a content root, `config/unknown-slug` for a slug of which it has
+ *   no trace
  */
 export function normaliseContent(options: CheckOptions): CheckReport {
   const root = findRoot(options.cwd, options.root);
@@ -96,7 +104,15 @@ export function normaliseContent(options: CheckOptions): CheckReport {
     options.slug === undefined
       ? discovered.documents
       : discovered.documents.filter((entry) => entry.slug === options.slug);
-  if (options.slug !== undefined && documents.length === 0) {
+  const isNote = ({ missingSlug }: DiscoveryDiagnostic): boolean =>
+    options.slug !== undefined &&
+    missingSlug !== undefined &&
+    missingSlug !== options.slug;
+  if (
+    options.slug !== undefined &&
+    documents.length === 0 &&
+    !discovered.diagnostics.some((d) => d.missingSlug === options.slug)
+  ) {
     const slugs = discovered.documents.map((entry) => entry.slug);
     throw new SheetsmithError(
       "config/unknown-slug",
@@ -130,10 +146,10 @@ export function normaliseContent(options: CheckOptions): CheckReport {
     ),
     diagnostics: [
       ...(config.ok ? [] : config.diagnostics),
-      ...discovered.diagnostics,
+      ...discovered.diagnostics.filter((found) => !isNote(found)),
       ...loaded.flatMap((result) => (result.ok ? [] : result.diagnostics)),
     ],
-    notes: [],
+    notes: discovered.diagnostics.filter(isNote),
   };
 }
 

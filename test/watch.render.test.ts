@@ -59,7 +59,7 @@ afterEach(async () => {
   rmSync(root, { recursive: true, force: true });
 });
 
-it("builds the last edit, recovers from broken, missing and busy sources, and stops without a lock", async () => {
+it("waits for a draft, builds the last edit, recovers from broken, missing and busy sources, and stops without a lock", async () => {
   const folder = path.join(root, "documents", "physics", "ramp");
   const file = path.join(folder, "document.yaml");
   const config = path.join(root, "sheetsmith.config.yaml");
@@ -72,6 +72,8 @@ it("builds the last edit, recovers from broken, missing and busy sources, and st
     renameSync(`${target}~`, target);
   };
 
+  // The folder is there from the start, its document.yaml is not.
+  rmSync(file);
   const bin = path.join(toolDir, "bin", "sheetsmith.mjs");
   const child = spawn(
     process.execPath,
@@ -103,8 +105,10 @@ it("builds the last edit, recovers from broken, missing and busy sources, and st
   };
   const idle = () => until("Waiting for changes…");
 
+  expect(await idle()).toContain("config/missing-document");
+  save(file, source);
   // An edit during a build: that build is followed by one with the edit.
-  await until("Building…");
+  await until("Changed, building…");
   save(file, titled("Edited meanwhile"));
   await idle();
   expect(await idle()).toContain("Built 1 PDF.");
@@ -136,8 +140,8 @@ it("builds the last edit, recovers from broken, missing and busy sources, and st
   mkdirSync(theme);
   save(path.join(theme, "tokens.json"), '{ "extends": "default" }');
   expect(await idle()).toContain("Built 1 PDF.");
-  // Only the six changes above led to a build, never its own output.
-  expect(printed.match(/Changed, building…/g)).toHaveLength(6);
+  // Only the seven changes above led to a build, never its own output.
+  expect(printed.match(/Changed, building…/g)).toHaveLength(7);
 
   save(file, titled("Stopped while building"));
   await until("Changed, building…");
@@ -146,6 +150,13 @@ it("builds the last edit, recovers from broken, missing and busy sources, and st
   lockBuild(root)();
   // A signal to the watch alone lets the build finish.
   expect(await pdfText(pdf)).toContain("Stopped while building");
+});
+
+it("ends at once for a slug with neither a worksheet nor a draft", async () => {
+  vi.spyOn(process.stdout, "write").mockReturnValue(true);
+  await expect(watch(["unknown"], root)).rejects.toMatchObject({
+    code: "config/unknown-slug",
+  });
 });
 
 it("reports an interrupted build and a genuine failure when Ctrl-C comes during a build", async () => {

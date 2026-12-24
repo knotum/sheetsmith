@@ -133,7 +133,7 @@ export interface BuildReport {
   readonly diagnostics: readonly Diagnostic[];
   /** The last of `diagnostics`, when it ended the build before every document was rendered. */
   readonly stopped?: SheetsmithError | undefined;
-  /** The theme's accepted print-safety findings; they fail nothing. */
+  /** What fails nothing, as in `CheckReport`. */
   readonly notes: readonly Diagnostic[];
 }
 
@@ -167,7 +167,10 @@ export async function buildContent(
   const report = normaliseContent(options);
   const { root, config } = report;
   const theme = config && contentTheme(root, config);
-  const notes = theme?.ok === true ? theme.value.notes : [];
+  const notes = [
+    ...report.notes,
+    ...(theme?.ok === true ? theme.value.notes : []),
+  ];
   const rendered = new Map<string, readonly RenderedVariant[]>();
   const finish = (
     diagnostics: readonly Diagnostic[],

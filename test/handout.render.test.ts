@@ -221,6 +221,46 @@ it("gives every handout a new folder and leaves what is there alone", async () =
   expect(readlinkSync(path.join(folder, "sentinels_2"))).toBe("nowhere");
 });
 
+it("hands out one worksheet beside an unfinished draft, which it only names in its notes", async () => {
+  const drafts = path.join(root, "documents/mathe");
+  mkdirSync(path.join(drafts, "fit-probe"), { recursive: true });
+  mkdirSync(path.join(drafts, "brueche"));
+  writeFileSync(
+    path.join(drafts, "brueche/document.yml"),
+    "title: Brüche kürzen\nitems:\n  - part: { prompt: Kürze 6/8., result: QXDRAFT }\n",
+  );
+  try {
+    expect((await run(["build", "--variant", "write"])).code).toBe(1);
+    expect(codes(await json(["brueche"]))).toEqual(["config/missing-document"]);
+
+    const { code, stdout } = await run([
+      "handout",
+      "sentinels",
+      "--out",
+      "beside-draft",
+      "--format",
+      "json",
+    ]);
+    expect(code).toBe(0);
+    expect(JSON.parse(stdout)).toMatchObject({
+      handout: "beside-draft",
+      errors: [],
+      notes: [
+        { file: "documents/mathe/brueche/document.yml" },
+        { file: "documents/mathe/fit-probe" },
+      ],
+    });
+    expect(stdout).not.toMatch(/QX[A-Z]/);
+    const folder = path.join(root, "beside-draft");
+    expect(readdirSync(folder)).toEqual(["sentinels.pdf"]);
+    const pdf = path.join(folder, "sentinels.pdf");
+    expect(await sentinels(pdf)).toEqual({ text: [], tags: [], bytes: [] });
+    expect(pdfBytes(pdf)).not.toMatch(/fit-probe|brueche|QXDRAFT/);
+  } finally {
+    rmSync(drafts, { recursive: true });
+  }
+});
+
 it("--out is a new folder from the working directory, never one that exists or lies among the answers or in a handout", async () => {
   const cwd = path.join(base, "elsewhere");
   mkdirSync(path.join(cwd, "empty"), { recursive: true });

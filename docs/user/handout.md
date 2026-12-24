@@ -97,7 +97,8 @@ pnpm --silent sheetsmith handout pendulum --root fixtures/content --variant writ
 ```
 
 Paths are relative to the working directory. On an error, `handout` is `null`, `files`
-is empty and `errors` lists the diagnostics in the form `check` uses. Exit status is 0
+is empty and `errors` lists the diagnostics in the form `check` uses. `notes` can name
+[unfinished worksheets](commands.md#unfinished-worksheets-beside-it); nothing of them is in the handout. Exit status is 0
 for a complete handout, 1 for an error and 2 for invalid usage, which prints to standard
 error only.
 
