@@ -119,6 +119,20 @@
   }))
 }
 
+/// A corner of the ruled area of the work field `key` (`(part: id, field: n)`, as for `unit`), placed there: `edge` is
+/// "start" (top left), "end" (bottom right) or, in a graph, "origin", where the axes cross. Tests read the grid from them.
+#let grid-marker(key, edge) = [#metadata((..key, edge: edge))<sheetsmith-grid>]
+
+/// Something in the work field `key` that never breaks and is larger than its room, as a marker for the CLI
+/// (layout/oversize at the field); nothing when it fits. `what` names it: "starter" (with its `line`), "x", "y" or
+/// "grid"; `side` is the dimension compared.
+#let misfit-marker(key, what, needed, room, side: "width", line: none) = if needed > room + width-tolerance {
+  let at = if line != none { (line: line) }
+  place(top + left, [
+    #metadata((..key, what: what, side: side, needed: needed / 1pt, room: room / 1pt, ..at))<sheetsmith-misfit>
+  ])
+}
+
 /// The bottom and right edges of the text area in points from the top and the left of the page, once per sheet: the
 /// line no unit may cross, and where a gap of width `line` ends.
 #let area-marker(theme) = context [
@@ -134,8 +148,8 @@
 
 /// What `typst eval` hands the CLI after layout: the page count, the text area's edges, every unit marker with its page
 /// and its distance from the left and the top of the page, every gap marker (gaps.typ: the top left and bottom right
-/// corner of each blank and slot, in document order), every piece marker and every column marker with its page and
-/// position, in points.
+/// corner of each blank and slot, in document order), every piece marker, every column marker and every grid marker with
+/// its page and position, and every misfit marker, in points.
 #let layout-report() = (
   pages: query(<sheetsmith-end>).first().location().page(),
   area: query(<sheetsmith-area>).first().value,
@@ -152,6 +166,13 @@
     y: marker.location().position().y / 1pt,
   )),
   pieces: query(<sheetsmith-piece>).map(marker => marker.value),
+  misfits: query(<sheetsmith-misfit>).map(marker => marker.value),
+  grids: query(<sheetsmith-grid>).map(marker => (
+    ..marker.value,
+    page: marker.location().page(),
+    x: marker.location().position().x / 1pt,
+    y: marker.location().position().y / 1pt,
+  )),
   columns: query(<sheetsmith-column>).map(marker => (
     ..marker.value,
     page: marker.location().page(),

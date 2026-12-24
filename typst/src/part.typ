@@ -2,7 +2,7 @@
 // lists parts in key.typ. What a variant shows follows the spec's table:
 //
 // - write: the prompt and the work fields with their labels;
-// - compact: the prompt only;
+// - compact: the prompt, and the starter of a code field as plain lines;
 // - solution: the prompt, then the solution and the result, highlighted;
 // - answer, hints and mistakes: in no variant.
 //
@@ -14,7 +14,7 @@
 
 #import "tokens.typ": rule, size
 #import "text.typ": block-node, inline-text, not-implemented, sub-heading, text-blocks
-#import "fields.typ": field-parts
+#import "fields.typ": field-parts, starter-block
 #import "gaps.typ": highlighted
 #import "markers.typ": piece-marker, unit
 #import "table.typ": table-with-caption
@@ -50,8 +50,8 @@
     return
   }
   for (index, field) in fields.enumerate() {
-    let (head, tail) = field-parts(field, theme)
     let key = (part: item.id, field: index)
+    let (head, tail) = field-parts(field, key, theme)
     let below = if tail == none { auto } else { 0pt }
     if index == 0 {
       unit(key, above: size(theme.space.part), below: below, {
@@ -66,6 +66,16 @@
       block(breakable: false, above: space, below: 0pt, in-column(theme, head))
     }
     if tail != none { block(above: 0pt, in-column(theme, tail)) }
+  }
+}
+
+/// compact: the prompt, then the starter of each code field, to which the prompt keeps across a page break.
+#let compact-part(item, theme) = {
+  let starters = item.work.enumerate().filter(((index, field)) => "starter" in field)
+  block(above: size(theme.space.part), sticky: starters.len() > 0, labelled(item, theme))
+  for (index, field) in starters {
+    let key = (part: item.id, field: index)
+    block(above: size(theme.space.paragraph), in-column(theme, starter-block(field, key, theme)))
   }
 }
 
@@ -166,6 +176,6 @@
   } else if mode == "solution" {
     solution-part(item, ir, theme, at, figure-bytes, level)
   } else {
-    block(above: size(theme.space.part), labelled(item, theme))
+    compact-part(item, theme)
   }
 }

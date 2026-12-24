@@ -382,7 +382,7 @@
                   }
                 }
               ],
-              "description": "Writing space of the part: one field such as { lines: 4 } or { box: 40mm }, or a list of them. Only the last may be fill."
+              "description": "Writing space of the part: one field such as { lines: 4 } or { squares: 40mm }, or a list of them. Only the last may be fill."
             },
             "solution": {
               "description": "The worked solution, shown only in the solution variant: text (solution: |) or a list of text, heading, figure, figures, table and note blocks. Required unless the part has a gap.",
@@ -562,7 +562,7 @@
                             }
                           }
                         ],
-                        "description": "Writing space of the part: one field such as { lines: 4 } or { box: 40mm }, or a list of them. Only the last may be fill."
+                        "description": "Writing space of the part: one field such as { lines: 4 } or { squares: 40mm }, or a list of them. Only the last may be fill."
                       },
                       "solution": {
                         "description": "The worked solution, shown only in the solution variant: text (solution: |) or a list of text, heading, figure, figures, table and note blocks. Required unless the part has a gap.",
@@ -855,6 +855,82 @@
           ],
           "description": "An empty box: its height as a length such as 40mm or 4cm, or fill to reach the bottom margin."
         },
+        "dots": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^(\\d+(?:\\.\\d+)?)(mm|cm)$"
+            },
+            {
+              "type": "string",
+              "const": "fill"
+            }
+          ],
+          "description": "A dotted area: its height as a length such as 40mm, rounded down to whole cells of the theme's grid (at least one), or fill to reach the bottom margin."
+        },
+        "squares": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^(\\d+(?:\\.\\d+)?)(mm|cm)$"
+            },
+            {
+              "type": "string",
+              "const": "fill"
+            }
+          ],
+          "description": "A squared area: its height as a length such as 40mm, rounded down to whole cells of the theme's grid (at least one), or fill to reach the bottom margin."
+        },
+        "graph": {
+          "type": "string",
+          "pattern": "^(\\d+(?:\\.\\d+)?)(mm|cm)$",
+          "description": "A squared grid with two axes to plot on: its height as a length such as 80mm, rounded down to whole cells of the theme's grid (at least two). It is never split across pages and cannot be fill."
+        },
+        "code": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 200,
+          "description": "Numbered rows for handwritten code: how many, a whole number from 1 to 200. The pitch comes from the theme."
+        },
+        "x": {
+          "description": "The label at the arrow of the horizontal axis (inline text without a gap), such as $t$ in s.",
+          "type": "string",
+          "minLength": 1
+        },
+        "y": {
+          "description": "The label at the arrow of the vertical axis (inline text without a gap), such as $v$ in m/s.",
+          "type": "string",
+          "minLength": 1
+        },
+        "ruling": {
+          "type": "string",
+          "enum": [
+            "squares"
+          ],
+          "description": "The graph's ruling: squares, the default and only one so far."
+        },
+        "origin": {
+          "description": "Where the axes cross: bottom-left (the default), one cell in from the left and the bottom edge, or center.",
+          "type": "string",
+          "enum": [
+            "bottom-left",
+            "center"
+          ]
+        },
+        "ticks": {
+          "description": "Whether both axes have a tick at every grid line, without numbers. Default false.",
+          "type": "boolean"
+        },
+        "language": {
+          "description": "The programming language, such as python: kept for other tools, not printed.",
+          "type": "string",
+          "minLength": 1
+        },
+        "starter": {
+          "description": "Code printed on the first rows as written, one line per row, also in the compact variant. Write it as a block scalar (starter: |).",
+          "type": "string",
+          "minLength": 1
+        },
         "label": {
           "description": "A bold lead-in such as \"Observation:\", at the start of the first writing line or above the area.",
           "type": "string",
@@ -872,9 +948,52 @@
           "required": [
             "box"
           ]
+        },
+        {
+          "required": [
+            "dots"
+          ]
+        },
+        {
+          "required": [
+            "squares"
+          ]
+        },
+        {
+          "required": [
+            "graph"
+          ]
+        },
+        {
+          "required": [
+            "code"
+          ]
         }
       ],
-      "description": "A writing space: { lines: 4 } or { box: 40mm }, optionally with a label. Only the last field of a part may be fill."
+      "dependentRequired": {
+        "x": [
+          "graph"
+        ],
+        "y": [
+          "graph"
+        ],
+        "ruling": [
+          "graph"
+        ],
+        "origin": [
+          "graph"
+        ],
+        "ticks": [
+          "graph"
+        ],
+        "language": [
+          "code"
+        ],
+        "starter": [
+          "code"
+        ]
+      },
+      "description": "A writing space: { lines: 4 }, { box: 40mm }, { dots: 40mm }, { squares: 40mm }, { graph: 80mm } or { code: 6 }, optionally with a label. Only the last field of a part may be fill."
     },
     "solution_item": {
       "type": "object",

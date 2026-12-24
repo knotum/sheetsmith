@@ -27,6 +27,7 @@ import {
   type IrMeta,
   type IrPart,
   type IrSideItem,
+  type IrWorkField,
   type StudentIr,
 } from "./schema.ts";
 
@@ -34,6 +35,7 @@ type StudentProblem = StudentIr["problems"][number];
 type StudentItem = StudentProblem["items"][number];
 type StudentFigure = StudentItem & { type: "figure" };
 type StudentSideItem = (StudentItem & { type: "side" })["items"][number];
+type StudentField = (StudentItem & { type: "part" })["work"][number];
 type StudentText = StudentProblem["items"][number] & { type: "text" };
 type StudentInlineRoot = (StudentItem & { type: "heading" })["content"];
 type StudentInline = StudentInlineRoot["children"][number];
@@ -179,12 +181,42 @@ function part(entry: IrPart): StudentSideItem & { type: "part" } {
     printed_label,
     printed,
     prompt: text(prompt),
-    work: work.map(({ label: fieldLabel, ...field }) => ({
-      ...field,
-      ...(fieldLabel === undefined ? {} : { label: inline(fieldLabel) }),
-    })),
+    work: work.map(workField),
     page_break,
   };
+}
+
+/** A work field: the keys of its type by name, so a key a later slice adds stays out until it is listed here. */
+function workField(field: IrWorkField): StudentField {
+  const label = field.label === undefined ? {} : { label: inline(field.label) };
+  switch (field.type) {
+    case "lines":
+      return { type: "lines", lines: field.lines, ...label };
+    case "box":
+      return { type: "box", box: field.box, ...label };
+    case "dots":
+      return { type: "dots", dots: field.dots, ...label };
+    case "squares":
+      return { type: "squares", squares: field.squares, ...label };
+    case "graph": {
+      const { type, graph, x, y, ruling, origin, ticks } = field;
+      return {
+        type,
+        graph,
+        ...(x === undefined ? {} : { x: inline(x) }),
+        ...(y === undefined ? {} : { y: inline(y) }),
+        ruling,
+        origin,
+        ticks,
+        ...label,
+      };
+    }
+    case "code":
+      return {
+        ...pick(field, ["type", "code", "language", "starter"]),
+        ...label,
+      };
+  }
 }
 
 function givenOf(

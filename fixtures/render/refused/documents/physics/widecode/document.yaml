@@ -1,0 +1,31 @@
+# A starter line wider than its row, though every space in it could take a line break, and axis labels without room
+# (docs/specs/lab.md, slice C1a): layout/oversize at the field, the starter's in compact too.
+schema: 1
+kind: worksheet
+title: A long line of code
+subject: physics
+level: { from: 9 }
+topic: Motion
+items:
+  - part:
+      id: sum
+      prompt: |
+        Add the readings.
+      work:
+        - code: 3
+          starter: |
+            a = 1
+            total = 1 + 2 + 3 + 4 + 5 + 6 + 7 + 8 + 9 + 10 + 11 + 12 + 13 + 14 + 15 + 16 + 17 + 18 + 19 + 20
+      solution: |
+        The total is 210.
+  - part:
+      id: plot
+      prompt: |
+        Plot the readings.
+      work:
+        graph: 10mm
+        origin: center
+        x: The time since the start of the measurement in seconds, read from the clock
+        y: $\frac{s}{t}$
+      solution: |
+        The points lie on a line.

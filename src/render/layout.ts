@@ -37,6 +37,10 @@
  * the captions of a figure row outside a side block and text as wide as the page's text column: a word or formula wider
  * than its room there still runs over without an error.
  *
+ * In a work field (docs/specs/lab.md, slice C1a) a line of a code field's starter, a graph's axis label and the cells
+ * of a grid never break either: the package measures each and marks only one larger than its room, which
+ * `misfitDiagnostics` fails with `layout/oversize` at the field.
+ *
  * Gaps (slice B2) carry markers too, at the top left and the bottom right corner of each blank and slot
  * (`typst/src/gaps.typ`): `gapBoxes` reads their size and place back, which is how the render tests check the gap
  * widths and the gap line pitch (spec: _Test contract_, "Gap sizes and the gap line pitch"). A blank or slot is never
@@ -134,6 +138,30 @@ const pieceMarker = z.strictObject({
   room: z.number(),
 });
 
+/**
+ * A corner of the ruled area (dots, squares or a graph) of a part's work field, or a graph's origin, where its axes
+ * cross (docs/specs/lab.md, slice C1a). The build does not read them; the render tests measure the grid with them.
+ */
+const gridMarker = z.strictObject({
+  ...position,
+  ...partUnit,
+  edge: z.enum(["start", "origin", "end"]),
+});
+
+/**
+ * Something of a part's work field that never breaks and is larger than its room (docs/specs/lab.md, slice C1a): the
+ * widest line of a code field's starter, a graph's axis label or the grid, whose cells keep their size. In points.
+ */
+const misfitMarker = z.strictObject({
+  ...partUnit,
+  what: z.enum(["starter", "x", "y", "grid"]),
+  side: z.enum(["width", "height"]),
+  needed: z.number(),
+  room: z.number(),
+  /** The line of the starter, from 1. */
+  line: z.int().min(1).optional(),
+});
+
 const layoutReportSchema = z.strictObject({
   /** How many pages the variant has. */
   pages: z.int().min(1),
@@ -143,6 +171,8 @@ const layoutReportSchema = z.strictObject({
   gaps: z.array(gapMarker),
   pieces: z.array(pieceMarker),
   columns: z.array(columnMarker),
+  misfits: z.array(misfitMarker),
+  grids: z.array(gridMarker),
 });
 
 export type LayoutReport = z.output<typeof layoutReportSchema>;
@@ -317,7 +347,7 @@ export function oversizeDiagnostics(
           : {
               code: "layout/oversize",
               message: `part "${part}" does not fit in ${variant}: its work field ${field + 1} ${problem}`,
-              hint: "A work field up to 120 mm is never split across pages: make it smaller, or write it as two fields.",
+              hint: "A work field up to 120 mm is never split across pages: make it smaller, or write it as two fields. A graph is never split at all.",
               location: locate([...partPath, "work", field]),
             };
       return [{ path: partPath, diagnostic }];
@@ -507,10 +537,10 @@ const roomInTable = (table: MarkedTable): string =>
 const mm = (points: number): string => ((points * 25.4) / 72).toFixed(0);
 
 /** "24.1 mm wide, wider than its room (24.0 mm)": rounded apart, so a hair too much never reads as two equal widths. */
-const wider = (piece: number, room: number): string => {
+const wider = (piece: number, room: number, words = "wide, wider"): string => {
   const tenths = (points: number, round: (value: number) => number) =>
     (round((points * 254) / 72) / 10).toFixed(1);
-  return `${tenths(piece, Math.ceil)} mm wide, wider than its room (${tenths(room, Math.floor)} mm)`;
+  return `${tenths(piece, Math.ceil)} mm ${words} than its room (${tenths(Math.max(room, 0), Math.floor)} mm)`;
 };
 
 /**
@@ -673,6 +703,49 @@ export function widePieceDiagnostics(
     );
   });
   return [...cells, ...texts];
+}
+
+/** What to do about each thing of a work field that does not fit. */
+const MISFIT_HINTS = {
+  starter:
+    "A line of the starter is never wrapped, as a line break can change what code means: shorten the line, or write it as two.",
+  axis: "The label of an axis is one line beside its arrow, inside the grid: shorten it, or make the graph larger. The prompt can say what the axes show.",
+  grid: "The cells of a grid keep the size the theme gives them: a side block with another ratio, or no side block, gives the field more width.",
+} as const;
+
+/**
+ * `layout/oversize` for each misfit of `report`, at its work field: a starter line, in `write` and `compact`, an axis
+ * label or a grid. Typst would wrap the line over the row above, or set the label over the axes.
+ *
+ * @throws {Error} for a marker whose part the IR does not hold: a bug in Sheetsmith
+ */
+export function misfitDiagnostics(
+  report: LayoutReport,
+  ir: Ir,
+  variant: Variant,
+  locate: (path: Path) => SourceLocation,
+): Diagnostic[] {
+  const paths = partPaths(ir);
+  return report.misfits.map(
+    ({ part, field, what, side, needed, room, line }) => {
+      const partPath = paths.get(part);
+      if (partPath === undefined) {
+        throw new Error(`a layout marker names the unknown part "${part}"`);
+      }
+      const [name, hint] =
+        what === "starter"
+          ? [`line ${line ?? 1} of the starter`, MISFIT_HINTS.starter]
+          : what === "grid"
+            ? ["the grid", MISFIT_HINTS.grid]
+            : [`the label of the ${what} axis`, MISFIT_HINTS.axis];
+      return {
+        code: "layout/oversize",
+        message: `${name} in part "${part}" is ${wider(needed, room, side === "width" ? undefined : "high, higher")}, in ${variant}`,
+        hint,
+        location: locate([...partPath, "work", field]),
+      };
+    },
+  );
 }
 
 /** The value that `keys` lead to from `from`, a part of the IR. */

@@ -45,6 +45,10 @@
  * its slot in `tex_blank` (`src/math/gaps.ts`, as in slice B2). Each makes the write and compact rows and the student
  * IR test fail for the sentinel document and for both languages of example 1 (9 failed, 7 passed); the example's rows
  * name the text gaps' answers in the text layer, and the math gaps' LaTeX in the bytes.
+ *
+ * Mutation probe (docs/specs/lab.md, slice C1a): appending the sentinel of a part's result to the starter of its code
+ * field in the student form (`part` in `src/ir/student.ts`) leaks QXRESFIELD into the student IR and the text layer of
+ * write and compact: the write and compact rows and the student IR test fail (3 failed, 13 passed).
  */
 import { cpSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -72,7 +76,7 @@ const sentinels = {
     "QXSOLFIGALT",
     "QXSOLSIDE",
   ],
-  result: ["QXRESULT", "QXRESMATH", "QXRESSIDE"],
+  result: ["QXRESULT", "QXRESMATH", "QXRESSIDE", "QXRESFIELD"],
   answer: ["QXANSWER", "QXUNIT"],
   hints: ["QXHINT"],
   mistakes: ["QXMISTAKE"],

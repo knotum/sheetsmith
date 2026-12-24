@@ -49,10 +49,47 @@ For editor completion, add a comment with the relative path to the schema:
 
 ## Writing space and page breaks
 
-Use `work: { lines: 4 }` or `work: { box: 40mm }`. A field can have a `label`;
-multiple fields use a list. Lengths use `mm` or `cm`. Labels are bold, above a box
-or on the first writing line; a label wider than half the column moves above the lines.
-Only `write` prints writing space and its labels.
+| Field | Prints |
+| --- | --- |
+| `{ lines: 4 }` | Writing lines |
+| `{ box: 40mm }` | An empty box |
+| `{ squares: 40mm }`, `{ dots: 40mm }` | A squared or dotted area |
+| `{ graph: 80mm }` | A squared grid with two axes to plot on |
+| `{ code: 6 }` | Numbered rows for handwritten code |
+
+A field can have a `label`; multiple fields use a list. Lengths use `mm` or `cm`.
+Labels are bold, above the area or on the first writing line; a label wider than half
+the column moves above the lines. Only `write` prints writing space and its labels.
+
+Squares, dots and graphs consist of whole cells of the theme's grid (5 mm by default),
+so a height is rounded down: `dots: 62mm` gives 12 rows. The limit is `2000mm`.
+Areas and rows taller than 120 mm can break across pages, a graph never does.
+
+A graph takes these options:
+
+```yaml
+work: { graph: 80mm, x: $t$ in s, y: $v$ in m/s, origin: center, ticks: true }
+```
+
+`origin` is `bottom-left` (the default, one cell in from the edges) or `center`. `ticks`
+marks every grid line on both axes, without numbers. `x` and `y` are inline text at the
+arrows, without gaps (`lint/gap-in-axis-label`), on one line each. `ruling` can only be
+`squares` for now.
+
+A code field can start with printed code, one line per row:
+
+```yaml
+work:
+  code: 6
+  language: python
+  starter: |
+    def y(x):
+```
+
+`compact` prints the starter too, as plain lines. It may not have more lines than the
+field has rows (`schema/starter-too-long`). Lines are never wrapped: one that is too wide
+fails the build with `layout/oversize`. `language` is stored but not printed. `code` can
+have up to 200 rows.
 
 `break: [write, solution]` starts a new page in the named variants; `break: []`
 applies to all variants. A part can use `page_break` with a list of variants, except

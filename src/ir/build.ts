@@ -39,6 +39,8 @@
  * - `lint/gap-in-side-caption`: the caption of a side block's figure (slice B5). The figure stands beside the items,
  *   so whether such a gap belonged to the parts beside it or to the part before the block would change with
  *   `position` alone; refused, the rule can be loosened later without breaking a document.
+ * - `lint/gap-in-axis-label`: a graph's `x` and `y` (docs/specs/lab.md, slice C1a). `compact` leaves the field out,
+ *   and the gap would go with it.
  *
  * Tables and notes (slice B4) are blocks like a text item: their cells, captions, titles and text take the gap policy
  * of where they stand, and in a solution they refuse gaps like every solution block. A table's `align` is written out
@@ -54,7 +56,7 @@ import { loadLocale } from "../locale/load.ts";
 import { localeFor, nameIn } from "../locale/tag.ts";
 import type { Diagnostic, Finding, SourceLocation } from "../errors.ts";
 import type { Problem } from "../schema/document.ts";
-import { workFields, type WorkField } from "../schema/fields.ts";
+import { starterLines, workFields, type WorkField } from "../schema/fields.ts";
 import type {
   Figure,
   Item,
@@ -166,6 +168,15 @@ const IN_SIDE_CAPTION: GapPolicy = {
     code: "lint/gap-in-side-caption",
     message: "a gap in the caption of a side block's figure",
     hint: String.raw`The figure stands beside the items, so who owns a gap in its caption would change with position: put the gap in a text item or a part beside the figure, or in a figure outside the side block. A literal {{ is \{{.`,
+  },
+};
+
+/** The gap policy of a graph's axis labels, which `compact` leaves out with their field. */
+const IN_AXIS_LABEL: GapPolicy = {
+  refuse: {
+    code: "lint/gap-in-axis-label",
+    message: "a gap in the label of an axis",
+    hint: String.raw`The compact variant leaves the graph out, so the gap would be missing there: ask for the label in the prompt and leave x or y out, or put the gap in the prompt. A literal {{ is \{{.`,
   },
 };
 
@@ -486,9 +497,36 @@ class IrBuilder {
       "label",
       field.label && this.inlineOf(field.label, [...at, "label"], gaps),
     );
-    return "lines" in field
-      ? { type: "lines", lines: field.lines, ...label }
-      : { type: "box", box: field.box, ...label };
+    if ("lines" in field)
+      return { type: "lines", lines: field.lines, ...label };
+    if ("box" in field) return { type: "box", box: field.box, ...label };
+    if ("dots" in field) return { type: "dots", dots: field.dots, ...label };
+    if ("squares" in field) {
+      return { type: "squares", squares: field.squares, ...label };
+    }
+    if ("graph" in field) {
+      const { graph, x, y, origin = "bottom-left", ticks = false } = field;
+      return {
+        type: "graph",
+        graph,
+        ...optional("x", x && this.inlineOf(x, [...at, "x"], IN_AXIS_LABEL)),
+        ...optional("y", y && this.inlineOf(y, [...at, "y"], IN_AXIS_LABEL)),
+        ruling: "squares",
+        origin,
+        ticks,
+        ...label,
+      };
+    }
+    return {
+      type: "code",
+      code: field.code,
+      ...optional("language", field.language),
+      ...optional(
+        "starter",
+        field.starter === undefined ? undefined : starterLines(field.starter),
+      ),
+      ...label,
+    };
   }
 
   /** A text solution becomes one text block, so the renderer reads one form. */

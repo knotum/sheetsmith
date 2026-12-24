@@ -1710,6 +1710,153 @@
                   "box"
                 ],
                 "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "const": "dots"
+                  },
+                  "dots": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^(\\d+(?:\\.\\d+)?)(mm|cm)$"
+                      },
+                      {
+                        "type": "string",
+                        "const": "fill"
+                      }
+                    ],
+                    "description": "A dotted area: its height as a length such as 40mm, rounded down to whole cells of the theme's grid (at least one), or fill to reach the bottom margin."
+                  },
+                  "label": {
+                    "description": "A bold lead-in such as \"Observation:\", at the start of the first writing line or above the area.",
+                    "$ref": "#/$defs/inline_text"
+                  }
+                },
+                "required": [
+                  "type",
+                  "dots"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "const": "squares"
+                  },
+                  "squares": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^(\\d+(?:\\.\\d+)?)(mm|cm)$"
+                      },
+                      {
+                        "type": "string",
+                        "const": "fill"
+                      }
+                    ],
+                    "description": "A squared area: its height as a length such as 40mm, rounded down to whole cells of the theme's grid (at least one), or fill to reach the bottom margin."
+                  },
+                  "label": {
+                    "description": "A bold lead-in such as \"Observation:\", at the start of the first writing line or above the area.",
+                    "$ref": "#/$defs/inline_text"
+                  }
+                },
+                "required": [
+                  "type",
+                  "squares"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "const": "graph"
+                  },
+                  "graph": {
+                    "type": "string",
+                    "pattern": "^(\\d+(?:\\.\\d+)?)(mm|cm)$",
+                    "description": "A squared grid with two axes to plot on: its height as a length such as 80mm, rounded down to whole cells of the theme's grid (at least two). It is never split across pages and cannot be fill."
+                  },
+                  "x": {
+                    "description": "The label at the arrow of the horizontal axis (inline text without a gap), such as $t$ in s.",
+                    "$ref": "#/$defs/inline_text"
+                  },
+                  "y": {
+                    "description": "The label at the arrow of the vertical axis (inline text without a gap), such as $v$ in m/s.",
+                    "$ref": "#/$defs/inline_text"
+                  },
+                  "ruling": {
+                    "type": "string",
+                    "const": "squares"
+                  },
+                  "origin": {
+                    "type": "string",
+                    "enum": [
+                      "bottom-left",
+                      "center"
+                    ]
+                  },
+                  "ticks": {
+                    "type": "boolean"
+                  },
+                  "label": {
+                    "description": "A bold lead-in such as \"Observation:\", at the start of the first writing line or above the area.",
+                    "$ref": "#/$defs/inline_text"
+                  }
+                },
+                "required": [
+                  "type",
+                  "graph",
+                  "ruling",
+                  "origin",
+                  "ticks"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "const": "code"
+                  },
+                  "code": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 200,
+                    "description": "Numbered rows for handwritten code: how many, a whole number from 1 to 200. The pitch comes from the theme."
+                  },
+                  "language": {
+                    "description": "Kept for other tools, not printed.",
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "starter": {
+                    "description": "The printed code, one entry per row from row 1.",
+                    "minItems": 1,
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "label": {
+                    "description": "A bold lead-in such as \"Observation:\", at the start of the first writing line or above the area.",
+                    "$ref": "#/$defs/inline_text"
+                  }
+                },
+                "required": [
+                  "type",
+                  "code"
+                ],
+                "additionalProperties": false
               }
             ]
           }
@@ -2643,6 +2790,153 @@
                 "required": [
                   "type",
                   "box"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "const": "dots"
+                  },
+                  "dots": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^(\\d+(?:\\.\\d+)?)(mm|cm)$"
+                      },
+                      {
+                        "type": "string",
+                        "const": "fill"
+                      }
+                    ],
+                    "description": "A dotted area: its height as a length such as 40mm, rounded down to whole cells of the theme's grid (at least one), or fill to reach the bottom margin."
+                  },
+                  "label": {
+                    "description": "A bold lead-in such as \"Observation:\", at the start of the first writing line or above the area.",
+                    "$ref": "#/$defs/student_inline_text"
+                  }
+                },
+                "required": [
+                  "type",
+                  "dots"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "const": "squares"
+                  },
+                  "squares": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^(\\d+(?:\\.\\d+)?)(mm|cm)$"
+                      },
+                      {
+                        "type": "string",
+                        "const": "fill"
+                      }
+                    ],
+                    "description": "A squared area: its height as a length such as 40mm, rounded down to whole cells of the theme's grid (at least one), or fill to reach the bottom margin."
+                  },
+                  "label": {
+                    "description": "A bold lead-in such as \"Observation:\", at the start of the first writing line or above the area.",
+                    "$ref": "#/$defs/student_inline_text"
+                  }
+                },
+                "required": [
+                  "type",
+                  "squares"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "const": "graph"
+                  },
+                  "graph": {
+                    "type": "string",
+                    "pattern": "^(\\d+(?:\\.\\d+)?)(mm|cm)$",
+                    "description": "A squared grid with two axes to plot on: its height as a length such as 80mm, rounded down to whole cells of the theme's grid (at least two). It is never split across pages and cannot be fill."
+                  },
+                  "x": {
+                    "description": "The label at the arrow of the horizontal axis (inline text without a gap), such as $t$ in s.",
+                    "$ref": "#/$defs/student_inline_text"
+                  },
+                  "y": {
+                    "description": "The label at the arrow of the vertical axis (inline text without a gap), such as $v$ in m/s.",
+                    "$ref": "#/$defs/student_inline_text"
+                  },
+                  "ruling": {
+                    "type": "string",
+                    "const": "squares"
+                  },
+                  "origin": {
+                    "type": "string",
+                    "enum": [
+                      "bottom-left",
+                      "center"
+                    ]
+                  },
+                  "ticks": {
+                    "type": "boolean"
+                  },
+                  "label": {
+                    "description": "A bold lead-in such as \"Observation:\", at the start of the first writing line or above the area.",
+                    "$ref": "#/$defs/student_inline_text"
+                  }
+                },
+                "required": [
+                  "type",
+                  "graph",
+                  "ruling",
+                  "origin",
+                  "ticks"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "const": "code"
+                  },
+                  "code": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 200,
+                    "description": "Numbered rows for handwritten code: how many, a whole number from 1 to 200. The pitch comes from the theme."
+                  },
+                  "language": {
+                    "description": "Kept for other tools, not printed.",
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "starter": {
+                    "description": "The printed code, one entry per row from row 1.",
+                    "minItems": 1,
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "label": {
+                    "description": "A bold lead-in such as \"Observation:\", at the start of the first writing line or above the area.",
+                    "$ref": "#/$defs/student_inline_text"
+                  }
+                },
+                "required": [
+                  "type",
+                  "code"
                 ],
                 "additionalProperties": false
               }

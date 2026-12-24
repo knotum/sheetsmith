@@ -87,7 +87,7 @@ report nor PDFs.
 | Variant | Shows |
 | --- | --- |
 | `write` | Prompts, blank gaps, writing space and its labels |
-| `compact` | Prompts and blank gaps |
+| `compact` | Prompts, blank gaps and the starter of a code field |
 | `solution` | Prompts followed by solutions and highlighted results; filled gaps |
 | `key` | Results followed by owned gap answers, separated by semicolons |
 
@@ -108,7 +108,8 @@ changes. A folder without history uses `HEAD` with `+`. Outside git, supply
 
 Prompts stay with their first writing field. For fields taller than 120 mm, only
 the first 30 mm must stay with the prompt. Further fields up to 120 mm stay whole;
-taller lines break between rows and taller boxes can break anywhere.
+taller lines, code rows, squares and dots break between rows and taller boxes can
+break anywhere. A graph stays whole at any height.
 
 In `solution`, a result stays with the last block of its solution when both fit on
 one page. If that block is text, only its last paragraph, list or display formula
@@ -122,7 +123,8 @@ Notes, figures with captions, figure rows and side blocks stay whole.
 Before compilation, layout checks reject oversized indivisible content with
 `layout/oversize`: parts, rows, table heads, notes, figures, rows of figures and
 side blocks. They also catch oversized gaps, decimal numbers wider than their
-cells, and columns left without room by `widths`. Nested failures are reported
+cells, columns left without room by `widths`, and in work fields a starter line, an
+axis label or a grid cell without enough room. Nested failures are reported
 once. In table cells and side blocks they catch every
 [word, formula or inline code wider than its column](authoring.md#words-wider-than-their-column).
 They do not check words in the captions of a [figure row](figures.md#rows-and-side-blocks)

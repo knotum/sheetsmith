@@ -16,7 +16,7 @@
  */
 import { z } from "zod";
 
-import { isFill, work, workFields } from "./fields.ts";
+import { fillKey, starterLines, work, workFields } from "./fields.ts";
 import { note, solutionNote } from "./note.ts";
 import { oneKeyObject, type LaterKey } from "./one-key.ts";
 import { license, variant } from "./shared.ts";
@@ -224,17 +224,21 @@ const partShape = {
     ),
 };
 
-/** `fill` takes the rest of the page, so a field after it would have no room (spec: _Work fields_). */
-function fillLast(
+/**
+ * The rules of a part's fields (spec: _Work fields_): `fill` takes the rest of the page, so a field after it would have
+ * no room, and a starter has at most as many lines as its field has rows.
+ */
+function fieldRules(
   value: { readonly work?: z.output<typeof work> | undefined },
   context: z.core.$RefinementCtx,
 ): void {
   const fields = workFields(value.work);
   fields.slice(0, -1).forEach((field, index) => {
-    if (!isFill(field)) return;
+    const key = fillKey(field);
+    if (key === undefined) return;
     context.addIssue({
       code: "custom",
-      path: ["work", index, "lines" in field ? "lines" : "box"],
+      path: ["work", index, key],
       message: "only the last field of a part may be fill",
       params: {
         code: "misplaced-fill",
@@ -242,11 +246,25 @@ function fillLast(
       } satisfies RefinementParams,
     });
   });
+  fields.forEach((field, index) => {
+    if (!("code" in field) || field.starter === undefined) return;
+    const lines = starterLines(field.starter).length;
+    if (lines <= field.code) return;
+    context.addIssue({
+      code: "custom",
+      path: ["work", ...(Array.isArray(value.work) ? [index] : []), "starter"],
+      message: `the starter has ${lines} lines, but the field has ${field.code} ${field.code === 1 ? "row" : "rows"}`,
+      params: {
+        code: "starter-too-long",
+        hint: "Each line of the starter takes one row: give code at least as many rows, with some left to write on, or shorten the starter.",
+      } satisfies RefinementParams,
+    });
+  });
 }
 
 export const part = z
   .strictObject(partShape)
-  .superRefine(fillLast, { when: (payload) => payload.issues.length === 0 })
+  .superRefine(fieldRules, { when: (payload) => payload.issues.length === 0 })
   .describe(
     "A part (a, b, c) of the problem: id and prompt, optionally work, solution and result.",
   );
@@ -258,7 +276,7 @@ const sidePart = z
       Object.entries(partShape).filter(([key]) => key !== "page_break"),
     ) as Omit<typeof partShape, "page_break">,
   )
-  .superRefine(fillLast, { when: (payload) => payload.issues.length === 0 })
+  .superRefine(fieldRules, { when: (payload) => payload.issues.length === 0 })
   .describe(
     "A part (a, b, c) beside the figure of a side block: id and prompt, optionally work, solution and result. A side block is printed on one page, so its parts take no page_break.",
   );

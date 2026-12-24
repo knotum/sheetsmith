@@ -13,8 +13,8 @@
  * formulas lack the vendored mitex or the theme's math font (`render/missing-package`, `math.ts`;
  * `render/missing-font`, `fonts.ts`), whose figures Typst cannot read (`render/figure-file`, `figures.ts`) or name a
  * font family the theme does not have (`render/missing-font`, `fonts.ts`), whose render makes Typst warn
- * (`typst/warning`), that has a unit taller than a page, a gap wider than the text column or a word or formula wider
- * than its table or side column (`layout/oversize`) or more pages than its budget (`layout/page-budget`, `pages.ts`),
+ * (`typst/warning`), that has a unit taller than a page, a gap wider than the text column, a word or formula wider
+ * than its table or side column or a starter line or axis label that does not fit its field (`layout/oversize`) or more pages than its budget (`layout/page-budget`, `pages.ts`),
  * fails on its own, and the other documents still build. Any other check error or a broken theme stops the build
  * before anything is rendered. A variant whose render failed leaves no PDF behind, and a document that is not rendered
  * at all (a check error, a broken theme, `render/not-implemented`) keeps no staged file, PDF, PNG or page report of an
@@ -37,6 +37,7 @@ import type { Theme } from "../theme/load.ts";
 import { typstDiagnostics } from "./diagnostics.ts";
 import {
   LAYOUT_EXPRESSION,
+  misfitDiagnostics,
   overflows,
   oversizeDiagnostics,
   parseLayoutReport,
@@ -272,6 +273,7 @@ async function renderDocument(
           ...gaps,
           ...wideCellDiagnostics(layout, ir, variant, locate),
           ...widePieceDiagnostics(layout, ir, variant, locate, gaps),
+          ...misfitDiagnostics(layout, ir, variant, locate),
           ...budgetDiagnostics(pages, variant, paper, locate),
         );
       }

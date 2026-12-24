@@ -11,6 +11,8 @@
 # caption (QXGAPCAPTION) and in the caption of a figure in a row (QXGAPFIGROW), and a side block with a part beside its
 # figure with a gap, a solution and a result (QXGAPSIDE, QXSOLSIDE, QXRESSIDE). The caption of a side block's figure
 # holds no gap (lint/gap-in-side-caption).
+# Lab slice C1a: a graph and a code field in the part whose solution and result hold sentinels. They print no answer of
+# their own; the leak probe plants one in the starter.
 schema: 1
 kind: worksheet
 title: A pendulum for the leak test
@@ -55,7 +57,13 @@ problems:
           id: longer
           prompt: |
             Say what changes with a longer string.
-          work: { box: 30mm }
+          work:
+            - { box: 30mm }
+            - { graph: 30mm, x: $l$, y: $T$ }
+            - code: 2
+              language: python
+              starter: |
+                def period(l):
           solution:
             - heading: A longer string QXHEADASCII
             - heading: Step – QXHEADUTF
@@ -76,6 +84,7 @@ problems:
                 width: 0.2
                 source: Drawn for the Sheetsmith fixtures
                 license: MIT
+          result: It takes longer. QXRESFIELD
       - figure:
           src: figures/bob.svg
           alt: A bob on a string.

@@ -29,9 +29,9 @@ theme functions, header bar, logo and accent mark, theme assets, C4 reference pa
 | # | Decision |
 | --- | --- |
 | L-01 | **No new token.** Grids use `field.grid`, `stroke.field` and `color.field-line`; code rows use `field.line-pitch`, `font.mono` and `size.small`; axes use `stroke.rule` and `color.text`. A dot's diameter is three times `stroke.field`. |
-| L-02 | **One grid geometry** for `dots`, `squares` and `graph`: whole cells of `field.grid`, left-aligned. Columns = floor(column width / pitch), rows = floor(height / pitch), at least one each. Squares draw every line, dots every intersection, both including the border. |
-| L-03 | **Graph.** `ruling`: only `squares` (default); `mm` stays `schema/not-in-this-slice`, as the stroke minimum is unsettled. `origin`: `bottom-left` (default: axes on the grid lines one cell in from the left and bottom edge) or `center` (grid lines floor(columns / 2) and floor(rows / 2)). `ticks`: `false` (default) or `true`, a tick on every grid line along both axes, never numbered. `x`, `y`: optional axis labels at the arrow ends, inside the grid, in `size.small`. A graph never breaks across pages and takes no `fill`. |
-| L-04 | **Code rows.** `code: n` is n numbered rows at `field.line-pitch`. `starter` prints one source line per row from row 1, in `font.mono`, and never wraps. `language` is kept in the IR and printed nowhere: no highlighting, as a highlighter's colours are no tokens. |
+| L-02 | **One grid geometry** for `dots`, `squares` and `graph`: whole cells of `field.grid`, left-aligned. Columns = floor(column width / pitch), rows = floor(height / pitch), at least one each. Squares draw every line, dots every intersection, both including the border. A height is at most 2000 mm (`schema/wrong-type`), so a slip never prints a ream. Cells keep their size: a column narrower than one cell fails with `layout/oversize`. |
+| L-03 | **Graph.** `ruling`: only `squares` (default); `mm` stays `schema/not-in-this-slice`, as the stroke minimum is unsettled. `origin`: `bottom-left` (default: axes on the grid lines one cell in from the left and bottom edge) or `center` (grid lines floor(columns / 2) from the left and floor(rows / 2) from the bottom); a graph has at least two cells each way. `ticks`: `false` (default) or `true`, a tick on every grid line inside the grid along both axes, never numbered. `x`, `y`: optional axis labels of one line at the arrow ends, inside the grid, in `size.small`, on white: `y` right of its arrow, `x` below its arrow or, when too tall for the cells there, above it. A label without room fails with `layout/oversize`. A graph never breaks across pages and takes no `fill`. |
+| L-04 | **Code rows.** `code: n` is n numbered rows at `field.line-pitch`, at most 200; the numbers are in `size.small` and `color.text-muted`. `starter` prints one source line per row from row 1, in `font.mono` at the size of inline code, and never wraps; spaces at a line's end are dropped. The options of `graph` and `code` are `schema/unknown-key` beside another type. `language` is kept in the IR and printed nowhere: no highlighting, as a highlighter's colours are no tokens. |
 | L-05 | **`fill` is a minimum plus the rest.** A `fill` field is at least 40 mm, rounded up to whole rows or cells; that minimum is unbreakable with what forms its unit. A block of fractional height gets the rest of the page (verified), and content after it that still fits on the page would shrink it (verified), so a weak page break follows the field. |
 | L-06 | **`fill` where it has a meaning.** On `lines`, `box`, `dots` and `squares`, only in `write`. A part inside a `side` block refuses it (`schema/misplaced-fill`): the block is one unbreakable unit. Fields without a size take none. |
 | L-07 | **Page report.** `build/<slug>/pages.json` is `{ paper, variants: { <variant>: { pages, max? } } }` for every variant laid out in the run, also one over budget. Each PDF line on stdout ends with its page count. |
@@ -44,19 +44,19 @@ theme functions, header bar, logo and accent mark, theme assets, C4 reference pa
 ## Reference fixture
 
 `fixtures/content/documents/maths/plot/document.yaml`, synthetic, grows with the slices and takes two pages in
-`write`. With the default theme its part column is 162 mm wide on A4 (210 − 22 − 18 − 8) and 167.9 mm on Letter.
+`write`, in German; until C2 its last field is `dots: 62mm`. With the default theme its part column is 162 mm wide on A4 (210 − 22 − 18 − 8) and 167.9 mm on Letter.
 
 ```yaml
 max_pages: { write: 2, compact: 1 }
 # … one part each:
-work: { squares: 40mm, label: Working }
+work: { squares: 40mm, label: Rechnung }
 work: { graph: 80mm, x: $x$, y: $y$, origin: center, ticks: true }
 work:
   - code: 6
     language: python
     starter: |
       def y(x):
-  - { dots: fill }
+work: { dots: fill }
 ```
 
 ## Words wider than their column
@@ -102,10 +102,10 @@ Order: C1a → C2 → C3 → C1b. C3 shares no file with the others. Shared file
   fixture for the wide starter line; grid corners read from layout markers; the starter text in the PDF text of
   `write` and `compact` only. Leak probe for the changed student projection.
 - _Acceptance criteria:_
-  - [ ] On A4, `squares: 40mm` draws 32 × 8 cells and a field `dots: 62mm` 32 × 12, within 0.5 mm.
-  - [ ] The graph of the fixture has its axes on grid lines 16 and 8 and prints both labels; no graph splits.
-  - [ ] `code: 6` prints rows 1 to 6 with the starter on row 1; `compact` shows `def y(x):` and no row.
-  - [ ] The student IR validates against its closed schema, and the leak probe fails for the planted answer.
+  - [x] On A4, `squares: 40mm` draws 32 × 8 cells and a field `dots: 62mm` 32 × 12, within 0.5 mm.
+  - [x] The graph of the fixture has its axes on grid lines 16 and 8 and prints both labels; no graph splits.
+  - [x] `code: 6` prints rows 1 to 6 with the starter on row 1; `compact` shows `def y(x):` and no row.
+  - [x] The student IR validates against its closed schema, and the leak probe fails for the planted answer.
 
 **C2 - `fill`, `max_pages` and the page report.** _(after C1a)_
 

@@ -173,6 +173,10 @@ What the tests guard, on which layer, and how to run them. The rules for adding 
     has three negative fixtures, an id nothing has (`lint-unknown-reference.yaml`), `main` (`lint-reference-main.yaml`)
     and a note's id (`lint-reference-note.yaml`), each reported at the id. Not guarded yet, because the schema rejects
     the item until its slice: a reference to a code listing (slice C1), which must be `lint/unknown-reference`.
+    The fields of lab slice C1a have one fixture per rule: a starter with more lines than rows
+    (`schema/starter-too-long`), `ruling: mm` (`schema/not-in-this-slice`), `graph: fill` and a height above 2000 mm
+    (`schema/wrong-type`), an option of another type (`schema/unknown-key`), and a gap in an axis label
+    (`lint/gap-in-axis-label`) or in a starter (`lint/gap-in-string`).
 - **Render** (Vitest with the pinned Typst, `*.render.test.ts`): builds fixture documents and reads the PDFs back -
   text, bytes, fonts and layout markers - with `unpdf` (`test/pdf.ts`; the text as the PDF maps it, without pdf.js's
   Unicode normalisation, which would read µ as μ; fonts by the `/FontName` of their descriptors, as `pdffonts` would
@@ -281,7 +285,14 @@ What the tests guard, on which layer, and how to run them. The rules for adding 
     `foreign`, a figure with `styled: false` whose label names only fonts the theme lacks, which Typst would set in
     the body font without a warning (`render/missing-font` at the family in the SVG, before Typst runs, no PDF, also
     none of an earlier build); and `broken`, a figure whose SVG is not well-formed (`render/figure-file` at the
-    place Typst's SVG reader names in it, no PDF either).
+    place Typst's SVG reader names in it, no PDF either). Lab slice C1a adds `widecode`, a starter line wider than its
+    row although it could break at its spaces (`layout/oversize` at the field in `write` and `compact`), and two axis
+    labels without room, one too wide and one too high (at the field, in `write` only).
+  - **Ruled areas and code rows** (same file, lab slice C1a): in `plot`'s `write`, the layout markers at the corners of
+    each ruled area give 32 × 8 cells of 5 mm for `squares: 40mm`, 32 × 16 for `graph: 80mm`, whose axes cross at
+    column 16 and row 8, and 32 × 12 for `dots: 62mm`. The code field prints rows 1 to 6 with the starter on row 1 in
+    `write`, the starter alone in `compact` and neither in `solution`. The look, and the break of a field taller than
+    120 mm between two rows, is checked by hand.
   - **Leak test** (`test/leak.render.test.ts`): `fixtures/render/leak/` is a document whose solution, result,
     answer, hints and mistakes carry sentinel words (`QX…`). Each variant's PDF must contain none of those it may not
     show (spec: _Rules of the arc_) - not in the text layer (pdf.js through the fonts' ToUnicode maps, whitespace

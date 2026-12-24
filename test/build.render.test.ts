@@ -371,7 +371,7 @@ it("every document of the fixture content root builds, figures too (slice B5)", 
     [
       ...rendered,
       ...["fall", "coil", "line", "stretch", "sketches"],
-      ...["example-1", "example-1-de", "glyphs"],
+      ...["example-1", "example-1-de", "glyphs", "plot"],
     ].sort(),
   );
 });
@@ -883,6 +883,21 @@ it("an oversize part or gap fails with layout/oversize at its place, a fill fiel
         at: `documents/physics/tall/document.yaml:${at ?? ""}`,
       })),
     ),
+    // The starter's line at its field, also in compact; the axis labels in write, the only variant with the graph.
+    ...[
+      ["write", "15:11", "line 2 of the starter", "wide"],
+      ["write", "26:9", "the label of the y axis", "high"],
+      ["write", "26:9", "the label of the x axis", "wide"],
+      ["compact", "15:11", "line 2 of the starter", "wide"],
+    ].map(([variant, at, what, side]) => ({
+      code: "layout/oversize",
+      message: expect.stringMatching(
+        new RegExp(
+          `^${what ?? ""} in part .* mm ${side ?? ""}, .* in ${variant ?? ""}$`,
+        ),
+      ) as string,
+      at: `documents/physics/widecode/document.yaml:${at ?? ""}`,
+    })),
     // The text gap in the prompt, then the math gap in the field's label, which compact does not print.
     ...[
       ["write", "12:15"],
@@ -933,6 +948,8 @@ it("an oversize part or gap fails with layout/oversize at its place, a fill fiel
     "oversize, solution",
     "oversize, key",
     "tall, key",
+    "widecode, solution",
+    "widecode, key",
     "widegap, solution",
     "widegap, key",
     "wideword, key",
@@ -1006,6 +1023,56 @@ it.each([
   expect(Math.abs(((second?.y ?? 0) - (first?.y ?? 0)) / MM - 8)).toBeLessThan(
     0.5,
   );
+});
+
+// docs/specs/lab.md, slice C1a _Acceptance_: whole cells of 5 mm in the part column (162 mm on A4), from the layout
+// markers at the corners of each ruled area of plot, and where the axes of its graph cross.
+it.each([
+  { part: "values", field: "squares: 40mm", columns: 32, rows: 8 },
+  { part: "draw", field: "graph: 80mm", columns: 32, rows: 16, axes: [16, 8] },
+  { part: "test", field: "dots: 62mm", columns: 32, rows: 12 },
+])(
+  "plot, write: $field draws $columns × $rows cells",
+  ({ part, columns, rows, axes }) => {
+    const layout = report.outputs.find(
+      ({ slug, variant }) => slug === "plot" && variant === "write",
+    )?.layout;
+    const corner = (edge: string) => {
+      const found = layout?.grids.filter(
+        (marker) => marker.part === part && marker.edge === edge,
+      );
+      expect(found).toHaveLength(1);
+      return found?.[0] ?? { page: 0, x: 0, y: 0 };
+    };
+    const start = corner("start");
+    const cellsTo = (edge: string) => {
+      const { page, x, y } = corner(edge);
+      expect(page).toBe(start.page);
+      return [(x - start.x) / (5 * MM), (y - start.y) / (5 * MM)];
+    };
+    const [right = 0, bottom = 0] = cellsTo("end");
+    expect(right).toBeCloseTo(columns, 1);
+    expect(bottom).toBeCloseTo(rows, 1);
+    if (axes === undefined) return;
+    const [x = 0, y = 0] = cellsTo("origin");
+    expect([x.toFixed(1), y.toFixed(1)]).toEqual(
+      axes.map((line) => line.toFixed(1)),
+    );
+  },
+);
+
+// docs/specs/lab.md, slice C1a _Acceptance_: what each variant prints of a code field, after its prompt.
+it.each([
+  ["write", /ein\. 1 def y\(x\): 2 3 4 5 6 f\)/],
+  ["compact", /ein\. def y\(x\): f\)/],
+  ["solution", /ein\. In die Funktion/],
+] as const)("plot, %s: the starter of a code field", async (variant, shown) => {
+  const output = report.outputs.find(
+    (candidate) => candidate.slug === "plot" && candidate.variant === variant,
+  );
+  const text = words(await bodyText(output?.pdf ?? "", margin)).join(" ");
+  expect(text).toMatch(shown);
+  expect(text.split("def y(x):")).toHaveLength(variant === "solution" ? 1 : 2);
 });
 
 // Spec, slice B6 _Acceptance_: one fixture passes PDF/UA-1. Reference example 1 is built in both languages with no

@@ -9,6 +9,7 @@
  * The IR keeps no source positions, so a finding names the field that holds the node, as the author wrote it: its
  * path in the document file (`src/ir/walk.ts`).
  */
+import { fillKey } from "../schema/fields.ts";
 import type { Path } from "../schema/validate.ts";
 import type { Ir } from "../ir/schema.ts";
 import { walkIr, type IrVisit } from "../ir/walk.ts";
@@ -30,12 +31,8 @@ function laterKind(visit: IrVisit): string | undefined {
   switch (visit.kind) {
     case "figure":
       return undefined;
-    case "field": {
-      const { field } = visit;
-      return (field.type === "lines" ? field.lines : field.box) === "fill"
-        ? "fill"
-        : undefined;
-    }
+    case "field":
+      return fillKey(visit.field) === undefined ? undefined : "fill";
     case "node":
       return visit.node.type;
   }

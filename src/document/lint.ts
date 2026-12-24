@@ -34,6 +34,7 @@ import type { Diagnostic, Finding } from "../errors.ts";
 import { isFile } from "../files.ts";
 import { fallbacks, nameIn } from "../locale/tag.ts";
 import type { DocumentInput } from "../schema/document.ts";
+import { workFields } from "../schema/fields.ts";
 import {
   figure as figureSchema,
   type Figure,
@@ -429,7 +430,8 @@ function unreadableAs(extension: string, content: Buffer): string | undefined {
 /**
  * Every field of the text class `string` the author wrote, with its path (spec: _Text classes_): the document's
  * title, topic, unit, tags, authors and school, each problem's title and source, and each figure's `alt` and
- * `source`, wherever it stands. Slices that add string fields (code `body`, `starter`) add them here.
+ * `source`, wherever it stands, and a code field's `starter` and `language`. Slices that add string fields (code
+ * `body`) add them here.
  */
 function* stringFields(
   document: DocumentInput,
@@ -460,6 +462,21 @@ function* stringFields(
     yield { value: figure.alt, path: [...figurePath, "alt"] };
     if (figure.source !== undefined) {
       yield { value: figure.source, path: [...figurePath, "source"] };
+    }
+  }
+  for (const { item, path: itemPath } of problems.flatMap((problem) => [
+    ...itemsOf(problem),
+  ])) {
+    if (!("part" in item)) continue;
+    const { work } = item.part;
+    const at = [...itemPath, "part", "work"];
+    for (const [index, field] of workFields(work).entries()) {
+      if (!("code" in field)) continue;
+      const fieldAt = Array.isArray(work) ? [...at, index] : at;
+      for (const key of ["language", "starter"] as const) {
+        const value = field[key];
+        if (value !== undefined) yield { value, path: [...fieldAt, key] };
+      }
     }
   }
 }

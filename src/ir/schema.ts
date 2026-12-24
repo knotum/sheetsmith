@@ -36,7 +36,17 @@ import { answer, figureShape, side } from "../schema/items.ts";
 import { noteKind } from "../schema/note.ts";
 import { columnAligns, tableShape } from "../schema/table.ts";
 import { documentFields } from "../schema/document.ts";
-import { boxHeight, FIELD_LABEL, lineCount } from "../schema/fields.ts";
+import {
+  AXIS_LABELS,
+  boxHeight,
+  codeRows,
+  dotsHeight,
+  FIELD_LABEL,
+  graphHeight,
+  graphOrigin,
+  lineCount,
+  squaresHeight,
+} from "../schema/fields.ts";
 import { languageTag, variant } from "../schema/shared.ts";
 import { id, plain } from "../schema/values.ts";
 import { fullNodes, studentNodes } from "../text/nodes.ts";
@@ -81,6 +91,33 @@ function blocksOf<Text extends z.ZodType, Inline extends z.ZodType>(
   const workField = z.discriminatedUnion("type", [
     z.strictObject({ type: z.literal("lines"), lines: lineCount, label }),
     z.strictObject({ type: z.literal("box"), box: boxHeight, label }),
+    z.strictObject({ type: z.literal("dots"), dots: dotsHeight, label }),
+    z.strictObject({
+      type: z.literal("squares"),
+      squares: squaresHeight,
+      label,
+    }),
+    z.strictObject({
+      type: z.literal("graph"),
+      graph: graphHeight,
+      x: inlineRoot.optional().describe(AXIS_LABELS.x),
+      y: inlineRoot.optional().describe(AXIS_LABELS.y),
+      ruling: z.literal("squares"),
+      origin: graphOrigin,
+      ticks: z.boolean(),
+      label,
+    }),
+    z.strictObject({
+      type: z.literal("code"),
+      code: codeRows,
+      language: plain.optional().describe("Kept for other tools, not printed."),
+      starter: z
+        .array(z.string())
+        .min(1)
+        .optional()
+        .describe("The printed code, one entry per row from row 1."),
+      label,
+    }),
   ]);
 
   /** A figure as the renderer reads it; `src` is relative to the content root (to the file's folder for a lone file). */
