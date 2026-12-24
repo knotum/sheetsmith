@@ -73,8 +73,13 @@ one question looks like this:
 ```
 
 The student gets three lines to write on in `pendulum.pdf`. The worked answer
-appears in `pendulum-solution.pdf`. [Build your first worksheet](docs/user/index.md)
-in a separate folder.
+appears in `pendulum-solution.pdf`. Choose your next step:
+
+- **Create:** [build your first worksheet](docs/user/index.md) in a separate folder.
+- **Preview:** [rebuild after every save](docs/user/commands.md#rebuild-while-you-edit).
+- **Work with an AI agent:** [copy a brief and follow the steps](docs/user/agent-guide.md).
+- **See a real case:** [a first lesson in German](docs/user/first-lesson.md).
+- **Look up a key:** [field reference](docs/user/fields.md).
 
 ## Documentation
 

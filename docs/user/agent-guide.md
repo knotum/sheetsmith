@@ -1,0 +1,241 @@
+# Write a worksheet with an AI agent
+
+Give an agent a brief and get a worksheet you can print, then change one exercise without
+touching the others. The steps work just as well by hand.
+
+Sheetsmith has no AI built in. The agent needs a Sheetsmith checkout after the
+[quickstart setup](../../README.md#quickstart), a way to edit files and run commands, and a
+way to look at PNG images. Run every command from the checkout, not from your worksheet
+folder. The examples keep the worksheets beside it, in `../my-sheets`.
+
+## Copy this brief
+
+Replace the part below the line with your own request. Leave out names and other personal data.
+
+```text
+Write a Sheetsmith worksheet. Work from the Sheetsmith checkout and follow
+docs/user/agent-guide.md. Do not change the tool. Keep the worksheets in ../my-sheets.
+Show me the pages before you create a handout. Tell me what you could not check.
+---
+Slug: physics/spring. Language: English. Year 8, 20 minutes, one A4 page.
+Topic: the extension of a spring is proportional to the force.
+The student can read tables but mixes up the axes of a graph.
+Data: 1 N stretches the spring by 2 cm.
+a) Complete a table for 0 to 4 N with two values missing.
+b) Plot the values on squared paper.
+c) Predict the extension for 5 N and give a reason, on three lines.
+I need worked solutions and an answer key with an entry for every task.
+```
+
+A good brief names the level, the length, what the student finds hard, the data to use and the
+writing space. The agent should state any assumption it makes about the rest.
+
+If the agent works unattended, replace the line “Show me the pages …” with: `You may create a local
+handout without asking. Do not share it.` Sharing stays with you.
+
+## 1. Create the file
+
+```sh
+pnpm sheetsmith new physics/spring --root ../my-sheets --title 'Stretching a spring'
+```
+
+For a German worksheet, add `--lang de` and write `lang: de` in the file.
+
+If `../my-sheets` already exists without the subject `physics`, the error gives the line to add
+to its config. The command writes a sample to `../my-sheets/documents/physics/spring/document.yaml`.
+Replace the whole sample, for this brief with:
+
+```yaml
+schema: 1
+kind: worksheet
+lang: en
+title: Stretching a spring
+subject: physics
+level: { from: 8 }
+topic: Forces
+max_pages: { write: 1, compact: 1 }
+lead: |
+  Weights hang from a spring. The extension is how much longer the spring gets.
+  It grows in proportion to the force.
+items:
+  - part:
+      id: readings
+      prompt: |
+        Complete the table.
+      work:
+        table:
+          head: [Force, Extension]
+          align: [center, center]
+          transpose: true
+          rows:
+            - [0 N, 0 cm]
+            - [1 N, 2 cm]
+            - [2 N, '{{4 cm}}']
+            - [3 N, 6 cm]
+            - [4 N, '{{8 cm}}']
+  - part:
+      id: diagram
+      prompt: |
+        Plot the extension against the force. Use one square for 1 N and one square for 1 cm.
+      work: { graph: 60mm, x: force in N, y: extension in cm, ticks: true }
+      solution:
+        - text: |
+            Plot the five pairs of values and join them with a ruler.
+        - figure:
+            plot:
+              x: { from: 0, to: 5, step: 1, label: force in N }
+              y: { from: 0, to: 9, step: 1, label: extension in cm }
+              lines:
+                - { connect: [[0, 0], [4, 8]] }
+              points:
+                - { at: [0, 0] }
+                - { at: [1, 2] }
+                - { at: [2, 4] }
+                - { at: [3, 6] }
+                - { at: [4, 8] }
+            alt: A straight line from the origin to 4 newtons and 8 centimetres.
+            width: 0.4
+      result: a straight line from the origin to 4 N and 8 cm
+  - part:
+      id: predict
+      prompt: |
+        Predict the extension for a force of 5 N. Give a reason.
+      work: { lines: 3 }
+      solution: |
+        Each newton stretches the spring by 2 cm, so 5 N stretch it by 5 · 2 cm = 10 cm.
+      result: 10 cm, because each newton adds 2 cm
+```
+
+Answers belong only in `solution`, `result`, gaps such as `{{4 cm}}` and the `correct` marks of
+choices. Everything else can reach students, including titles, labels and a figure's `alt`.
+
+The key lists each gap by itself, in the order printed, without the table's head: here `4 cm; 8 cm`.
+So put the unit inside the gap where the answer needs one. Do not repeat gap answers in a `result`,
+or the key prints them twice. A `result` is for a further answer.
+
+## 2. Check and build
+
+```sh
+pnpm --silent sheetsmith check spring --root ../my-sheets --require-key --format json
+pnpm --silent sheetsmith build spring --root ../my-sheets --png --format json
+```
+
+Run them one after the other, and `build` only when `check` exits with 0. The JSON is on standard
+output. Each entry of `errors` has a place, a `code`, a `message` and a `hint`. After a build, take
+the images to open from `pngs` in [the report](commands.md#machine-readable-build-report), not from
+the folder, which can hold older files.
+
+`--require-key` reports each `part` with [no entry at all in the key](commands.md#require-a-complete-answer-key).
+One entry is enough, even if the part asks two questions. No command checks that the answers are
+complete or right: solve every task yourself.
+
+## 3. Look at every page
+
+Exit status 0 does not mean that the worksheet is good. Open each PNG and check:
+
+- **`write`:** the page is easy to read, the tasks are in order, and the space suits the answer. Here,
+  the graph needs at least 8 squares upwards. No answer is visible.
+- **`compact`:** every task makes sense without its writing space.
+- **`solution`:** work through each task from the student copy, then compare method, numbers, units
+  and graph.
+- **`key`:** every entry matches the solution and answers the whole task.
+- **The brief:** level, length and each requested task.
+
+Report what you looked at, your assumptions and anything you could not check. If you cannot open
+images, say so and leave this step to a person.
+
+## 4. Change one exercise
+
+> Replace c): ask which force stretches the spring by 7 cm, with squared space for the working.
+> Leave a) and b) as they are.
+
+Edit only the part with the id `predict`:
+
+```yaml
+  - part:
+      id: predict
+      prompt: |
+        Which force stretches the spring by 7 cm? Show your working.
+      work: { squares: 60mm }
+      solution: |
+        Each newton stretches the spring by 2 cm. 7 ÷ 2 = 3.5, so the force is 3.5 N.
+      result: 3.5 N
+```
+
+- Change `prompt`, `work`, `solution` and `result` together, so that no old answer stays behind.
+- Keep every `id`, also when you reword or move a part. References such as `[@predict]` use it, and the
+  letters a), b), c) follow the order by themselves.
+- Do not reformat or rewrite the rest of the file. Compare it with the earlier version, for example
+  with `git diff` if the folder is in Git.
+
+Then repeat steps 2 and 3 for all four variants. A longer exercise can move the others.
+
+While you edit by hand, `watch` rebuilds the student copy after each save:
+
+```sh
+pnpm sheetsmith watch spring --root ../my-sheets --variant write
+```
+
+It runs until you press Ctrl-C, so an agent should repeat `check` and `build` instead.
+
+## 5. Fix errors
+
+Go to `file`, `line` and `column`, read the `hint`, correct the cause and run the same command again.
+Do not remove a task, a solution or a limit from the brief just to get rid of an error.
+
+| Code | Example | Correction |
+| --- | --- | --- |
+| `schema/wrong-type` | `result: 3.5` is a number | Write text: `result: 3.5 N` or `result: '3.5'` |
+| `schema/column-count` | A table row lacks a cell | One cell per `head` entry; `''` for one that stays empty |
+| `lint/missing-key-entry` | A drawing task has only a `solution` | Add a `result` with the expected points |
+| `layout/page-budget` | `squares: 120mm` needs a second page | See below |
+| `build/busy` | Another command uses the folder | Wait until it has finished, then run yours again |
+
+**When the page is too full,** the variant gets no PDF, and its `pngs` are empty. If this is its only
+error, a build with `--png` lists two images under `overflow` instead: the last allowed page and
+the first extra one. With `squares: 120mm` in c), they are:
+
+```text
+../my-sheets/build/spring/overflow/write/page-1.png
+../my-sheets/build/spring/overflow/write/page-2.png
+```
+
+The first shows how much room is left, the second what did not fit. Here c) moved as a whole, and
+about half of its squares would do. Reduce the space, but leave enough to write the answer.
+
+**When two fixed requirements conflict,** for example a longer c), unchanged a) and b), and one page,
+first shorten only what you were asked to change. If that is not enough, do not edit other
+exercises, raise `max_pages` or create a handout. Report the conflict and what each way out would
+change, and let the person who wrote the brief choose.
+
+## 6. Hand it out
+
+Create the handout when a person has approved the pages, or when the brief allows a local handout
+without asking and you have inspected every page:
+
+```sh
+pnpm sheetsmith handout spring --root ../my-sheets
+```
+
+The command only writes a local folder. Sharing it is up to the tutor, not the agent. Share only the
+new folder that the command names. **Never share `build/` or `document.yaml`.** Both hold the answers,
+also after a build of student copies only.
+
+Read the PDF in the new folder once more, then look for answers where
+[the command cannot check](handout.md#what-it-cannot-check). In `document.yaml`, read every prompt,
+label and `alt`, the `title` and the `authors`. This checks the source, not the PDF's own alt text
+and metadata: if you did not read those, say so.
+
+`handout` rebuilds the student copy without images, so its PNGs in `build/` are gone. Run `build`
+with `--png` again if you need them. After any change, create a new handout.
+
+## Look up a field
+
+| You need | Read |
+| --- | --- |
+| Lines, squares, a graph or a page break | [Writing space](authoring.md#writing-space-and-page-breaks) |
+| Boxes to tick | [Choices and statements](authoring.md#choices-and-truefalse-statements) |
+| A value table or a measurement table | [Tables to fill in](authoring.md#tables-to-fill-in) |
+| A printed graph | [Plots](plots.md) |
+| Formulas, units and gaps | [Text and math](text-math.md) |
+| Any key, its values and its default | [Field reference](fields.md) |

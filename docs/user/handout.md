@@ -113,8 +113,9 @@ out. Fix the error at the place it names and run the command again.
 | `handout/folder` | Create the folder above the one in `--out`, or choose a place outside `build/`, `documents/` and earlier handouts |
 | `handout/write` | Check permissions and free space where the handout goes |
 
-The command builds in `build/<slug>/` like `build` with the same variants. It replaces
-those PDFs and `pages.json` there, and a failed check removes the document's PDFs from
+The command builds in `build/<slug>/` like `build` with the same variants and without `--png`.
+It replaces those PDFs and `pages.json` there and removes the variants' earlier PNGs. PDFs and
+PNGs of other variants stay. A failed check removes all of the document's PDFs and PNGs from
 `build/`, including solutions. Build them again when you need them.
 
 If the command is killed while it copies, an empty folder or a hidden
