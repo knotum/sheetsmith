@@ -16,7 +16,7 @@
 #import "text.typ": block-node, inline-text, not-implemented, sub-heading, text-blocks
 #import "fields.typ": field-parts, is-fill, starter-block
 #import "choices.typ": is-ticked
-#import "gaps.typ": highlighted
+#import "gaps.typ": highlighted-result
 #import "markers.typ": piece-marker, unit
 #import "table.typ": table-with-caption
 #import "note.typ": note-block
@@ -220,9 +220,9 @@
       inset: (left: size(theme.space.paragraph)),
       {
         let result = if "result" in item {
-          let line = highlighted(theme, inline-text(item.result, theme))
+          let (line, body) = highlighted-result(item.result.children, inline-text(item.result, theme), theme)
           piece-marker(item.result, line)
-          par(line)
+          body
         }
         for (index, entry) in solution.enumerate() {
           if result != none and index == solution.len() - 1 {

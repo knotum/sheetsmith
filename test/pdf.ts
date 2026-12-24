@@ -16,7 +16,7 @@
  */
 import { readFileSync } from "node:fs";
 import { inflateSync } from "node:zlib";
-import { getDocumentProxy } from "unpdf";
+import { getDocumentProxy, getResolvedPDFJS } from "unpdf";
 
 /** Millimetres in PDF points. */
 const MM = 72 / 25.4;
@@ -135,6 +135,45 @@ export async function textRuns(file: string): Promise<TextRun[]> {
       }
     }
     return runs;
+  } finally {
+    await pdf.loadingTask.destroy();
+  }
+}
+
+/**
+ * Every horizontal line the PDF `file` draws as a path of its own (a rule, not a box or a grid), as `textRuns` gives
+ * text: its page, its left end, its height on the page and its length. Typst strokes a line and an underline as a
+ * path without height, and fills one side of a block's border as a rectangle as high as the stroke.
+ */
+export async function horizontalRules(
+  file: string,
+): Promise<Omit<TextRun, "str">[]> {
+  const { OPS, Util } = await getResolvedPDFJS();
+  const pdf = await getDocumentProxy(new Uint8Array(readFileSync(file)));
+  try {
+    const rules: Omit<TextRun, "str">[] = [];
+    for (let number = 1; number <= pdf.numPages; number++) {
+      const page = await pdf.getPage(number);
+      const { fnArray, argsArray } = await page.getOperatorList();
+      let matrix = [1, 0, 0, 1, 0, 0];
+      const saved: number[][] = [];
+      for (const [index, fn] of fnArray.entries()) {
+        const args = argsArray[index] as unknown[];
+        if (fn === OPS.save) saved.push(matrix);
+        else if (fn === OPS.restore) matrix = saved.pop() ?? matrix;
+        else if (fn === OPS.transform) {
+          matrix = Util.transform(matrix, args) as number[];
+        } else if (fn === OPS.constructPath && args[2] !== null) {
+          const [left = 0, top = 0, right = 0, bottom = 0] =
+            args[2] as Float32Array;
+          const [a = 1, , , d = 1, x = 0, y = 0] = matrix;
+          const width = (right - left) * a;
+          if (Math.abs(bottom - top) > 1 || width <= 1) continue;
+          rules.push({ page: number, x: x + left * a, y: y + top * d, width });
+        }
+      }
+    }
+    return rules;
   } finally {
     await pdf.loadingTask.destroy();
   }

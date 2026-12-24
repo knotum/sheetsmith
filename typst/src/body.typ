@@ -169,8 +169,26 @@
   last.type == "break" or (mode == "write" and fills)
 }
 
-/// The lead, the document's given values and every problem; space and a hairline between problems, but none where the
-/// page ends between them: the hairline would open the next page as a second rule below the running header's.
+/// The space and the hairline between two problems (docs/specs/print.md, P-01). The hairline belongs to the problem
+/// before it: it is placed below that problem's end, on the same page, and left out when the page has no room for it.
+/// So it can close a page but never open one, where it would be a second rule below the running header's. The space
+/// is that of a block, which Typst drops at the end of a page. The hairline takes no room of its own, so whether it
+/// is drawn moves nothing and the layout settles at once, however many problems a sheet has.
+#let divider(theme) = {
+  let space = size(theme.space.problem)
+  // The space the problem's last block wants below it would push the anchor away from the problem's end.
+  v(0pt, weak: true)
+  block(width: 100%, height: 0pt, above: 0pt, below: space + size(theme.space.block), place(
+    top + left,
+    dy: space,
+    context if here().position().y <= page.height - size(theme.page.margin.bottom) {
+      line(length: 100%, stroke: rule(theme.stroke.hairline, theme.color.line))
+    },
+  ))
+}
+
+/// The lead, the document's given values and every problem, with a divider between problems, but none after a problem
+/// that ends its page.
 #let body(ir, mode, theme, figure-bytes) = {
   let meta = ir.meta
   if "lead" in meta {
@@ -183,13 +201,7 @@
     if index > 0 and ends-page(ir.problems.at(index - 1), mode) {
       // The next problem starts at the top of a page.
     } else if index > 0 {
-      // Not sticky: when the next problem moves to a new page, the hairline closes the page it is on; carried along,
-      // it would sit as a second rule right below the running header's.
-      block(
-        above: size(theme.space.problem),
-        below: size(theme.space.block),
-        line(length: 100%, stroke: rule(theme.stroke.hairline, theme.color.line)),
-      )
+      divider(theme)
     } else {
       first-space
     }

@@ -77,5 +77,9 @@ The finding is then printed as a `note:` and the build succeeds. The list replac
 inherited one. Print a page on your own printer first: the check knows only the
 numbers. `field.grid` and `field.line-pitch` must be at least 1 mm in any case.
 
+For black and white printing, keep `highlight.underline: true`. A result in words is
+then bold and underlined; a result with a formula has one rule below the whole answer,
+`stroke.rule` thick, and no bold type. With `false`, only the colour marks a formula.
+
 Paper size is not part of a theme: set `paper: letter` in the config or use
 [`--paper`](commands.md#build-pdfs).

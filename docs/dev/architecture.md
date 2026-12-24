@@ -4,8 +4,10 @@ The [README](../../README.md#development) covers setup. The
 [core specification](../specs/core.md) records decisions and future slices. The
 [lab amendment](../specs/lab.md), an experimental draft for the `sheetsmith-lab`
 branch, defines the further work fields, page budgets and theme inheritance, and
-where they depart from core. [Testing](../testing.md) describes the checks. This
-page describes the implemented pipeline, not a separate contract.
+where they depart from core. [Print details](../specs/print.md) settles the
+hairline between problems and the mark of a result with formulas.
+[Testing](../testing.md) describes the checks. This page describes the implemented
+pipeline, not a separate contract.
 
 ## Pipeline and intermediate representation
 
