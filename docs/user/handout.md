@@ -168,7 +168,8 @@ The command leaves out what the format marks as an answer: `solution`, `result`,
 your text. Check these yourself, as they reach students exactly as written:
 
 - **Answers in the wrong place:** in a prompt, title, caption, table, given value,
-  starter code or field label.
+  starter code, field label, or a [code listing](authoring.md#code-listings) outside a solution,
+  for example in a comment.
 - **Alt text** of figures. It is not visible on the page, but screen readers read it and
   anyone can extract it. Describe what the figure shows, not the answer. For a chart, see the
   [tip with an example](agent-guide.md#1-create-the-file).

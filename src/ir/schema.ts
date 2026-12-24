@@ -38,6 +38,7 @@ import { z } from "zod";
 import { canvasHeight } from "../schema/canvas.ts";
 import { figureShape } from "../schema/figure.ts";
 import { answer, side } from "../schema/items.ts";
+import { listingShape, MAX_LISTING_LINES } from "../schema/listing.ts";
 import { PLOT_LABELS } from "../schema/plot.ts";
 import { noteKind } from "../schema/note.ts";
 import { columnAligns, openRows, tableShape } from "../schema/table.ts";
@@ -330,6 +331,19 @@ function blocksOf<
     text: textRoot,
   };
 
+  /** A code listing (docs/specs/listings.md): its lines are plain strings, never parsed. */
+  const listingFields = {
+    type: z.literal("code"),
+    language: listingShape.language,
+    body: z
+      .array(z.string())
+      .min(1)
+      .max(MAX_LISTING_LINES)
+      .describe("The printed code, one entry per line."),
+    caption: inlineRoot.optional().describe("The caption above the code."),
+    numbers: listingShape.numbers.unwrap(),
+  };
+
   return {
     textItem: z.strictObject({ type: z.literal("text"), content: textRoot }),
     headingItem: z.strictObject({
@@ -377,6 +391,8 @@ function blocksOf<
     }),
     noteFields,
     noteItem: z.strictObject({ ...noteFields, id: id.optional() }),
+    listingFields,
+    listingItem: z.strictObject({ ...listingFields, id: id.optional() }),
     /** A word bank (docs/specs/wordbank.md): it holds no answer, so both forms are alike. */
     wordbankItem: z.strictObject({
       type: z.literal("wordbank"),
@@ -509,6 +525,7 @@ const solutionItem = z.discriminatedUnion("type", [
   full.solutionFiguresItem,
   z.strictObject(full.tableFields),
   z.strictObject(full.noteFields),
+  z.strictObject(full.listingFields),
 ]);
 
 /** A part: an item, or one beside a side block's figure. */
@@ -543,6 +560,7 @@ export const irSchema = documentOf(
     full.tableItem,
     full.noteItem,
     full.wordbankItem,
+    full.listingItem,
   ]),
   "The intermediate representation of a Sheetsmith document, with every answer (form full): the normaliser's output, and the input of the solution and key variants.",
 );
@@ -572,6 +590,7 @@ export const studentIrSchema = documentOf(
     student.tableItem,
     student.noteItem,
     student.wordbankItem,
+    student.listingItem,
   ]),
   "The intermediate representation as the write and compact variants receive it (form student): no solution, result, answer, hints or mistakes, gaps without their answer, no \\gap in math, no params and no free meta data.",
 );

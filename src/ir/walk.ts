@@ -174,6 +174,10 @@ function* inItem(
         yield* inInline(word, [...path, "wordbank", "words"]);
       }
       return;
+    case "code":
+      // The code itself is plain lines, no nodes.
+      yield* inCaption(item, [...path, "code"]);
+      return;
     case "break":
       return;
     case "part": {
@@ -248,10 +252,12 @@ function* inPicture(
   }
 }
 
-function* inCaption(figure: Captioned, path: Path): Generator<IrVisit> {
-  if (figure.caption !== undefined) {
-    yield* inInline(figure.caption, [...path, "caption"]);
-  }
+/** The caption of a figure or a listing, if it has one. */
+function* inCaption(
+  { caption }: Pick<Captioned, "caption">,
+  path: Path,
+): Generator<IrVisit> {
+  if (caption !== undefined) yield* inInline(caption, [...path, "caption"]);
 }
 
 /**

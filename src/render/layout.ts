@@ -35,7 +35,8 @@
  * formula between two of its operators, inline code between two spaces) may be wider than its room. The package finds
  * such a piece with Typst's own line breaker (`too-wide` in `markers.typ`) and reports it, and only it: a cell's end
  * marker gives the piece's width, and a text beside a side block's figure (its caption too) gets a marker with its
- * place in the block. `widePieceDiagnostics` fails each with `layout/oversize` at its cell or field. Not checked are
+ * place in the block. `widePieceDiagnostics` fails each with `layout/oversize` at its cell or field, and so each line of
+ * a code listing (docs/specs/listings.md) wider than its frame leaves room for, at that line of the file. Not checked are
  * the captions of a figure row outside a side block and text as wide as the page's text column: a word or formula wider
  * than its room there still runs over without an error.
  *
@@ -71,6 +72,7 @@ import {
 } from "../ir/schema.ts";
 import { blockAt, partPaths, partsOf, type MarkedBlock } from "../ir/paths.ts";
 import { walkIr } from "../ir/walk.ts";
+import { columnsOf } from "../schema/listing.ts";
 import type { Path } from "../schema/validate.ts";
 import type { Variant } from "../schema/shared.ts";
 import type { InlineNode, InlineRoot, TextRoot } from "../text/nodes.ts";
@@ -149,9 +151,10 @@ const columnMarker = z.strictObject({
  * A text of the side block `block` (or the name of a note's kind), or an entry of the word bank `block`, that holds a
  * piece wider than its room, by the keys and indices that lead to it in the IR's block, with the width of its widest
  * piece and the room, in points. `within` names the block of a text of several: its index and, for a list, the item's.
+ * Or a line of the code listing `block`, also one in a solution, by its place in `body`.
  */
 const pieceMarker = z.strictObject({
-  block: z.array(z.int().min(0)).length(2),
+  block: z.array(z.int().min(0)).min(2).max(4),
   path: z.array(z.union([z.string(), z.int().min(0)])).min(1),
   within: z.array(z.int().min(0)).max(2),
   piece: z.number(),
@@ -437,6 +440,8 @@ function blockName(block: MarkedBlock): string {
   switch (block.type) {
     case "note":
       return `the note${id}`;
+    case "code":
+      return `the code listing${id}`;
     case "figures": {
       const numbers = block.figures.flatMap((figure) =>
         "number" in figure ? [figure.number] : [],
@@ -468,6 +473,7 @@ const OVERSIZE_HINTS = {
     "A figure row is printed on one page with its captions: make its figures smaller (width), or shorten the captions.",
   wordbank:
     "A word bank is printed on one page: list fewer or shorter entries, or split the exercise and give each half its own word bank.",
+  code: "A code listing is printed on one page with its caption: leave out what the task does not need, or split the code into two listings.",
   side: "A side block is printed on one page, its figure beside its items: move items after the block, or make the figure smaller.",
 } as const;
 
@@ -810,6 +816,21 @@ export function widePieceDiagnostics(
   });
   const texts = report.pieces.flatMap((marker) => {
     const { block, path: blockPath } = blockAt(ir, marker.block);
+    if (block.type === "code") {
+      const line = Number(marker.path[1]);
+      const { piece, room } = marker;
+      // Every character of the theme's monospaced font is as wide as the others, and the IR holds no tabs.
+      const columns = columnsOf(block.body[line] ?? "");
+      const fitting = Math.floor((columns * Math.max(room, 0)) / piece);
+      return [
+        {
+          code: "layout/oversize" as const,
+          message: `line ${line + 1} of ${blockName(block)} is ${wider(piece, room)}, in ${variant}`,
+          hint: `A line of a listing is never wrapped, as a line break can change what code means: shorten it, or break it where the language allows. About ${fitting} characters fit here${block.numbers ? ", a few more without numbers" : ""}.`,
+          location: locate([...blockPath, "body", line]),
+        },
+      ];
+    }
     if (block.type === "wordbank") {
       // The entries are printed in another order than in the file, so the message quotes the entry.
       const entry = block.words[Number(marker.path[1])];

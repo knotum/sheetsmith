@@ -1,0 +1,13 @@
+# expect: lint/gap-in-string 13:20
+schema: 1
+kind: worksheet
+title: A falling ball
+subject: physics
+level: { from: 9 }
+topic: Motion
+items:
+  - code:
+      language: python
+      body: |
+        def v(t):
+            return {{9.81 * t}}

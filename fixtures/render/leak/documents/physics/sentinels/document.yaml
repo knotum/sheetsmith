@@ -19,6 +19,8 @@
 # starting with QZ are no answers: they show that write alone prints the canvases.
 # Lab slice C1a: a graph and a code field in the part whose solution and result hold sentinels. They print no answer of
 # their own; the leak probe plants one in the starter.
+# Code listings (docs/specs/listings.md): one of the worksheet with a gap in its caption (QXGAPLISTING), whose code
+# QZLISTING every variant but the key prints, and one in a solution, code and caption (QXSOLPROGRAM, QXSOLCODECAPTION).
 schema: 1
 kind: worksheet
 title: A pendulum for the leak test
@@ -174,3 +176,23 @@ problems:
                 head: [Length, Typical period]
                 rows:
                   - [short, less QXSOLWORKTABLE]
+      - code:
+          id: program
+          language: python
+          caption: The program prints {{QXGAPLISTING | width=s}}.
+          numbers: true
+          body: |
+            # QZLISTING
+            print(2 * 3.14)
+      - part:
+          id: change
+          prompt: |
+            Change the program for a longer string.
+          work: { code: 2 }
+          solution:
+            - code:
+                language: python
+                caption: The program for a longer string. QXSOLCODECAPTION
+                body: |
+                  length = 2  # QXSOLPROGRAM
+                  print(length * 3.14)

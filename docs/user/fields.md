@@ -49,6 +49,7 @@ For example, `header_fields: [name, date]` in the config prints that fill-in lin
     - [Table](#table)
     - [Note](#note)
     - [Word bank](#word-bank)
+    - [Code listing](#code-listing)
 
 ## Config
 
@@ -139,7 +140,7 @@ More in the [guide](authoring.md#documents-problems-and-parts).
 | `title` | optional | string | Shown after the number: "Problem 1 · Rod pendulum". |
 | `source` | optional | string | Attribution, right-aligned in the problem header (printed as written). |
 | `given` | optional | list of [Given value](#given-value) | Given values: a list of `{ label, value }` (inline text each). |
-| `items` | required | list (at least 1) of [Item](#item) | Blocks and parts in reading order: text, heading, break, part, figure, figures, side, table, note, wordbank. Context between two parts is a text item between them. |
+| `items` | required | list (at least 1) of [Item](#item) | Blocks and parts in reading order: text, heading, break, part, figure, figures, side, table, note, wordbank, code. Context between two parts is a text item between them. |
 
 More in the [guide](authoring.md#documents-problems-and-parts).
 
@@ -157,6 +158,7 @@ More in the [guide](authoring.md#documents-problems-and-parts).
 | `table` | choose one | [Table](#table) | A numbered table whose head repeats on every page it spans: `{ id, head, rows, caption, align, widths, transpose }`; head and rows are required. Cells are strings: quote numbers, "1.0". |
 | `note` | choose one | [Note](#note) | A highlighted box: `{ id, kind, title, text }`; kind and text are required. A note cannot be referred to. |
 | `wordbank` | choose one | [Word bank](#word-bank) | A box of words to choose from: `{ words }`. Everything in it is printed for students; it takes nothing from the gaps. |
+| `code` | choose one | [Code listing](#code-listing) | Printed code to read: `{ id, language, body, caption, numbers }`; body is required. A listing cannot be referred to. |
 
 More in the [guide](authoring.md#documents-problems-and-parts).
 
@@ -167,7 +169,7 @@ More in the [guide](authoring.md#documents-problems-and-parts).
 | `id` | required | string | The part's stable key, never its label letter: the letters follow the order of the parts. Lower case letters, digits and single hyphens, unique in the document. |
 | `prompt` | required | string | The task text; it may hold gaps (`{{answer}}`). Write it as a block scalar (prompt: \|). |
 | `work` | optional | [Work field](#work-field) or list (at least 1) of [Work field](#work-field) | Writing space of the part: one field such as `{ lines: 4 }` or `{ squares: 40mm }`, or a list of them. Only the last may be fill. |
-| `solution` | optional | string or list (at least 1) of [Solution block](#solution-block) | The worked solution, shown only in the solution variant: text (solution: \|) or a list of text, heading, figure, figures, table and note blocks. Required unless the part has a gap or a choices, truefalse or matching field. |
+| `solution` | optional | string or list (at least 1) of [Solution block](#solution-block) | The worked solution, shown only in the solution variant: text (solution: \|) or a list of text, heading, figure, figures, table, note and code blocks. Required unless the part has a gap or a choices, truefalse or matching field. |
 | `result` | optional | string | The final line, highlighted in the solution variant and listed in the key (inline text). |
 | `answer` | optional | [Answer](#answer) | Experimental and never rendered: `{ value, unit, tolerance }`, `{ choice }` or `{ expr }`. Checked for shape only. |
 | `hints` | optional | list of string | Experimental and never rendered: hints for the part. |
@@ -261,6 +263,7 @@ More in the [guide](authoring.md#choices-and-truefalse-statements).
 | `figures` | choose one | list (2 to 3) of [Figure in a row or side block](#figure-in-a-row-or-side-block) without `id` | Two or three figures side by side in a solution, without ids: a list of figures (src or plot, alt, …). |
 | `table` | choose one | [Table](#table) without `id` | A table in a solution: `{ head, rows, caption, align, widths, transpose }`, without an id and without a number. |
 | `note` | choose one | [Note](#note) without `id` | A note in a solution: `{ kind, title, text }`, without an id. |
+| `code` | choose one | [Code listing](#code-listing) without `id` | Printed code in a solution: `{ language, body, caption, numbers }`, without an id. |
 
 More in the [guide](authoring.md#documents-problems-and-parts).
 
@@ -404,3 +407,15 @@ More in the [guide](authoring.md#tables-and-notes).
 | `words` | required | list (at least 2) of string | The entries, at least two: words, phrases or formulas (inline text, no gaps). Students see all of them, in an order that follows from the entries alone. |
 
 More in the [guide](authoring.md#word-bank).
+
+### Code listing
+
+| Field | Use | Value | Meaning |
+| --- | --- | --- | --- |
+| `id` | optional | string | A stable key such as pendulum or part-b: lower case letters, digits and single hyphens, starting with a letter; unique in the document. main is reserved. |
+| `language` | optional | string | The programming language, such as python: kept for other tools, not printed. |
+| `numbers` | default `false` | `true` or `false` | true prints a number before each line, from 1. Default false. |
+| `body` | required | string | The code, printed as written with its indentation and blank lines: 1 to 40 lines, never wrapped. Write it as a block scalar (body: \|). It cannot hold gaps. |
+| `caption` | optional | string | The caption above the code (inline text). |
+
+More in the [guide](authoring.md#code-listings).

@@ -156,6 +156,14 @@ function item(entry: IrItem): StudentItem {
     case "wordbank":
       // Its entries are the worksheet's own, in an order that says nothing about the answers.
       return { type: "wordbank", words: entry.words.map(inline) };
+    case "code": {
+      // A listing of the worksheet itself, its keys by name: one in a solution stays behind with its part's.
+      const { caption } = entry;
+      return {
+        ...pick(entry, ["type", "id", "language", "body", "numbers"]),
+        ...(caption === undefined ? {} : { caption: inline(caption) }),
+      };
+    }
   }
 }
 

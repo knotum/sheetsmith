@@ -2,8 +2,8 @@
  * Items: the blocks and parts of a problem in reading order (spec: _Blocks_, _Part fields_). An item is a map with
  * one type key (`- text: …`, `- part: …`). Phase A has `text`, `heading`, `break`, `part` and `figure`, slice B4
  * adds `table` and `note` (`table.ts`, `note.ts`), slice B5 the figure row `figures` and the side-by-side block
- * `side`, and docs/specs/wordbank.md the word bank `wordbank` (`wordbank.ts`); code listings come with slice C1 and are
- * rejected with `schema/not-in-this-slice` until then (see `one-key.ts`).
+ * `side`, docs/specs/wordbank.md the word bank `wordbank` (`wordbank.ts`) and docs/specs/listings.md the code listing
+ * `code` (`listing.ts`).
  *
  * A part's `solution` is text or a list of items of its own kind: blocks without an `id` and without a number, since
  * a solution is printed only in the `solution` variant and nothing may reference into it.
@@ -23,15 +23,14 @@ import {
   figureWidth,
   type DEFAULT_WIDTH,
 } from "./figure.ts";
+import { listing, solutionListing } from "./listing.ts";
 import { note, solutionNote } from "./note.ts";
-import { oneKeyObject, type LaterKey } from "./one-key.ts";
+import { oneKeyObject } from "./one-key.ts";
 import { variant } from "./shared.ts";
 import { solutionTable, table } from "./table.ts";
 import type { RefinementParams } from "./validate.ts";
 import { id, inline, plain, text } from "./values.ts";
 import { wordbank } from "./wordbank.ts";
-
-const CODE_LISTING: LaterKey = { slice: "C1", what: "code listings" };
 
 /** The keys a figure of either kind takes, its width a share of the column or, `grouped`, of its own. */
 const figureOptions = (where: keyof typeof DEFAULT_WIDTH) => ({
@@ -112,13 +111,12 @@ export const solutionItem = oneKeyObject({
     figures: solutionFigureRow,
     table: solutionTable,
     note: solutionNote,
+    code: solutionListing,
   },
   options: {},
-  later: {
-    code: CODE_LISTING,
-  },
+  later: {},
   description:
-    "A block of a worked solution: text, heading, figure, figures, table or note. Blocks in a solution take no id and no number.",
+    "A block of a worked solution: text, heading, figure, figures, table, note or code. Blocks in a solution take no id and no number.",
   twoOfThem: 'Two blocks are two entries of the list, each starting with "- ".',
   id: "solution_item",
 });
@@ -164,7 +162,7 @@ const partShape = {
     ])
     .optional()
     .describe(
-      "The worked solution, shown only in the solution variant: text (solution: |) or a list of text, heading, figure, figures, table and note blocks. Required unless the part has a gap or a choices, truefalse or matching field.",
+      "The worked solution, shown only in the solution variant: text (solution: |) or a list of text, heading, figure, figures, table, note and code blocks. Required unless the part has a gap or a choices, truefalse or matching field.",
     ),
   result: inline
     .optional()
@@ -351,13 +349,12 @@ export const item = oneKeyObject({
     table: table,
     note: note,
     wordbank: wordbank,
+    code: listing,
   },
   options: {},
-  later: {
-    code: CODE_LISTING,
-  },
+  later: {},
   description:
-    "A block or part in reading order: text, heading, break, part, figure, figures, side, table, note or wordbank, each as a map with that one key.",
+    "A block or part in reading order: text, heading, break, part, figure, figures, side, table, note, wordbank or code, each as a map with that one key.",
   twoOfThem: 'Two items are two entries of the list, each starting with "- ".',
   id: "item",
 });
@@ -369,5 +366,5 @@ export const items = z
   .array(item)
   .min(1)
   .describe(
-    "Blocks and parts in reading order: text, heading, break, part, figure, figures, side, table, note, wordbank. Context between two parts is a text item between them.",
+    "Blocks and parts in reading order: text, heading, break, part, figure, figures, side, table, note, wordbank, code. Context between two parts is a text item between them.",
   );

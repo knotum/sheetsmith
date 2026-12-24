@@ -271,6 +271,7 @@ with `--png` again if you need them. After any change, create a new handout.
 | Pairs to match | [Matching](authoring.md#matching) |
 | Words to choose from | [Word bank](authoring.md#word-bank) |
 | A value table or a measurement table | [Tables to fill in](authoring.md#tables-to-fill-in) |
+| A printed program or its output | [Code listings](authoring.md#code-listings) |
 | A printed graph | [Plots](plots.md) |
 | Formulas, units and gaps | [Text and math](text-math.md) |
 | Any key, its values and its default | [Field reference](fields.md) |

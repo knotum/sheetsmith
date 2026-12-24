@@ -18,7 +18,7 @@
  *
  * An id that names no target is `lint/unknown-reference`, reported at the id: one nothing has, the reserved `main`
  * (the problem of an `items` document, which has no header to refer to), and the id of anything that is no target -
- * a note, or a code listing once those exist (slice C1) - since only targets are registered.
+ * a note or a code listing - since only targets are registered.
  */
 import { MAIN_PROBLEM_ID } from "../document/normalise.ts";
 import { partLabel } from "../locale/schema.ts";

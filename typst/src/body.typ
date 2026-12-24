@@ -15,6 +15,7 @@
 #import "note.typ": note-block
 #import "figure.typ": figure-block, figure-row, side-block
 #import "wordbank.typ": wordbank-block, wordbank-body
+#import "listing.typ": listing-block
 
 /// "Given  Wavelength: 600 nm   Slit width: 0.1 mm": the given values of the document or of a problem, indented by
 /// `indent`. Like every block that introduces what follows, it is sticky: it moves to the next page with the next
@@ -147,6 +148,8 @@
     note-block(item, ir, theme, at, size(theme.space.block), indent: gutter)
   } else if item.type == "wordbank" {
     wordbank-block(item, ir, theme, at, text-above(theme), indent: gutter, sticky: sticky)
+  } else if item.type == "code" {
+    listing-block(item, theme, at, size(theme.space.block), indent: gutter)
   } else {
     not-implemented(item.type)
   }

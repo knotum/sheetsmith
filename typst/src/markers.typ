@@ -47,8 +47,8 @@
 
 /// An unbreakable unit with its markers. `key` names it for the CLI: `(part: id, field: n)` for a part's units, the
 /// part's prompt with its first field being field 0 in write and `(part: id, field: n, prompt: true)` in compact and
-/// solution, where n is the field to tick right after it; `(block: at)` for a note, a figure, a figure row and a side block,
-/// and `(block: at, row: n)` for the cells of a table's printed row n (from 0, the head row first unless transposed),
+/// solution, where n is the field to tick right after it; `(block: at)` for a note, a figure, a figure row, a side block,
+/// a word bank and a code listing, and `(block: at, row: n)` for the cells of a table's printed row n (from 0, the head row first unless transposed),
 /// or `(part: id, field: n, row: n)` for those of a part's table to fill in, inside the field's unit,
 /// where `at` is the block's place in the IR: `(problem index, item index)`, with the block's index in its part's
 /// solution after them for a solution block, and for a part beside a side block's figure the part's index among the
@@ -161,8 +161,9 @@
 #let end-marker = [#metadata(none)<sheetsmith-end>]
 
 /// What `typst eval` hands the CLI after layout: the page count, how far down its last page the sheet ends (at the foot
-/// after a page break or a `fill` field), the text area's edges, every unit marker with its page and its distance from the left and the top of the page, every gap marker (gaps.typ: the top left and bottom right
-/// corner of each blank and slot, in document order), every piece marker, every column marker and every grid marker with
+/// after a page break or a `fill` field), the text area's edges, every unit marker with its page and its distance from
+/// the left and the top of the page, every gap marker (gaps.typ: the top left and bottom right corner of each blank and
+/// slot, in document order), every piece marker (also listing.typ's), every column marker and every grid marker with
 /// its page and position, and every misfit marker of a work field and of a plot, in points.
 #let layout-report() = (
   pages: query(<sheetsmith-end>).first().location().page(),

@@ -1,0 +1,17 @@
+# expect: lint/gap-in-string 17:15
+schema: 1
+kind: worksheet
+title: A falling ball
+subject: physics
+level: { from: 9 }
+topic: Motion
+items:
+  - part:
+      id: fall
+      prompt: |
+        Write the speed as a line of LaTeX.
+      solution:
+        - code:
+            language: latex
+            body: |
+              \gap{v = g \cdot t}

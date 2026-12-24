@@ -3,8 +3,8 @@
  * them (spec: _Ids and references_, _Part fields_, _Figure keys_, _Config_). It runs on a document that passed the
  * schema, before the shorthand is expanded, so every finding points at what the author wrote.
  *
- * - `lint/duplicate-id`: an id used twice among problems, parts, figures, tables and notes, or the reserved `main`.
- *   Code listings join the id space with their slice (C1).
+ * - `lint/duplicate-id`: an id used twice among problems, parts, figures, tables, notes and code listings, or the
+ *   reserved `main`.
  * - `lint/unknown-subject`: `subject` is not a key of the config's `subjects`.
  * - `lint/subject-name`: the config names the subject in no language the document's `lang` falls back to, so the
  *   title block would have no name to print.
@@ -157,8 +157,8 @@ function* idsOf(
 }
 
 /**
- * The ids of a block item that may have them - a figure, each figure of a row or a side block, a table or a note -
- * with their paths and which of them each is.
+ * The ids of a block item that may have them - a figure, each figure of a row or a side block, a table, a note or a
+ * code listing - with their paths and which of them each is.
  */
 function blockIds(
   item: Item | SideItem,
@@ -185,7 +185,9 @@ function blockIds(
             ? [[item.table.id, [...itemPath, "table", "id"], "table"]]
             : "note" in item
               ? [[item.note.id, [...itemPath, "note", "id"], "note"]]
-              : [];
+              : "code" in item
+                ? [[item.code.id, [...itemPath, "code", "id"], "code listing"]]
+                : [];
   return entries.flatMap(([value, path, what]) =>
     value === undefined ? [] : [{ value, path, what }],
   );
@@ -220,7 +222,7 @@ function duplicateIds(
         where,
         "lint/duplicate-id",
         `the id "${value}" is already used by the ${earlier.what} on line ${locatePath(yaml, earlier.path).line}`,
-        "Ids are unique in a document across problems, parts, figures, tables and notes, so a reference names one thing: rename one of them.",
+        "Ids are unique in a document across problems, parts, figures, tables, notes and code listings, so a reference names one thing: rename one of them.",
       ),
     );
   }
@@ -470,8 +472,8 @@ function unreadableAs(extension: string, content: Buffer): string | undefined {
 /**
  * Every field of the text class `string` the author wrote, with its path (spec: _Text classes_): the document's
  * title, topic, unit, tags, authors and school, each problem's title and source, and each figure's `alt` and
- * `source`, wherever it stands, and a code field's `starter` and `language`. Slices that add string fields (code
- * `body`) add them here.
+ * `source`, wherever it stands, a code field's `starter` and `language`, and a listing's `body` and `language`, also in a
+ * solution. Slices that add string fields add them here.
  */
 function* stringFields(
   document: DocumentInput,
@@ -507,6 +509,7 @@ function* stringFields(
   for (const { item, path: itemPath } of problems.flatMap((problem) => [
     ...itemsOf(problem),
   ])) {
+    yield* listingStrings(item, itemPath);
     if (!("part" in item)) continue;
     for (const { field, path: fieldAt } of fieldsOf(item.part, itemPath)) {
       if (!("code" in field)) continue;
@@ -515,7 +518,24 @@ function* stringFields(
         if (value !== undefined) yield { value, path: [...fieldAt, key] };
       }
     }
+    if (!Array.isArray(item.part.solution)) continue;
+    for (const [block, entry] of item.part.solution.entries()) {
+      yield* listingStrings(entry, [...itemPath, "part", "solution", block]);
+    }
   }
+}
+
+/** The string fields of the item or solution block at `at` if it is a code listing (docs/specs/listings.md). */
+function* listingStrings(
+  item: Item | SideItem | SolutionItem,
+  at: Path,
+): Generator<{ value: string; path: Path }> {
+  if (!("code" in item)) return;
+  const { language, body } = item.code;
+  if (language !== undefined) {
+    yield { value: language, path: [...at, "code", "language"] };
+  }
+  yield { value: body, path: [...at, "code", "body"] };
 }
 
 /** A text gap's `{{`, or a math gap's `\gap` followed by its width or answer. */
@@ -536,9 +556,11 @@ function gapsInStrings(
         code: "lint/gap-in-string",
         message: `${what} in ${field}, a field that is printed as written`,
         hint:
-          field === "starter"
-            ? "A starter is printed as written, also into the student variants, so a gap here would print its answer. Code that needs these characters itself cannot be a starter: use other code, or leave that line for the students to write."
-            : "This field is never parsed, so a gap here would print its answer, also into the student variants (the alt text of a figure is part of every PDF). Rephrase it without the answer, or write { { with a space for two braces.",
+          field === "body"
+            ? "A listing is printed as written, so a gap here would print its answer: show the code without that piece and ask for it in a part, or give the answer in the solution. If the language itself needs two braces, write { { with a space where it allows one, or use other code."
+            : field === "starter"
+              ? "A starter is printed as written, also into the student variants, so a gap here would print its answer. Code that needs these characters itself cannot be a starter: use other code, or leave that line for the students to write."
+              : "This field is never parsed, so a gap here would print its answer, also into the student variants (the alt text of a figure is part of every PDF). Rephrase it without the answer, or write { { with a space for two braces.",
         location: locateInValue(yaml, path, match.index),
       },
     ];

@@ -89,6 +89,11 @@
  * test with other answers and the positive control (2 failed, 1 passed); printing the entries in the author's order
  * (`wordbank` in `src/ir/build.ts`) fails the test with another listing (1 failed, 2 passed), and so does leaving only
  * entries that read the same in that order (1 failed, 2 passed).
+ *
+ * Mutation probe (docs/specs/listings.md): printing the code of the solution's listing in place of the worksheet's in the
+ * student form (`studentIr` in `src/ir/student.ts`) passes the closed schema and leaks QXSOLPROGRAM into the student IR
+ * and the text layer of write and compact: both rows, the student IR test and the listing's positive control fail (4
+ * failed, 25 passed).
  */
 import {
   cpSync,
@@ -128,6 +133,8 @@ const sentinels = {
     "QXSOLPLOTPOINT",
     "QXSOLPLOTALT",
     "QXSOLWORKTABLE",
+    "QXSOLPROGRAM",
+    "QXSOLCODECAPTION",
     // A number at the solution plot's axis.
     "864.212",
   ],
@@ -153,6 +160,7 @@ const sentinels = {
     "QXGAPWORKCELL",
     "QXGAPWORKTEXT",
     "QXGAPWORKMATH",
+    "QXGAPLISTING",
   ],
 };
 type Kind = keyof typeof sentinels;
@@ -269,6 +277,17 @@ it("write alone holds the canvases", async () => {
     solution: [],
     key: [],
   });
+});
+
+// docs/specs/listings.md: the worksheet's own listing is no answer; every variant but the key prints it.
+it("every variant but the key holds the worksheet's code listing", async () => {
+  const found = await Promise.all(
+    variants.map((variant) => occurrences(pdfOf(variant), ["QZLISTING"])),
+  );
+  const shown = ["QZLISTING in the text layer"];
+  expect(found).toEqual(
+    variants.map((variant) => (variant === "key" ? [] : shown)),
+  );
 });
 
 /**

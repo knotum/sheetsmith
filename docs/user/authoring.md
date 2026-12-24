@@ -37,12 +37,12 @@ optional metadata and defaults.
 Use `problems` for numbered problems. Each has an `id` and `items`, with optional
 `title`, `source` and `given`. Use top-level `items` for a single problem without
 a problem header. Items appear in order; each has one block key: `text`, `heading`,
-`break`, `part`, `figure`, `figures`, `side`, `table`, `note` or `wordbank`.
+`break`, `part`, `figure`, `figures`, `side`, `table`, `note`, `wordbank` or `code`.
 
 A part has `id` and `prompt`, and may have `work`, `solution` and `result`.
 Each part needs a solution unless it owns a gap or has [boxes to tick](#choices-and-truefalse-statements)
 or [pairs to match](#matching). A solution is text or a list of
-`text`, `heading`, `figure`, `figures`, `table` and `note` blocks. Solution blocks
+`text`, `heading`, `figure`, `figures`, `table`, `note` and `code` blocks. Solution blocks
 have no ids or numbers. `result` is a short final answer, highlighted in the solution
 and listed in the key. `answer`, `hints` and `mistakes` are experimental and never
 printed. See [output variants](commands.md#variants).
@@ -129,7 +129,7 @@ headings and given values before it, breaks between its fields instead, and the 
 field moves alone. Only the last field of a part can be `fill`, and none in a side block
 (`schema/misplaced-fill`).
 
-Code listings are not implemented and produce `schema/not-in-this-slice`.
+For code that students only read, use a [code listing](#code-listings).
 
 `max_pages: { write: 2, compact: 1 }` sets the most pages a variant may have, each a
 whole number of at least 1. Leave out the variants without a limit. `check` only
@@ -351,6 +351,69 @@ a page, or a word wider than the box, fails with `layout/oversize`. It cannot st
 a solution. See [tenses](../../fixtures/content/documents/english/tenses/document.yaml) for a complete
 German sheet.
 
+## Code listings
+
+A `code` item prints a program, or its output, for students to read. For rows to write code in, use
+the [work field](#writing-space-and-page-breaks) `code`. A task often needs both, and the changed
+program as a listing in the solution:
+
+```yaml
+- code:
+    language: python
+    caption: Counting laps
+    numbers: true
+    body: |
+      laps = 0
+      for day in range(1, 5):
+          laps = laps + 2 * day
+      print(laps)
+- part:
+    id: change
+    prompt: |
+      Change line 2 so that the program counts six days.
+    work:
+      code: 4
+      starter: |
+        laps = 0
+    solution:
+      - code:
+          caption: The changed program
+          body: |
+            laps = 0
+            for day in range(1, 7):
+                laps = laps + 2 * day
+            print(laps)
+```
+
+**A listing between the parts is printed for students**, in `write` and `compact`, and again in
+`solution`. One in a `solution` is printed there only. `key` prints neither, so add a `result` for
+an entry in the key.
+
+- Write `body: |` and the code below it, indented. Indentation and blank lines are printed as written;
+  blank lines at the end are dropped. Other forms join the lines (`text/folded-scalar`). If the
+  first line of the code is itself indented, write `body: |2` and start every line
+  two spaces further in than `body`: YAML removes these two and keeps the rest.
+- `numbers: true` numbers the lines from 1. Use it when a task says “line 3”.
+- `caption` is inline text above the code.
+- `language` is stored but not printed, and nothing is highlighted.
+- Sheetsmith does not run or check the code. Run it yourself, and compare the output you print.
+
+A listing has 1 to 40 lines (`schema/listing-too-long`) and never splits across pages. Lines are
+never wrapped, as a line break can change what code means. With the default theme, about 70
+characters fit, fewer beside a figure. A longer line fails the build with `layout/oversize`, which
+names the line and how many characters fit.
+
+`body` cannot contain `{{`, `\gap{` or `\gap[`, in a solution either (`lint/gap-in-string`). A gap
+written there by habit would print its answer to students. The price is that some valid code needs
+another form. Write a nested Java array as `{ {1, 2}, {3, 4} }`, with spaces between the braces. An
+f-string with escaped braces cannot be printed, so choose another example. To let students complete
+code, leave the line out and ask for it in a code field.
+
+An `id` is allowed but `[@id]` cannot refer to a listing: name it by its caption. A listing cannot
+stand in a side block, only in the solution of a part there. See
+[schleifen](../../fixtures/content/documents/computing/schleifen/document.yaml) for a complete
+German sheet.
+
 ## Tables to fill in
 
 To put a table right under a prompt, write it as a field of the part's `work`. A `table`
@@ -491,8 +554,8 @@ text and captions in a [side block](figures.md#rows-and-side-blocks), where
 ## References
 
 Write `[@id]` to refer to a problem, part, figure or table, including a later one.
-Ids must be unique across the document; `main` is reserved. Notes are not reference
-targets. Invalid references produce `lint/unknown-reference`.
+Ids must be unique across the document; `main` is reserved. Notes and code listings are
+not reference targets. Invalid references produce `lint/unknown-reference`.
 
 Problems count from 1, parts from a within each problem, and figures and tables
 each from 1 across the document. Labels are stable across variants: for example,

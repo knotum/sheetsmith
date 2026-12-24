@@ -283,7 +283,7 @@
             "items": {
               "$ref": "#/$defs/item"
             },
-            "description": "Blocks and parts in reading order: text, heading, break, part, figure, figures, side, table, note, wordbank. Context between two parts is a text item between them."
+            "description": "Blocks and parts in reading order: text, heading, break, part, figure, figures, side, table, note, wordbank, code. Context between two parts is a text item between them."
           }
         },
         "required": [
@@ -385,7 +385,7 @@
               "description": "Writing space of the part: one field such as { lines: 4 } or { squares: 40mm }, or a list of them. Only the last may be fill."
             },
             "solution": {
-              "description": "The worked solution, shown only in the solution variant: text (solution: |) or a list of text, heading, figure, figures, table and note blocks. Required unless the part has a gap or a choices, truefalse or matching field.",
+              "description": "The worked solution, shown only in the solution variant: text (solution: |) or a list of text, heading, figure, figures, table, note and code blocks. Required unless the part has a gap or a choices, truefalse or matching field.",
               "anyOf": [
                 {
                   "type": "string",
@@ -589,7 +589,7 @@
                         "description": "Writing space of the part: one field such as { lines: 4 } or { squares: 40mm }, or a list of them. Only the last may be fill."
                       },
                       "solution": {
-                        "description": "The worked solution, shown only in the solution variant: text (solution: |) or a list of text, heading, figure, figures, table and note blocks. Required unless the part has a gap or a choices, truefalse or matching field.",
+                        "description": "The worked solution, shown only in the solution variant: text (solution: |) or a list of text, heading, figure, figures, table, note and code blocks. Required unless the part has a gap or a choices, truefalse or matching field.",
                         "anyOf": [
                           {
                             "type": "string",
@@ -815,6 +815,39 @@
           ],
           "additionalProperties": false,
           "description": "A box of words to choose from: { words }. Everything in it is printed for students; it takes nothing from the gaps."
+        },
+        "code": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "$ref": "#/$defs/id"
+            },
+            "language": {
+              "description": "The programming language, such as python: kept for other tools, not printed.",
+              "type": "string",
+              "minLength": 1
+            },
+            "numbers": {
+              "default": false,
+              "description": "true prints a number before each line, from 1. Default false.",
+              "type": "boolean"
+            },
+            "body": {
+              "type": "string",
+              "minLength": 1,
+              "description": "The code, printed as written with its indentation and blank lines: 1 to 40 lines, never wrapped. Write it as a block scalar (body: |). It cannot hold gaps."
+            },
+            "caption": {
+              "description": "The caption above the code (inline text).",
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "body"
+          ],
+          "additionalProperties": false,
+          "description": "Printed code to read: { id, language, body, caption, numbers }; body is required. A listing cannot be referred to."
         }
       },
       "additionalProperties": false,
@@ -868,9 +901,14 @@
           "required": [
             "wordbank"
           ]
+        },
+        {
+          "required": [
+            "code"
+          ]
         }
       ],
-      "description": "A block or part in reading order: text, heading, break, part, figure, figures, side, table, note or wordbank, each as a map with that one key."
+      "description": "A block or part in reading order: text, heading, break, part, figure, figures, side, table, note, wordbank or code, each as a map with that one key."
     },
     "work_field": {
       "type": "object",
@@ -1819,6 +1857,36 @@
           ],
           "additionalProperties": false,
           "description": "A note in a solution: { kind, title, text }, without an id."
+        },
+        "code": {
+          "type": "object",
+          "properties": {
+            "language": {
+              "description": "The programming language, such as python: kept for other tools, not printed.",
+              "type": "string",
+              "minLength": 1
+            },
+            "numbers": {
+              "default": false,
+              "description": "true prints a number before each line, from 1. Default false.",
+              "type": "boolean"
+            },
+            "body": {
+              "type": "string",
+              "minLength": 1,
+              "description": "The code, printed as written with its indentation and blank lines: 1 to 40 lines, never wrapped. Write it as a block scalar (body: |). It cannot hold gaps."
+            },
+            "caption": {
+              "description": "The caption above the code (inline text).",
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "body"
+          ],
+          "additionalProperties": false,
+          "description": "Printed code in a solution: { language, body, caption, numbers }, without an id."
         }
       },
       "additionalProperties": false,
@@ -1852,9 +1920,14 @@
           "required": [
             "note"
           ]
+        },
+        {
+          "required": [
+            "code"
+          ]
         }
       ],
-      "description": "A block of a worked solution: text, heading, figure, figures, table or note. Blocks in a solution take no id and no number."
+      "description": "A block of a worked solution: text, heading, figure, figures, table, note or code. Blocks in a solution take no id and no number."
     },
     "answer": {
       "type": "object",

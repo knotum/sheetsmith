@@ -24,6 +24,7 @@
 #import "table.typ": table-with-caption
 #import "note.typ": note-block
 #import "figure.typ": figure-block, figure-row
+#import "listing.typ": listing-block
 
 /// The prompt with its `printed_label` from the IR ("a)", composed in src/ir/references.ts from the locale's part form)
 /// in the gutter beside its first line. A prompt that starts with a paragraph gets the label at
@@ -185,6 +186,8 @@
     figure-block(entry, theme, at, figure-bytes, space)
   } else if entry.type == "figures" {
     figure-row(entry, theme, at, figure-bytes, space)
+  } else if entry.type == "code" {
+    listing-block(entry, theme, at, space)
   } else {
     not-implemented(entry.type)
   }

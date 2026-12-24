@@ -1,0 +1,90 @@
+# yaml-language-server: $schema=../../../../../schema/document.v1.json
+schema: 1
+kind: worksheet
+lang: de
+title: Eine Schleife lesen und ändern
+subject: computing
+level: { from: 9, to: 10 }
+topic: Schleifen in Python
+duration: 25
+license: MIT
+header_fields: [name, class, date]
+max_pages: { write: 2, compact: 1, solution: 2, key: 1 }
+items:
+  - text: |
+      Eine Läuferin trainiert vier Tage lang. Am ersten Tag läuft sie zwei Runden, danach jeden Tag zwei
+      Runden mehr als am Tag davor. Das Programm zählt ihre Runden zusammen.
+  - code:
+      id: training
+      language: python
+      caption: Programm „Training“
+      numbers: true
+      body: |
+        runden = 0
+
+        for tag in range(1, 5):
+            runden = runden + 2 * tag
+            if runden > 10:
+                print("Tag", tag, "- Ziel erreicht")
+
+        print("Summe:", runden)
+  - part:
+      id: trace
+      prompt: |
+        Verfolge das Programm. Trage für jeden Tag den Wert von `runden` nach Zeile 4 ein und was Zeile 6
+        ausgibt. Gibt sie nichts aus, schreibe einen Strich.
+      work:
+        table:
+          head: [Tag, Runden nach Zeile 4, Ausgabe in Zeile 6]
+          widths: [0.15, 0.35, 0.5]
+          rows:
+            - [Tag 1, '2', '–']
+            - [Tag 2, '{{6}}', '{{–}}']
+            - [Tag 3, '{{12}}', '{{Tag 3 - Ziel erreicht}}']
+            - [Tag 4, '{{20}}', '{{Tag 4 - Ziel erreicht}}']
+  - part:
+      id: output
+      prompt: |
+        Schreibe die vollständige Ausgabe des Programms auf.
+      work: { lines: 3 }
+      solution:
+        - code:
+            caption: Ausgabe
+            body: |
+              Tag 3 - Ziel erreicht
+              Tag 4 - Ziel erreicht
+              Summe: 20
+      result: 'Drei Zeilen: `Tag 3 - Ziel erreicht`, `Tag 4 - Ziel erreicht`, `Summe: 20`'
+  - part:
+      id: change
+      prompt: |
+        Das Programm soll aufhören zu zählen, sobald das Ziel erreicht ist. Die Summe gibt es danach trotzdem
+        noch aus. Schreibe das geänderte Programm auf.
+      work:
+        code: 9
+        language: python
+        starter: |
+          runden = 0
+
+          for tag in range(1, 5):
+      solution:
+        - text: |
+            Der Befehl `break` beendet die Schleife. Er steht im Block von `if`, also so weit eingerückt wie
+            `print` in Zeile 6.
+        - code:
+            language: python
+            caption: Geändertes Programm, neu ist Zeile 7
+            numbers: true
+            body: |
+              runden = 0
+
+              for tag in range(1, 5):
+                  runden = runden + 2 * tag
+                  if runden > 10:
+                      print("Tag", tag, "- Ziel erreicht")
+                      break
+
+              print("Summe:", runden)
+        - text: |
+            Die Ausgabe ist jetzt `Tag 3 - Ziel erreicht` und `Summe: 12`.
+      result: '`break` nach dem `print` im `if`-Block; Ausgabe: `Tag 3 - Ziel erreicht`, `Summe: 12`'

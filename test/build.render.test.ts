@@ -164,7 +164,7 @@ const tableText = (
 };
 /**
  * A text item, a heading, a note (its kind's label, " · " and its title, then its text), a word bank (its label and its
- * entries, row by row), a table ("Table n" and its
+ * entries, row by row), a code listing (its caption, then its lines, each after its number if it has them), a table ("Table n" and its
  * caption above it, then its head and its rows; transposed, each head entry with its values across) or a figure:
  * "Figure n" and its caption below it, a row's captions after its figures.
  */
@@ -185,6 +185,14 @@ const block = (
   if (entry.type === "wordbank") {
     const entries = entry.words.map((word) => inlineText(word, variant));
     return [labels.wordbank ?? "", ...entries];
+  }
+  if (entry.type === "code") {
+    return [
+      entry.caption === undefined ? "" : inlineText(entry.caption, variant),
+      ...entry.body.map((line, index) =>
+        entry.numbers ? `${index + 1} ${line}` : line,
+      ),
+    ];
   }
   if (entry.type === "table") {
     return [
@@ -230,10 +238,16 @@ const item = (
   const modelled = entry.solution?.some(({ type }) => type === "table");
   for (const field of entry.work) {
     const open = field.type === "table" && typeof field.rows === "number";
+    // compact keeps the starter of a code field, without the numbers of its rows.
+    if (variant === "compact" && field.type === "code")
+      lines.push(...(field.starter ?? []));
     if (variant !== "write" && field.type !== "table") continue;
     if (variant === "solution" && open && modelled === true) continue;
     if (field.label !== undefined) lines.push(inlineText(field.label, variant));
     if (field.type === "table") lines.push(...tableText(field, variant));
+    if (field.type === "code")
+      for (let row = 0; row < field.code; row++)
+        lines.push(`${row + 1} ${field.starter?.[row] ?? ""}`);
   }
   if (variant === "solution") {
     lines.push(
@@ -281,12 +295,25 @@ function keyLines(ir: Ir): string[] {
   return lines;
 }
 
-/** The key of `walk`, whose work tables name their answers (docs/specs/key-coverage.md, K-06), written by hand. */
-const walkKey = [
-  "1 a) Distance in m: 1 → 1.5; 3 → 4.5; 4 → 6",
-  "1 b) ten times the speed",
-  "Speed in m/s → Distance in m: 0.8 → 8; 2.0 → 20",
-];
+/** The keys whose work tables name their answers (docs/specs/key-coverage.md, K-06), whole and written by hand. */
+const namedKeys: Partial<Record<string, string[]>> = {
+  walk: [
+    "ANSWER KEY",
+    "Walking at a steady speed",
+    "1 a) Distance in m: 1 → 1.5; 3 → 4.5; 4 → 6",
+    "1 b) ten times the speed",
+    "Speed in m/s → Distance in m: 0.8 → 8; 2.0 → 20",
+  ],
+  schleifen: [
+    "LÖSUNGSSCHLÜSSEL",
+    "Eine Schleife lesen und ändern",
+    "a) Tag 2: Runden nach Zeile 4 → 6; Ausgabe in Zeile 6 → –",
+    "Tag 3: Runden nach Zeile 4 → 12; Ausgabe in Zeile 6 → Tag 3 - Ziel erreicht",
+    "Tag 4: Runden nach Zeile 4 → 20; Ausgabe in Zeile 6 → Tag 4 - Ziel erreicht",
+    "b) Drei Zeilen: Tag 3 - Ziel erreicht, Tag 4 - Ziel erreicht, Summe: 20",
+    "c) break nach dem print im if-Block; Ausgabe: Tag 3 - Ziel erreicht, Summe: 12",
+  ],
+};
 
 function expected(ir: Ir, variant: Variant): string {
   const { meta, labels } = ir;
@@ -329,6 +356,7 @@ const rendered = [
   "slit",
   "walk",
   "tenses",
+  "schleifen",
 ];
 
 it.each([
@@ -344,15 +372,55 @@ it.each([
     const ir = JSON.parse(
       readFileSync(path.join(root, "build", slug, "ir.json"), "utf8"),
     ) as Ir;
-    const wanted =
-      slug === "walk" && variant === "key"
-        ? ["ANSWER KEY", ir.meta.title, ...walkKey].join("\n")
-        : expected(ir, variant);
+    const named = variant === "key" ? namedKeys[slug] : undefined;
+    const wanted = named?.join("\n") ?? expected(ir, variant);
     expect(words(await bodyText(output?.pdf ?? "", margin))).toEqual(
       words(wanted),
     );
   },
 );
+
+// docs/specs/listings.md: words alone show neither indentation nor blank lines, so the places of the code do. In the
+// worksheet's listing, line 4 is indented by four spaces, line 6 by eight; lines 2 and 7 are blank.
+it("schleifen, write: a listing keeps its indentation and its blank lines", async () => {
+  const output = report.outputs.find(
+    ({ slug, variant }) => slug === "schleifen" && variant === "write",
+  );
+  const runs = (await textRuns(output?.pdf ?? "")).filter(
+    ({ page }) => page === 1,
+  );
+  const line = (start: string) => {
+    const run = runs.find(({ str }) => str.trimStart().startsWith(start));
+    if (run === undefined) throw new Error(`no line ${start}`);
+    const { str, x, y, width } = run;
+    const character = width / str.length;
+    const indent = str.length - str.trimStart().length;
+    return { x: x + indent * character, y, character };
+  };
+  const first = line("runden = 0");
+  const pitch = first.y - line("for tag").y;
+  const placed = [
+    "for tag",
+    "runden = runden",
+    "if runden",
+    'print("Tag"',
+    'print("Summe:"',
+  ].map((start) => {
+    const { x, y } = line(start);
+    return [
+      Number(((x - first.x) / first.character).toFixed(1)),
+      Number(((2 * (first.y - y)) / pitch).toFixed(1)),
+    ];
+  });
+  // Characters from the left edge, lines below the first.
+  expect(placed).toEqual([
+    [0, 2],
+    [4, 3],
+    [4, 4],
+    [8, 5],
+    [0, 7],
+  ]);
+});
 
 // The footer of spring on every page: the credits line "{license} · {authors}" with the config's licence and the
 // document's authors, the variant's name only in solution and key (spec: _Output variants_), the stamp
@@ -1015,6 +1083,25 @@ it("an oversize part or gap fails with layout/oversize at its place", async () =
       message: `a gap 300 mm wide runs off the right edge of the page in ${variant ?? ""}`,
       at: `documents/physics/widegap/document.yaml:${at ?? ""}`,
     })),
+    // Code listings (docs/specs/listings.md): the tall one at its map, a wide line at that line of the file.
+    ...["write", "compact", "solution"].flatMap((variant) =>
+      [
+        ["20:7", "^the code listing is taller than a page"],
+        ["17:9", '^line 3 of the code listing "sum" is'],
+        ...(variant === "solution"
+          ? [
+              ["30:15", "^line 1 of the code listing is"],
+              ["46:21", "^line 1 of the code listing is"],
+            ]
+          : []),
+      ].map(([at, message]) => ({
+        code: "layout/oversize",
+        message: expect.stringMatching(
+          new RegExp(`${message ?? ""}.* in ${variant}$`),
+        ) as string,
+        at: `documents/physics/widelisting/document.yaml:${at ?? ""}`,
+      })),
+    ),
     // Pairs to match (docs/specs/matching.md), in every variant that draws them; the candidate by its printed letter,
     // at its text in the third pair.
     ...["write", "compact", "solution"].flatMap((variant) =>
@@ -1114,6 +1201,7 @@ it("an oversize part or gap fails with layout/oversize at its place", async () =
     "widecode, key",
     "widegap, solution",
     "widegap, key",
+    "widelisting, key",
     "widematch, key",
     "wideplot, key",
     "wideword, key",

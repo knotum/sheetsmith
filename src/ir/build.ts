@@ -75,6 +75,7 @@ import type {
   SolutionFigure,
   SolutionItem,
 } from "../schema/items.ts";
+import { listingLines, type SolutionListing } from "../schema/listing.ts";
 import { linePath, pairOf, type Plot } from "../schema/plot.ts";
 import type { SolutionNote } from "../schema/note.ts";
 import {
@@ -471,6 +472,12 @@ class IrBuilder {
     if ("wordbank" in item) {
       return this.wordbank(item.wordbank, [...at, "wordbank"]);
     }
+    if ("code" in item) {
+      return {
+        ...this.listing(item.code, [...at, "code"], gaps),
+        ...optional("id", item.code.id),
+      };
+    }
     return this.numberedFigure(item.figure, [...at, "figure"], gaps);
   }
 
@@ -819,6 +826,9 @@ class IrBuilder {
       if ("note" in item) {
         return this.note(item.note, [...itemAt, "note"], gaps);
       }
+      if ("code" in item) {
+        return this.listing(item.code, [...itemAt, "code"], gaps);
+      }
       if ("figures" in item) {
         return {
           type: "figures",
@@ -914,6 +924,43 @@ class IrBuilder {
       ),
       text: this.textOf(note.text, [...at, "text"], gaps),
     };
+  }
+
+  /** The keys every listing has (docs/specs/listings.md); `gaps` owns or refuses the gaps of its caption. */
+  private listing(
+    listing: SolutionListing,
+    at: Path,
+    gaps: GapPolicy,
+  ): Extract<IrSolutionItem, { type: "code" }> {
+    this.refuseFoldedCode([...at, "body"]);
+    return {
+      type: "code",
+      ...optional("language", listing.language),
+      body: listingLines(listing.body),
+      ...optional(
+        "caption",
+        listing.caption &&
+          this.inlineOf(listing.caption, [...at, "caption"], gaps),
+      ),
+      numbers: listing.numbers,
+    };
+  }
+
+  /** Reports the second line of the code at `at` unless its YAML style keeps line breaks (C-09): the code would change. */
+  private refuseFoldedCode(at: Path): void {
+    const node = scalarAt(this.yaml, at);
+    const [, second] = (
+      (node && foldedLines(node, this.yaml.source)) ??
+      []
+    ).filter(({ text }) => text.trim() !== "");
+    if (second === undefined) return;
+    this.diagnostics.push({
+      code: "text/folded-scalar",
+      message:
+        "outside a literal block scalar, YAML joins this line of code to the one before",
+      hint: "Write the code in a literal block scalar: body: | and the code on the following lines, indented. Only there do line breaks and indentation stay.",
+      location: this.yaml.locate(second.start + second.text.search(/\S/)),
+    });
   }
 
   /** A numbered figure: an item, or one of a row or a side block. */

@@ -175,7 +175,7 @@ const LINE_CONSTRUCTS: readonly LineConstruct[] = [
     pattern: /^\s*(?:```|~~~)/,
     code: "text/code-block",
     message: "a fenced code block is not part of the text grammar",
-    hint: "Inline code is one backtick on each side: `x`. Code listings come with the code block (slice C1 of docs/specs/core.md).",
+    hint: "Inline code is one backtick on each side: `x`. Code on lines of its own goes in a code item.",
   },
   {
     // A line that starts with a bar, or a delimiter row such as `--- | :-:`.

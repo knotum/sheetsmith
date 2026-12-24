@@ -9,7 +9,8 @@ hairline between problems and the mark of a result with formulas.
 [Tables to fill in](../specs/tables.md) covers the table of a part's work and empty cells.
 [Canvases](../specs/canvas.md) covers the axes and images that students draw on,
 [matching](../specs/matching.md) the pairs that they match,
-and [word banks](../specs/wordbank.md) the words that they choose from.
+[word banks](../specs/wordbank.md) the words that they choose from,
+and [code listings](../specs/listings.md) the programs that they read.
 [Testing](../testing.md) describes the checks. This page describes the implemented
 pipeline, not a separate contract.
 
@@ -169,8 +170,8 @@ identical PDF bytes; the render suite checks this.
 ## Current limits
 
 Only `worksheet` documents and the seven CLI commands `setup`, `new`, `list`, `check`, `build`,
-`watch` and `handout` are implemented. Code listings,
-theme functions and publishing remain planned work. Among blocks, layout checks find words and
-formulas wider than their room in table cells, side blocks and word banks, not in figure row
-captions. PDF/UA-1 validation with veraPDF and visual review are manual checks; see
+`watch` and `handout` are implemented. Theme functions and publishing remain planned work. Among
+blocks, layout checks find words and formulas wider than their room in table cells, side blocks
+and word banks, and lines of code listings, not in the captions of figure rows or listings.
+PDF/UA-1 validation with veraPDF and visual review are manual checks; see
 [test coverage](../testing.md#test-contract).

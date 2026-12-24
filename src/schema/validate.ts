@@ -73,6 +73,7 @@ export function locatePath(
  * Places a path of the YAML file `file` (the config, or a document) for an error found after the file was checked, such
  * as a build's: the file is loaded once, on the first error; should it no longer load, the error is placed at its start.
  * Such a path comes from the IR, whose `work` is always a list: a single field written as a map is found without index.
+ * The `body` of a listing is a list of lines there: line n is found in the author's string (`locateLine`).
  */
 export function placeIn(file: string): (at: Path) => SourceLocation {
   let yaml: YamlResult | undefined;
@@ -81,8 +82,24 @@ export function placeIn(file: string): (at: Path) => SourceLocation {
     if (!yaml.ok) return { file, line: 1, column: 1 };
     const field = at.indexOf("work") + 1;
     const single = field > 0 && isMap(nodeAt(yaml.yaml, at.slice(0, field)));
-    return locatePath(yaml.yaml, single ? at.toSpliced(field, 1) : at);
+    const path = single ? at.toSpliced(field, 1) : at;
+    const line = path.at(-1);
+    return path.at(-2) === "body" && typeof line === "number"
+      ? locateLine(yaml.yaml, path.slice(0, -1), line)
+      : locatePath(yaml.yaml, path);
   };
+}
+
+/** The place of the first character after the indentation of line `line` (from 0) in the string value at `path`. */
+function locateLine(yaml: YamlFile, path: Path, line: number): SourceLocation {
+  const value = scalarAt(yaml, path)?.value;
+  const lines = typeof value === "string" ? value.split("\n") : [];
+  const before = lines.slice(0, line).join("\n").length + (line > 0 ? 1 : 0);
+  return locateInValue(
+    yaml,
+    path,
+    before + Math.max(0, (lines[line] ?? "").search(/\S/)),
+  );
 }
 
 /**
