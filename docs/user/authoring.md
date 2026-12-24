@@ -12,7 +12,8 @@ Keep one document at `documents/<subject>/<slug>/document.yaml` and a
 without exactly `document.yaml`, is an error. The document's `subject` must match
 its subject folder and a config subject key.
 
-See the [minimal config](index.md#create-a-content-folder) for a working example.
+[`sheetsmith new`](commands.md#create-a-worksheet) creates both files. See the
+[minimal config](index.md#what-the-command-created) for a working example.
 
 `tool` must match the installed Sheetsmith version. Optional defaults include
 `theme`, `lang`, `paper`, `license`, `header_fields`, `suffixes` and `publish`.

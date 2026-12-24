@@ -1,8 +1,45 @@
 # Commands and output
 
 Run the examples from the tool checkout after the [quickstart setup](../../README.md#quickstart).
-`pnpm sheetsmith --help` lists the implemented commands: `setup`, `check` and `build`.
+`pnpm sheetsmith --help` lists the implemented commands: `setup`, `new`, `check` and `build`.
 There is no publishing command yet.
+
+## Create a worksheet
+
+```sh
+pnpm sheetsmith new maths/class-trip --root ../my-sheets
+pnpm sheetsmith new maths/ausflug --root ../my-sheets --lang de --title 'Ausflug ins Museum'
+```
+
+`new <subject>/<slug>` writes `documents/<subject>/<slug>/document.yaml`: a complete sample
+worksheet to edit. It then prints the `check` and `build` commands to run next. Both names use
+lower-case letters a-z, digits and single hyphens, and start with a letter.
+
+| Option | Effect |
+| --- | --- |
+| `--root <dir>` | Selects the content root, or the folder for a new one |
+| `--lang de\|en` | Language of the sample. Default: the config's `lang`, or `en` in a new root |
+| `--title <text>` | Replaces the sample's title. Write `--title='-5 degrees'` if it starts with a hyphen |
+
+**In a content root,** found as for `check`, the command adds the document and leaves the config
+alone. A subject that the config lacks, or has no name for in that language, is an error. Its hint
+gives the exact line to put under `subjects`.
+
+**Without a content root,** it also writes a `sheetsmith.config.yaml` with the tool version, the
+language and the subject. This needs one of two things:
+
+- `--root` with a folder that is new, or has no `documents`, `build` or `sheetsmith.config.yaml`
+  yet. Other files in it stay as they are.
+- An empty current folder. Hidden entries such as `.git` do not count.
+
+A new root cannot lie inside another content root. In the Sheetsmith checkout it can only be a
+folder below the ignored `build/`, such as `build/lab`, not `build/` itself. `pnpm sheetsmith`
+runs from the checkout, so there you need `--root`.
+
+`documents` and the subject folder must be real folders. `new` refuses symbolic links there, although
+`check` and `build` follow a linked `documents`.
+
+`new` never replaces a file. If it fails, it removes the files and folders it had just created.
 
 ## Check content
 

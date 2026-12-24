@@ -12,7 +12,7 @@ import { buildIr, documentDefaults } from "../ir/build.ts";
 import type { Ir } from "../ir/schema.ts";
 import { documentSchema, type PageBudget } from "../schema/document.ts";
 import { validate, type Validated } from "../schema/validate.ts";
-import { loadYamlFile } from "../yaml/load.ts";
+import { loadYaml, loadYamlFile, type YamlResult } from "../yaml/load.ts";
 import { lintDocument, missingSolutions, type LintContext } from "./lint.ts";
 import { normalise } from "./normalise.ts";
 
@@ -33,7 +33,23 @@ export function loadDocument(
   file: string,
   context: DocumentContext = {},
 ): Validated<LoadedDocument> {
-  const loaded = loadYamlFile(file);
+  return loadParsed(file, loadYamlFile(file), context);
+}
+
+/** The same for a document with the text `source` that is not written yet; `file` is where it will lie. */
+export function loadDocumentSource(
+  file: string,
+  source: string,
+  context: DocumentContext,
+): Validated<LoadedDocument> {
+  return loadParsed(file, loadYaml(file, source), context);
+}
+
+function loadParsed(
+  file: string,
+  loaded: YamlResult,
+  context: DocumentContext,
+): Validated<LoadedDocument> {
   if (!loaded.ok) return loaded;
   const validated = validate(documentSchema, loaded.yaml, "schema");
   if (!validated.ok) return validated;

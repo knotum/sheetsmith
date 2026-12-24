@@ -5,6 +5,7 @@
 import { SheetsmithError } from "../errors.ts";
 import { build } from "./build.ts";
 import { check } from "./check.ts";
+import { newDocument } from "./new.ts";
 import { formatDiagnostic } from "./report.ts";
 import { setup } from "./setup.ts";
 import { UsageError } from "./usage.ts";
@@ -25,6 +26,13 @@ const COMMANDS: Readonly<Record<string, Command>> = {
     },
     usage: "setup",
     summary: "Download, verify and cache the pinned Typst",
+  },
+  new: {
+    run: (args) => newDocument(args),
+    usage:
+      "new <subject>/<slug> [--root <dir>] [--lang de|en] [--title <text>]",
+    summary:
+      "Create a sample worksheet to edit, and the config if --root is a new content root or the current folder is empty",
   },
   check: {
     run: (args) => check(args),

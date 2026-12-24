@@ -33,6 +33,10 @@ The runner uses only the release in [toolchain.json](../../toolchain.json).
 `setup` verifies its SHA-256 before extraction and caches it in `.cache/`.
 Typst runs without network access and uses packages in `vendor/`.
 
+`new` takes its starter from [starter.ts](../../src/new/starter.ts) and runs the same
+document check on it before [create.ts](../../src/new/create.ts) writes the first file.
+The reasons are in the [authoring specification](../specs/authoring.md).
+
 ## Student output
 
 `write` and `compact` receive `ir.student.json`. The projection strips solutions,
@@ -142,7 +146,7 @@ identical PDF bytes; the render suite checks this.
 
 ## Current limits
 
-Only `worksheet` documents and the three CLI commands `setup`, `check` and `build`
+Only `worksheet` documents and the four CLI commands `setup`, `new`, `check` and `build`
 are implemented. Code listings, word banks, open tables, canvas and matching fields,
 theme functions and publishing remain planned work. Layout checks find words and formulas
 wider than their column in table cells and side blocks only, not in figure row

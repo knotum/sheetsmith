@@ -112,6 +112,9 @@ below are in the experimental [`specs/lab.md`](specs/lab.md).
   changes the `tool:` line of `fixtures/content/`, of each `fixtures/render/*/` and of each
   `fixtures/invalid/config/*/` in the same commit (`fixtures/invalid/config/tool-version/` excepted, which pins
   another version on purpose).
+  - **New worksheets** (`test/new.test.ts`): `sheetsmith new` in temporary folders. Titles that YAML could misread come
+    back unchanged from a clean check, an existing config keeps its text and language, and every refusal, and a write
+    that fails halfway, leaves the folder as it was.
   - **Text grammar** (`src/text/parse.test.ts`): one `test.each` table with a row per construct of the spec's
     grammar table, per escape (every ASCII punctuation character) and per inline-only rule, and one with every
     `text/*` error at its offset in the loaded value, with a hint. The expected trees are written by hand. Where such
@@ -322,6 +325,9 @@ below are in the experimental [`specs/lab.md`](specs/lab.md).
     without them, and does not leave them on a page of their own. After a long run of short texts (L-20), only the last
     ones move to page 2 with a part, whose options (`compact`) or `fill` field (`write`) stay with it. That no hairline
     opens a page after a `fill` field or a `break`, and that the field shows no seam at its minimum, is checked by hand.
+  - **New worksheets** (`test/new.render.test.ts`): the English and German samples of `sheetsmith new`, created in a
+    fresh folder with a space in its path, build in every variant on one page of A4 and Letter. No answer is in the
+    student copies or the student IR, and the solution and key show theirs.
   - **Leak test** (`test/leak.render.test.ts`): `fixtures/render/leak/` is a document whose solution, result,
     answer, hints and mistakes carry sentinel words (`QX…`). Each variant's PDF must contain none of those it may not
     show (spec: _Rules of the arc_) - not in the text layer (pdf.js through the fonts' ToUnicode maps, whitespace
@@ -382,6 +388,7 @@ What users rely on, and what costs rights or data when wrong:
 | A part's result stays with the end of its solution | Render: page position |
 | Gap sizes and the gap line pitch | Render: layout markers |
 | Theme switch restyles text and figures | Render: staged SVG and font checks |
+| `sheetsmith new` creates a worksheet that builds, or changes nothing | Logic: temporary folders; Render: both samples |
 | The pinned runner never uses another Typst | Logic |
 | One writer per content root: overlapping commands never damage a build, a crash does not block the next command, and a lock that may be held is never removed | Logic: a second process; render: overlapping builds |
 
