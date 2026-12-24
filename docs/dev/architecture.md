@@ -58,8 +58,9 @@ and what a new kind of field needs.
 results, answer specs, hints, mistakes, gap answers, the `correct` of options and
 statements and the `match` of [prompts to match](../specs/matching.md) before rendering. Text gaps
 keep their widths; formulas with gaps keep only `tex_blank`, containing numbered
-slots, plus gap widths. Equation alt text uses this blank LaTeX in student PDFs
-and answer-bearing LaTeX in solution and key.
+slots, plus gap widths. Equation alt text uses this blank LaTeX in student PDFs,
+with each slot [replaced by the gap label](../specs/blanks.md), and answer-bearing LaTeX
+in solution and key.
 
 The document's `params` and free `meta` stay out as well. No template reads them, and a
 named value can be the answer to a part. The student schema is closed and rejects both.

@@ -27,6 +27,8 @@
     message: "sheetsmith: the " + mode + " variant needs the " + (if student { "student" } else { "full" }) + " IR",
   )
   let meta = ir.meta
+  // What a gap to fill in is called in the tagged PDF (gaps.typ). It goes with the theme, which every text has.
+  let theme = (..theme, gap-label: "[" + ir.labels.gap + "]")
   let (lang, ..rest) = meta.lang.split("-")
   let region = rest.find(part => part.len() == 2)
 

@@ -75,6 +75,12 @@ contain gaps either (`lint/gap-in-solution`), nor can the caption of a figure in
 [pairs to match](authoring.md#matching) (`lint/gap-in-matching`) or the entries of a
 [word bank](authoring.md#word-bank) (`lint/gap-in-wordbank`).
 
+A tagged student PDF holds the alt text `[blank]`, or `[Lücke]` in a German document, at the place of each gap:
+`$A(t) = \gap{2t + 4}$` has the alt text `A(t) = [blank]`. You write nothing for it, and it is not printed.
+This was checked in the PDF's tags, not with a screen reader.
+Space without a set answer, such as a table cell `''` or writing lines, has no such label. See the
+[specification](../specs/blanks.md) for its limits.
+
 Plain string fields such as titles, topics, tags, authors, figure alt text and
 source credits are printed as written. Gap syntax there produces
 `lint/gap-in-string`. Keep answers out of these fields, especially alt text and

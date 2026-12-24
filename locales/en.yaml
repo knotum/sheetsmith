@@ -26,6 +26,8 @@ choice:
   empty: Empty box
   crossed: Crossed box
 wordbank: Word bank
+# The alt text of a gap to fill in, in square brackets: "[blank]". It is in the tagged student PDF, not printed.
+gap: blank
 given: Given
 page: Page
 decimal: "."

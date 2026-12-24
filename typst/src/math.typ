@@ -12,7 +12,8 @@
 // Which form is drawn follows from the data (E-07): the full IR (solution, key) has `tex`, with each gap's answer in
 // \gapanswer; the student IR (write, compact) has only `tex_blank` for a formula with gaps, with each gap as
 // \gapslot{n}, and the gaps' widths. The form drawn is also the equation's alt text (PDF/UA-1 wants one on every
-// equation; spec: Gaps, Alt text), so a student PDF holds no answer there either.
+// equation; spec: Gaps, Alt text), so a student PDF holds no answer there either. Its slots are named there in the
+// document's language, "[blank]" (docs/specs/blanks.md).
 
 #import "gaps.typ": math-answer, math-slot
 
@@ -20,8 +21,8 @@
 
 /// mitex's output for `tex`, evaluated as an equation, with the gap carriers bound to Sheetsmith's own drawing:
 /// `\gapslot{n}` arrives as a call of the slot carrier with its prefix and n, `\gapanswer{…}` as a call of the answer
-/// carrier with the answer as maths. `gaps` are the formula's gaps, whose widths the slots take.
-#let equation(tex, gaps, theme, block) = {
+/// carrier with the answer as maths. `gaps` are the formula's gaps, whose widths the slots take; `alt` is its alt text.
+#let equation(tex, gaps, theme, block, alt) = {
   import config.package: mitex-convert, mitex-scope
   let carriers = config.gaps
   let slot(path, ..rest) = {
@@ -35,14 +36,21 @@
   scope.insert(carriers.slot.function, slot)
   scope.insert(carriers.answer.function, body => math-answer(body, theme))
   let code = mitex-convert(config.macros + tex, mode: "math")
-  math.equation(block: block, alt: tex, eval("$" + code + "$", scope: scope))
+  math.equation(block: block, alt: alt, eval("$" + code + "$", scope: scope))
 }
+
+/// `tex-blank` with every slot as the gap's label. A control symbol is read as a whole, so the letters after a line break
+/// (`\\gapslot{1}`) stay, as for the normaliser (`controlWord` in src/math/latex.ts).
+#let blank-alt(tex-blank, theme) = tex-blank.replace(
+  regex("\\\\[^A-Za-z]|\\\\gapslot\\{[0-9]+\\}"),
+  found => if found.text.starts-with("\\gapslot") { theme.gap-label } else { found.text },
+)
 
 /// One formula from the fields of its node (or a key's answer, `(tex: …)`); `block` for display math.
 #let formula(node, theme, block: false) = {
   if "tex" in node {
-    equation(node.tex, node.at("gaps", default: ()), theme, block)
+    equation(node.tex, node.at("gaps", default: ()), theme, block, node.tex)
   } else {
-    equation(node.tex_blank, node.gaps, theme, block)
+    equation(node.tex_blank, node.gaps, theme, block, blank-alt(node.tex_blank, theme))
   }
 }

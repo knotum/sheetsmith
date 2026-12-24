@@ -26,6 +26,8 @@ choice:
   empty: Leeres Kästchen
   crossed: Angekreuztes Kästchen
 wordbank: Wortkasten
+# The alt text of a gap to fill in, in square brackets: "[Lücke]". It is in the tagged student PDF, not printed.
+gap: Lücke
 given: Gegeben
 page: Seite
 decimal: ","

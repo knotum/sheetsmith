@@ -480,7 +480,7 @@ function documentOf<
       labels: z
         .record(z.string(), z.string())
         .describe(
-          "The fixed strings the document prints, by dotted locale key (page, variant.solution, note.rule, …) from locales/<lang>.yaml, and subject: the subject's name in the document's language.",
+          "The fixed strings of the document's language, by dotted locale key (page, variant.solution, note.rule, …) from locales/<lang>.yaml, and subject: the subject's name in that language. Not every string is printed: some, such as gap, are only used in alt text.",
         ),
       problems: z.array(problem).min(1),
     })

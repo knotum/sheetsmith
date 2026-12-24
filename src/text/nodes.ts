@@ -85,7 +85,7 @@ const tex = without(
 /** The formula with each gap as its slot, `\gapslot{n}` for the gap at index n - 1 of `gaps`. */
 const texBlank = without(
   ANSWER_COMMAND,
-  "The formula with each gap replaced by \\gapslot{n}, n counting the gaps from 1; the equation's alt text in the write and compact variants.",
+  "The formula with each gap replaced by \\gapslot{n}, n counting the gaps from 1. In the write and compact variants the equation's alt text is this LaTeX with each slot replaced by the gap label of the document's language, such as [blank].",
 );
 
 /** One gap of a formula: its answer (LaTeX), its width, its owner. */

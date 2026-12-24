@@ -8,7 +8,8 @@
  * the slots and its `gaps`, owned or refused by the field's gap policy.
  *
  * The normalised LaTeX is also the equation's alt text in the PDF (spec: _Gaps_, "Alt text"; PDF/UA-1 wants one on
- * every equation): `tex_blank` in `write` and `compact`, `tex` otherwise; the renderer sets it as the equation's `alt`.
+ * every equation): `tex` in `solution` and `key`; in `write` and `compact` `tex_blank`, in which the
+ * renderer names each slot in the document's language (docs/specs/blanks.md).
  */
 import type { FormulaHandler } from "../text/syntax.ts";
 import { resolveGaps } from "./gaps.ts";

@@ -36,7 +36,7 @@
 
 #import "tokens.typ": paint, rule, size
 #import "text.typ": inline-text
-#import "gaps.typ": gap-width, highlighted, marked
+#import "gaps.typ": gap-area, gap-width, highlighted, marked
 #import "markers.typ": piece-marker, unit
 
 /// Whether the cell `root` is exactly one text gap: an empty cell to fill in.
@@ -53,11 +53,11 @@
     return box(height: calc.max(height, needed), align(horizon, answer))
   }
   let width = gap-width(if node.width == "line" { "s" } else { node.width }, theme)
-  box(width: calc.min(width, region.width), height: height, marked("text"))
+  box(width: calc.min(width, region.width), height: height, marked("text") + gap-area(theme))
 })
 
 /// A cell that stays empty, at least `height` high and as wide as a gap of the size class `s`, at most the column's. It is
-/// no gap: it has no markers and no answer.
+/// no gap: it has no markers, no answer and no label (docs/specs/blanks.md).
 #let blank-cell(theme, height) = layout(region => box(
   width: calc.min(gap-width("s", theme), region.width),
   height: height,

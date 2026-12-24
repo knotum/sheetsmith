@@ -233,7 +233,7 @@
           "additionalProperties": {
             "type": "string"
           },
-          "description": "The fixed strings the document prints, by dotted locale key (page, variant.solution, note.rule, …) from locales/<lang>.yaml, and subject: the subject's name in the document's language."
+          "description": "The fixed strings of the document's language, by dotted locale key (page, variant.solution, note.rule, …) from locales/<lang>.yaml, and subject: the subject's name in that language. Not every string is printed: some, such as gap, are only used in alt text."
         },
         "problems": {
           "minItems": 1,
@@ -846,7 +846,7 @@
           "additionalProperties": {
             "type": "string"
           },
-          "description": "The fixed strings the document prints, by dotted locale key (page, variant.solution, note.rule, …) from locales/<lang>.yaml, and subject: the subject's name in the document's language."
+          "description": "The fixed strings of the document's language, by dotted locale key (page, variant.solution, note.rule, …) from locales/<lang>.yaml, and subject: the subject's name in that language. Not every string is printed: some, such as gap, are only used in alt text."
         },
         "problems": {
           "minItems": 1,
@@ -1334,7 +1334,7 @@
                   "tex_blank": {
                     "type": "string",
                     "pattern": "^(?:[^\\\\]|\\\\[^A-Za-z]|\\\\(?!(?:gap(?:answer)?)(?![A-Za-z]))[A-Za-z]+(?![A-Za-z]))+$",
-                    "description": "The formula with each gap replaced by \\gapslot{n}, n counting the gaps from 1; the equation's alt text in the write and compact variants."
+                    "description": "The formula with each gap replaced by \\gapslot{n}, n counting the gaps from 1. In the write and compact variants the equation's alt text is this LaTeX with each slot replaced by the gap label of the document's language, such as [blank]."
                   },
                   "gaps": {
                     "minItems": 1,
@@ -1497,7 +1497,7 @@
             "tex_blank": {
               "type": "string",
               "pattern": "^(?:[^\\\\]|\\\\[^A-Za-z]|\\\\(?!(?:gap(?:answer)?)(?![A-Za-z]))[A-Za-z]+(?![A-Za-z]))+$",
-              "description": "The formula with each gap replaced by \\gapslot{n}, n counting the gaps from 1; the equation's alt text in the write and compact variants."
+              "description": "The formula with each gap replaced by \\gapslot{n}, n counting the gaps from 1. In the write and compact variants the equation's alt text is this LaTeX with each slot replaced by the gap label of the document's language, such as [blank]."
             },
             "gaps": {
               "minItems": 1,
@@ -3511,7 +3511,7 @@
                   "tex_blank": {
                     "type": "string",
                     "pattern": "^(?:[^\\\\]|\\\\[^A-Za-z]|\\\\(?!(?:gap(?:answer)?)(?![A-Za-z]))[A-Za-z]+(?![A-Za-z]))+$",
-                    "description": "The formula with each gap replaced by \\gapslot{n}, n counting the gaps from 1; the equation's alt text in the write and compact variants."
+                    "description": "The formula with each gap replaced by \\gapslot{n}, n counting the gaps from 1. In the write and compact variants the equation's alt text is this LaTeX with each slot replaced by the gap label of the document's language, such as [blank]."
                   },
                   "gaps": {
                     "minItems": 1,
@@ -3674,7 +3674,7 @@
             "tex_blank": {
               "type": "string",
               "pattern": "^(?:[^\\\\]|\\\\[^A-Za-z]|\\\\(?!(?:gap(?:answer)?)(?![A-Za-z]))[A-Za-z]+(?![A-Za-z]))+$",
-              "description": "The formula with each gap replaced by \\gapslot{n}, n counting the gaps from 1; the equation's alt text in the write and compact variants."
+              "description": "The formula with each gap replaced by \\gapslot{n}, n counting the gaps from 1. In the write and compact variants the equation's alt text is this LaTeX with each slot replaced by the gap label of the document's language, such as [blank]."
             },
             "gaps": {
               "minItems": 1,
