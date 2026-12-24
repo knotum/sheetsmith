@@ -22,9 +22,10 @@ This repository is public. The maintainer is the owner in `.github/CODEOWNERS`.
 
 ## Read when relevant
 
-- **Documentation** — follow the [writing guide](docs/dev/writing.md). See the [authoring guide](docs/user/authoring.md),
-  [CLI guide](docs/user/commands.md) or [developer context](docs/dev/architecture.md). Keep the README focused on
-  setup, a working fixture quickstart, output variants and links. Maintain details in `docs/user/` and `docs/dev/`;
+- **Documentation** — follow the [writing guide](docs/dev/writing.md). See the
+  [authoring guide](docs/public/authoring.md), [CLI guide](docs/public/commands.md) or
+  [developer context](docs/dev/architecture.md). Keep the README focused on setup, a working fixture
+  quickstart, output variants and links. Maintain details in `docs/public/` and `docs/dev/`;
   update the relevant guide with the behaviour change. Verify examples, links and anchors.
 - **Variants and gaps** — check the [leak rules](docs/specs/core.md#rules-of-the-arc) for each variant.
   Strip answers in the [student IR](docs/specs/core.md#ir-v1) before rendering. Changes to variant logic,

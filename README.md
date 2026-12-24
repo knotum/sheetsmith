@@ -54,15 +54,15 @@ one question looks like this:
 ```
 
 The student gets three lines to write on in `pendulum.pdf`. The worked answer
-appears in `pendulum-solution.pdf`. [Build your first worksheet](docs/user/index.md)
+appears in `pendulum-solution.pdf`. [Build your first worksheet](docs/public/index.md)
 in a separate folder.
 
 ## Documentation
 
-- [Authoring](docs/user/authoring.md): documents, tables, notes and references.
-- [Text, math and gaps](docs/user/text-math.md): supported syntax and answer handling.
-- [Figures](docs/user/figures.md): images, figure rows and theme styling.
-- [Commands and output](docs/user/commands.md): options, diagnostics and PDF behaviour.
+- [Authoring](docs/public/authoring.md): documents, tables, notes and references.
+- [Text, math and gaps](docs/public/text-math.md): supported syntax and answer handling.
+- [Figures](docs/public/figures.md): images, figure rows and theme styling.
+- [Commands and output](docs/public/commands.md): options, diagnostics and PDF behaviour.
 - [Developer context](docs/dev/architecture.md): rendering, themes, locales and limitations.
 - [Core specification](docs/specs/core.md): design decisions and planned slices.
 
