@@ -73,6 +73,11 @@
  * Mutation probe (docs/specs/tables.md): adding the answer of a work table's text gap after the gap in the student form
  * (`workField` in `src/ir/student.ts`) keeps every gap and leaks QXGAPWORKCELL and QXGAPWORKTEXT into the student IR and
  * the text layer of write and compact: both rows and the student IR test fail (3 failed, 19 passed).
+ *
+ * Mutation probe (docs/specs/canvas.md): drawing the solution's plot in the canvas of the same part in the student form
+ * (`part` in `src/ir/student.ts`) passes the closed schema and leaks its labels, its number and its alt text into the
+ * student IR and write: the write row, the student IR test and the canvas test fail (3 failed, 20 passed). compact, which
+ * prints no canvas, passes.
  */
 import {
   cpSync,
@@ -233,6 +238,26 @@ it("the same searches find the sentinels where they belong", async () => {
       sentinels.gaps.map((text) => `${text} in the text layer`),
     ),
   );
+});
+
+// docs/specs/canvas.md: a canvas with its label and alt text is printed in write and in no other variant.
+it("write alone holds the canvases", async () => {
+  const words = ["QZCANVASLABEL", "QZCANVASPLOT", "QZCANVASIMAGE"];
+  const found = await Promise.all(
+    variants.map((variant) => occurrences(pdfOf(variant), words)),
+  );
+  expect(
+    Object.fromEntries(variants.map((name, at) => [name, found[at]])),
+  ).toEqual({
+    write: [
+      "QZCANVASLABEL in the text layer",
+      "QZCANVASPLOT in the bytes as ASCII",
+      "QZCANVASIMAGE in the bytes as ASCII",
+    ],
+    compact: [],
+    solution: [],
+    key: [],
+  });
 });
 
 /**

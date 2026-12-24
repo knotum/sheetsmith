@@ -22,6 +22,7 @@ import type {
 import {
   studentIrSchema,
   type Ir,
+  type IrCanvas,
   type IrCell,
   type IrFigure,
   type IrItem,
@@ -38,6 +39,8 @@ type StudentItem = StudentProblem["items"][number];
 type StudentFigure = StudentItem & { type: "figure" | "plot" };
 type StudentSideItem = (StudentItem & { type: "side" })["items"][number];
 type StudentField = (StudentItem & { type: "part" })["work"][number];
+type StudentCanvas = (StudentField & { type: "canvas" })["canvas"];
+type PlotDrawing = Pick<IrPlot, "x" | "y" | "lines" | "points">;
 type StudentText = StudentProblem["items"][number] & { type: "text" };
 type StudentInlineRoot = (StudentItem & { type: "heading" })["content"];
 type StudentCell = (StudentItem & { type: "table" })["rows"][number][number];
@@ -176,16 +179,33 @@ function figure(entry: IrFigure): StudentFigure {
 
 /** A plot of the worksheet itself: its keys by name, so one that a later change adds stays out until listed here. */
 function plot(entry: IrPlot): StudentFigure {
+  const { caption } = entry;
+  return {
+    ...pick(entry, ["type", "alt", "width", "id", "number", "printed"]),
+    ...(caption === undefined ? {} : { caption: inline(caption) }),
+    ...drawing(entry),
+  };
+}
+
+/** What a canvas shows, its keys by name too: the solution's drawing is no part of the field. */
+function canvas(entry: IrCanvas): StudentCanvas {
+  return entry.type === "plot"
+    ? { ...pick(entry, ["type", "alt", "width"]), ...drawing(entry) }
+    : pick(entry, [
+        ...(["type", "src", "alt", "height"] as const),
+        ...(["styled", "source", "license"] as const),
+      ]);
+}
+
+/** The axes, lines and points of a plot. */
+function drawing({ x, y, lines, points }: PlotDrawing) {
   const labelled = ({ label }: { label?: InlineRoot | undefined }) =>
     label === undefined ? {} : { label: inline(label) };
   const axis = (from: IrPlot["x"]) => ({
     ...pick(from, ["first", "cells", "numbers"]),
     ...labelled(from),
   });
-  const { caption, x, y, lines, points } = entry;
   return {
-    ...pick(entry, ["type", "alt", "width", "id", "number", "printed"]),
-    ...(caption === undefined ? {} : { caption: inline(caption) }),
     x: axis(x),
     y: axis(y),
     lines: lines.map((line) => ({ path: line.path, ...labelled(line) })),
@@ -234,6 +254,8 @@ function workField(field: IrWorkField): StudentField {
         ...label,
       };
     }
+    case "canvas":
+      return { type: "canvas", canvas: canvas(field.canvas), ...label };
     case "code":
       return {
         ...pick(field, ["type", "code", "language", "starter"]),

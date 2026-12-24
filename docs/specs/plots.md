@@ -70,8 +70,7 @@ already cut. Typst (`typst/src/plot.typ`) scales the cells and places the text, 
 
 ## Later
 
-- A blank coordinate system as a work field: an axis `{ from, to, step, label }`, the geometry and the grid drawing can
-  be shared. Until then, `graph` is the field to draw in, without numbers.
+- Done: a coordinate system to draw in, as the [canvas](canvas.md) of a part's work.
 - References to `params`: they would be resolved to numbers before the geometry runs, which stays as it is.
 
 ## Tests

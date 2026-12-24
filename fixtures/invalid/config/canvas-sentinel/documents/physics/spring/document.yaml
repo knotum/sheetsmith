@@ -1,0 +1,20 @@
+schema: 1
+kind: worksheet
+title: A spring
+subject: physics
+level: { from: 9 }
+topic: Oscillations
+items:
+  - part:
+      id: forces
+      prompt: |
+        Draw the forces on the block.
+      work:
+        canvas:
+          src: figures/spring.svg
+          height: 60mm
+          alt: A block hangs from a spring.
+          source: Drawn for the Sheetsmith fixtures
+          license: MIT
+      solution: |
+        The weight points down, the spring force up.

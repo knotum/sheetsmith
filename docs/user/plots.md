@@ -111,12 +111,17 @@ parted. A line that lies wholly on a longer one has no such place: leave out its
 and name it in the caption. Two lines that match from end to end may both have one.
 Look at the labels of points that lie close together yourself.
 
-Without `lines` and `points`, a plot is an empty coordinate system with numbers. For
-an area of a set height to draw in, use a [`graph` field](authoring.md#writing-space-and-page-breaks).
+## Let students draw
+
+Without `lines` and `points`, a plot is an empty coordinate system with numbers. To have
+students draw in it, put it into the part's `work` as a
+[canvas](authoring.md#canvases-to-draw-on): it then stands right under the prompt, in `write`
+only. For a grid without numbers, use a
+[`graph` field](authoring.md#writing-space-and-page-breaks).
 
 ## Keep answers out
 
-A plot in `items` is printed for students, with its labels and `alt`. Put a graph
+A plot in `items` or in a `canvas` is printed for students, with its labels and `alt`. Put a graph
 that shows the answer in the part's `solution`. Check that `alt` describes what is
 drawn without stating what students should find.
 
@@ -129,7 +134,7 @@ drawn without stating what students should find.
 | `schema/wrong-type` at a point | Write two numbers with decimal points: `[2.5, 0]`, not `[2,5, 0]`. |
 | `schema/wrong-type` at `through` or `connect` | Give at least two different points. Mark a single point with `points`. |
 | `lint/gap-in-plot` | Put the gap in the caption or a prompt. |
-| `layout/oversize` | Give the figure more `width`, use a larger `step`, or shorten or leave out the label. |
+| `layout/oversize` | Give the figure or canvas more `width`, use a larger `step`, or shorten or leave out the label. |
 
 The colours, line widths and text size come from the [theme](themes.md):
 `color.figure-series` for lines, `color.text` for axes and points, `figure.grid` for

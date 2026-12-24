@@ -63,7 +63,7 @@
 import { z } from "zod";
 
 import type { Diagnostic, SourceLocation } from "../errors.ts";
-import type { Ir, IrWorkTable } from "../ir/schema.ts";
+import type { Ir, IrWorkField, IrWorkTable } from "../ir/schema.ts";
 import { blockAt, partPaths, partsOf, type MarkedBlock } from "../ir/paths.ts";
 import { walkIr } from "../ir/walk.ts";
 import type { Path } from "../schema/validate.ts";
@@ -166,11 +166,11 @@ const gridMarker = z.strictObject({
 /**
  * Something of a part's work field that never breaks and is larger than its room (docs/specs/lab.md, slice C1a): the
  * widest line of a code field's starter, a graph's axis label or the grid, whose cells keep their size; or (slice C1b)
- * the widest piece of an option or a statement. In points.
+ * the widest piece of an option or a statement; or the image of a canvas (docs/specs/canvas.md). In points.
  */
 const misfitMarker = z.strictObject({
   ...partUnit,
-  what: z.enum(["starter", "entry", "x", "y", "grid"]),
+  what: z.enum(["starter", "entry", "x", "y", "grid", "image"]),
   side: z.enum(["width", "height"]),
   needed: z.number(),
   room: z.number(),
@@ -180,11 +180,10 @@ const misfitMarker = z.strictObject({
 
 /**
  * Something in a plot (docs/specs/plots.md) that is larger than its room, in points: a cell of the grid, the numbers of
- * an axis, or a label. `within` names the plot in a figure row (its index) or a side block.
+ * an axis, or a label. `within` names the plot in a figure row (its index) or a side block; the plot of a canvas is
+ * named by its part and field.
  */
-const plotMarker = z.strictObject({
-  block: z.array(z.int().min(0)).min(2).max(4),
-  within: z.union([z.int().min(0), z.literal("figure")]).optional(),
+const plotProblem = {
   /** `line-place` is a line's label without a place `needed` away from every other line. */
   what: z.enum([
     ...["cell", "x-numbers", "y-numbers", "x", "y"],
@@ -195,7 +194,15 @@ const plotMarker = z.strictObject({
   room: z.number(),
   /** The point or the line whose label it is, from 1. */
   nth: z.int().min(1).optional(),
-});
+};
+const plotMarker = z.union([
+  z.strictObject({
+    ...plotProblem,
+    ...blockUnit,
+    within: z.union([z.int().min(0), z.literal("figure")]).optional(),
+  }),
+  z.strictObject({ ...plotProblem, ...partUnit }),
+]);
 
 const layoutReportSchema = z.strictObject({
   /** How many pages the variant has. */
@@ -394,7 +401,7 @@ export function oversizeDiagnostics(
           : {
               code: "layout/oversize",
               message: `part "${part}" does not fit in ${variant}: its work field ${field + 1} ${problem}`,
-              hint: "A work field up to 120 mm is never split across pages: make it smaller, or write it as two fields. A graph, a table, choices and true/false statements are never split at all.",
+              hint: "A work field up to 120 mm is never split across pages: make it smaller, or write it as two fields. A graph, a canvas, a table, choices and true/false statements are never split at all.",
               location: locate([...partPath, "work", field]),
             };
       return [{ path: partPath, diagnostic }];
@@ -810,6 +817,22 @@ const MISFIT_HINTS = {
   grid: "The cells of a grid keep the size the theme gives them: a side block with another ratio, or no side block, gives the field more width.",
 } as const;
 
+/** How to fit the image of the canvas `work`, `needed` wide at its height, into `room`. */
+function imageHint(
+  work: IrWorkField | undefined,
+  needed: number,
+  room: number,
+): string {
+  const height =
+    work?.type === "canvas" && work.canvas.type === "figure"
+      ? work.canvas.height
+      : "";
+  const millimetres =
+    Number.parseFloat(height) * (height.endsWith("cm") ? 10 : 1);
+  const most = Math.floor((millimetres * room) / needed);
+  return `The image keeps its proportions, so its height sets its width: write height: ${most}mm or less, or crop the image to what is needed. In a side block, another ratio gives it more width.`;
+}
+
 /**
  * `layout/oversize` for each misfit of `report`, at its work field: a starter line, in `write` and `compact`, an axis
  * label, a grid, or an option or a statement, in every variant but `key`. Typst would wrap the line over the row above, or set the label over the axes.
@@ -841,9 +864,11 @@ export function misfitDiagnostics(
                 `${PIECE} in entry ${nth}`,
                 inColumns ? MISFIT_HINTS.column : MISFIT_HINTS.entry,
               ]
-            : what === "grid"
-              ? ["the grid", MISFIT_HINTS.grid]
-              : [`the label of the ${what} axis`, MISFIT_HINTS.axis];
+            : what === "image"
+              ? ["the image", imageHint(work, needed, room)]
+              : what === "grid"
+                ? ["the grid", MISFIT_HINTS.grid]
+                : [`the label of the ${what} axis`, MISFIT_HINTS.axis];
       return {
         code: "layout/oversize",
         message: `${name} in part "${part}" is ${wider(needed, room, side === "width" ? undefined : "high, higher")}, in ${variant}`,
@@ -855,12 +880,12 @@ export function misfitDiagnostics(
 }
 
 const PLOT_HINTS = {
-  size: "Give the figure more width (width, or ratio in a side block), or the axis a larger step or a shorter range.",
+  size: "Give the figure or canvas more width (width, or ratio in a side block), or the axis a larger step or a shorter range.",
   axis: `${PIECE_HINT} The caption or the prompt can say more.`,
   label:
-    "A label in a plot is one line inside the grid: use a short name, such as N or $g$, and say more in the caption.",
+    "A label in a plot is one line inside the grid: use a short name, such as N or $g$, and say more in the caption or the prompt.",
   place:
-    "It could be read as the name of the wrong line. Use a short name, give the figure more width (width, or ratio in a side block) or the axes a range where the lines are further apart, or leave out this label.",
+    "It could be read as the name of the wrong line. Use a short name, give the figure or canvas more width (width, or ratio in a side block) or the axes a range where the lines are further apart, or leave out this label.",
 } as const;
 
 /** What a plot marker is about: its name in a message, its key in the plot and how to make room. */
@@ -916,6 +941,35 @@ const plotOf = (
   return block.figures[within];
 };
 
+/**
+ * The name in a message of the figure or canvas that `marker` is about, and the path of its map in the file.
+ *
+ * @throws {Error} for a marker whose part the IR does not hold: a bug in Sheetsmith
+ */
+function plotPlace(
+  ir: Ir,
+  marker: LayoutReport["plots"][number],
+): { readonly name: string; readonly path: Path } {
+  if ("part" in marker) {
+    const path = partPaths(ir).get(marker.part);
+    if (path === undefined) {
+      throw new Error(
+        `a layout marker names the unknown part "${marker.part}"`,
+      );
+    }
+    return {
+      name: `the canvas in part "${marker.part}"`,
+      path: [...path, "work", marker.field, "canvas"],
+    };
+  }
+  const { within } = marker;
+  const { block, path } = blockAt(ir, marker.block);
+  return {
+    name: blockName(plotOf(block, within) ?? block),
+    path: [...path, ...(within === undefined ? [] : [within])],
+  };
+}
+
 /** `layout/oversize` for each thing in a plot of `report` that has no room, at its key in the plot. */
 export function plotDiagnostics(
   report: LayoutReport,
@@ -924,10 +978,9 @@ export function plotDiagnostics(
   locate: (path: Path) => SourceLocation,
 ): Diagnostic[] {
   return report.plots.map((marker) => {
-    const { block, path } = blockAt(ir, marker.block);
-    const { what, side, needed, room, within } = marker;
+    const { what, side, needed, room } = marker;
     const { name, path: inner, hint } = plotPart(marker);
-    const figure = blockName(plotOf(block, within) ?? block);
+    const { name: figure, path } = plotPlace(ir, marker);
     const problem =
       what === "cell"
         ? `the cells of the grid in ${figure} would be ${tenths(room, Math.floor)} mm wide, less than the ${tenths(needed, Math.ceil)} mm that keep its lines apart`
@@ -938,12 +991,7 @@ export function plotDiagnostics(
       code: "layout/oversize",
       message: `${problem}, in ${variant}`,
       hint,
-      location: locate([
-        ...path,
-        ...(within === undefined ? [] : [within]),
-        "plot",
-        ...inner,
-      ]),
+      location: locate([...path, "plot", ...inner]),
     };
   });
 }

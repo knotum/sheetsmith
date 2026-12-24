@@ -1,0 +1,113 @@
+# yaml-language-server: $schema=../../../../../schema/document.v1.json
+# The canvas fixture (docs/specs/canvas.md): an empty numbered grid, one with a line given, and an image to draw on. Each
+# prompt says enough to draw without the canvas, as in compact, and each worked drawing stands in the solution alone. The
+# parts share no scenario or values: a given line must not show the answer of another part.
+schema: 1
+kind: worksheet
+lang: de
+title: Diagramme und Strahlengänge zeichnen
+subject: physics
+level: { from: 8, to: 9 }
+topic: Diagramme und Optik
+license: MIT
+max_pages: { write: 2, compact: 1, solution: 2 }
+problems:
+  - id: graphs
+    title: Modellzug und Wasserbehälter
+    items:
+      - part:
+          id: train
+          prompt: |
+            Ein Modellzug fährt gleichmäßig: In jeweils 2 s legt er 3 m zurück. Zeichne sein
+            $s$-$t$-Diagramm für die ersten 6 s ($t$ von 0 s bis 7 s, $s$ von 0 m bis 12 m).
+          work:
+            canvas:
+              plot:
+                x: { from: 0, to: 7, step: 1, label: $t$ in s }
+                y: { from: 0, to: 12, step: 2, label: $s$ in m }
+              alt: Leeres Koordinatensystem, t von 0 bis 7 Sekunden und s von 0 bis 12 Metern.
+              width: 72mm
+          solution:
+            - text: |
+                In jeweils 2 s kommen 3 m dazu. Der Graph ist eine Strecke vom Ursprung bis zum Punkt P.
+            - figure:
+                plot:
+                  x: { from: 0, to: 7, step: 1, label: $t$ in s }
+                  y: { from: 0, to: 12, step: 2, label: $s$ in m }
+                  lines:
+                    - { connect: [[0, 0], [6, 9]] }
+                  points:
+                    - { at: [2, 3] }
+                    - { at: [4, 6] }
+                    - { at: [6, 9], label: P }
+                alt: Der Graph ist eine Strecke vom Ursprung bis zum Punkt P bei 6 Sekunden und 9 Metern.
+                width: 0.45
+          result: Gerade Strecke vom Ursprung bis zum Punkt bei 6 s und 9 m
+      - part:
+          id: tanks
+          page_break: [solution]
+          prompt: |
+            In Behälter A steht das Wasser zu Beginn 2 cm hoch und steigt in jeder Minute um 2 cm.
+            In Behälter B steht es zu Beginn 14 cm hoch und sinkt in jeder Minute um 1 cm. Stelle beide
+            Wasserstände in einem Diagramm dar ($t$ von 0 min bis 7 min, $h$ von 0 cm bis 14 cm). Ist der
+            Graph von A schon vorgegeben, ergänze nur den von B. Wann steht das Wasser in beiden gleich
+            hoch, und wie hoch?
+          work:
+            - canvas:
+                plot:
+                  x: { from: 0, to: 7, step: 1, label: $t$ in min }
+                  y: { from: 0, to: 14, step: 2, label: $h$ in cm }
+                  lines:
+                    - { slope: 2, intercept: 2, label: A }
+                alt: >-
+                  Koordinatensystem, t von 0 bis 7 Minuten und h von 0 bis 14 Zentimetern. Vorgegeben ist der Graph
+                  von Behälter A, eine Gerade, die bei 2 Zentimetern beginnt und je Minute um 2 Zentimeter steigt.
+                width: 65mm
+              label: 'Beide Graphen:'
+            - { lines: 1, label: 'Gleicher Stand:' }
+          solution:
+            - text: |
+                Der Graph von B beginnt bei 14 cm und fällt je Minute um 1 cm. Die Graphen schneiden sich
+                im Punkt T. Probe: $2 + 2 \cdot 4 = 10$ und $14 - 4 = 10$.
+            - figure:
+                plot:
+                  x: { from: 0, to: 7, step: 1, label: $t$ in min }
+                  y: { from: 0, to: 14, step: 2, label: $h$ in cm }
+                  lines:
+                    - { slope: 2, intercept: 2, label: A }
+                    - { slope: -1, intercept: 14, label: B }
+                  points:
+                    - { at: [4, 10], label: T }
+                alt: Die Graphen von A und B schneiden sich im Punkt T bei 4 Minuten und 10 Zentimetern.
+                width: 0.45
+          result: Nach 4 min, in beiden Behältern 10 cm hoch
+  - id: lens
+    title: Das Bild einer Sammellinse
+    items:
+      - part:
+          id: image
+          prompt: |
+            Ein 8 mm hoher Gegenstand G steht 30 mm vor einer Sammellinse mit der Brennweite 20 mm.
+            Konstruiere sein Bild B in Originalgröße (Maßstab 1 : 1) mit zwei Strahlen. Miss die Bildweite.
+          work:
+            - canvas:
+                src: figures/lens.svg
+                height: 50mm
+                alt: >-
+                  Optische Achse mit einer Sammellinse, ihren Brennpunkten F und F′ und dem Gegenstand G links
+                  vor der Linse. Strahlen sind nicht eingezeichnet.
+                source: Drawn for the Sheetsmith fixtures
+                license: MIT
+              label: 'Konstruktion:'
+            - { lines: 1, label: 'Bildweite:' }
+          solution:
+            - text: |
+                Der Parallelstrahl geht hinter der Linse durch F′, der Mittelpunktstrahl geradeaus weiter.
+                Wo sie sich treffen, liegt die Spitze des Bildes.
+            - figure:
+                src: figures/lens-rays.svg
+                alt: Zwei Strahlen von der Spitze des Gegenstands treffen sich hinter der Linse am umgekehrten Bild B.
+                width: 150mm
+                source: Drawn for the Sheetsmith fixtures
+                license: MIT
+          result: Bildweite 60 mm; das Bild ist umgekehrt und 16 mm hoch, also doppelt so groß.

@@ -61,6 +61,7 @@ For editor completion, add a comment with the relative path to the schema:
 | `{ box: 40mm }` | An empty box |
 | `{ squares: 40mm }`, `{ dots: 40mm }` | A squared or dotted area |
 | `{ graph: 80mm }` | A squared grid with two axes to plot on |
+| `canvas` | [Numbered axes or an image to draw on](#canvases-to-draw-on) |
 | `{ code: 6 }` | Numbered rows for handwritten code |
 | `{ table: { head: [Time, Distance], rows: 3 } }` | [A table to fill in](#tables-to-fill-in) |
 | `choices`, `truefalse` | [Boxes to tick](#choices-and-truefalse-statements) |
@@ -73,7 +74,7 @@ boxes to tick and tables are also in `compact` and `solution`.
 
 Squares, dots and graphs consist of whole cells of the theme's grid (5 mm by default),
 so a height is rounded down: `dots: 62mm` gives 12 rows. The limit is `2000mm`.
-Areas and rows taller than 120 mm can break across pages, a graph never does.
+Areas and rows taller than 120 mm can break across pages, a graph or canvas never does.
 
 A graph takes these options:
 
@@ -126,13 +127,81 @@ headings and given values before it, breaks between its fields instead, and the 
 field moves alone. Only the last field of a part can be `fill`, and none in a side block
 (`schema/misplaced-fill`).
 
-Code listings, word banks and the `canvas` and `matching` fields are not
+Code listings, word banks and the `matching` field are not
 implemented and produce `schema/not-in-this-slice`.
 
 `max_pages: { write: 2, compact: 1 }` sets the most pages a variant may have, each a
 whole number of at least 1. Leave out the variants without a limit. `check` only
 validates the numbers; `build` compares them with the laid-out pages. See
 [page budgets and the page report](commands.md#page-budgets-and-the-page-report).
+
+## Canvases to draw on
+
+A `canvas` puts numbered axes or an image right under the prompt. Students draw on it, and
+the worked drawing goes into the `solution`:
+
+```yaml
+- part:
+    id: draw
+    prompt: |
+      Draw the graph of $y = x - 1$ for $x$ from $-2$ to $4$.
+    work:
+      canvas:
+        plot:
+          x: { from: -2, to: 4, step: 1, label: $x$ }
+          y: { from: -3, to: 3, step: 1, label: $y$ }
+        alt: An empty coordinate system, x from minus 2 to 4 and y from minus 3 to 3.
+        width: 80mm
+    solution:
+      - figure:
+          plot:
+            x: { from: -2, to: 4, step: 1, label: $x$ }
+            y: { from: -3, to: 3, step: 1, label: $y$ }
+            lines:
+              - { slope: 1, intercept: -1 }
+          alt: A straight line through 0, minus 1 and 1, 0.
+          width: 80mm
+```
+
+`plot` works as in a [figure](plots.md). Copy it into the solution and add the answer there;
+if you change the axes, change both. `width` is a share of the column (0.6 by default) or a
+length. Cells are square, so the width also sets the height.
+
+For a schematic or a diagram, use an image. It needs a `height`, and `source` and `license`
+as any [image file](figures.md) does:
+
+```yaml
+work:
+  canvas:
+    src: figures/lens.svg
+    height: 50mm
+    alt: A lens on its axis with an arrow as the object. No rays are drawn.
+    source: Synthetic illustration
+    license: MIT
+  label: 'Construction:'
+```
+
+An image that would be wider than the column at this height fails with `layout/oversize`,
+which names a height that fits. `styled` and the removal of
+[private data from photos](figures.md#photos-and-private-data) work as for figures.
+
+**Everything in a canvas is printed for students**, `alt` and the plot's `lines` and `points`
+included. Give a line there only when it is part of the task, such as one to mirror. Keep the
+answer in `solution`, also as an image: use one file without it and one with it.
+
+Only `write` prints a canvas. In `compact`, students draw on their own paper, so say in the
+prompt what to draw and which range the axes have. The solution prints your worked drawing in
+its place. Choose by what the student needs:
+
+| You want | Use |
+| --- | --- |
+| Numbered axes, or a picture to draw on | `canvas` |
+| A grid where students choose the scale | `graph` |
+| A picture to read, also in `compact` and the solution | a `figure` item before the part |
+
+A canvas has no `id`, number or caption, so `[@…]` cannot refer to it; use `label` to name it.
+Labels inside the plot hold no gap (`lint/gap-in-plot`). See
+[drawing](../../fixtures/content/documents/physics/drawing/document.yaml) for a complete sheet.
 
 ## Choices and true/false statements
 

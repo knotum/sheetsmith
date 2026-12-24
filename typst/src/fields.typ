@@ -1,5 +1,5 @@
 // Work fields (docs/specs/core.md, Work fields; docs/specs/lab.md, slices C1a to C2): writing lines, an empty box, dots,
-// squares, a graph, rows for code, boxes to tick (choices.typ) and a table to fill in (table.typ), each with an optional bold label. The geometry comes from tokens only:
+// squares, a graph, rows for code, boxes to tick (choices.typ), a table to fill in (table.typ) and a canvas to draw on (figure.typ), each with an optional bold label. The geometry comes from tokens only:
 // field.line-pitch, stroke.field, color.field-line and radius.box here, field.grid in ruled.typ. Documents never set
 // any of it.
 //
@@ -10,6 +10,7 @@
 #import "text.typ": inline-text, measurable, not-implemented
 #import "markers.typ": grid-marker, misfit-marker, piece-marker
 #import "ruled.typ": cells, graph-area, ruled-area, ruled-rows
+#import "figure.typ": canvas-area
 #import "choices.typ": is-ticked, ticked-area
 #import "table.typ": work-table
 
@@ -199,8 +200,9 @@
 /// A field as `(head, tail)`: the head is what belongs to the field's unbreakable unit, the tail (`none` for a field
 /// up to `unbreakable-max`) follows it and breaks freely. The tail of a `fill` field is never none: set in a block as
 /// high as the rest of the page (part.typ), it continues the field as far as whole rows, or the box, go. `key` names
-/// the field in its layout markers (markers.typ); `labels` are the locale's strings.
-#let field-parts(field, key, labels, theme) = {
+/// the field in its layout markers (markers.typ); `labels` are the locale's strings; `figure-bytes` reads the image of a
+/// canvas (figure.typ), which only write draws.
+#let field-parts(field, key, labels, theme, figure-bytes: none) = {
   if field.type == "lines" {
     line-parts(field, key, theme)
   } else if field.type == "box" {
@@ -209,6 +211,8 @@
     ruled-parts(field, key, theme)
   } else if field.type == "graph" {
     ({ label-above(field, theme); graph-area(field, key, theme) }, none)
+  } else if field.type == "canvas" {
+    ({ label-above(field, theme); canvas-area(field.canvas, key, theme, figure-bytes) }, none)
   } else if field.type == "code" {
     let count = kept-rows(field.code, size(theme.field.line-pitch))
     let rows(start, end) = layout(region => stack(..code-rows(field, key, theme, region.width).slice(start, end)))

@@ -26,7 +26,8 @@
  * so every variant prints the same numbers. Tables (slice B4) have their own counter. A table or note in a
  * solution has neither id nor number. A figure row and a side block (slice B5) hold figures of the same shape as a
  * figure item, each with its number; a side block's `items` are text, headings and parts, and its `ratio` and
- * `position` are written out. A figure drawn from numbers (docs/specs/plots.md) is a `plot` wherever a figure stands.
+ * `position` are written out. A figure drawn from numbers (docs/specs/plots.md) is a `plot` wherever a figure stands,
+ * also in the canvas of a part's work (docs/specs/canvas.md).
  * A table's cells are inline roots like any inline field, so a gap in a cell is
  * an ordinary gap node, which the student form strips of its answer like every other; a cell written as `''` is a
  * `blank`. The table of a part's work (docs/specs/tables.md) has the same cells, or as `rows` the number of its empty ones. Not a stable public interface
@@ -34,7 +35,9 @@
  */
 import { z } from "zod";
 
-import { answer, figureShape, side } from "../schema/items.ts";
+import { canvasHeight } from "../schema/canvas.ts";
+import { figureShape } from "../schema/figure.ts";
+import { answer, side } from "../schema/items.ts";
 import { PLOT_LABELS } from "../schema/plot.ts";
 import { noteKind } from "../schema/note.ts";
 import { columnAligns, openRows, tableShape } from "../schema/table.ts";
@@ -125,58 +128,6 @@ function blocksOf<
     .array(z.array(z.union([inlineRoot, blank])).min(1))
     .min(1);
 
-  const workField = z.discriminatedUnion("type", [
-    z.strictObject({ type: z.literal("lines"), lines: lineCount, label }),
-    z.strictObject({ type: z.literal("box"), box: boxHeight, label }),
-    z.strictObject({ type: z.literal("dots"), dots: dotsHeight, label }),
-    z.strictObject({
-      type: z.literal("squares"),
-      squares: squaresHeight,
-      label,
-    }),
-    z.strictObject({
-      type: z.literal("graph"),
-      graph: graphHeight,
-      x: inlineRoot.optional().describe(AXIS_LABELS.x),
-      y: inlineRoot.optional().describe(AXIS_LABELS.y),
-      ruling: z.literal("squares"),
-      origin: graphOrigin,
-      ticks: z.boolean(),
-      label,
-    }),
-    z.strictObject({
-      type: z.literal("code"),
-      code: codeRows,
-      language: plain.optional().describe("Kept for other tools, not printed."),
-      starter: z
-        .array(z.string())
-        .min(1)
-        .optional()
-        .describe("The printed code, one entry per row from row 1."),
-      label,
-    }),
-    z.strictObject({
-      ...tableKeys,
-      rows: z
-        .union([openRows, tableRows])
-        .describe(
-          "The rows of a table to fill in: their cells, or how many empty ones an open table has.",
-        ),
-      label,
-    }),
-    z.strictObject({
-      type: z.literal("choices"),
-      choices: z.array(entry).min(2).max(8),
-      columns: choiceColumns,
-      label,
-    }),
-    z.strictObject({
-      type: z.literal("truefalse"),
-      truefalse: z.array(entry).min(1),
-      label,
-    }),
-  ]);
-
   /** A figure as the renderer reads it; `src` is relative to the content root (to the file's folder for a lone file). */
   const figureFields = {
     type: z.literal("figure"),
@@ -241,6 +192,67 @@ function blocksOf<
       }),
     ),
   };
+
+  /** What a canvas shows (docs/specs/canvas.md): an image or a plot with the keys of a figure, but no caption. */
+  const canvas = z.discriminatedUnion("type", [
+    z
+      .strictObject({ ...figureFields, height: canvasHeight })
+      .omit({ caption: true, width: true }),
+    z.strictObject(plotFields).omit({ caption: true }),
+  ]);
+
+  const workField = z.discriminatedUnion("type", [
+    z.strictObject({ type: z.literal("lines"), lines: lineCount, label }),
+    z.strictObject({ type: z.literal("box"), box: boxHeight, label }),
+    z.strictObject({ type: z.literal("dots"), dots: dotsHeight, label }),
+    z.strictObject({
+      type: z.literal("squares"),
+      squares: squaresHeight,
+      label,
+    }),
+    z.strictObject({
+      type: z.literal("graph"),
+      graph: graphHeight,
+      x: inlineRoot.optional().describe(AXIS_LABELS.x),
+      y: inlineRoot.optional().describe(AXIS_LABELS.y),
+      ruling: z.literal("squares"),
+      origin: graphOrigin,
+      ticks: z.boolean(),
+      label,
+    }),
+    z.strictObject({ type: z.literal("canvas"), canvas, label }),
+    z.strictObject({
+      type: z.literal("code"),
+      code: codeRows,
+      language: plain.optional().describe("Kept for other tools, not printed."),
+      starter: z
+        .array(z.string())
+        .min(1)
+        .optional()
+        .describe("The printed code, one entry per row from row 1."),
+      label,
+    }),
+    z.strictObject({
+      ...tableKeys,
+      rows: z
+        .union([openRows, tableRows])
+        .describe(
+          "The rows of a table to fill in: their cells, or how many empty ones an open table has.",
+        ),
+      label,
+    }),
+    z.strictObject({
+      type: z.literal("choices"),
+      choices: z.array(entry).min(2).max(8),
+      columns: choiceColumns,
+      label,
+    }),
+    z.strictObject({
+      type: z.literal("truefalse"),
+      truefalse: z.array(entry).min(1),
+      label,
+    }),
+  ]);
 
   /** What a numbered figure of either kind has: an item, or one of a row or a side block. */
   const numbered = {
@@ -518,6 +530,8 @@ export type IrPart = Extract<IrItem, { type: "part" }>;
 export type IrSolutionItem = z.output<typeof solutionItem>;
 export type IrWorkField = IrPart["work"][number];
 export type IrTable = Extract<IrItem, { type: "table" }>;
+/** What the canvas of a part's work shows. */
+export type IrCanvas = Extract<IrWorkField, { type: "canvas" }>["canvas"];
 /** The table of a part's work. */
 export type IrWorkTable = Extract<IrWorkField, { type: "table" }>;
 export type IrCell = IrTable["rows"][number][number];

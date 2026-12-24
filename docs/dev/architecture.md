@@ -7,6 +7,7 @@ branch, defines the further work fields, page budgets and theme inheritance, and
 where they depart from core. [Print details](../specs/print.md) settles the
 hairline between problems and the mark of a result with formulas.
 [Tables to fill in](../specs/tables.md) covers the table of a part's work and empty cells.
+[Canvases](../specs/canvas.md) covers the axes and images that students draw on.
 [Testing](../testing.md) describes the checks. This page describes the implemented
 pipeline, not a separate contract.
 
@@ -164,7 +165,7 @@ identical PDF bytes; the render suite checks this.
 ## Current limits
 
 Only `worksheet` documents and the six CLI commands `setup`, `new`, `check`, `build`, `watch`
-and `handout` are implemented. Code listings, word banks, canvas and matching fields,
+and `handout` are implemented. Code listings, word banks, matching fields,
 theme functions and publishing remain planned work. Layout checks find words and formulas
 wider than their column in table cells and side blocks only, not in figure row
 captions. PDF/UA-1 validation with veraPDF and visual review are manual checks; see

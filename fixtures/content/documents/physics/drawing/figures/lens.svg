@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="150mm" height="50mm" viewBox="0 0 150 50">
+  <!-- A lens at x = 60 on its axis y = 25, foci at 40 and 80, the object from (30, 25) to (30, 17): nothing constructed. -->
+  <line x1="2" y1="25" x2="148" y2="25" stroke="#ff00f1" stroke-width="0.3"/>
+  <line x1="60" y1="3" x2="60" y2="47" stroke="#ff00f1" stroke-width="0.6"/>
+  <polyline points="58,5.5 60,2.5 62,5.5" fill="none" stroke="#ff00f1" stroke-width="0.6"/>
+  <polyline points="58,44.5 60,47.5 62,44.5" fill="none" stroke="#ff00f1" stroke-width="0.6"/>
+  <line x1="40" y1="24" x2="40" y2="26" stroke="#ff00f1" stroke-width="0.5"/>
+  <line x1="80" y1="24" x2="80" y2="26" stroke="#ff00f1" stroke-width="0.5"/>
+  <text x="40" y="30.5" font-size="4" text-anchor="middle" font-family="SS-Body" fill="#ff00f1">F</text>
+  <text x="80" y="30.5" font-size="4" text-anchor="middle" font-family="SS-Body" fill="#ff00f1">F′</text>
+  <line x1="30" y1="25" x2="30" y2="18" stroke="#ff00f2" stroke-width="0.8"/>
+  <polygon points="30,17 28.9,19.6 31.1,19.6" fill="#ff00f2"/>
+  <text x="26" y="23" font-size="4" text-anchor="middle" font-family="SS-Body" fill="#ff00f1">G</text>
+</svg>

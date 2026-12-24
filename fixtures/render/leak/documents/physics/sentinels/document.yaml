@@ -15,6 +15,8 @@
 # lines, labels, numbers and alt text belong to the solution, and one of the worksheet itself.
 # Tables to fill in (docs/specs/tables.md): one with gaps in its cells (QXGAPWORK…) beside an open one, which gives way to
 # the table in the part's solution (QXSOLWORKTABLE).
+# Canvases (docs/specs/canvas.md): a plot and an image to draw on in the part whose solution holds such drawings. Words
+# starting with QZ are no answers: they show that write alone prints the canvases.
 # Lab slice C1a: a graph and a code field in the part whose solution and result hold sentinels. They print no answer of
 # their own; the leak probe plants one in the starter.
 schema: 1
@@ -64,6 +66,19 @@ problems:
           work:
             - { box: 30mm }
             - { graph: 30mm, x: $l$, y: $T$ }
+            - canvas:
+                plot:
+                  x: { from: 0, to: 4, step: 1, label: $l$ }
+                  y: { from: 0, to: 4, step: 1, label: $T$ }
+                alt: An empty coordinate system. QZCANVASPLOT
+                width: 0.3
+              label: 'Draw here: QZCANVASLABEL'
+            - canvas:
+                src: figures/bob.svg
+                height: 20mm
+                alt: A bob without its forces. QZCANVASIMAGE
+                source: Drawn for the Sheetsmith fixtures
+                license: MIT
             - code: 2
               language: python
               starter: |

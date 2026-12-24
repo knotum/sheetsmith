@@ -89,6 +89,11 @@ const SECTIONS: Readonly<Record<string, Entry>> = {
     title: "Work field",
     guide: "authoring.md#writing-space-and-page-breaks",
   },
+  "Work field.canvas": {
+    title: "Canvas",
+    guide: "authoring.md#canvases-to-draw-on",
+    note: "Either `plot`, with an optional `width`, or `src` with its `height`. Only `write` prints a canvas, so the prompt has to make sense without it. It never splits across pages, and an image wider than its column at this `height` fails the build.",
+  },
   "Work field.table": {
     title: "Table to fill in",
     guide: "authoring.md#tables-to-fill-in",

@@ -41,7 +41,7 @@
  *   `position` alone; refused, the rule can be loosened later without breaking a document.
  * - `lint/gap-in-axis-label`: a graph's `x` and `y` (docs/specs/lab.md, slice C1a). `compact` leaves the field out,
  *   and the gap would go with it.
- * - `lint/gap-in-plot`: the labels in a plot (docs/specs/plots.md), which stand wherever the renderer finds room.
+ * - `lint/gap-in-plot`: the labels in a plot (docs/specs/plots.md), also of a canvas (docs/specs/canvas.md), which stand wherever the renderer finds room.
  * - `lint/gap-in-choice`: the texts and the label of `choices` and `truefalse` (docs/specs/lab.md, slice C1b).
  * - `lint/gap-in-table-label`: the label of a part's table to fill in (docs/specs/tables.md). An open table may give way
  *   to one in the solution, and the gap would go with it. A gap in such a table's cells belongs to the part.
@@ -59,7 +59,9 @@ import type { NormalisedDocument } from "../document/normalise.ts";
 import { loadLocale } from "../locale/load.ts";
 import { localeFor, nameIn } from "../locale/tag.ts";
 import type { Diagnostic, Finding, SourceLocation } from "../errors.ts";
+import type { Canvas } from "../schema/canvas.ts";
 import type { Problem } from "../schema/document.ts";
+import { DEFAULT_WIDTH } from "../schema/figure.ts";
 import { starterLines, workFields, type WorkField } from "../schema/fields.ts";
 import type {
   Figure,
@@ -105,6 +107,7 @@ import {
 import {
   IR_VERSION,
   type Ir,
+  type IrCanvas,
   type IrCell,
   type IrFigure,
   type IrItem,
@@ -139,6 +142,9 @@ export interface IrOptions {
 interface Owner {
   gaps: GapPolicy;
 }
+
+/** A canvas with an image file. */
+type CanvasImage = Extract<Canvas, { src: string }>;
 
 /** The fields of a part that hold its answers or are never printed: no gap there. */
 type AnswerField = "solution" | "result" | "hints" | "mistakes";
@@ -191,15 +197,18 @@ const IN_AXIS_LABEL: GapPolicy = {
   },
 };
 
-/** The gap policy of the labels in a plot; in a solution, its own refusal stands. */
-const inPlot = (gaps: GapPolicy): GapPolicy =>
+/** The gap policy of the labels in a plot; in a solution, its own refusal stands. `elsewhere` is where a gap may go. */
+const inPlot = (
+  gaps: GapPolicy,
+  elsewhere = "ask for it in a prompt, or put the gap in the figure's caption",
+): GapPolicy =>
   "refuse" in gaps
     ? gaps
     : {
         refuse: {
           code: "lint/gap-in-plot",
           message: "a gap in a label of a plot",
-          hint: String.raw`The labels stand where the plot has room, too little to write in: leave the label out and ask for it in a prompt, or put the gap in the figure's caption. A literal {{ is \{{.`,
+          hint: String.raw`The labels stand where the plot has room, too little to write in: leave the label out and ${elsewhere}. A literal {{ is \{{.`,
         },
       };
 
@@ -593,6 +602,10 @@ class IrBuilder {
         ...label,
       };
     }
+    if ("canvas" in field) {
+      const canvas = this.canvas(field.canvas, [...at, "canvas"], gaps);
+      return { type: "canvas", canvas, ...label };
+    }
     return {
       type: "code",
       code: field.code,
@@ -602,6 +615,44 @@ class IrBuilder {
         field.starter === undefined ? undefined : starterLines(field.starter),
       ),
       ...label,
+    };
+  }
+
+  /** What a canvas shows (docs/specs/canvas.md); `gaps` is the part's policy, which the labels of a plot refuse. */
+  private canvas(canvas: Canvas, at: Path, gaps: GapPolicy): IrCanvas {
+    const { alt } = canvas;
+    if ("plot" in canvas) {
+      return {
+        type: "plot",
+        alt,
+        width: canvas.width ?? DEFAULT_WIDTH.alone,
+        ...this.plot(
+          canvas.plot,
+          [...at, "plot"],
+          inPlot(gaps, "ask for it in the prompt"),
+        ),
+      };
+    }
+    const { height } = canvas;
+    if (height === undefined) {
+      throw new Error("a canvas without its height passed the schema");
+    }
+    return { type: "figure", alt, height, ...this.file(canvas) };
+  }
+
+  /** The keys of an image file, its path from the root the IR names figures by. */
+  private file(
+    figure: Extract<SolutionFigure, { src: string }> | CanvasImage,
+  ): Pick<
+    Extract<IrCanvas, { type: "figure" }>,
+    "src" | "styled" | "source" | "license"
+  > {
+    const file = path.resolve(this.folder, figure.src);
+    return {
+      src: path.relative(this.options.root, file).split(path.sep).join("/"),
+      styled: figure.styled ?? true,
+      ...optional("source", figure.source),
+      ...optional("license", figure.license),
     };
   }
 
@@ -776,15 +827,7 @@ class IrBuilder {
       const plot = this.plot(figure.plot, [...at, "plot"], inPlot(gaps));
       return { type: "plot", ...shown, ...plot };
     }
-    const file = path.resolve(this.folder, figure.src);
-    return {
-      type: "figure",
-      src: path.relative(this.options.root, file).split(path.sep).join("/"),
-      ...shown,
-      styled: figure.styled ?? true,
-      ...optional("source", figure.source),
-      ...optional("license", figure.license),
-    };
+    return { type: "figure", ...shown, ...this.file(figure) };
   }
 
   /** What a plot draws, in cells of its grid (`src/plot/geometry.ts`), with its numbers in the document's language. */

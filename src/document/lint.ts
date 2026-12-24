@@ -40,12 +40,14 @@ import { cleanJpeg, JPEG_SIGNATURE } from "../image/jpeg.ts";
 import { fallbacks, nameIn } from "../locale/tag.ts";
 import type { DocumentInput } from "../schema/document.ts";
 import { workFields } from "../schema/fields.ts";
-import {
-  figureShape,
-  type Item,
-  type SideItem,
-  type SolutionFigure,
-  type SolutionItem,
+import type { Canvas } from "../schema/canvas.ts";
+import { figureShape } from "../schema/figure.ts";
+import type {
+  Item,
+  Part,
+  SideItem,
+  SolutionFigure,
+  SolutionItem,
 } from "../schema/items.ts";
 import { gapOwners } from "../ir/gaps.ts";
 import { partsOf } from "../ir/paths.ts";
@@ -273,18 +275,32 @@ function subjectFindings(
   return [];
 }
 
+/** Every work field of `part`, the item at `itemPath`, with its path: a single field is written without an index. */
+const fieldsOf = (part: Omit<Part, "page_break">, itemPath: Path) => {
+  const at = [...itemPath, "part", "work"];
+  return workFields(part.work).map((field, index) => ({
+    field,
+    path: Array.isArray(part.work) ? [...at, index] : at,
+  }));
+};
+
 /**
- * Every figure the author wrote, with its path: figure items, the figures of rows and side blocks, and those of
- * solutions, also of the parts in a side block.
+ * Every figure the author wrote, with its path: figure items, the figures of rows and side blocks, the canvases of
+ * parts (docs/specs/canvas.md) and the figures of solutions, also of the parts in a side block.
  */
 function* figuresOf(
   problems: readonly ProblemView[],
-): Generator<{ figure: SolutionFigure; path: Path }> {
+): Generator<{ figure: SolutionFigure | Canvas; path: Path }> {
   for (const { item, path: itemPath } of problems.flatMap((problem) => [
     ...itemsOf(problem),
   ])) {
     yield* blockFigures(item, itemPath);
-    if (!("part" in item) || !Array.isArray(item.part.solution)) continue;
+    if (!("part" in item)) continue;
+    for (const { field, path: fieldPath } of fieldsOf(item.part, itemPath)) {
+      if (!("canvas" in field)) continue;
+      yield { figure: field.canvas, path: [...fieldPath, "canvas"] };
+    }
+    if (!Array.isArray(item.part.solution)) continue;
     for (const [block, entry] of item.part.solution.entries()) {
       yield* blockFigures(entry, [...itemPath, "part", "solution", block]);
     }
@@ -493,11 +509,8 @@ function* stringFields(
     ...itemsOf(problem),
   ])) {
     if (!("part" in item)) continue;
-    const { work } = item.part;
-    const at = [...itemPath, "part", "work"];
-    for (const [index, field] of workFields(work).entries()) {
+    for (const { field, path: fieldAt } of fieldsOf(item.part, itemPath)) {
       if (!("code" in field)) continue;
-      const fieldAt = Array.isArray(work) ? [...at, index] : at;
       for (const key of ["language", "starter"] as const) {
         const value = field[key];
         if (value !== undefined) yield { value, path: [...fieldAt, key] };

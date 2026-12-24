@@ -1,0 +1,4 @@
+<!-- expect: lint/sentinel 3:52 -->
+<svg xmlns="http://www.w3.org/2000/svg" width="40mm" height="60mm" viewBox="0 0 40 60">
+  <rect x="12" y="32" width="16" height="12" fill="#c2410c"/>
+</svg>

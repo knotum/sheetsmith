@@ -385,7 +385,7 @@ it("every document of the fixture content root builds, figures too (slice B5)", 
       ...rendered,
       ...["fall", "coil", "line", "stretch", "sketches"],
       ...["example-1", "example-1-de", "glyphs", "plot", "rest", "quick-check"],
-      ...["slopes", "brueche-addieren"],
+      ...["slopes", "brueche-addieren", "drawing"],
     ].sort(),
   );
 });
@@ -928,6 +928,23 @@ it("an oversize part or gap fails with layout/oversize at its place", async () =
         at: `documents/physics/tall/document.yaml:${at ?? ""}`,
       })),
     ),
+    // Canvases (docs/specs/canvas.md), which only write draws: one with its prompt at the part, an image at its field, a
+    // plot at its own key.
+    ...[
+      [
+        "37:7",
+        '^part "tower" does not fit in write: its prompt with its first',
+      ],
+      ["15:9", '^the image in part "strip" is 320.0 mm wide, .* in write$'],
+      [
+        "31:43",
+        '^the cells of the grid in the canvas in part "cells" .* write$',
+      ],
+    ].map(([at, message]) => ({
+      code: "layout/oversize",
+      message: expect.stringMatching(new RegExp(message ?? "")) as string,
+      at: `documents/physics/widecanvas/document.yaml:${at ?? ""}`,
+    })),
     // Fields to tick (lab slice C1b), in every variant that draws them; the prompt is part of the unit (L-21).
     ...["write", "compact", "solution"].flatMap((variant) =>
       [
@@ -1042,6 +1059,9 @@ it("an oversize part or gap fails with layout/oversize at its place", async () =
     "oversize, solution",
     "oversize, key",
     "tall, key",
+    "widecanvas, compact",
+    "widecanvas, solution",
+    "widecanvas, key",
     "widechoice, key",
     "widecode, solution",
     "widecode, key",

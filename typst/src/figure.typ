@@ -25,7 +25,7 @@
 
 #import "tokens.typ": size
 #import "text.typ": inline-text
-#import "markers.typ": column-marker, piece-marker, placed, unit
+#import "markers.typ": column-marker, misfit-marker, piece-marker, placed, unit
 #import "plot.typ": plot-area
 
 /// The image format of a staged file, from its extension: svg, png or jpg.
@@ -38,6 +38,22 @@
   if item.type == "plot" { return plot-area(item, width, theme, at) }
   image(figure-bytes(item.src), format: format-of(item.src), alt: item.alt, width: width)
 })
+
+/// What the canvas `item` of the work field `key` shows (docs/specs/canvas.md), at the left of the column as every
+/// writing area is: a plot as a figure draws it, or an image at its height. An image wider than the column at that
+/// height is reported, not made smaller: the student would get less room to draw than the author asked for.
+#let canvas-area(item, key, theme, figure-bytes) = layout(region => align(left, if item.type == "plot" {
+  figure-image(item, theme, figure-bytes, key)
+} else {
+  let picture = image(
+    figure-bytes(item.src),
+    format: format-of(item.src),
+    alt: item.alt,
+    height: size(item.height),
+  )
+  misfit-marker(key, "image", measure(picture).width, region.width)
+  picture
+}))
 
 /// "Figure n" and the caption: a numbered figure's `printed` form from the IR (composed in src/ir/references.ts, as a
 /// reference to the figure prints it), the caption if there is one; none without either.

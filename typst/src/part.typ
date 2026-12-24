@@ -89,7 +89,7 @@
 ///
 /// `before()` is what moves to the next page with the part, such as its problem's header (body.typ, `introduction`): it
 /// counts towards the page, or it would stay behind alone.
-#let write-part(item, labels, theme, before) = {
+#let write-part(item, labels, theme, figure-bytes, before) = {
   let fields = item.work
   if fields.len() == 0 {
     block(above: size(theme.space.part), labelled(item, theme))
@@ -97,7 +97,9 @@
   }
   let parts = fields
     .enumerate()
-    .map(((index, field)) => field-parts(field, (part: item.id, field: index), labels, theme))
+    .map(((index, field)) => {
+      field-parts(field, (part: item.id, field: index), labels, theme, figure-bytes: figure-bytes)
+    })
   if not is-fill(fields.last()) {
     field-units(item, parts, theme)
     return
@@ -277,7 +279,7 @@
 #let part(item, ir, mode, theme, at, figure-bytes, level, before) = {
   if mode in item.page_break { pagebreak(weak: true) }
   if mode == "write" {
-    write-part(item, ir.labels, theme, if mode in item.page_break { () => none } else { before })
+    write-part(item, ir.labels, theme, figure-bytes, if mode in item.page_break { () => none } else { before })
   } else if mode == "solution" {
     solution-part(item, ir, theme, at, figure-bytes, level)
   } else {

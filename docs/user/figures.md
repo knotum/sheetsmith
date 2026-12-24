@@ -1,7 +1,8 @@
 # Figures
 
 A figure shows an image file or a coordinate system. To draw straight lines, measured
-values and points from numbers, without an image, see [plots](plots.md).
+values and points from numbers, without an image, see [plots](plots.md). For an image that
+students draw on, see [canvases](authoring.md#canvases-to-draw-on).
 
 Keep image files within the content root, normally in the document's folder or
 its `figures/` subfolder. Such a `figure` needs `src` and `alt`:

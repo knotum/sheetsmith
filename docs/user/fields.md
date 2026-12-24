@@ -31,6 +31,7 @@ For example, `header_fields: [name, date]` in the config prints that fill-in lin
   - [Item](#item)
     - [Part](#part)
       - [Work field](#work-field)
+        - [Canvas](#canvas)
         - [Table to fill in](#table-to-fill-in)
         - [Choice](#choice)
         - [Statement](#statement)
@@ -187,6 +188,7 @@ More in the [guide](authoring.md#documents-problems-and-parts).
 | `ruling` | only with `graph` | `squares` | The graph's ruling: squares, the default and only one so far. |
 | `origin` | only with `graph` | `bottom-left` or `center` | Where the axes cross: bottom-left (the default), one cell in from the left and the bottom edge, or center. |
 | `ticks` | only with `graph` | `true` or `false` | Whether both axes have a tick at every grid line, without numbers. Default false. |
+| `canvas` | choose one | [Canvas](#canvas) | What students draw on, all of it printed for them: `{ plot, alt, width }` for a coordinate system with numbered axes, or `{ src, height, alt, source, license, styled }` for an image. The worked drawing is a figure in the part's solution. |
 | `code` | choose one | whole number (1 to 200) | Numbered rows for handwritten code: how many, a whole number from 1 to 200. The pitch comes from the theme. |
 | `language` | only with `code` | string | The programming language, such as python: kept for other tools, not printed. |
 | `starter` | only with `code` | string | Code printed on the first rows as written, one line per row, also in the compact variant. Write it as a block scalar (starter: \|). |
@@ -198,6 +200,20 @@ More in the [guide](authoring.md#documents-problems-and-parts).
 | `label` | optional | string | A bold lead-in such as "Observation:", at the start of the first writing line or above the area. |
 
 More in the [guide](authoring.md#writing-space-and-page-breaks).
+
+### Canvas
+
+Either `plot`, with an optional `width`, or `src` with its `height`. Only `write` prints a canvas, so the prompt has to make sense without it. It never splits across pages, and an image wider than its column at this `height` fails the build.
+
+Like [Figure](#figure) without `id` or `caption`, except for:
+
+| Field | Use | Value | Meaning |
+| --- | --- | --- | --- |
+| `height` | required with `src` | length | The height of the image, as a length such as 70mm: the space to draw in. Required with src; the image keeps its proportions. |
+| `width` | only with `plot` | number (above 0, at most 1) or length | The width of the coordinate system with its numbers: a fraction of the column above 0 up to 1, or a length such as 90mm. Default 0.6. Its cells are square, so this sets its height too. |
+| `alt` | required | string | What is printed to draw on, for screen readers and the PDF's text layer. It is in the student sheet, so it must not state what to draw. |
+
+More in the [guide](authoring.md#canvases-to-draw-on).
 
 ### Table to fill in
 

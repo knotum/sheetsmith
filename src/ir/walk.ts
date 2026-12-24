@@ -34,14 +34,25 @@ import type {
   IrWorkTable,
 } from "./schema.ts";
 
-/** A figure as every form and place holds it: an item, one of a row or a side block, or a solution's. */
-export type IrFigureFields = Omit<
+/**
+ * What the checks and the staging read of an image file, wherever it is shown: an item, one of a row or a side block, a
+ * solution's or the canvas of a part's work.
+ */
+export type IrFigureFields = Pick<
   Extract<IrSolutionItem, { type: "figure" }>,
-  "type"
+  "src" | "styled"
 >;
 
 /** A plot in the same places. */
-type IrPlotFields = Omit<Extract<IrSolutionItem, { type: "plot" }>, "type">;
+type IrPlotFields = Pick<
+  Extract<IrSolutionItem, { type: "plot" }>,
+  "x" | "y" | "lines" | "points"
+>;
+
+/** A figure of either kind with its caption. */
+type Captioned = (IrFigureFields | IrPlotFields) & {
+  readonly caption?: InlineRoot | undefined;
+};
 
 /** One thing the renderer draws, with the path of the field that holds it in the document file. A `figure` has a file. */
 export type IrVisit =
@@ -170,6 +181,9 @@ function* inItem(
           if (field.y !== undefined) yield* inInline(field.y, fieldAt);
           if (field.x !== undefined) yield* inInline(field.x, fieldAt);
         }
+        if (field.type === "canvas") {
+          yield* inPicture(field.canvas, [...fieldAt, "canvas"]);
+        }
         if (field.type === "table") {
           yield* inTable(field, [...fieldAt, "table"]);
         }
@@ -198,10 +212,7 @@ function* inItem(
 }
 
 /** A figure at `path` (its map in the file), then its caption. */
-function* inFigure(
-  figure: IrFigureFields | IrPlotFields,
-  path: Path,
-): Generator<IrVisit> {
+function* inFigure(figure: Captioned, path: Path): Generator<IrVisit> {
   yield* inPicture(figure, path);
   yield* inCaption(figure, path);
 }
@@ -229,10 +240,7 @@ function* inPicture(
   }
 }
 
-function* inCaption(
-  figure: IrFigureFields | IrPlotFields,
-  path: Path,
-): Generator<IrVisit> {
+function* inCaption(figure: Captioned, path: Path): Generator<IrVisit> {
   if (figure.caption !== undefined) {
     yield* inInline(figure.caption, [...path, "caption"]);
   }

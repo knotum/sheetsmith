@@ -128,7 +128,7 @@
 
 /// Something in the work field `key` that never breaks and is larger than its room, as a marker for the CLI
 /// (layout/oversize at the field); nothing when it fits. `what` names it: "starter" or "entry" (an option or a
-/// statement), with `nth`, the starter's line or the entry from 1, "x", "y" or "grid"; `side` is the dimension compared.
+/// statement), with `nth`, the starter's line or the entry from 1, "x", "y", "grid" or "image" (of a canvas); `side` is the dimension compared.
 #let misfit-marker(key, what, needed, room, side: "width", nth: none) = if needed > room + width-tolerance {
   let at = if nth != none { (nth: nth) }
   place(top + left, [
@@ -137,7 +137,8 @@
 }
 
 /// Something in a plot (plot.typ) larger than its room, as a marker for the CLI (layout/oversize at the plot). `at` names
-/// the figure: `(block: at)`, with `within`, its index in a figure row or "figure" in a side block. `what` is "cell",
+/// the figure: `(block: at)`, with `within`, its index in a figure row or "figure" in a side block, or for the canvas of
+/// a part's work `(part: id, field: n)`. `what` is "cell",
 /// "x-numbers", "y-numbers", "x", "y" (an axis's label), or "point" or "line" with `nth`, whose label it is; "line-place"
 /// is the label of a line that finds no place `needed` away from every other line.
 #let plot-misfit(at, what, needed, room, side: "width", nth: none) = place(top + left, {
