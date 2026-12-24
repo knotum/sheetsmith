@@ -26,12 +26,12 @@
  *   `choices`, `truefalse` or `matching` field will exempt a part too; those fields come with slice C1, which adds
  *   them to this rule.
  */
-import { readFileSync, realpathSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import path from "node:path";
 
 import type { Config } from "../config/schema.ts";
 import type { Diagnostic, Finding } from "../errors.ts";
-import { isFile } from "../files.ts";
+import { isFile, liesOutside } from "../files.ts";
 import { fallbacks, nameIn } from "../locale/tag.ts";
 import type { DocumentInput } from "../schema/document.ts";
 import { workFields } from "../schema/fields.ts";
@@ -525,23 +525,4 @@ export function missingSolutions(ir: Ir, yaml: YamlFile): Diagnostic[] {
       },
     ];
   });
-}
-
-/**
- * Whether the file `target` lies outside the directory `root`: by its path, or, for a file that exists, by where its
- * symbolic links lead, since the renderer reads the file the link points to.
- */
-function liesOutside(root: string, target: string): boolean {
-  if (isOutside(root, target)) return true;
-  return isFile(target) && isOutside(realpathSync(root), realpathSync(target));
-}
-
-/** Whether the path `target` lies outside the directory `root`, without following links. */
-function isOutside(root: string, target: string): boolean {
-  const relative = path.relative(root, target);
-  return (
-    relative === ".." ||
-    relative.startsWith(`..${path.sep}`) ||
-    path.isAbsolute(relative)
-  );
 }

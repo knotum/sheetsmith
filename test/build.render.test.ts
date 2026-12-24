@@ -1135,6 +1135,54 @@ it.each([
   },
 );
 
+// docs/specs/lab.md, slice C3: a theme two levels above default prints what each level sets: the grid of 10 mm of base,
+// 16 cells in a column of 162 mm, the body font of school, whose file default's fonts/ holds, and default's math font.
+it("a theme that extends another prints with the tokens and fonts of the whole chain", async () => {
+  const content = mkdtempSync(path.join(tmpdir(), "sheetsmith-extends-"));
+  try {
+    const plot = path.join("documents", "maths", "plot");
+    cpSync(path.join(root, plot), path.join(content, plot), {
+      recursive: true,
+    });
+    for (const [file, source] of [
+      [
+        "sheetsmith.config.yaml",
+        readFileSync(path.join(root, "sheetsmith.config.yaml"), "utf8").replace(
+          "theme: default",
+          "theme: ./themes/school",
+        ),
+      ],
+      [
+        "themes/school/tokens.json",
+        '{ "extends": "../base", "font": { "body": "Source Code Pro" } }',
+      ],
+      [
+        "themes/base/tokens.json",
+        '{ "extends": "default", "field": { "grid": "10mm" } }',
+      ],
+    ] as const) {
+      mkdirSync(path.dirname(path.join(content, file)), { recursive: true });
+      writeFileSync(path.join(content, file), source);
+    }
+    const built = await buildContent({
+      cwd: content,
+      variants: ["solution", "write"],
+      png: false,
+    });
+    expect(built.diagnostics).toMatchObject([]);
+    const write = built.outputs.find(({ variant }) => variant === "write");
+    const [start, end] = (write?.layout.grids ?? []).filter(
+      ({ part }) => part === "values",
+    );
+    expect(((end?.x ?? 0) - (start?.x ?? 0)) / MM).toBeCloseTo(160, 1);
+    const fonts = embeddedFonts(write?.pdf ?? "");
+    expect(fonts).toContain("SourceCodePro-Regular");
+    expect(fonts).toContain("LibertinusMath-Regular");
+  } finally {
+    rmSync(content, { recursive: true, force: true });
+  }
+});
+
 // docs/specs/lab.md, slice C1a _Acceptance_: what each variant prints of a code field, after its prompt.
 it.each([
   ["write", /ein\. 1 def y\(x\): 2 3 4 5 6 f\)/],

@@ -14,7 +14,6 @@ import type { Diagnostic, SourceLocation } from "../errors.ts";
 import type { Ir } from "../ir/schema.ts";
 import { walkIr } from "../ir/walk.ts";
 import type { Path } from "../schema/validate.ts";
-import { locatePath } from "../schema/validate.ts";
 import { fontFaces, type FontFace } from "../theme/fonts.ts";
 import type { Theme } from "../theme/load.ts";
 import { importSpec, isVendored, MITEX, vendoredDir } from "./packages.ts";
@@ -52,13 +51,11 @@ export function mathPackageDiagnostic(
 
 /**
  * The diagnostic for a theme whose math font is not in its `fonts/` or cannot set math; none when it can. `faces` are
- * the font files of the theme's `fonts/`, read from there unless given.
+ * the font files of the theme and of those it extends, read from there unless given.
  */
 export function mathFontDiagnostic(
   theme: Theme,
-  faces: readonly FontFace[] = theme.fontDir === undefined
-    ? []
-    : fontFaces(theme.fontDir),
+  faces: readonly FontFace[] = theme.fontDirs.flatMap(fontFaces),
 ): Diagnostic | undefined {
   const family = theme.tokens.font.math;
   const named = faces.filter(({ families }) =>
@@ -72,6 +69,6 @@ export function mathFontDiagnostic(
         ? `the math font "${family}" of the token font.math is not in the theme's fonts/`
         : `the math font "${family}" of the token font.math has no OpenType MATH table, so it cannot set formulas`,
     hint: "Typst sets formulas only with a font that has an OpenType MATH table, and uses only the fonts in the theme's fonts/: add the files of such a font there (TTF or OTF), or name one that is there.",
-    location: locatePath(theme.tokensFile, ["font", "math"]),
+    location: theme.locate(["font", "math"]),
   };
 }

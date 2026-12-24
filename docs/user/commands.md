@@ -27,7 +27,12 @@ describes this internal format; it is not a stable interface before the web phas
 Checks cover schemas, text and math syntax, unique ids, references, figure files
 and attribution, and missing solutions. Parts without gaps need a solution.
 `check` also loads the config's theme and reports fonts that formulas or figures
-need but the theme lacks (`render/missing-font`). It never runs Typst.
+need but the theme lacks (`render/missing-font`), and tokens that would not print
+well (`theme/print-safety`). It never runs Typst.
+
+A finding that the theme [accepts](themes.md#print-safety) is a `note:` line in `check`
+and `build`, or an entry of `notes` beside `errors` in the JSON, and leaves the exit
+status at 0.
 
 ## Build PDFs
 

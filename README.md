@@ -62,6 +62,7 @@ in a separate folder.
 - [Authoring](docs/user/authoring.md): documents, tables, notes and references.
 - [Text, math and gaps](docs/user/text-math.md): supported syntax and answer handling.
 - [Figures](docs/user/figures.md): images, figure rows and theme styling.
+- [Themes](docs/user/themes.md): your own colours, fonts and grid, and print safety.
 - [Commands and output](docs/user/commands.md): options, diagnostics and PDF behaviour.
 - [Developer context](docs/dev/architecture.md): rendering, themes, locales and limitations.
 - [Core specification](docs/specs/core.md): design decisions and planned slices.

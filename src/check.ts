@@ -43,6 +43,8 @@ export interface CheckReport {
   /** The page budgets of the documents in `irs` that set one, by slug. */
   readonly budgets: ReadonlyMap<string, PageBudget>;
   readonly diagnostics: readonly Diagnostic[];
+  /** The theme's accepted print-safety findings; they fail nothing. Empty until the theme is loaded. */
+  readonly notes: readonly Diagnostic[];
 }
 
 /**
@@ -57,6 +59,7 @@ export function checkContent(options: CheckOptions): CheckReport {
   const fonts = theme.ok ? fontCheck(report.root, theme.value) : undefined;
   return {
     ...report,
+    notes: theme.ok ? theme.value.notes : [],
     diagnostics: [
       ...report.diagnostics,
       ...(theme.ok ? [] : theme.diagnostics),
@@ -127,6 +130,7 @@ export function normaliseContent(options: CheckOptions): CheckReport {
       ...discovered.diagnostics,
       ...loaded.flatMap((result) => (result.ok ? [] : result.diagnostics)),
     ],
+    notes: [],
   };
 }
 

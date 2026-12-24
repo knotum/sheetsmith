@@ -47,12 +47,16 @@ gap logic. Keep answer material out of plain strings, metadata and figure alt te
 ## Themes and packages
 
 A theme directory contains `tokens.json`, `fonts/` and `assets/`. Every colour,
-font, size and spacing value comes from tokens; a theme supplies every token.
+font, size and spacing value comes from tokens. A theme may
+[extend another](../user/themes.md#what-a-theme-inherits): [load.ts](../../src/theme/load.ts)
+checks each file, merges the chain into complete tokens for `theme.json` and keeps the
+place of every token in the file that set it. [print.ts](../../src/theme/print.ts) then
+checks the merged tokens for print safety.
 The built-in [default theme](../../themes/default/) uses Source Sans 3, Source Code
 Pro and Libertinus Math 7.051 under SIL Open Font License 1.1, with licences beside
 the fonts. The synthetic `_test` theme changes colours and uses Source Code Pro
-for body text; it links to the default fonts until theme inheritance exists.
-Typst sees only the theme's fonts, and missing families fail the build.
+for body text; it extends `default` and has no fonts of its own.
+Typst sees only the fonts of the theme chain, nearest first, and missing families fail the build.
 
 Footer templates support `{page}`, `{pages}`, `{title}`, `{topic}`, `{subject}`,
 `{license}`, `{authors}`, `{variant}` and `{t.<key>}` locale strings. Unknown
@@ -91,8 +95,8 @@ identical PDF bytes; the render suite checks this.
 ## Current limits
 
 Only `worksheet` documents and the three CLI commands `setup`, `check` and `build`
-are implemented. Code listings, open tables, canvas, choice and matching fields, theme
-inheritance and publishing remain planned work. Layout checks find words and formulas
+are implemented. Code listings, open tables, canvas, choice and matching fields,
+theme functions and publishing remain planned work. Layout checks find words and formulas
 wider than their column in table cells and side blocks only, not in figure row
 captions. PDF/UA-1 validation with veraPDF and visual review are manual checks; see
 [test coverage](../testing.md#test-contract).

@@ -91,6 +91,8 @@ export interface BuildReport {
   readonly root?: string;
   readonly outputs: readonly BuildOutput[];
   readonly diagnostics: readonly Diagnostic[];
+  /** The theme's accepted print-safety findings; they fail nothing. */
+  readonly notes: readonly Diagnostic[];
 }
 
 /**
@@ -124,14 +126,14 @@ export async function buildContent(
       removeIr(root, slug);
       removeRendered(root, slug);
     }
-    return { root, outputs: [], diagnostics: report.diagnostics };
+    return { root, outputs: [], diagnostics: report.diagnostics, notes: [] };
   }
   for (const ir of report.irs) writeIr(root, ir);
 
   const theme = contentTheme(root, config);
   if (!theme.ok) {
     for (const { slug } of report.documents) removeRendered(root, slug);
-    return { root, outputs: [], diagnostics: theme.diagnostics };
+    return { root, outputs: [], diagnostics: theme.diagnostics, notes: [] };
   }
   stageShared(root, theme.value);
   const fonts = fontCheck(root, theme.value);
@@ -166,7 +168,7 @@ export async function buildContent(
     outputs.push(...rendered.outputs);
     diagnostics.push(...rendered.diagnostics);
   }
-  return { root, outputs, diagnostics };
+  return { root, outputs, diagnostics, notes: theme.value.notes };
 }
 
 interface RenderOptions {
@@ -192,7 +194,7 @@ async function renderDocument(
   removePageReport(root, ir.slug);
   const staged = stageDocument(root, ir, theme);
   const dir = buildDir(root, ir.slug);
-  // Exactly the flags of the render pipeline, step 3: root, packages, the theme's fonts only, the stamp's
+  // Exactly the flags of the render pipeline, step 3: root, packages, the theme chain's fonts only, the stamp's
   // date as the creation date, and the inputs.
   const common = [
     "--root",
@@ -203,7 +205,8 @@ async function renderDocument(
     toolPaths.vendor,
     "--ignore-system-fonts",
     "--ignore-embedded-fonts",
-    ...(theme.fontDir === undefined ? [] : ["--font-path", theme.fontDir]),
+    // Of two fonts with the same family and style, Typst takes the one from the first path (verified).
+    ...theme.fontDirs.flatMap((fonts) => ["--font-path", fonts]),
     "--creation-timestamp",
     String(options.revision?.timestamp ?? 0),
     "--input",

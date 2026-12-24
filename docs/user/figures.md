@@ -66,5 +66,5 @@ Typst produce `render/figure-file`. Fonts named by SVGs must exist in the theme;
 otherwise `check` and `build` fail with `render/missing-font` rather than silently
 using a fallback. Text without a font family uses the body font.
 
-See [authoring](authoring.md) for references and [themes](../dev/architecture.md#themes-and-packages)
+See [authoring](authoring.md) for references and [themes](themes.md)
 for the source of styling values.

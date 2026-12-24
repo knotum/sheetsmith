@@ -43,6 +43,12 @@ What the tests guard, on which layer, and how to run them. The rules for adding 
     theme, so the error must stop `sheetsmith build` before Typst runs, without output; one row names a theme that
     does not exist (`theme/not-found`, at the config's `theme` line). JSON holds no comment, so the table names each
     theme's code, line and column instead of an expect line.
+    **Inheritance and print safety** (same file, lab slice C3): small themes in a temporary content root. One row holds
+    a chain of three themes to its merged tokens, font directories and the place of an inherited token; one row per
+    refusal gives the theme, line and column of a missing parent, one outside the content root through a symbolic link,
+    a cycle, a theme that extends itself through a link, an inherited `__proto__` key, a grid below 1 mm, an unknown
+    `lint.allow` entry and one value just below the minimum of each print rule. An allowed finding is a note in
+    `check`'s JSON and text, with exit code 0.
 
   The expect line may also sit in a `.yml` file (`config/missing-document` points at a misspelt `document.yml`).
   Tables and notes (slice B4) have one fixture per rule of their keys: a row with another number of entries
@@ -207,6 +213,9 @@ What the tests guard, on which layer, and how to run them. The rules for adding 
     the staged `plain.svg` (`styled: false`) holds the theme's text colour for its one sentinel; and the PDF embeds
     exactly the theme's fonts (Source Sans 3 in `_test` only for `plain.svg`, which names it). The source SVGs are never
     written.
+  - **Theme inheritance** (same file, lab slice C3): `plot` with a theme two levels above `default` has the 10 mm grid of
+    the middle theme (layout markers) and embeds the nearest theme's body font and `default`'s math font, all from
+    `default`'s `fonts/`.
   - **Formulas** (same file): `fall`, `coil` and (slice B6) reference example 1, `example-1` and `example-1-de`, build
     in every variant, and no PDF's text holds `\`, `$` or `{{` (spec, slices B1 and B2), with the vendored mitex
     (`vendor/preview/mitex/0.2.8/`) and the default theme's math font

@@ -3,17 +3,21 @@
  * fonts, sizes, spacing and strokes for Typst (and, from phase D, for figure scripts). Typst reads the tokens
  * from the staged `build/theme.json` and copies no value.
  *
- * The schema is closed, so an unknown key is an error at every level, and complete: a theme sets every token.
- * Slice C3 adds `extends` (a theme that sets only what it changes on top of another), the published token schema
- * `schema/tokens.v1.json` and the print-safety lint; until then `extends` is `null`, as in the spec's default block.
+ * The schema is closed, so an unknown key is an error at every level. `tokensSchema` is complete: it holds for a theme
+ * that extends nothing and for the merged tokens. `extendingSchema` is the same with every token optional, for a theme
+ * that sets only what it changes on top of another (`load.ts`). `themeFileSchema` covers both, for the published
+ * `schema/tokens.v1.json`: a JSON Schema sees one file, so only the tool can tell whether a chain is complete.
  *
  * Tokens that only phase C draws (a header bar, a logo, a name and tagline in the header, the title's accent mark)
  * accept only their "off" value for now, so a theme cannot set something the renderer would silently leave out.
  */
+import path from "node:path";
 import { z } from "zod";
 
 import { phraseKeys } from "../locale/schema.ts";
 import { headerField } from "../schema/shared.ts";
+import type { RefinementParams } from "../schema/validate.ts";
+import { points, printTokens } from "./print.ts";
 import { templateString } from "./template.ts";
 
 const color = z
@@ -28,6 +32,19 @@ const length = z
   .regex(/^\d+(?:\.\d+)?(?:pt|mm|cm)$/)
   .describe("A length in pt, mm or cm, such as 11pt or 3mm.");
 
+/** The smallest distance between two writing or grid lines: far less would only print grey, slowly. */
+const MIN_PITCH = "1mm";
+
+const pitch = length
+  .refine((value) => points(value) >= points(MIN_PITCH), {
+    error: `it must be at least ${MIN_PITCH}`,
+    // A malformed length is reported once, by its form.
+    abort: true,
+  })
+  .describe(
+    `The distance between two lines to write on, at least ${MIN_PITCH}: a length in pt, mm or cm, such as 5mm.`,
+  );
+
 const family = z
   .string()
   .min(1)
@@ -41,6 +58,18 @@ const template = templateString(phraseKeys)
     "A token template: text with {page}, {pages}, {title}, {topic}, {subject}, {license}, {authors}, {variant} and {t.<locale key>}; an empty value removes its placeholder and an adjacent ' · '.",
   );
 
+/** An entry of `lint.allow`: a token the print-safety lint checks. */
+const printToken = z
+  .string()
+  .refine((path) => printTokens.includes(path), {
+    error: "lint.allow lists only tokens the print-safety lint checks",
+    params: {
+      code: "unknown-key",
+      hint: `Correct or remove it; the lint checks: ${printTokens.join(", ")}.`,
+    } satisfies RefinementParams,
+  })
+  .meta({ enum: printTokens });
+
 /** Off until phase C draws it. */
 const laterNull = (what: string) =>
   z.null().describe(`${what}: null (drawn from phase C on).`);
@@ -50,7 +79,7 @@ export const tokensSchema = z
     extends: z
       .null()
       .describe(
-        "The theme this one extends: null (extending another theme comes with slice C3).",
+        "The theme this one extends: null for a complete theme, which sets every token.",
       ),
     color: z.strictObject({
       text: color,
@@ -142,8 +171,8 @@ export const tokensSchema = z
         ),
     }),
     field: z.strictObject({
-      "line-pitch": length,
-      grid: length,
+      "line-pitch": pitch,
+      grid: pitch,
       "table-row": length,
       "gap-s": length,
       "gap-m": length,
@@ -164,12 +193,47 @@ export const tokensSchema = z
     }),
     lint: z.strictObject({
       allow: z
-        .array(z.string())
+        .array(printToken)
         .describe(
-          "Token paths whose print-safety findings this theme accepts, such as color.line.",
+          "Token paths whose print-safety findings this theme accepts, such as color.line; they are printed as notes.",
         ),
     }),
   })
   .describe("The design tokens of a Sheetsmith theme.");
+
+const parent = z
+  .string()
+  .min(1)
+  .refine((name) => !path.isAbsolute(name), {
+    error: "a theme extends another by name or by relative path",
+  })
+  .describe(
+    "The theme this one extends: a built-in name such as default, or the path of a theme directory relative to this one, such as ../base.",
+  );
+
+/** `schema` with every key optional, also in the maps it holds; a list or a value stays whole. */
+const partial = (schema: z.ZodObject): z.ZodObject =>
+  z.strictObject(
+    Object.fromEntries(
+      Object.entries(schema.shape as Record<string, z.ZodType>).map(
+        ([key, value]) => [
+          key,
+          (value instanceof z.ZodObject ? partial(value) : value).optional(),
+        ],
+      ),
+    ),
+  );
+
+/** A theme that extends another. */
+export const extendingSchema = partial(tokensSchema).extend({
+  extends: parent,
+});
+
+/** Any `tokens.json`. */
+export const themeFileSchema = extendingSchema
+  .extend({ extends: parent.nullable() })
+  .describe(
+    "The design tokens of a Sheetsmith theme; one that extends no other sets every token.",
+  );
 
 export type Tokens = z.output<typeof tokensSchema>;

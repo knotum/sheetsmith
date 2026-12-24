@@ -16,7 +16,7 @@ See the [minimal config](index.md#create-a-content-folder) for a working example
 
 `tool` must match the installed Sheetsmith version. Optional defaults include
 `theme`, `lang`, `paper`, `license`, `header_fields`, `suffixes` and `publish`.
-The default theme is `default`, language is `en`, and paper is `a4`.
+The default theme is `default` ([make your own](themes.md)), language is `en`, and paper is `a4`.
 `publish` is reserved for the publishing workflow; it does not limit `build`.
 See the [config schema](../../schema/config.v1.json) for all keys and defaults.
 Unknown keys are errors, including in nested objects.

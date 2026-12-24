@@ -5,15 +5,26 @@
  * `sheetsmith build` before Typst runs, with no output. JSON holds no comment, so the expected error is this
  * table's row rather than an expect line in the file; a theme that does not exist is reported at the config's
  * `theme` line.
+ *
+ * Inheritance and print safety (docs/specs/lab.md, slice C3): small themes are written into a content root, so each
+ * row shows the whole chain. Tokens, places and minimums are written by hand.
  */
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import {
+  mkdirSync,
+  mkdtempSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { afterAll, expect, it } from "vitest";
+import { afterAll, expect, it, vi } from "vitest";
 
+import { check } from "../src/cli/check.ts";
 import { CONFIG_FILE } from "../src/config/load.ts";
 import { toolDir } from "../src/paths.ts";
 import { buildContent } from "../src/render/build.ts";
+import { loadTheme } from "../src/theme/load.ts";
 import { toolVersion } from "../src/version.ts";
 
 const themes = path.join(toolDir, "fixtures", "invalid", "themes");
@@ -83,3 +94,157 @@ it.each([
     expect(report.diagnostics[0]?.hint.trim()).not.toBe("");
   },
 );
+
+/** A content root whose `themes/<name>/tokens.json` hold `files`; its config names the theme `school`. */
+function contentRoot(files: Readonly<Record<string, string>>): string {
+  const root = mkdtempSync(path.join(os.tmpdir(), "sheetsmith-theme-"));
+  roots.push(root);
+  for (const [name, source] of Object.entries(files)) {
+    mkdirSync(path.join(root, "themes", name), { recursive: true });
+    writeFileSync(path.join(root, "themes", name, "tokens.json"), source);
+  }
+  // The theme under a second name, and a theme outside the content root under a name inside it.
+  symlinkSync("school", path.join(root, "themes", "alias"));
+  symlinkSync(
+    path.join(toolDir, "themes", "default"),
+    path.join(root, "themes", "outside"),
+  );
+  writeFileSync(
+    path.join(root, CONFIG_FILE),
+    `tool: ${toolVersion}\ntheme: ./themes/school\nsubjects: { physics: { en: Physics } }\n`,
+  );
+  return root;
+}
+
+const load = (root: string) =>
+  loadTheme("./themes/school", root, { file: "config", line: 1, column: 1 });
+
+it("a theme takes what it does not set from the nearest theme that does", () => {
+  const root = contentRoot({
+    school: `{ "extends": "../base", "color": { "line": "#000000" }, "header": { "fields": [] } }`,
+    base: `{ "extends": "default", "color": { "line": "#222222", "text": "#333333" }, "stroke": { "rule": "2pt" } }`,
+  });
+  mkdirSync(path.join(root, "themes", "base", "fonts"));
+  const theme = load(root);
+  if (!theme.ok) throw new Error(JSON.stringify(theme.diagnostics));
+  const { tokens, fontDirs, locate } = theme.value;
+  expect(tokens).toMatchObject({
+    extends: null,
+    color: { line: "#000000", text: "#333333", accent: "#1f5fbf" },
+    stroke: { rule: "2pt", field: "0.5pt" },
+    header: { fields: [], rule: true },
+  });
+  expect(fontDirs).toEqual([
+    path.join(root, "themes", "base", "fonts"),
+    path.join(toolDir, "themes", "default", "fonts"),
+  ]);
+  expect(locate(["color", "text"])).toEqual({
+    file: path.join(root, "themes", "base", "tokens.json"),
+    line: 1,
+    column: 63,
+  });
+});
+
+it.each([
+  {
+    name: "extends no theme there is",
+    files: { school: `{ "extends": "../none" }` },
+    expected: ["theme/not-found school 1:14"],
+  },
+  {
+    name: "extends a theme outside the content root",
+    files: { school: `{ "extends": "../outside" }` },
+    expected: ["theme/not-found school 1:14"],
+  },
+  {
+    name: "closes a cycle",
+    files: {
+      school: `{ "extends": "../base" }`,
+      base: `{ "extends": "../school" }`,
+    },
+    expected: ["theme/extends-cycle base 1:14"],
+  },
+  {
+    name: "extends itself under another name",
+    files: { school: `{ "extends": "../alias" }` },
+    expected: ["theme/extends-cycle school 1:14"],
+  },
+  {
+    name: "inherits an unknown key",
+    files: {
+      school: `{ "extends": "../base" }`,
+      base: `{ "extends": "default", "__proto__": { "line": "#000000" } }`,
+    },
+    expected: ["theme/unknown-key base 1:25"],
+  },
+  {
+    name: "has lines closer than 1 mm",
+    files: {
+      school: `{ "extends": "default", "field": { "grid": "0.01mm" } }`,
+    },
+    expected: ["theme/wrong-type school 1:44"],
+  },
+  {
+    name: "allows a token the lint does not check",
+    files: {
+      school: `{ "extends": "default", "lint": { "allow": ["color.dark"] } }`,
+    },
+    expected: ["theme/unknown-key school 1:45"],
+  },
+  {
+    // One finding per rule, each just below its minimum: 0.399, 0.397 pt, 9.9 pt and 6.99 pt, the last inherited.
+    name: "does not print safely",
+    files: {
+      school: `{ "extends": "../base",
+"color": { "line": "#9a9999", "field-line": "#999999" },
+"stroke": { "rule": "0.14mm", "field": "0.4pt" },
+"size": { "body": "9.9pt" } }`,
+      base: `{ "extends": "default", "size": { "small": "6.99pt", "label": "7pt" } }`,
+    },
+    expected: [
+      "theme/print-safety base 1:44",
+      "theme/print-safety school 2:20",
+      "theme/print-safety school 3:21",
+      "theme/print-safety school 4:19",
+    ],
+  },
+])("a theme that $name fails", ({ files, expected }) => {
+  const theme = load(contentRoot(files));
+  expect(
+    theme.ok
+      ? []
+      : theme.diagnostics.map(
+          ({ code, location }) =>
+            `${code} ${path.basename(path.dirname(location?.file ?? ""))} ${location?.line ?? 0}:${location?.column ?? 0}`,
+        ),
+  ).toEqual(expected);
+});
+
+it("a finding the theme allows is a note, in valid JSON and as a line, and exits with 0", () => {
+  const root = contentRoot({
+    school: `{ "extends": "../base", "color": { "line": "#c0c0c0" } }`,
+    base: `{ "extends": "default", "lint": { "allow": ["color.line"] } }`,
+  });
+  const stdout = vi.spyOn(process.stdout, "write").mockReturnValue(true);
+  try {
+    expect(check(["--format", "json"], root)).toBe(0);
+    expect(JSON.parse(stdout.mock.calls.join(""))).toMatchObject({
+      errors: [],
+      notes: [
+        {
+          file: path.join("themes", "school", "tokens.json"),
+          line: 1,
+          column: 44,
+          code: "theme/print-safety",
+        },
+      ],
+    });
+    stdout.mockClear();
+    expect(check([], root)).toBe(0);
+    expect(stdout.mock.calls.join("")).toMatch(
+      /^note: themes\/school\/tokens\.json:1:44 theme\/print-safety .+\nChecked /,
+    );
+  } finally {
+    stdout.mockRestore();
+  }
+});

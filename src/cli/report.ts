@@ -24,6 +24,10 @@ export function formatDiagnostic(diagnostic: Diagnostic, cwd: string): string {
   return `${where}${code} ${message}\n  hint: ${hint}\n`;
 }
 
+/** A finding the theme accepts (`lint.allow`) as one line; it fails nothing, so it has no hint line. */
+export const formatNote = (note: Diagnostic, cwd: string): string =>
+  `note: ${(formatDiagnostic(note, cwd).split("\n", 1)[0] ?? "").trimEnd()}\n`;
+
 /** A diagnostic as a JSON object; the location fields are `null` when it has none. */
 export function diagnosticJson(diagnostic: Diagnostic, cwd: string) {
   const { location, code, message, hint } = diagnostic;

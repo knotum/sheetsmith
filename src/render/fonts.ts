@@ -1,7 +1,7 @@
 /**
  * The fonts a document needs from its theme, checked before Typst runs, by `sheetsmith check` and by
  * `sheetsmith build` alike, so the two report the same `render/missing-font` errors. With `--ignore-system-fonts`,
- * the theme's `fonts/` holds the only fonts Typst may use, and two of the ways a font can be missing from it get past
+ * the theme's `fonts/`, with those of the themes it extends, holds the only fonts Typst may use, and two of the ways a font can be missing from it get past
  * Typst without an error an author can act on:
  *
  * - The theme's `font.math` family is not in its `fonts/`, or the file has no OpenType `MATH` table: Typst fails
@@ -46,8 +46,7 @@ export function fontCheck(
   theme: Theme,
 ): (ir: Ir) => FontReadiness {
   let faces: FontFace[] | undefined;
-  const facesOnce = () =>
-    (faces ??= theme.fontDir === undefined ? [] : fontFaces(theme.fontDir));
+  const facesOnce = () => (faces ??= theme.fontDirs.flatMap(fontFaces));
   let math: { diagnostic: Diagnostic | undefined } | undefined;
   let available: ReadonlySet<string> | undefined;
   const values = sentinelValues(theme.tokens);

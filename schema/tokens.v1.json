@@ -1,0 +1,467 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "extends": {
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1,
+          "description": "The theme this one extends: a built-in name such as default, or the path of a theme directory relative to this one, such as ../base."
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "color": {
+      "type": "object",
+      "properties": {
+        "text": {
+          "type": "string",
+          "pattern": "^#[0-9a-f]{6}(?:[0-9a-f]{2})?$",
+          "description": "A colour as #rrggbb, or #rrggbbaa with an alpha channel, in lower case."
+        },
+        "text-muted": {
+          "type": "string",
+          "pattern": "^#[0-9a-f]{6}(?:[0-9a-f]{2})?$",
+          "description": "A colour as #rrggbb, or #rrggbbaa with an alpha channel, in lower case."
+        },
+        "line": {
+          "type": "string",
+          "pattern": "^#[0-9a-f]{6}(?:[0-9a-f]{2})?$",
+          "description": "A colour as #rrggbb, or #rrggbbaa with an alpha channel, in lower case."
+        },
+        "field-line": {
+          "type": "string",
+          "pattern": "^#[0-9a-f]{6}(?:[0-9a-f]{2})?$",
+          "description": "A colour as #rrggbb, or #rrggbbaa with an alpha channel, in lower case."
+        },
+        "surface": {
+          "type": "string",
+          "pattern": "^#[0-9a-f]{6}(?:[0-9a-f]{2})?$",
+          "description": "A colour as #rrggbb, or #rrggbbaa with an alpha channel, in lower case."
+        },
+        "accent": {
+          "type": "string",
+          "pattern": "^#[0-9a-f]{6}(?:[0-9a-f]{2})?$",
+          "description": "A colour as #rrggbb, or #rrggbbaa with an alpha channel, in lower case."
+        },
+        "dark": {
+          "type": "string",
+          "pattern": "^#[0-9a-f]{6}(?:[0-9a-f]{2})?$",
+          "description": "A colour as #rrggbb, or #rrggbbaa with an alpha channel, in lower case."
+        },
+        "figure-series": {
+          "minItems": 3,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^#[0-9a-f]{6}(?:[0-9a-f]{2})?$",
+            "description": "A colour as #rrggbb, or #rrggbbaa with an alpha channel, in lower case."
+          },
+          "description": "The colours of figure series 1, 2, 3, …"
+        }
+      },
+      "additionalProperties": false
+    },
+    "font": {
+      "type": "object",
+      "properties": {
+        "body": {
+          "type": "string",
+          "minLength": 1,
+          "description": "A font family name, as the font file states it; the file lies in the theme's fonts/ (TTF or OTF)."
+        },
+        "heading": {
+          "type": "string",
+          "minLength": 1,
+          "description": "A font family name, as the font file states it; the file lies in the theme's fonts/ (TTF or OTF)."
+        },
+        "math": {
+          "type": "string",
+          "minLength": 1,
+          "description": "A font family name, as the font file states it; the file lies in the theme's fonts/ (TTF or OTF)."
+        },
+        "mono": {
+          "type": "string",
+          "minLength": 1,
+          "description": "A font family name, as the font file states it; the file lies in the theme's fonts/ (TTF or OTF)."
+        }
+      },
+      "additionalProperties": false
+    },
+    "size": {
+      "type": "object",
+      "properties": {
+        "body": {
+          "type": "string",
+          "pattern": "^\\d+(?:\\.\\d+)?(?:pt|mm|cm)$",
+          "description": "A length in pt, mm or cm, such as 11pt or 3mm."
+        },
+        "small": {
+          "type": "string",
+          "pattern": "^\\d+(?:\\.\\d+)?(?:pt|mm|cm)$",
+          "description": "A length in pt, mm or cm, such as 11pt or 3mm."
+        },
+        "caption": {
+          "type": "string",
+          "pattern": "^\\d+(?:\\.\\d+)?(?:pt|mm|cm)$",
+          "description": "A length in pt, mm or cm, such as 11pt or 3mm."
+        },
+        "label": {
+          "type": "string",
+          "pattern": "^\\d+(?:\\.\\d+)?(?:pt|mm|cm)$",
+          "description": "A length in pt, mm or cm, such as 11pt or 3mm."
+        },
+        "h1": {
+          "type": "string",
+          "pattern": "^\\d+(?:\\.\\d+)?(?:pt|mm|cm)$",
+          "description": "A length in pt, mm or cm, such as 11pt or 3mm."
+        },
+        "h2": {
+          "type": "string",
+          "pattern": "^\\d+(?:\\.\\d+)?(?:pt|mm|cm)$",
+          "description": "A length in pt, mm or cm, such as 11pt or 3mm."
+        },
+        "eyebrow": {
+          "type": "string",
+          "pattern": "^\\d+(?:\\.\\d+)?(?:pt|mm|cm)$",
+          "description": "A length in pt, mm or cm, such as 11pt or 3mm."
+        },
+        "leading": {
+          "type": "number",
+          "minimum": 1,
+          "description": "The distance between baselines as a multiple of the font size."
+        }
+      },
+      "additionalProperties": false
+    },
+    "text": {
+      "type": "object",
+      "properties": {
+        "justify": {
+          "type": "boolean"
+        },
+        "hyphenate": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false
+    },
+    "space": {
+      "type": "object",
+      "properties": {
+        "paragraph": {
+          "type": "string",
+          "pattern": "^\\d+(?:\\.\\d+)?(?:pt|mm|cm)$",
+          "description": "A length in pt, mm or cm, such as 11pt or 3mm."
+        },
+        "block": {
+          "type": "string",
+          "pattern": "^\\d+(?:\\.\\d+)?(?:pt|mm|cm)$",
+          "description": "A length in pt, mm or cm, such as 11pt or 3mm."
+        },
+        "part": {
+          "type": "string",
+          "pattern": "^\\d+(?:\\.\\d+)?(?:pt|mm|cm)$",
+          "description": "A length in pt, mm or cm, such as 11pt or 3mm."
+        },
+        "problem": {
+          "type": "string",
+          "pattern": "^\\d+(?:\\.\\d+)?(?:pt|mm|cm)$",
+          "description": "A length in pt, mm or cm, such as 11pt or 3mm."
+        },
+        "label-gutter": {
+          "type": "string",
+          "pattern": "^\\d+(?:\\.\\d+)?(?:pt|mm|cm)$",
+          "description": "A length in pt, mm or cm, such as 11pt or 3mm."
+        },
+        "gap-line-pitch": {
+          "type": "string",
+          "pattern": "^\\d+(?:\\.\\d+)?(?:pt|mm|cm)$",
+          "description": "A length in pt, mm or cm, such as 11pt or 3mm."
+        }
+      },
+      "additionalProperties": false
+    },
+    "stroke": {
+      "type": "object",
+      "properties": {
+        "hairline": {
+          "type": "string",
+          "pattern": "^\\d+(?:\\.\\d+)?(?:pt|mm|cm)$",
+          "description": "A length in pt, mm or cm, such as 11pt or 3mm."
+        },
+        "rule": {
+          "type": "string",
+          "pattern": "^\\d+(?:\\.\\d+)?(?:pt|mm|cm)$",
+          "description": "A length in pt, mm or cm, such as 11pt or 3mm."
+        },
+        "field": {
+          "type": "string",
+          "pattern": "^\\d+(?:\\.\\d+)?(?:pt|mm|cm)$",
+          "description": "A length in pt, mm or cm, such as 11pt or 3mm."
+        }
+      },
+      "additionalProperties": false
+    },
+    "radius": {
+      "type": "object",
+      "properties": {
+        "box": {
+          "type": "string",
+          "pattern": "^\\d+(?:\\.\\d+)?(?:pt|mm|cm)$",
+          "description": "A length in pt, mm or cm, such as 11pt or 3mm."
+        },
+        "note": {
+          "type": "string",
+          "pattern": "^\\d+(?:\\.\\d+)?(?:pt|mm|cm)$",
+          "description": "A length in pt, mm or cm, such as 11pt or 3mm."
+        }
+      },
+      "additionalProperties": false
+    },
+    "page": {
+      "type": "object",
+      "properties": {
+        "margin": {
+          "type": "object",
+          "properties": {
+            "left": {
+              "type": "string",
+              "pattern": "^\\d+(?:\\.\\d+)?(?:pt|mm|cm)$",
+              "description": "A length in pt, mm or cm, such as 11pt or 3mm."
+            },
+            "right": {
+              "type": "string",
+              "pattern": "^\\d+(?:\\.\\d+)?(?:pt|mm|cm)$",
+              "description": "A length in pt, mm or cm, such as 11pt or 3mm."
+            },
+            "top": {
+              "type": "string",
+              "pattern": "^\\d+(?:\\.\\d+)?(?:pt|mm|cm)$",
+              "description": "A length in pt, mm or cm, such as 11pt or 3mm."
+            },
+            "bottom": {
+              "type": "string",
+              "pattern": "^\\d+(?:\\.\\d+)?(?:pt|mm|cm)$",
+              "description": "A length in pt, mm or cm, such as 11pt or 3mm."
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "header": {
+      "type": "object",
+      "properties": {
+        "bar": {
+          "type": "null",
+          "description": "A coloured bar above the header: null (drawn from phase C on)."
+        },
+        "logo": {
+          "type": "null",
+          "description": "A logo in the header: null (drawn from phase C on)."
+        },
+        "name": {
+          "type": "null",
+          "description": "A name at the left of the header: null (drawn from phase C on)."
+        },
+        "tagline": {
+          "type": "null",
+          "description": "A tagline below the name: null (drawn from phase C on)."
+        },
+        "rule": {
+          "type": "boolean",
+          "description": "A hairline below the header."
+        },
+        "fields": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "name",
+              "date",
+              "class"
+            ]
+          },
+          "description": "The fill-in line on page 1 when neither the document nor the config sets header_fields."
+        }
+      },
+      "additionalProperties": false
+    },
+    "title": {
+      "type": "object",
+      "properties": {
+        "accent-mark": {
+          "type": "boolean",
+          "const": false,
+          "description": "A mark beside the title: false (drawn from phase C on)."
+        },
+        "eyebrow": {
+          "type": "boolean",
+          "description": "The line above the title: kind · subject · unit."
+        }
+      },
+      "additionalProperties": false
+    },
+    "footer": {
+      "type": "object",
+      "properties": {
+        "left": {
+          "type": "string",
+          "minLength": 1,
+          "description": "A token template: text with {page}, {pages}, {title}, {topic}, {subject}, {license}, {authors}, {variant} and {t.<locale key>}; an empty value removes its placeholder and an adjacent ' · '."
+        },
+        "right": {
+          "type": "string",
+          "minLength": 1,
+          "description": "A token template: text with {page}, {pages}, {title}, {topic}, {subject}, {license}, {authors}, {variant} and {t.<locale key>}; an empty value removes its placeholder and an adjacent ' · '."
+        },
+        "revision": {
+          "type": "boolean",
+          "description": "Whether the footer shows the revision stamp: the commit and its date."
+        }
+      },
+      "additionalProperties": false
+    },
+    "field": {
+      "type": "object",
+      "properties": {
+        "line-pitch": {
+          "type": "string",
+          "pattern": "^\\d+(?:\\.\\d+)?(?:pt|mm|cm)$",
+          "description": "The distance between two lines to write on, at least 1mm: a length in pt, mm or cm, such as 5mm."
+        },
+        "grid": {
+          "type": "string",
+          "pattern": "^\\d+(?:\\.\\d+)?(?:pt|mm|cm)$",
+          "description": "The distance between two lines to write on, at least 1mm: a length in pt, mm or cm, such as 5mm."
+        },
+        "table-row": {
+          "type": "string",
+          "pattern": "^\\d+(?:\\.\\d+)?(?:pt|mm|cm)$",
+          "description": "A length in pt, mm or cm, such as 11pt or 3mm."
+        },
+        "gap-s": {
+          "type": "string",
+          "pattern": "^\\d+(?:\\.\\d+)?(?:pt|mm|cm)$",
+          "description": "A length in pt, mm or cm, such as 11pt or 3mm."
+        },
+        "gap-m": {
+          "type": "string",
+          "pattern": "^\\d+(?:\\.\\d+)?(?:pt|mm|cm)$",
+          "description": "A length in pt, mm or cm, such as 11pt or 3mm."
+        },
+        "gap-l": {
+          "type": "string",
+          "pattern": "^\\d+(?:\\.\\d+)?(?:pt|mm|cm)$",
+          "description": "A length in pt, mm or cm, such as 11pt or 3mm."
+        },
+        "gap-math-min": {
+          "type": "array",
+          "prefixItems": [
+            {
+              "type": "string",
+              "pattern": "^\\d+(?:\\.\\d+)?(?:pt|mm|cm)$",
+              "description": "A length in pt, mm or cm, such as 11pt or 3mm."
+            },
+            {
+              "type": "string",
+              "pattern": "^\\d+(?:\\.\\d+)?(?:pt|mm|cm)$",
+              "description": "A length in pt, mm or cm, such as 11pt or 3mm."
+            }
+          ],
+          "items": false,
+          "minItems": 2,
+          "maxItems": 2,
+          "description": "The smallest math gap slot: [width, height]."
+        }
+      },
+      "additionalProperties": false
+    },
+    "highlight": {
+      "type": "object",
+      "properties": {
+        "weight": {
+          "type": "string",
+          "enum": [
+            "regular",
+            "medium",
+            "semibold",
+            "bold"
+          ]
+        },
+        "underline": {
+          "type": "boolean"
+        },
+        "color": {
+          "type": "string",
+          "pattern": "^#[0-9a-f]{6}(?:[0-9a-f]{2})?$",
+          "description": "A colour as #rrggbb, or #rrggbbaa with an alpha channel, in lower case."
+        }
+      },
+      "additionalProperties": false
+    },
+    "figure": {
+      "type": "object",
+      "properties": {
+        "stroke": {
+          "type": "string",
+          "pattern": "^\\d+(?:\\.\\d+)?(?:pt|mm|cm)$",
+          "description": "A length in pt, mm or cm, such as 11pt or 3mm."
+        },
+        "grid": {
+          "type": "string",
+          "pattern": "^#[0-9a-f]{6}(?:[0-9a-f]{2})?$",
+          "description": "A colour as #rrggbb, or #rrggbbaa with an alpha channel, in lower case."
+        },
+        "font-size": {
+          "type": "string",
+          "pattern": "^\\d+(?:\\.\\d+)?(?:pt|mm|cm)$",
+          "description": "A length in pt, mm or cm, such as 11pt or 3mm."
+        }
+      },
+      "additionalProperties": false
+    },
+    "lint": {
+      "type": "object",
+      "properties": {
+        "allow": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "color.text-muted",
+              "color.line",
+              "color.field-line",
+              "figure.grid",
+              "highlight.color",
+              "stroke.hairline",
+              "stroke.rule",
+              "stroke.field",
+              "figure.stroke",
+              "size.body",
+              "size.small",
+              "size.caption",
+              "size.label",
+              "size.h1",
+              "size.h2",
+              "size.eyebrow",
+              "figure.font-size"
+            ]
+          },
+          "description": "Token paths whose print-safety findings this theme accepts, such as color.line; they are printed as notes."
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "extends"
+  ],
+  "additionalProperties": false,
+  "description": "The design tokens of a Sheetsmith theme; one that extends no other sets every token."
+}
