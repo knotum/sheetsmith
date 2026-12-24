@@ -1135,6 +1135,70 @@ it.each([
   },
 );
 
+// docs/specs/lab.md, L-13: the document's given values move with its first part, so they count towards the page. The
+// part fits on a page alone but not with them, so it breaks between its fields, below them on page 1. Were they not
+// counted, it would leave them alone on page 2 and start on page 3.
+it.each([
+  { paper: "a4", box: "94mm" },
+  { paper: "letter", box: "76.4mm" },
+] as const)(
+  "given values on $paper, write: a fill part does not leave them behind",
+  async ({ paper, box }) => {
+    const content = mkdtempSync(path.join(tmpdir(), "sheetsmith-given-"));
+    const head = `schema: 1
+kind: worksheet
+title: A cart
+subject: physics
+level: { from: 9 }
+topic: Forces
+given: [{ label: Mass, value: 200 g }]
+`;
+    const items = `items:
+- part:
+    id: cart
+    prompt: Draw the cart.
+    work: [{ box: 100mm }, { box: ${box} }, { squares: fill }]
+    solution: It rolls.
+`;
+    try {
+      cpSync(
+        path.join(root, "sheetsmith.config.yaml"),
+        path.join(content, "sheetsmith.config.yaml"),
+      );
+      for (const [slug, body] of [
+        ["items", items],
+        [
+          "problems",
+          `problems:\n- id: first\n  title: Rolling\n  ${items.trimEnd().replaceAll("\n", "\n  ")}\n`,
+        ],
+      ] as const) {
+        const folder = path.join(content, "documents", "physics", slug);
+        mkdirSync(folder, { recursive: true });
+        writeFileSync(path.join(folder, "document.yaml"), head + body);
+      }
+      const built = await buildContent({
+        cwd: content,
+        variants: ["write"],
+        paper,
+        png: false,
+      });
+      expect(built.diagnostics).toEqual([]);
+      expect(
+        built.outputs.map(({ slug, layout }) => [
+          slug,
+          layout.pages,
+          layout.units[0]?.page,
+        ]),
+      ).toEqual([
+        ["items", 2, 1],
+        ["problems", 2, 1],
+      ]);
+    } finally {
+      rmSync(content, { recursive: true, force: true });
+    }
+  },
+);
+
 // docs/specs/lab.md, slice C3: a theme two levels above default prints what each level sets: the grid of 10 mm of base,
 // 16 cells in a column of 162 mm, the body font of school, whose file default's fonts/ holds, and default's math font.
 it("a theme that extends another prints with the tokens and fonts of the whole chain", async () => {

@@ -121,8 +121,9 @@
 ))
 
 /// What moves to the next page with the item at `index` of `items` because it is sticky: the headings and short texts
-/// right before it, drawn by `draw(item, index)`, and `header` when nothing else comes before them. Needs a context.
-#let introduction(items, index, header, draw, mode, theme) = {
+/// right before it, drawn by `draw(item, index)`, and `opening`, what stands before the first item, when nothing else
+/// comes before them. Needs a context.
+#let introduction(items, index, opening, draw, mode, theme) = {
   let sticky(item) = (
     item.type == "heading"
       or (item.type == "text" and is-short(item, theme))
@@ -130,7 +131,7 @@
   )
   let start = index
   while start > 0 and sticky(items.at(start - 1)) { start -= 1 }
-  if start == 0 { header }
+  if start == 0 { opening }
   for at in range(start, index) { draw(items.at(at), at) }
 }
 
@@ -150,7 +151,9 @@
   if "lead" in meta {
     block(above: size(theme.space.block), text-blocks(meta.lead, theme))
   }
-  if "given" in meta { given-row(meta.given, ir, theme) }
+  let given = if "given" in meta { given-row(meta.given, ir, theme) }
+  given
+  let first-space = v(size(theme.space.problem), weak: true)
   for (index, problem) in ir.problems.enumerate() {
     if index > 0 and ends-page(ir.problems.at(index - 1), mode) {
       // The next problem starts at the top of a page.
@@ -163,13 +166,15 @@
         line(length: 100%, stroke: rule(theme.stroke.hairline, theme.color.line)),
       )
     } else {
-      v(size(theme.space.problem), weak: true)
+      first-space
     }
     let header = {
       if not meta.shorthand { problem-header(problem, theme) }
       if "given" in problem { given-row(problem.given, ir, theme, indent: size(theme.space.label-gutter)) }
     }
     header
+    // The document's given values are sticky too, so they move with the first problem.
+    let opening = if index == 0 and given != none { given + first-space + header } else { header }
     // The problem's header is level 2, below the title; a document written with items has none, and its headings
     // stand right below the title.
     let first = if meta.shorthand { 2 } else { 3 }
@@ -178,7 +183,7 @@
       problem-item(item, ir, mode, theme, (index, item-index), figure-bytes, levels, ..before)
     }
     for (item-index, item) in problem.items.enumerate() {
-      let before() = introduction(problem.items, item-index, header, draw, mode, theme)
+      let before() = introduction(problem.items, item-index, opening, draw, mode, theme)
       draw(item, item-index, before: before)
     }
   }
