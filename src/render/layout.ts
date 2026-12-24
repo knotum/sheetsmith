@@ -166,11 +166,12 @@ const gridMarker = z.strictObject({
 /**
  * Something of a part's work field that never breaks and is larger than its room (docs/specs/lab.md, slice C1a): the
  * widest line of a code field's starter, a graph's axis label or the grid, whose cells keep their size; or (slice C1b)
- * the widest piece of an option or a statement; or the image of a canvas (docs/specs/canvas.md). In points.
+ * the widest piece of an option or a statement; or the image or the plot of a canvas
+ * (docs/specs/canvas.md). In points.
  */
 const misfitMarker = z.strictObject({
   ...partUnit,
-  what: z.enum(["starter", "entry", "x", "y", "grid", "image"]),
+  what: z.enum(["starter", "entry", "x", "y", "grid", "image", "plot"]),
   side: z.enum(["width", "height"]),
   needed: z.number(),
   room: z.number(),
@@ -814,6 +815,7 @@ const MISFIT_HINTS = {
   entry: PIECE_HINT,
   column: `${PIECE_HINT} Fewer columns give each option more room.`,
   axis: "The label of an axis is one line beside its arrow, inside the grid: shorten it, or make the graph larger. The prompt can say what the axes show.",
+  plot: "A canvas is not made smaller to fit, as that would leave less room to draw: write a smaller width, or width: 1 for the whole column. In a side block, another ratio gives it more width.",
   grid: "The cells of a grid keep the size the theme gives them: a side block with another ratio, or no side block, gives the field more width.",
 } as const;
 
@@ -830,12 +832,17 @@ function imageHint(
   const millimetres =
     Number.parseFloat(height) * (height.endsWith("cm") ? 10 : 1);
   const most = Math.floor((millimetres * room) / needed);
-  return `The image keeps its proportions, so its height sets its width: write height: ${most}mm or less, or crop the image to what is needed. In a side block, another ratio gives it more width.`;
+  // Less than 1 mm is no room to draw in, and the schema refuses 0mm.
+  const remedy =
+    most < 1
+      ? "crop the image to what is needed"
+      : `write height: ${most}mm or less, or crop the image to what is needed`;
+  return `The image keeps its proportions, so its height sets its width: ${remedy}. In a side block, another ratio gives it more width.`;
 }
 
 /**
  * `layout/oversize` for each misfit of `report`, at its work field: a starter line, in `write` and `compact`, an axis
- * label, a grid, or an option or a statement, in every variant but `key`. Typst would wrap the line over the row above, or set the label over the axes.
+ * label, a grid, a canvas (its plot at `width`), or an option or a statement, in every variant but `key`. Typst would wrap the line over the row above, or set the label over the axes.
  *
  * @throws {Error} for a marker whose part the IR does not hold: a bug in Sheetsmith
  */
@@ -866,14 +873,21 @@ export function misfitDiagnostics(
               ]
             : what === "image"
               ? ["the image", imageHint(work, needed, room)]
-              : what === "grid"
-                ? ["the grid", MISFIT_HINTS.grid]
-                : [`the label of the ${what} axis`, MISFIT_HINTS.axis];
+              : what === "plot"
+                ? ["the coordinate system", MISFIT_HINTS.plot]
+                : what === "grid"
+                  ? ["the grid", MISFIT_HINTS.grid]
+                  : [`the label of the ${what} axis`, MISFIT_HINTS.axis];
       return {
         code: "layout/oversize",
         message: `${name} in part "${part}" is ${wider(needed, room, side === "width" ? undefined : "high, higher")}, in ${variant}`,
         hint,
-        location: locate([...found.path, "work", field]),
+        location: locate([
+          ...found.path,
+          "work",
+          field,
+          ...(what === "plot" ? ["canvas", "width"] : []),
+        ]),
       };
     },
   );

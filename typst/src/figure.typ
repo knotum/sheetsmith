@@ -41,8 +41,10 @@
 
 /// What the canvas `item` of the work field `key` shows (docs/specs/canvas.md), at the left of the column as every
 /// writing area is: a plot as a figure draws it, or an image at its height. An image wider than the column at that
-/// height is reported, not made smaller: the student would get less room to draw than the author asked for.
+/// height, or a plot whose `width` is a length wider than the column, is reported, not just made smaller: the student
+/// would get less room to draw than the author asked for.
 #let canvas-area(item, key, theme, figure-bytes) = layout(region => align(left, if item.type == "plot" {
+  if type(item.width) == str { misfit-marker(key, "plot", size(item.width), region.width) }
   figure-image(item, theme, figure-bytes, key)
 } else {
   let picture = image(

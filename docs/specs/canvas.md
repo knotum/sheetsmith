@@ -35,7 +35,7 @@ work:
 - [x] With `src`: `height` is required; `styled`, `source` and `license` are those of a [figure](core.md#blocks), with its
   rules for provenance, file type, sentinels, fonts, references and private photo data.
 - [x] With `plot`: the [plot](plots.md) of a figure, its `lines` and `points` included; `width` is a share of the column or
-  a length, 0.6 by default. Its cells are square, so the axes and the width give the height.
+  a length no wider than it, 0.6 by default. Its cells are square, so the axes and the width give the height.
 - [x] It has no `id`, number or `caption`, and no reference leads to it.
 - [x] It is one unit with its label, and with the prompt when it is the first field. It never splits and cannot be `fill`.
 - [x] Everything in it is printed for students. The worked drawing is a `figure` in the part's `solution`, which no student
@@ -52,7 +52,7 @@ work:
 | `schema/unknown-key` | `width` beside `src`, `height` beside `plot` |
 | `lint/missing-file`, `lint/figure-file`, `lint/sentinel`, `render/figure-file`, `render/missing-font` | as for a figure |
 | `lint/gap-in-plot`, `lint/gap-in-string` | a gap in a label of the plot, in `alt` or in `source` |
-| `layout/oversize` | the canvas whose image is wider than its column at this height; the plot's keys, as in a figure; the part or field that is taller than a page |
+| `layout/oversize` | the canvas whose image is wider than its column at this height; the plot's `width` when it is a length wider than the column, and its keys, as in a figure; the part or field that is taller than a page |
 
 ## Decisions
 
@@ -60,7 +60,7 @@ work:
 | --- | --- | --- |
 | V-01 | **One field with the two kinds of a figure**, `src` or `plot`. Schema, geometry, drawing, staging and photo cleaning are those of figures. | One more level than `graph`. |
 | V-02 | **An image is sized by `height`, a plot by `width`.** `height` is the space to draw in, as with `box`. A plot has the default width of a figure, so the same plot in the solution looks alike. | Two keys for one idea; the wrong one is refused by name. A `height` for plots could be added. |
-| V-03 | **An image too wide at its height is refused**, not made smaller as a figure is. Less space than asked for would go unnoticed. | One more round for the author; the message gives the largest height that fits. Can be loosened later. |
+| V-03 | **A canvas wider than its column is refused**, an image at its height as well as a plot whose `width` is a length, not made smaller as a figure is. Less space than asked for would go unnoticed. | One more round for the author. The message gives the room, and for an image a height that fits, or the advice to crop it when that height is below 1 mm. A share as `width` always fits. Can be loosened later. |
 | V-04 | **The plot takes `lines` and `points`**, for tasks such as "draw the mirror image of $g$". They are part of the task. | An answer written there is printed, as in any figure. Nothing marks a line as private: private drawings have one place, `solution`. |
 | V-05 | **The solution repeats the axes.** Two `plot` maps are copied, not linked. Each drawing can be read and changed on its own, and no value crosses from the private to the public side. | Changing the axes means changing them twice, and nothing checks that they agree. YAML anchors stay refused. |
 | V-06 | **Only `write` prints it**, as core says. `compact` readers draw on their own paper, so the prompt has to say what to draw and on which axes. | A picture needed to understand the task belongs in a `figure`, which every variant prints. |
@@ -83,7 +83,8 @@ Drawing tools in YAML, variables, a scale in cm per unit, layers, and a check th
 - `fixtures/content/documents/physics/drawing`: a German sheet with a numbered grid, a given line and an image to draw on,
   each with a worked drawing and a key entry. The parts are independent, so the given line answers none of them, and
   the image is drawn 1 : 1 to be measured. It builds in every variant.
-- `fixtures/render/refused/documents/physics/widecanvas`: an image too wide, cells too small, a plot taller than a page.
+- `fixtures/render/refused/documents/physics/widecanvas`: images and a plot too wide, cells too small, a plot taller
+  than a page.
 - `test/photos.render.test.ts`: a photo as a canvas holds no private data.
 - `test/leak.render.test.ts`: the solution's drawing in no student artifact, the canvas only in `write`. Its header records
   the mutation probe.

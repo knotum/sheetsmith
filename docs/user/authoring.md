@@ -165,7 +165,9 @@ the worked drawing goes into the `solution`:
 
 `plot` works as in a [figure](plots.md). Copy it into the solution and add the answer there;
 if you change the axes, change both. `width` is a share of the column (0.6 by default) or a
-length. Cells are square, so the width also sets the height.
+length. Cells are square, so the width also sets the height. A length wider than the column,
+for example in a [side block](figures.md#rows-and-side-blocks), fails with `layout/oversize`:
+write a smaller one, or `width: 1` for the whole column.
 
 For a schematic or a diagram, use an image. It needs a `height`, and `source` and `license`
 as any [image file](figures.md) does:
@@ -182,7 +184,7 @@ work:
 ```
 
 An image that would be wider than the column at this height fails with `layout/oversize`,
-which names a height that fits. `styled` and the removal of
+which names a height that fits, or tells you to crop a very long image. `styled` and the removal of
 [private data from photos](figures.md#photos-and-private-data) work as for figures.
 
 **Everything in a canvas is printed for students**, `alt` and the plot's `lines` and `points`

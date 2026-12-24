@@ -936,6 +936,8 @@ it("an oversize part or gap fails with layout/oversize at its place", async () =
         '^part "tower" does not fit in write: its prompt with its first',
       ],
       ["15:9", '^the image in part "strip" is 320.0 mm wide, .* in write$'],
+      ["59:18", '^the coordinate system in part "long" is 300.0 mm wide, .*'],
+      ["67:9", '^the image in part "thread" is 400.0 mm wide, .* in write$'],
       [
         "31:43",
         '^the cells of the grid in the canvas in part "cells" .* write$',
@@ -1071,6 +1073,10 @@ it("an oversize part or gap fails with layout/oversize at its place", async () =
     "wideword, key",
     "worktable, key",
   ]);
+  // No height fits the thread: a hint of 0mm would lead to the next error.
+  expect(built.diagnostics.map(({ hint }) => hint).join("\n")).not.toMatch(
+    /\b0mm/,
+  );
   expect(
     readdirSync(path.join(fixture, "build", "oversize")).filter((file) =>
       file.endsWith(".pdf"),

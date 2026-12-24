@@ -203,7 +203,7 @@ More in the [guide](authoring.md#writing-space-and-page-breaks).
 
 ### Canvas
 
-Either `plot`, with an optional `width`, or `src` with its `height`. Only `write` prints a canvas, so the prompt has to make sense without it. It never splits across pages, and an image wider than its column at this `height` fails the build.
+Either `plot`, with an optional `width`, or `src` with its `height`. Only `write` prints a canvas, so the prompt has to make sense without it. It never splits across pages, and an image wider than its column at this `height`, or a plot whose `width` is a length wider than its column, fails the build.
 
 Like [Figure](#figure) without `id` or `caption`, except for:
 

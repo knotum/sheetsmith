@@ -1,5 +1,5 @@
 # Canvases without room (docs/specs/canvas.md), all in write alone: an image that is wider than its column at its height,
-# cells too small to draw in, and a coordinate system taller than a page with its prompt.
+# cells too small to draw in, a coordinate system taller than a page with its prompt, one wider, and a long thin image.
 schema: 1
 kind: worksheet
 title: Canvases without room
@@ -44,5 +44,31 @@ items:
             y: { from: 0, to: 12, step: 1 }
           alt: A grid three times as high as wide.
           width: 1
+      solution: |
+        Nothing to see.
+  - part:
+      id: long
+      prompt: |
+        Draw in the long grid.
+      work:
+        canvas:
+          plot:
+            x: { from: 0, to: 9, step: 1 }
+            y: { from: 0, to: 2, step: 1 }
+          alt: A grid longer than the page is wide.
+          width: 300mm
+      solution: |
+        Nothing to see.
+  - part:
+      id: thread
+      prompt: |
+        Draw on the thread.
+      work:
+        canvas:
+          src: figures/thread.svg
+          height: 1mm
+          alt: A thread.
+          source: Drawn for the Sheetsmith fixtures
+          license: MIT
       solution: |
         Nothing to see.

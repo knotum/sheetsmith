@@ -7,7 +7,7 @@
   <line x1="40" y1="24" x2="40" y2="26" stroke="#ff00f1" stroke-width="0.5"/>
   <line x1="80" y1="24" x2="80" y2="26" stroke="#ff00f1" stroke-width="0.5"/>
   <text x="40" y="30.5" font-size="4" text-anchor="middle" font-family="SS-Body" fill="#ff00f1">F</text>
-  <text x="80" y="30.5" font-size="4" text-anchor="middle" font-family="SS-Body" fill="#ff00f1">F′</text>
+  <text x="80" y="22" font-size="4" text-anchor="middle" font-family="SS-Body" fill="#ff00f1">F′</text>
   <line x1="30" y1="25" x2="30" y2="18" stroke="#ff00f2" stroke-width="0.8"/>
   <polygon points="30,17 28.9,19.6 31.1,19.6" fill="#ff00f2"/>
   <text x="26" y="23" font-size="4" text-anchor="middle" font-family="SS-Body" fill="#ff00f1">G</text>

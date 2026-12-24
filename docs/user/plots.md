@@ -134,7 +134,7 @@ drawn without stating what students should find.
 | `schema/wrong-type` at a point | Write two numbers with decimal points: `[2.5, 0]`, not `[2,5, 0]`. |
 | `schema/wrong-type` at `through` or `connect` | Give at least two different points. Mark a single point with `points`. |
 | `lint/gap-in-plot` | Put the gap in the caption or a prompt. |
-| `layout/oversize` | Give the figure or canvas more `width`, use a larger `step`, or shorten or leave out the label. |
+| `layout/oversize` | Give the figure or canvas more `width`, use a larger `step`, or shorten or leave out the label. At the `width` of a canvas: it is wider than its column, so write less, or `width: 1`. |
 
 The colours, line widths and text size come from the [theme](themes.md):
 `color.figure-series` for lines, `color.text` for axes and points, `figure.grid` for

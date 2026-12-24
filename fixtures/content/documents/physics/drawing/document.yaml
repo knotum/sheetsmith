@@ -62,7 +62,7 @@ problems:
                 alt: >-
                   Koordinatensystem, t von 0 bis 7 Minuten und h von 0 bis 14 Zentimetern. Vorgegeben ist der Graph
                   von Behälter A, eine Gerade, die bei 2 Zentimetern beginnt und je Minute um 2 Zentimeter steigt.
-                width: 65mm
+                width: 58mm
               label: 'Beide Graphen:'
             - { lines: 1, label: 'Gleicher Stand:' }
           solution:
