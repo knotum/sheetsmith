@@ -559,6 +559,10 @@ it.each(["fall", "coil", "example-1", "example-1-de"])(
 
 it("a theme whose fonts/ lacks a family it names fails with typst/warning and leaves no PDF", async () => {
   const fixture = path.join(root, "..", "render", "missing-font");
+  // An earlier build's page report must not outlive a build that lays nothing out.
+  const built = path.join(fixture, "build", "pendulum");
+  mkdirSync(built, { recursive: true });
+  writeFileSync(path.join(built, "pages.json"), "stale");
   const failed = await buildContent({
     cwd: fixture,
     variants: ["write"],
@@ -582,9 +586,7 @@ it("a theme whose fonts/ lacks a family it names fails with typst/warning and le
     }),
   );
   expect(
-    readdirSync(path.join(fixture, "build", "pendulum")).filter((file) =>
-      file.endsWith(".pdf"),
-    ),
+    readdirSync(built).filter((file) => /\.pdf$|^pages\.json$/.test(file)),
   ).toEqual([]);
 });
 
@@ -755,10 +757,10 @@ it("ramp on Letter: a variant over max_pages fails at its number, and pages.json
     expect(pages()).toEqual({
       paper: "letter",
       variants: {
-        write: { pages: 2, max: 1 },
-        compact: { pages: 1, max: 1 },
-        solution: { pages: 2 },
-        key: { pages: 1 },
+        write: { pages: 2, max: 1, built: false },
+        compact: { pages: 1, max: 1, built: true },
+        solution: { pages: 2, built: true },
+        key: { pages: 1, built: true },
       },
     });
     for (const { pdf, layout } of all.outputs) {
@@ -770,7 +772,7 @@ it("ramp on Letter: a variant over max_pages fails at its number, and pages.json
     expect((await build(["compact"])).diagnostics).toEqual([]);
     expect(pages()).toEqual({
       paper: "letter",
-      variants: { compact: { pages: 1, max: 1 } },
+      variants: { compact: { pages: 1, max: 1, built: true } },
     });
 
     writeFileSync(file, source.replace("write: 1", "write: 0"));
@@ -959,6 +961,13 @@ it("an oversize part or gap fails with layout/oversize at its place, a fill fiel
       file.endsWith(".pdf"),
     ),
   ).not.toContain("oversize.pdf");
+  expect(
+    JSON.parse(
+      readFileSync(path.join(fixture, "build/oversize/pages.json"), "utf8"),
+    ),
+  ).toMatchObject({
+    variants: { write: { built: false }, compact: { built: true } },
+  });
   for (const slug of ["broken", "fill", "foreign"]) {
     expect(readdirSync(path.join(fixture, "build", slug))).toEqual(["ir.json"]);
   }

@@ -3,8 +3,8 @@
  * layout check's `typst eval` (`layout.ts`), so counting costs no render of its own and needs no PNG.
  *
  * `build/<slug>/pages.json` lists the variants the last build laid out, with their page counts and budgets, also one
- * that then failed: an author over budget sees by how much. The report never outlives its build: it is removed before
- * a document renders and with the document's other output (`removeRendered`).
+ * that then failed (`built: false`): an author over budget sees by how much. The report never outlives its build: it is
+ * removed before a document renders and with the document's other output (`removeRendered`).
  */
 import { rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
@@ -22,6 +22,11 @@ type Paper = Config["paper"];
 export interface VariantPages {
   readonly pages: number;
   readonly max?: number;
+}
+
+/** A variant in the page report: `built` says whether this build wrote its PDF and every PNG asked for. */
+export interface ReportedVariant extends VariantPages {
+  readonly built: boolean;
 }
 
 const reportFile = (root: string, slug: string): string =>
@@ -60,7 +65,7 @@ export function writePageReport(
   root: string,
   slug: string,
   paper: Paper,
-  laidOut: readonly (readonly [Variant, VariantPages])[],
+  laidOut: readonly (readonly [Variant, ReportedVariant])[],
 ): void {
   if (laidOut.length === 0) return;
   const report = { paper, variants: Object.fromEntries(laidOut) };

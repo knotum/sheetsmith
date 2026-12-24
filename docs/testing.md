@@ -248,8 +248,10 @@ What the tests guard, on which layer, and how to run them. The rules for adding 
   - **Page counts, budgets and paper** (same file, lab slice C2): every PDF of the fixture content root has as many
     pages as its layout reports, all A4. `ramp`, built on Letter in a content root of its own with a budget of one page
     for `write` and `compact`, fails in `write` with `layout/page-budget` at the number and leaves no PDF there; every
-    other page is 612 × 792 pt. `pages.json` holds the counts, also that of `write`, then only `compact` after a build
-    of `compact`, and is gone once the document fails its check.
+    other page is 612 × 792 pt. `pages.json` holds the counts, also that of `write`, the only one with `built: false`,
+    then only `compact` after a build of `compact`, and is gone once the document fails its check. In `oversize`
+    (below) `write` is not `built` either, and in `missing-font`, which Typst cannot lay out, a `pages.json` that the
+    test writes first is removed.
   - **Nothing silently lost** (same file): `fixtures/render/missing-font/` is a content root whose theme names
     font families its `fonts/` does not hold; its build fails with `typst/warning` at the font token in the theme's
     `tokens.json` and leaves no PDF. A math font Typst cannot use is caught before Typst runs, by `sheetsmith check` too:

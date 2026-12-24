@@ -326,8 +326,15 @@ async function renderDocument(
     root,
     ir.slug,
     options.paper,
-    results.flatMap(({ variant, pages }) =>
-      pages === undefined ? [] : [[variant, pages] as const],
+    results.flatMap((result) =>
+      result.pages === undefined
+        ? []
+        : [
+            [
+              result.variant,
+              { ...result.pages, built: "output" in result },
+            ] as const,
+          ],
     ),
   );
   return {

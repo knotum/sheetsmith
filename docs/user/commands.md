@@ -65,8 +65,8 @@ Its checks do not replace a full validator. For that, use
 {
   "paper": "letter",
   "variants": {
-    "write": { "pages": 2, "max": 1 },
-    "compact": { "pages": 1 }
+    "write": { "pages": 2, "max": 1, "built": false },
+    "compact": { "pages": 1, "built": true }
   }
 }
 ```
@@ -77,8 +77,10 @@ PDF or PNG; the other variants still build. Only the variants of the current bui
 checked, on its paper size. A4 and Letter can need different page counts.
 
 The report describes the last build, not every PDF in the folder: it lists each
-variant that build laid out, also one that then failed, while PDFs of variants you did
-not select stay from earlier builds. A variant that Typst could not lay out is missing.
+variant that build laid out, while PDFs of variants you did not select stay from
+earlier builds. `built` is `true` when the build wrote the variant's PDF, and its PNGs
+with `--png`. It is `false` when the variant failed after layout, for example over
+budget or with `layout/oversize`. A variant that Typst could not lay out is missing.
 A document that is not rendered, for example because it fails the check, keeps neither
 report nor PDFs.
 
