@@ -7,8 +7,9 @@
 // (markers.typ), so the CLI can report a block that does not fit at its place in the document. A side block's items
 // are drawn as a problem's are, in their column, each with its index among them after the block's place.
 
-#import "tokens.typ": paint, rule, size
+#import "tokens.typ": paint, rule, size, text-area
 #import "text.typ": inline-text, not-implemented, sub-heading, text-blocks
+#import "fields.typ": is-fill
 #import "part.typ": part
 #import "table.typ": table-with-caption
 #import "note.typ": note-block
@@ -30,19 +31,21 @@
 /// A text item at most this share of the text area high keeps to the block after it (`context-text`).
 #let sticky-share = 1 / 6
 
+/// A text item as it is set, and whether it is short (`context-text`). Needs a context.
+#let text-body(item, theme) = pad(left: size(theme.space.label-gutter), text-blocks(item.content, theme))
+#let is-short(item, theme) = {
+  let area = text-area(theme)
+  measure(width: area.width, text-body(item, theme)).height <= area.height * sticky-share
+}
+
 /// A text item: the context of the parts after it. A short one is sticky like a heading, so it moves to the next page
 /// with the part it introduces instead of staying alone at the foot of a page. A long one is not: a sticky block moves
 /// as a whole, so a long text would leave most of a page blank and drag the headers before it along, where the spec
 /// wants long text to break between lines (Page breaking). Its height is measured at the width of the text area.
 #let context-text(item, theme) = context {
-  let body = pad(left: size(theme.space.label-gutter), text-blocks(item.content, theme))
-  let margin = theme.page.margin
-  let width = page.width - size(margin.left) - size(margin.right)
-  let area = page.height - size(margin.top) - size(margin.bottom)
-  let short = measure(width: width, body).height <= area * sticky-share
   // Full width: without it, display math in a text item was centred over the width of the item's text rather than
   // over the column, as it is in prompts and solutions (seen in the review pages of slice B1).
-  block(width: 100%, above: size(theme.space.block), sticky: short, body)
+  block(width: 100%, above: size(theme.space.block), sticky: is-short(item, theme), text-body(item, theme))
 }
 
 /// The outline levels of the headings in a problem after `items` (slice B6; PDF/UA-1 lets no level be skipped, so a
@@ -58,8 +61,9 @@
 
 /// One item of a problem, or of a side block's column; `at` is its place in the IR, `(problem index, item index)`,
 /// with its index among the side block's items after them; `figure-bytes` reads a staged figure (figure.typ);
-/// `levels` are the outline levels of headings at its place (`levels-after`).
-#let problem-item(item, ir, mode, theme, at, figure-bytes, levels) = {
+/// `levels` are the outline levels of headings at its place (`levels-after`), `before` is what introduces a part
+/// (`introduction`).
+#let problem-item(item, ir, mode, theme, at, figure-bytes, levels, before: () => none) = {
   let gutter = size(theme.space.label-gutter)
   if item.type == "text" {
     context-text(item, theme)
@@ -74,7 +78,7 @@
   } else if item.type == "break" {
     if mode in item.variants { pagebreak(weak: true) }
   } else if item.type == "part" {
-    part(item, ir, mode, theme, at, figure-bytes, levels.solution)
+    part(item, ir, mode, theme, at, figure-bytes, levels.solution, before)
   } else if item.type == "figure" {
     figure-block(item, theme, at, figure-bytes, size(theme.space.block), indent: gutter)
   } else if item.type == "figures" {
@@ -116,7 +120,31 @@
   },
 ))
 
-/// The lead, the document's given values and every problem; space and a hairline between problems.
+/// What moves to the next page with the item at `index` of `items` because it is sticky: the headings and short texts
+/// right before it, drawn by `draw(item, index)`, and `header` when nothing else comes before them. Needs a context.
+#let introduction(items, index, header, draw, mode, theme) = {
+  let sticky(item) = (
+    item.type == "heading"
+      or (item.type == "text" and is-short(item, theme))
+      or (item.type == "break" and mode not in item.variants)
+  )
+  let start = index
+  while start > 0 and sticky(items.at(start - 1)) { start -= 1 }
+  if start == 0 { header }
+  for at in range(start, index) { draw(items.at(at), at) }
+}
+
+/// Whether `problem` ends its last page in `mode`: with a page break, or with a part whose last field takes the rest of
+/// the page (part.typ, `write-part`).
+#let ends-page(problem, mode) = {
+  let last = problem.items.filter(item => item.type != "break" or mode in item.variants).last(default: none)
+  if last == none { return false }
+  let fills = last.type == "part" and last.work.len() > 0 and is-fill(last.work.last())
+  last.type == "break" or (mode == "write" and fills)
+}
+
+/// The lead, the document's given values and every problem; space and a hairline between problems, but none where the
+/// page ends between them: the hairline would open the next page as a second rule below the running header's.
 #let body(ir, mode, theme, figure-bytes) = {
   let meta = ir.meta
   if "lead" in meta {
@@ -124,7 +152,9 @@
   }
   if "given" in meta { given-row(meta.given, ir, theme) }
   for (index, problem) in ir.problems.enumerate() {
-    if index > 0 {
+    if index > 0 and ends-page(ir.problems.at(index - 1), mode) {
+      // The next problem starts at the top of a page.
+    } else if index > 0 {
       // Not sticky: when the next problem moves to a new page, the hairline closes the page it is on; carried along,
       // it would sit as a second rule right below the running header's.
       block(
@@ -135,14 +165,21 @@
     } else {
       v(size(theme.space.problem), weak: true)
     }
-    if not meta.shorthand { problem-header(problem, theme) }
-    if "given" in problem { given-row(problem.given, ir, theme, indent: size(theme.space.label-gutter)) }
+    let header = {
+      if not meta.shorthand { problem-header(problem, theme) }
+      if "given" in problem { given-row(problem.given, ir, theme, indent: size(theme.space.label-gutter)) }
+    }
+    header
     // The problem's header is level 2, below the title; a document written with items has none, and its headings
     // stand right below the title.
     let first = if meta.shorthand { 2 } else { 3 }
-    for (item-index, item) in problem.items.enumerate() {
+    let draw(item, item-index, ..before) = {
       let levels = levels-after((item: first, solution: first), problem.items.slice(0, item-index))
-      problem-item(item, ir, mode, theme, (index, item-index), figure-bytes, levels)
+      problem-item(item, ir, mode, theme, (index, item-index), figure-bytes, levels, ..before)
+    }
+    for (item-index, item) in problem.items.enumerate() {
+      let before() = introduction(problem.items, item-index, header, draw, mode, theme)
+      draw(item, item-index, before: before)
     }
   }
 }

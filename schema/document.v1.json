@@ -611,7 +611,7 @@
                       "prompt"
                     ],
                     "additionalProperties": false,
-                    "description": "A part (a, b, c) beside the figure of a side block: id and prompt, optionally work, solution and result. A side block is printed on one page, so its parts take no page_break."
+                    "description": "A part (a, b, c) beside the figure of a side block: id and prompt, optionally work, solution and result. A side block is printed on one page, so its parts take no page_break and no field of size fill."
                   }
                 },
                 "additionalProperties": false,

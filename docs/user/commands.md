@@ -111,7 +111,9 @@ changes. A folder without history uses `HEAD` with `+`. Outside git, supply
 Prompts stay with their first writing field. For fields taller than 120 mm, only
 the first 30 mm must stay with the prompt. Further fields up to 120 mm stay whole;
 taller lines, code rows, squares and dots break between rows and taller boxes can
-break anywhere. A graph stays whole at any height.
+break anywhere. A graph stays whole at any height. A part that ends with a `fill` field
+stays whole if it fits on a page with the headings before it; see
+[writing space](authoring.md#writing-space-and-page-breaks).
 
 In `solution`, a result stays with the last block of its solution when both fit on
 one page. If that block is text, only its last paragraph, list or display formula
@@ -133,8 +135,7 @@ They do not check words in the captions of a [figure row](figures.md#rows-and-si
 or in text across the whole page.
 
 Typst warnings fail the build as `typst/warning`; missing theme fonts are reported
-at their font tokens. Failed variants leave no PDF. A `fill` work field fails with
-`render/not-implemented` and removes previous PDFs for that document.
+at their font tokens. Failed variants leave no PDF.
 
 See [developer context](../dev/architecture.md) for staging and answer stripping,
 and [Testing](../testing.md) for automated coverage and manual checks.

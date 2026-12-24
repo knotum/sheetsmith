@@ -9,15 +9,14 @@
  * (`layout.ts`); only a clean layout is compiled into the PDF (and the PNGs), with the same arguments, so the PDF is
  * the document that was checked.
  *
- * Errors are collected like the check's: a document the renderer cannot draw yet (`render/not-implemented`), whose
- * formulas lack the vendored mitex or the theme's math font (`render/missing-package`, `math.ts`;
- * `render/missing-font`, `fonts.ts`), whose figures Typst cannot read (`render/figure-file`, `figures.ts`) or name a
+ * Errors are collected like the check's: a document whose formulas lack the vendored mitex or the theme's math font
+ * (`render/missing-package`, `math.ts`; `render/missing-font`, `fonts.ts`), whose figures Typst cannot read (`render/figure-file`, `figures.ts`) or name a
  * font family the theme does not have (`render/missing-font`, `fonts.ts`), whose render makes Typst warn
  * (`typst/warning`), that has a unit taller than a page, a gap wider than the text column, a word or formula wider
  * than its table or side column or a starter line or axis label that does not fit its field (`layout/oversize`) or more pages than its budget (`layout/page-budget`, `pages.ts`),
  * fails on its own, and the other documents still build. Any other check error or a broken theme stops the build
  * before anything is rendered. A variant whose render failed leaves no PDF behind, and a document that is not rendered
- * at all (a check error, a broken theme, `render/not-implemented`) keeps no staged file, PDF, PNG or page report of an
+ * at all (a check error, a broken theme, a missing font) keeps no staged file, PDF, PNG or page report of an
  * earlier build. The page report, `build/<slug>/pages.json`, lists every variant this build laid out, also one that
  * failed.
  */
@@ -63,7 +62,6 @@ import {
   stageShared,
 } from "./stage.ts";
 import { runTypst } from "./typst.ts";
-import { unsupportedNodes } from "./unsupported.ts";
 
 export interface BuildOptions {
   readonly cwd: string;
@@ -144,19 +142,6 @@ export async function buildContent(
     const entry = report.documents[index];
     if (entry === undefined) throw new Error("an IR without its document");
     const locate = placeIn(entry.file);
-    const unsupported = unsupportedNodes(ir);
-    if (unsupported.length > 0) {
-      for (const { what, slice, path: at } of unsupported) {
-        diagnostics.push({
-          code: "render/not-implemented",
-          message: `${what} cannot be rendered by this version of Sheetsmith`,
-          hint: `It is drawn from slice ${slice} of docs/specs/core.md on; sheetsmith check accepts it already. Remove it to build this document now.`,
-          location: locate(at),
-        });
-      }
-      removeRendered(root, ir.slug);
-      continue;
-    }
     const mathPackage = mathPackageDiagnostic(ir, locate);
     if (mathPackage !== undefined) diagnostics.push(mathPackage);
     const font = fonts(ir);

@@ -38,17 +38,23 @@
 }
 
 /// `rows` rows of the grid `kind` as one unbreakable block, `over` drawn on it: a function of the number of columns.
-/// `ends` is false when more rows follow it (`ruled-rows`).
-#let ruled-area(kind, rows, key, theme, ends: true, least: 1, over: none) = layout(region => {
+/// `ends` is false when more rows follow it (`ruled-rows`, or the rest of a `fill` field), `starts` when it continues an
+/// area above it; without rows it is only that area's end marker.
+#let ruled-area(kind, rows, key, theme, starts: true, ends: true, least: 1, over: none) = layout(region => {
   let pitch = size(theme.field.grid)
   let columns = cells(region.width, pitch, least: least)
   let (width, height) = (columns * pitch, rows * pitch)
   block(breakable: false, width: width, height: height, {
-    misfit-marker(key, "grid", width, region.width)
-    place(top + left, grid-marker(key, "start"))
+    if starts {
+      misfit-marker(key, "grid", width, region.width)
+      place(top + left, grid-marker(key, "start"))
+    }
     if ends { place(bottom + right, grid-marker(key, "end")) }
-    verticals(kind, columns, height, theme)
-    for row in range(rows + 1) { place(top + left, dy: row * pitch, grid-line(kind, width, theme)) }
+    if rows > 0 { verticals(kind, columns, height, theme) }
+    // The area above has drawn the line the two share: drawn twice, it would look darker than the others.
+    for row in range(if starts { 0 } else { 1 }, rows + 1) {
+      place(top + left, dy: row * pitch, grid-line(kind, width, theme))
+    }
     if over != none { over(columns) }
   })
 })

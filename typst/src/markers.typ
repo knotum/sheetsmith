@@ -119,8 +119,9 @@
   }))
 }
 
-/// A corner of the ruled area of the work field `key` (`(part: id, field: n)`, as for `unit`), placed there: `edge` is
-/// "start" (top left), "end" (bottom right) or, in a graph, "origin", where the axes cross. Tests read the grid from them.
+/// A corner of the ruled area, or of a `fill` area of any type, of the work field `key` (`(part: id, field: n)`, as for
+/// `unit`), placed there: `edge` is "start" (top left), "end" (bottom right) or, in a graph, "origin", where the axes
+/// cross. Tests read the grid from them.
 #let grid-marker(key, edge) = [#metadata((..key, edge: edge))<sheetsmith-grid>]
 
 /// Something in the work field `key` that never breaks and is larger than its room, as a marker for the CLI

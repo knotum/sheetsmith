@@ -92,8 +92,7 @@ identical PDF bytes; the render suite checks this.
 
 Only `worksheet` documents and the three CLI commands `setup`, `check` and `build`
 are implemented. Code listings, open tables, canvas, choice and matching fields, theme
-inheritance and publishing remain planned work. `fill` sizes pass schema checking
-but fail rendering. Layout checks find words and formulas wider than their column
-in table cells and side blocks only, not in figure row captions. PDF/UA-1
-validation with veraPDF and visual review are manual checks; see
+inheritance and publishing remain planned work. Layout checks find words and formulas
+wider than their column in table cells and side blocks only, not in figure row
+captions. PDF/UA-1 validation with veraPDF and visual review are manual checks; see
 [test coverage](../testing.md#test-contract).

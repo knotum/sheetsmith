@@ -15,7 +15,8 @@
  * unit that a later change might let break.
  *
  * Units in phase A: a part's prompt with its first work field (field 0; only the field's first 30 mm when it is
- * taller than 120 mm) and every further field up to 120 mm (field n), named by the part's id. Slice B4 adds a note and
+ * taller than 120 mm; in lab slice C2 with all its fields when the last has the size `fill` and they fit on a page with
+ * its minimum) and every further field up to 120 mm (field n), named by the part's id. Slice B4 adds a note and
  * a table row, named by the block's place in the IR (`blockAt` in `src/ir/paths.ts`) and, for a row, its index among
  * the printed rows; every cell of a row is a unit with the row's name, and a table's head, which Typst lays out again
  * on every page the table spans, brings its markers along each time. So a name may occur more than once: its markers
@@ -139,8 +140,8 @@ const pieceMarker = z.strictObject({
 });
 
 /**
- * A corner of the ruled area (dots, squares or a graph) of a part's work field, or a graph's origin, where its axes
- * cross (docs/specs/lab.md, slice C1a). The build does not read them; the render tests measure the grid with them.
+ * A corner of the ruled area (dots, squares or a graph) or of a `fill` field of any type of a part's work, or a graph's
+ * origin, where its axes cross (docs/specs/lab.md, slices C1a and C2). The build does not read them; the render tests measure the grid with them.
  */
 const gridMarker = z.strictObject({
   ...position,
@@ -341,7 +342,7 @@ export function oversizeDiagnostics(
           ? {
               code: "layout/oversize",
               message: `part "${part}" does not fit in ${variant}: its prompt with its first work field ${problem}`,
-              hint: "A part's prompt is printed on one page with its first field (only the first 30 mm of a field taller than 120 mm). Shorten the prompt (context before the part can be a text item of its own) or make the first field smaller.",
+              hint: "A part's prompt is printed on one page with its first field (only the first 30 mm of a field taller than 120 mm, about 40 mm of a fill field). Shorten the prompt (context before the part can be a text item of its own) or make the first field smaller.",
               location: locate(partPath),
             }
           : {

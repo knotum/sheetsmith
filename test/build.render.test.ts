@@ -2,9 +2,8 @@
  * Contracts (docs/testing.md): "The PDF shows the document's text in order" (tree-equals-PDF, slice A5), "Same
  * input, same bytes" (slice A6) and "Nothing silently lost" (a refused document, a Typst warning, a missing font, an
  * oversize part). The fixture content root is built once with the pinned Typst; every PDF's body text (between the
- * theme's top and bottom margin) must equal the text its IR gives for that variant, word by word. A document with a
- * node the renderer cannot draw yet must fail with `render/not-implemented` and leave no PDF, not even one of an
- * earlier build (`fixtures/render/refused/`, `fill`).
+ * theme's top and bottom margin) must equal the text its IR gives for that variant, word by word. A document that is
+ * refused leaves no PDF, not even one of an earlier build (`fixtures/render/refused/`).
  *
  * The expected text is written here from the spec's tables (_Page layout_, _Output variants_), not taken from the
  * renderer: header fields in the student variants, the eyebrow (kind · subject · unit, or the variant's name), the
@@ -371,7 +370,7 @@ it("every document of the fixture content root builds, figures too (slice B5)", 
     [
       ...rendered,
       ...["fall", "coil", "line", "stretch", "sketches"],
-      ...["example-1", "example-1-de", "glyphs", "plot"],
+      ...["example-1", "example-1-de", "glyphs", "plot", "rest"],
     ].sort(),
   );
 });
@@ -783,18 +782,19 @@ it("ramp on Letter: a variant over max_pages fails at its number, and pages.json
   }
 });
 
-// fixtures/render/refused/: oversize, whose part is taller than a page with its first field, widegap, whose gaps are
+// fixtures/render/refused/: oversize, whose parts are taller than a page with their first field, one of them of size
+// fill, widegap, whose gaps are
 // wider than the text column (slice B2), tall, whose table row, table head and note are each taller than a page, and
 // narrow, whose gaps and decimal numbers are wider than their cells or the page and whose auto column has no room
-// (slice B4), and fill, whose field of size fill comes with slice C2. tall also has a figure and a side block taller
+// (slice B4). tall also has a figure and a side block taller
 // than a page, narrow gaps wider than their column in a side block and a figure row, foreign a figure in a font the
 // theme lacks, and broken a figure whose SVG is not well-formed (slice B5). None may leave a PDF of a failed variant, not even one of an earlier build; the variants of
 // oversize without its field, of tall, narrow and wideword without their body (key), and of widegap without blanks,
 // build. wideword holds words, a formula and inline code wider than their table or side column (#34).
-it("an oversize part or gap fails with layout/oversize at its place, a fill field with render/not-implemented", async () => {
+it("an oversize part or gap fails with layout/oversize at its place", async () => {
   const fixture = path.join(root, "..", "render", "refused");
   // The outputs of an earlier build that a refused document must not keep.
-  for (const slug of ["broken", "fill", "foreign"]) {
+  for (const slug of ["broken", "foreign"]) {
     mkdirSync(path.join(fixture, "build", slug), { recursive: true });
     writeFileSync(path.join(fixture, "build", slug, `${slug}.pdf`), "stale");
   }
@@ -812,11 +812,6 @@ it("an oversize part or gap fails with layout/oversize at its place, a fill fiel
         "found closing tag 'svg' instead of 'rect'",
       ) as string,
       at: "documents/physics/broken/figures/screen.svg:4:1",
-    },
-    {
-      code: "render/not-implemented",
-      message: expect.stringContaining("a work field of size fill") as string,
-      at: "documents/physics/fill/document.yaml:15:11",
     },
     // At the first family of the label's list, in the SVG.
     {
@@ -860,13 +855,16 @@ it("an oversize part or gap fails with layout/oversize at its place, a fill fiel
         message: expect.stringContaining(message ?? "") as string,
         at: `documents/physics/narrow/document.yaml:${at ?? ""}`,
       })),
-    {
+    ...[
+      ["series", "11:7"],
+      ["rest", "43:7"],
+    ].map(([part, at]) => ({
       code: "layout/oversize",
       message: expect.stringContaining(
-        'part "series" does not fit in write',
+        `part "${part ?? ""}" does not fit in write`,
       ) as string,
-      at: "documents/physics/oversize/document.yaml:10:7",
-    },
+      at: `documents/physics/oversize/document.yaml:${at ?? ""}`,
+    })),
     // The row at its list of cells, the head at its list, the note, the figure and the side block at their maps; the
     // row below the tall head is not reported. The side block is too tall only with its part's lines (write); the key
     // prints none of them.
@@ -968,7 +966,7 @@ it("an oversize part or gap fails with layout/oversize at its place, a fill fiel
   ).toMatchObject({
     variants: { write: { built: false }, compact: { built: true } },
   });
-  for (const slug of ["broken", "fill", "foreign"]) {
+  for (const slug of ["broken", "foreign"]) {
     expect(readdirSync(path.join(fixture, "build", slug))).toEqual(["ir.json"]);
   }
 });
@@ -1039,7 +1037,7 @@ it.each([
 it.each([
   { part: "values", field: "squares: 40mm", columns: 32, rows: 8 },
   { part: "draw", field: "graph: 80mm", columns: 32, rows: 16, axes: [16, 8] },
-  { part: "test", field: "dots: 62mm", columns: 32, rows: 12 },
+  { part: "test", field: "dots: fill", columns: 32, rows: 18 },
 ])(
   "plot, write: $field draws $columns × $rows cells",
   ({ part, columns, rows, axes }) => {
@@ -1067,6 +1065,73 @@ it.each([
     expect([x.toFixed(1), y.toFixed(1)]).toEqual(
       axes.map((line) => line.toFixed(1)),
     );
+  },
+);
+
+// docs/specs/lab.md, slice C2 _Acceptance_: a field of size fill is at least 40 mm tall and ends at most one pitch
+// above the text area's bottom edge (0 for a box). `from` is the page its part starts on, `page` its own: moved goes to
+// the next page with its lines, alone and header (below its problem's header) leave the fields before them behind.
+const fills = [
+  { slug: "plot", part: "test", from: 2, page: 2, pitch: 5 },
+  { slug: "rest", part: "moved", from: 2, page: 2, pitch: 5 },
+  { slug: "rest", part: "next", from: 3, page: 3, pitch: 9 },
+  { slug: "rest", part: "long", from: 4, page: 5, pitch: 0 },
+  { slug: "rest", part: "alone", from: 6, page: 7, pitch: 5 },
+  { slug: "rest", part: "header", from: 8, page: 9, pitch: 5 },
+];
+it.each([
+  { paper: "a4", bottom: 297 - margin.bottom },
+  { paper: "letter", bottom: 279.4 - margin.bottom },
+] as const)(
+  "plot and rest on $paper, write: a fill field ends its page",
+  async ({ paper, bottom }) => {
+    const content = mkdtempSync(path.join(tmpdir(), "sheetsmith-fill-"));
+    try {
+      for (const entry of [
+        "sheetsmith.config.yaml",
+        "documents/maths/plot",
+        "documents/physics/rest",
+      ]) {
+        cpSync(path.join(root, entry), path.join(content, entry), {
+          recursive: true,
+        });
+      }
+      const built = await buildContent({
+        cwd: content,
+        variants: ["write"],
+        paper,
+        png: false,
+      });
+      expect(built.diagnostics).toEqual([]);
+      expect(
+        built.outputs.map(({ slug, layout }) => [slug, layout.pages]),
+      ).toEqual([
+        ["plot", 2],
+        ["rest", 9],
+      ]);
+      for (const { slug, part, from, page, pitch } of fills) {
+        const layout = built.outputs.find(
+          (output) => output.slug === slug,
+        )?.layout;
+        const [start, end] = (layout?.grids ?? []).filter(
+          (marker) => marker.part === part,
+        );
+        const unit = layout?.units.find(
+          (marker) => "part" in marker && marker.part === part,
+        );
+        expect([unit?.page, start?.page, end?.page], part).toEqual([
+          from,
+          page,
+          page,
+        ]);
+        const [top, foot] = [(start?.y ?? 0) / MM, (end?.y ?? 0) / MM];
+        expect(foot - top, part).toBeGreaterThan(40 - 0.01);
+        expect(foot, part).toBeLessThan(bottom + 0.01);
+        expect(foot, part).toBeGreaterThan(bottom - pitch - 0.01);
+      }
+    } finally {
+      rmSync(content, { recursive: true, force: true });
+    }
   },
 );
 

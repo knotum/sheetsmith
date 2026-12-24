@@ -4,8 +4,8 @@
 //
 // Formulas are drawn by math.typ, gaps by gaps.typ; both need the theme, so every function here takes it. A reference
 // arrives resolved (src/ir/references.ts): its `printed` form ("Problem 1", "1 b)", "Figure 2") is the same in every
-// variant and the same as its target's, set as plain text like the words around it. A node the CLI refuses before
-// Typst runs (render/not-implemented) never reaches the package; the panic below only guards that promise.
+// variant and the same as its target's, set as plain text like the words around it. The schemas hold no
+// node the package cannot draw; the panic below only guards that promise.
 
 #import "tokens.typ": size
 #import "math.typ": formula
@@ -13,7 +13,7 @@
 #import "markers.typ": piece-marker
 
 #let not-implemented(type) = panic(
-  "sheetsmith: render/not-implemented: " + type + " (the CLI should have refused this document)",
+  "sheetsmith: render/not-implemented: " + type + " (the schema should have refused this document)",
 )
 
 /// One inline node. `boxed` is true where the node is set in a box (a given value): a gap of width `line` cannot end

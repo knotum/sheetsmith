@@ -176,7 +176,8 @@ What the tests guard, on which layer, and how to run them. The rules for adding 
     The fields of lab slice C1a have one fixture per rule: a starter with more lines than rows
     (`schema/starter-too-long`), `ruling: mm` (`schema/not-in-this-slice`), `graph: fill`, a height above 2000 mm
     and a blank starter (`schema/wrong-type`), an option of another type (`schema/unknown-key`), and a gap in an axis label
-    (`lint/gap-in-axis-label`) or in a starter (`lint/gap-in-string`).
+    (`lint/gap-in-axis-label`) or in a starter (`lint/gap-in-string`). `schema/misplaced-fill` (lab slice C2) has two:
+    `fill` before another field and `fill` beside a figure.
 - **Render** (Vitest with the pinned Typst, `*.render.test.ts`): builds fixture documents and reads the PDFs back -
   text, bytes, fonts and layout markers - with `unpdf` (`test/pdf.ts`; the text as the PDF maps it, without pdf.js's
   Unicode normalisation, which would read µ as μ; fonts by the `/FontName` of their descriptors, as `pdffonts` would
@@ -272,9 +273,8 @@ What the tests guard, on which layer, and how to run them. The rules for adding 
     `write`, `compact` and `solution`; #34: at the gap cell's answer and at the word beside the other gap in
     `solution`: a column narrower than its numbers fails instead of printing each number on two lines, and a column
     without room instead of being set in the margin; the gaps are matched to the cells in the order Typst draws
-    them, caption first, a transposed table head entry by head entry), and `fill`, a field of size `fill`
-    (`render/not-implemented` until slice C2), which keeps only its `ir.json`: a PDF that an earlier build left (the
-    test writes one first) is removed. Slice B5 adds to `tall` a figure taller than a page (`layout/oversize` at the
+    them, caption first, a transposed table head entry by head entry). Lab slice C2 adds to `oversize` a part whose
+    prompt fits on a page, but not with the least height of its `fill` field. Slice B5 adds to `tall` a figure taller than a page (`layout/oversize` at the
     figure in `write`, `compact` and `solution`) and a side block whose part's lines make it so (at the block, in
     `write` only); to `narrow` a gap wider than the items column of a side block and one in a caption wider than its
     column of a figure row (at the prompt and at the caption, in `write` and `compact`; each column is marked with
@@ -292,9 +292,15 @@ What the tests guard, on which layer, and how to run them. The rules for adding 
     labels without room, one too wide and one too high (at the field, in `write` only).
   - **Ruled areas and code rows** (same file, lab slice C1a): in `plot`'s `write`, the layout markers at the corners of
     each ruled area give 32 × 8 cells of 5 mm for `squares: 40mm`, 32 × 16 for `graph: 80mm`, whose axes cross at
-    column 16 and row 8, and 32 × 12 for `dots: 62mm`. The code field prints rows 1 to 6 with the starter on row 1 in
+    column 16 and row 8, and 32 × 18 for `dots: fill`. The code field prints rows 1 to 6 with the starter on row 1 in
     `write`, the starter alone in `compact` and neither in `solution`. The look, and the break of a field taller than
     120 mm between two rows, is checked by hand.
+  - **Fields of size `fill`** (same file, lab slice C2): in the `write` of `plot` and `rest`, on A4 and on Letter, the
+    markers at the corners of each `fill` field (`lines`, `box`, `dots` and `squares`) show it at least 40 mm tall and
+    ending at most one pitch above the text area's bottom edge. `rest` has nine pages, none of them blank: a part moves
+    whole when less than the minimum is left, two follow each other, and a `fill` field moves alone after fields that
+    leave it no room on a page with them, or with them and the problem's header. That no hairline opens a page after
+    a `fill` field, and that the field shows no seam at its minimum, is checked by hand.
   - **Leak test** (`test/leak.render.test.ts`): `fixtures/render/leak/` is a document whose solution, result,
     answer, hints and mistakes carry sentinel words (`QX…`). Each variant's PDF must contain none of those it may not
     show (spec: _Rules of the arc_) - not in the text layer (pdf.js through the fonts' ToUnicode maps, whitespace

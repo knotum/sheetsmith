@@ -1,0 +1,73 @@
+# Work fields of size fill (docs/specs/lab.md, slice C2): one after the other, moved with their part or alone, after a
+# field longer than a page, at the end of a problem and of the document. Only write draws them.
+schema: 1
+kind: worksheet
+title: Room to the end of the page
+subject: physics
+level: { from: 9 }
+topic: Forces
+problems:
+  - id: spring
+    title: A spring
+    items:
+      - part:
+          id: watch
+          prompt: |
+            Describe how the spring stretches.
+          work: { box: 118mm }
+          solution: |
+            It gets longer with every weight.
+      # Less than the minimum is left below the box and these lines: prompt, lines and squares move together.
+      - part:
+          id: moved
+          prompt: |
+            Plan a measurement, then sketch it.
+          work:
+            - lines: 3
+            - { squares: fill, label: Sketch }
+          solution: |
+            Hang up one weight after the other.
+      - part:
+          id: next
+          prompt: |
+            Write down what you expect.
+          work: { lines: fill, label: 'Guess:' }
+          solution: |
+            Twice the weight, twice the extension.
+  - id: rope
+    title: A rope
+    items:
+      # Taller than a page with its lines: they break between rows, and the box fills what they leave.
+      - part:
+          id: long
+          prompt: |
+            Tell the story of the rope, then draw it.
+          work:
+            - lines: 30
+            - { box: fill, label: Drawing }
+          solution: |
+            It is pulled at both ends.
+      # The lines leave less than the minimum, so the dots move to a page of their own.
+      - part:
+          id: alone
+          prompt: |
+            Tell the story again, then draw it.
+          work:
+            - lines: 25
+            - dots: fill
+          solution: |
+            It is still pulled at both ends.
+  # Its part fits on a page alone, but not below the problem's header, so the squares move alone.
+  - id: weight
+    title: A weight
+    items:
+      - part:
+          id: header
+          prompt: |
+            Draw the weight before and after it falls.
+          work:
+            - box: 100mm
+            - box: 100mm
+            - squares: fill
+          solution: |
+            It is lower afterwards.

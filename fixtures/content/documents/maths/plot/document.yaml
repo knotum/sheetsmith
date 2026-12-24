@@ -90,7 +90,7 @@ items:
         In einer anderen Version der Funktion steht `return -0.5 * x + 1`. Untersuche, welche
         deiner drei Prüfungen den Fehler finden. Begründe, warum eine einzige Prüfung nicht
         unbedingt ausreicht.
-      work: { dots: 62mm }
+      work: { dots: fill }
       solution: |
         Die fehlerhafte Funktion liefert für $-4$, $2$ und $4$ die Werte $3$, $0$ und $-1$.
         Die Prüfungen bei $-4$ und $4$ finden den Fehler, die Prüfung bei $2$ nicht.

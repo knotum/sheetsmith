@@ -99,9 +99,21 @@ Choose code without double braces, or leave that line for the students to write.
 `break: [write, solution]` starts a new page in the named variants; `break: []`
 applies to all variants. A part can use `page_break` with a list of variants, except
 inside a side block. Breaks also apply to the key, even when a part has no key entry.
-`fill` is accepted as a field size but currently fails at build time with
-`render/not-implemented`. Code listings and other work fields are not implemented
-and produce `schema/not-in-this-slice`.
+
+`lines`, `box`, `dots` and `squares` take `fill` instead of a size:
+
+```yaml
+work: { dots: fill }
+```
+
+In `write`, such a field takes the rest of the page and ends it: what follows starts on
+a new page. It is at least 40 mm tall, rounded up to whole lines or cells. With less room
+the whole part moves to the next page. Only a part too long for one page, counted with the
+headings before it, breaks between its fields instead, and the `fill` field moves alone.
+Only the last field of a part can be `fill`, and none in a side block
+(`schema/misplaced-fill`).
+
+Code listings and other work fields are not implemented and produce `schema/not-in-this-slice`.
 
 `max_pages: { write: 2, compact: 1 }` sets the most pages a variant may have, each a
 whole number of at least 1. Leave out the variants without a limit. `check` only

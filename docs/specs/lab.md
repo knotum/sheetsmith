@@ -32,7 +32,7 @@ theme functions, header bar, logo and accent mark, theme assets, C4 reference pa
 | L-02 | **One grid geometry** for `dots`, `squares` and `graph`: whole cells of `field.grid`, left-aligned. Columns = floor(column width / pitch), rows = floor(height / pitch), at least one each. Squares draw every line, dots every intersection, both including the border. A height is at most 2000 mm (`schema/wrong-type`), so a slip never prints a ream. Cells keep their size: a column narrower than one cell fails with `layout/oversize`. |
 | L-03 | **Graph.** `ruling`: only `squares` (default); `mm` stays `schema/not-in-this-slice`, as the stroke minimum is unsettled. `origin`: `bottom-left` (default: axes on the grid lines one cell in from the left and bottom edge) or `center` (grid lines floor(columns / 2) from the left and floor(rows / 2) from the bottom); a graph has at least two cells each way. `ticks`: `false` (default) or `true`, a tick on every grid line inside the grid along both axes, never numbered. `x`, `y`: optional axis labels of one line at the arrow ends, inside the grid, in `size.small`, on white: `y` right of its arrow, `x` below its arrow or, when too tall for the cells there, above it. A label without room fails with `layout/oversize`. A graph never breaks across pages and takes no `fill`. |
 | L-04 | **Code rows.** `code: n` is n numbered rows at `field.line-pitch`, at most 200; the numbers are in `size.small` and `color.text-muted`. `starter` prints one source line per row from row 1, in `font.mono` at the size of inline code, and never wraps; spaces at a line's end are dropped. A blank `starter` is `schema/wrong-type`. The options of `graph` and `code` are `schema/unknown-key` beside another type. `language` is kept in the IR and printed nowhere: no highlighting, as a highlighter's colours are no tokens. |
-| L-05 | **`fill` is a minimum plus the rest.** A `fill` field is at least 40 mm, rounded up to whole rows or cells; that minimum is unbreakable with what forms its unit. A block of fractional height gets the rest of the page (verified), and content after it that still fits on the page would shrink it (verified), so a weak page break follows the field. |
+| L-05 | **`fill` is a minimum plus the rest.** A `fill` field is at least 40 mm, rounded up to whole rows or cells, a label above it not counted; that minimum is unbreakable with what forms its unit. A block of fractional height gets the rest of the page (verified), and content after it that still fits on the page would shrink it (verified), so a weak page break follows the field. No hairline follows a problem that ends its page this way or with a `break`: it would open the next page. |
 | L-06 | **`fill` where it has a meaning.** On `lines`, `box`, `dots` and `squares`, only in `write`. A part inside a `side` block refuses it (`schema/misplaced-fill`): the block is one unbreakable unit. Fields without a size take none. |
 | L-07 | **Page report.** `build/<slug>/pages.json` is `{ paper, variants: { <variant>: { pages, max?, built } } }` for every variant laid out in the run, also one that then failed. `built` is `true` only when the run wrote the variant's PDF and every PNG asked for; it is `false` for a variant over budget, with an oversize unit or refused by the compile. Each PDF line on stdout ends with its page count. |
 | L-08 | **`extends`.** `null`, a built-in name (`^[a-z0-9_-]+$`) or a path relative to the directory of the `tokens.json` that names it. A theme that extends may omit any token; the theme at the end of the chain is complete. |
@@ -40,11 +40,12 @@ theme functions, header bar, logo and accent mark, theme assets, C4 reference pa
 | L-10 | **Letter** stays a build input (config `paper`, `--paper`), never a token or document field. |
 | L-11 | **True/false in the key** (C1b) lists the locale's words in statement order, not "correct texts only": no text marks a statement as false. |
 | L-12 | **Column widths** are checked as the local branch `column-oversize` does it, taken over ahead of C1a: see [Words wider than their column](#words-wider-than-their-column). |
+| L-13 | **What moves with a `fill` field.** Core moves the part. So the prompt, all earlier fields and the minimum are one unit when they fit on a page together with the headings and short texts that move with them. When they do not, the part breaks as any other does (prompt with first field, then field by field) and the `fill` field moves alone; otherwise a part that is legal without `fill`, such as `lines: 30` before the last field, could not be built. A single field whose minimum does not fit with its prompt fails with `layout/oversize`. Reversible: it changes page breaks only. |
 
 ## Reference fixture
 
 `fixtures/content/documents/maths/plot/document.yaml`, synthetic, grows with the slices and takes two pages in
-`write`, in German; until C2 its last field is `dots: 62mm`. With the default theme its part column is 162 mm wide on A4 (210 − 22 − 18 − 8) and 167.9 mm on Letter.
+`write`, in German. With the default theme its part column is 162 mm wide on A4 (210 − 22 − 18 − 8) and 167.9 mm on Letter.
 
 ```yaml
 max_pages: { write: 2, compact: 1 }
@@ -102,21 +103,22 @@ Order: C1a → C2 → C3 → C1b. C3 shares no file with the others. Shared file
   fixture for the wide starter line; grid corners read from layout markers; the starter text in the PDF text of
   `write` and `compact` only. Leak probe for the changed student projection.
 - _Acceptance criteria:_
-  - [x] On A4, `squares: 40mm` draws 32 × 8 cells and a field `dots: 62mm` 32 × 12, within 0.5 mm.
+  - [x] On A4, `squares: 40mm` draws 32 × 8 cells and a field `dots: 62mm` 32 × 12, within 0.5 mm. (The fixture's
+        dots are `fill` since C2.)
   - [x] The graph of the fixture has its axes on grid lines 16 and 8 and prints both labels; no graph splits.
   - [x] `code: 6` prints rows 1 to 6 with the starter on row 1; `compact` shows `def y(x):` and no row.
   - [x] The student IR validates against its closed schema, and the leak probe fails for the planted answer.
 
 **C2 - `fill`, `max_pages` and the page report.** _(after C1a)_
 
-- _Technique:_ drop `fill` from `unsupported.ts`; `field-parts` returns the minimum as head and a block of height
+- _Technique:_ remove `unsupported.ts`, whose only entry is `fill`; `field-parts` returns the minimum as head and a block of height
   `1fr` as tail, then the weak page break (L-05); the fill area's corners become layout markers; `max_pages` leaves
   `LATER_DOCUMENT_FIELDS` (map variant → integer ≥ 1); `layout-report()` takes the page count from an end marker
   (`typst eval` has no context for `counter(page).final()`, verified); budget check and `pages.json` in
   `src/render/build.ts` (L-07).
 - _Rules:_
   - The minimum is 5 rows for `lines` at a 9 mm pitch, 8 rows for a 5 mm grid, 40 mm for a `box`. With less room
-    the field moves to the next page, with the prompt when it is the part's first field.
+    the part moves to the next page, or the field alone (L-13).
   - A `box` ends at the bottom of the text area; rows and cells end at most one pitch above it, never below.
   - A page count above its budget fails that variant with `layout/page-budget` at its `max_pages` entry, naming both
     numbers. Only variants built in the run are checked; `check` validates the map's shape only.
@@ -125,10 +127,11 @@ Order: C1a → C2 → C3 → C1b. C3 shares no file with the others. Shared file
   `pages.json` against the PDF's page count; negative fixtures for `max_pages: { write: 0 }` and `fill` beside a
   figure.
 - _Acceptance criteria:_
-  - [ ] `dots: fill` in the fixture ends within one pitch above the text area and is at least 40 mm tall.
-  - [ ] A `fill` field with less than its minimum left starts on the next page and fills it.
-  - [ ] `max_pages: { write: 1 }` on the fixture fails with `layout/page-budget`; the committed budget passes.
-  - [ ] `pages.json` lists `paper` and every built variant with its page count; two builds give the same bytes.
+  - [x] `dots: fill` in the fixture ends within one pitch above the text area and is at least 40 mm tall.
+  - [x] A `fill` field with less than its minimum left starts on the next page and fills it.
+  - [x] `max_pages: { write: 1 }` on the fixture fails with `layout/page-budget`; the committed budget passes.
+  - [x] `pages.json` lists `paper` and every laid-out variant with its page count and `built`; two builds give the same
+        bytes.
 
 **C3 - Letter, theme inheritance and print lint.** _(independent)_
 
@@ -153,7 +156,7 @@ Order: C1a → C2 → C3 → C1b. C3 shares no file with the others. Shared file
   - [ ] The merged tokens of the shrunk `_test` equal today's file; the theme-switch tests pass unchanged.
   - [ ] `default` and `_test` pass the print lint with `lint.allow: []`.
   - [ ] A theme of three lines (`extends`, one colour) builds the fixture; its unsafe colour fails until allowed.
-  - [ ] With `--paper letter` the fixture has 33 grid columns and its `fill` ends between 256.4 and 261.4 mm.
+  - [x] With `--paper letter` the fixture has 33 grid columns and its `fill` ends between 256.4 and 261.4 mm.
 
 **C1b - Choices and true/false.** _(outline; after C2)_
 
@@ -179,4 +182,6 @@ Order: C1a → C2 → C3 → C1b. C3 shares no file with the others. Shared file
 ## Left open
 
 Millimetre ruling and numbered ticks; a dot or tick token; `fill` in a `side` block; whether `language` prints;
-whether a stale `lint.allow` entry is an error; the look of every new field (the maintainer's page review, E-19).
+whether a stale `lint.allow` entry is an error; the header of a problem that stays behind alone when the prompt of
+its first part with a single field nearly fills a page (as with fields of any size); the look of every new field (the
+maintainer's page review, E-19).

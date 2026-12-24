@@ -12,9 +12,9 @@
 // The part label sits in the gutter (space.label-gutter) beside the prompt; fields, solution and result sit in the
 // column beside the gutter.
 
-#import "tokens.typ": rule, size
+#import "tokens.typ": rule, size, text-area
 #import "text.typ": block-node, inline-text, not-implemented, sub-heading, text-blocks
-#import "fields.typ": field-parts, starter-block
+#import "fields.typ": field-parts, is-fill, starter-block
 #import "gaps.typ": highlighted
 #import "markers.typ": piece-marker, unit
 #import "table.typ": table-with-caption
@@ -41,32 +41,74 @@
 #let in-column(theme, body) = pad(left: size(theme.space.label-gutter), body)
 
 /// write: the prompt with the first field is one unbreakable unit (for a field taller than 120 mm only its first
-/// 30 mm), every further field up to 120 mm another (spec: Page breaking). A part without work is its prompt only.
-#let write-part(item, theme) = {
-  let fields = item.work
+/// 30 mm), every further field up to 120 mm another (spec: Page breaking). `parts` are the fields as `field-parts`
+/// returns them. Of a last field of size `fill`, `filled`, only the minimum is set here, a unit at any height.
+#let field-units(item, parts, theme, filled: false) = {
   let space = size(theme.space.paragraph)
-  if fields.len() == 0 {
-    block(above: size(theme.space.part), labelled(item, theme))
-    return
-  }
-  for (index, field) in fields.enumerate() {
+  for (index, (head, tail)) in parts.enumerate() {
     let key = (part: item.id, field: index)
-    let (head, tail) = field-parts(field, key, theme)
     let below = if tail == none { auto } else { 0pt }
+    let fills = filled and index == parts.len() - 1
     if index == 0 {
       unit(key, above: size(theme.space.part), below: below, {
         labelled(item, theme)
         block(above: space, in-column(theme, head))
       })
-    } else if tail == none {
-      unit(key, above: space, in-column(theme, head))
+    } else if tail == none or fills {
+      unit(key, above: space, below: below, in-column(theme, head))
     } else {
       // A tall further field is no unit: it breaks anyway, and its first 30 mm need not stay with what comes before
       // it. Its label and its first 30 mm still keep together, so the field never starts with a label alone.
       block(breakable: false, above: space, below: 0pt, in-column(theme, head))
     }
-    if tail != none { block(above: 0pt, in-column(theme, tail)) }
+    if tail != none and not fills { block(above: 0pt, in-column(theme, tail)) }
   }
+}
+
+/// The prompt and the fields `parts` as they follow each other, a last field of size `fill` with its minimum only.
+#let whole-part(item, parts, theme) = {
+  let space = size(theme.space.paragraph)
+  labelled(item, theme)
+  for (index, (head, tail)) in parts.enumerate() {
+    block(above: space, below: if tail == none { auto } else { 0pt }, in-column(theme, head))
+    if tail != none and index < parts.len() - 1 { block(above: 0pt, in-column(theme, tail)) }
+  }
+}
+
+/// write: the prompt and the work fields; a part without work is its prompt only.
+///
+/// A part whose last field has the size `fill` is one unit with the field's minimum, so with less room than that the
+/// whole part moves to the next page (spec: Work fields). Only a part that would not fit on a page that way breaks
+/// between its fields as any other does, and the field alone moves. The rest of the field is a block of fractional
+/// height, which Typst gives what the page has left. Content after it on the page would take from that, so the page
+/// ends there; the page break is weak, so no blank page follows at the end of the sheet or before another break.
+///
+/// `before()` is what moves to the next page with the part, such as its problem's header (body.typ, `introduction`): it
+/// counts towards the page, or it would stay behind alone.
+#let write-part(item, theme, before) = {
+  let fields = item.work
+  if fields.len() == 0 {
+    block(above: size(theme.space.part), labelled(item, theme))
+    return
+  }
+  let parts = fields.enumerate().map(((index, field)) => field-parts(field, (part: item.id, field: index), theme))
+  if not is-fill(fields.last()) {
+    field-units(item, parts, theme)
+    return
+  }
+  context {
+    let area = text-area(theme)
+    let whole = whole-part(item, parts, theme)
+    let introduced = { before(); block(above: size(theme.space.part), whole) }
+    if measure(width: area.width, introduced).height <= area.height {
+      unit((part: item.id, field: 0), above: size(theme.space.part), below: 0pt, whole)
+    } else {
+      field-units(item, parts, theme, filled: true)
+    }
+  }
+  let (_, rest) = parts.last()
+  block(breakable: false, width: 100%, height: 1fr, above: 0pt, below: 0pt, in-column(theme, rest))
+  pagebreak(weak: true)
 }
 
 /// compact: the prompt, then the starter of each code field, to which the prompt keeps across a page break.
@@ -168,11 +210,12 @@
 }
 
 /// A part in `mode` (write, compact or solution); it starts on a new page in the variants of its `page_break`. `at` is
-/// its place in the IR (body.typ); `figure-bytes` reads the figures of its solution, whose headings are at `level`.
-#let part(item, ir, mode, theme, at, figure-bytes, level) = {
+/// its place in the IR (body.typ); `figure-bytes` reads the figures of its solution, whose headings are at `level`;
+/// `before` is what introduces it (`write-part`), nothing after such a page break.
+#let part(item, ir, mode, theme, at, figure-bytes, level, before) = {
   if mode in item.page_break { pagebreak(weak: true) }
   if mode == "write" {
-    write-part(item, theme)
+    write-part(item, theme, if mode in item.page_break { () => none } else { before })
   } else if mode == "solution" {
     solution-part(item, ir, theme, at, figure-bytes, level)
   } else {

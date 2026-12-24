@@ -226,23 +226,32 @@ const partShape = {
 
 /**
  * The rules of a part's fields (spec: _Work fields_): `fill` takes the rest of the page, so a field after it would have
- * no room, and a starter has at most as many lines as its field has rows.
+ * no room, and beside a figure (`beside`) it has no meaning, as a side block is one unbreakable unit; a starter has at most as many lines as its field has rows.
  */
 function fieldRules(
   value: { readonly work?: z.output<typeof work> | undefined },
   context: z.core.$RefinementCtx,
+  beside = false,
 ): void {
   const fields = workFields(value.work);
-  fields.slice(0, -1).forEach((field, index) => {
+  const at = (index: number) => [
+    "work",
+    ...(Array.isArray(value.work) ? [index] : []),
+  ];
+  fields.forEach((field, index) => {
     const key = fillKey(field);
-    if (key === undefined) return;
+    if (key === undefined || (!beside && index === fields.length - 1)) return;
     context.addIssue({
       code: "custom",
-      path: ["work", index, key],
-      message: "only the last field of a part may be fill",
+      path: [...at(index), key],
+      message: beside
+        ? "a field in a side block cannot be fill"
+        : "only the last field of a part may be fill",
       params: {
         code: "misplaced-fill",
-        hint: "fill extends a field to the bottom margin, so no field can follow it: give this field a size (lines: 4, box: 40mm), or move it to the end.",
+        hint: beside
+          ? "A side block is printed on one page as a whole: give this field a size (lines: 4, box: 40mm), or move the part after the block."
+          : "fill extends a field to the bottom margin, so no field can follow it: give this field a size (lines: 4, box: 40mm), or move it to the end.",
       } satisfies RefinementParams,
     });
   });
@@ -252,7 +261,7 @@ function fieldRules(
     if (lines <= field.code) return;
     context.addIssue({
       code: "custom",
-      path: ["work", ...(Array.isArray(value.work) ? [index] : []), "starter"],
+      path: [...at(index), "starter"],
       message: `the starter has ${lines} lines, but the field has ${field.code} ${field.code === 1 ? "row" : "rows"}`,
       params: {
         code: "starter-too-long",
@@ -269,16 +278,21 @@ export const part = z
     "A part (a, b, c) of the problem: id and prompt, optionally work, solution and result.",
   );
 
-/** A part inside a side block: no `page_break`, since the block is printed on one page. */
+/** A part inside a side block: no `page_break` and no `fill`, since the block is printed on one page. */
 const sidePart = z
   .strictObject(
     Object.fromEntries(
       Object.entries(partShape).filter(([key]) => key !== "page_break"),
     ) as Omit<typeof partShape, "page_break">,
   )
-  .superRefine(fieldRules, { when: (payload) => payload.issues.length === 0 })
+  .superRefine(
+    (value, context) => {
+      fieldRules(value, context, true);
+    },
+    { when: (payload) => payload.issues.length === 0 },
+  )
   .describe(
-    "A part (a, b, c) beside the figure of a side block: id and prompt, optionally work, solution and result. A side block is printed on one page, so its parts take no page_break.",
+    "A part (a, b, c) beside the figure of a side block: id and prompt, optionally work, solution and result. A side block is printed on one page, so its parts take no page_break and no field of size fill.",
   );
 
 export type Part = z.output<typeof part>;
