@@ -219,3 +219,16 @@ Millimetre ruling and numbered ticks; a dot or tick token; `fill` in a `side` bl
 whether a stale `lint.allow` entry is an error; the header of a problem that stays behind alone when the prompt of
 its first part with a single field nearly fills a page (as with fields of any size); the look of every new field (the
 maintainer's page review, E-19).
+
+## Second lab run
+
+> Status: Experimental, 2026-12-24. Applies to the local branch `sheetsmith-lab` only and is not signed off by the
+> maintainer. The sections above record the first run and stay as they are.
+
+| # | Decision | Reason | Tradeoff | Way back |
+| --- | --- | --- | --- | --- |
+| L-22 | **`params` stay out of the student IR.** The projection does not copy them, and the closed student schema rejects them. The full IR and the public document format keep `params` unchanged. | No template reads them, and a named value can be the answer to a part. | The student schema is stricter under the same IR version, `ir: 1`: an `ir.student.json` from an earlier build that holds `params` no longer validates. A fresh build writes a valid one; documents need no change. | List `params` in `PLAIN_META_KEYS` (`src/ir/student.ts`), stop omitting it in `studentIrSchema` (`src/ir/schema.ts`) and run `just schema`. The leak test then fails until its contract is changed too. To print a single value, resolve it into the text before the projection instead. |
+
+Leak probe for L-22, in `test/leak.render.test.ts`, each mutation reverted afterwards: passing `params` through the
+projection and the student schema fails the inversion test at the student IR in both languages (2 failed, 20 passed).
+Dropping `params` from the full IR fails the positive control of the same test in both languages (2 failed, 20 passed).

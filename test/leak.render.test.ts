@@ -67,7 +67,8 @@
  *
  * Mutation probe (`params` of the document): passing them through the projection (`PLAIN_META_KEYS` in
  * `src/ir/student.ts`) and the student schema makes the inversion test name the student IR in both languages (2 failed,
- * 20 passed). Through the projection alone, the closed schema stops the build.
+ * 20 passed). Through the projection alone, the closed schema stops the build. Dropping them from the full IR instead
+ * (`meta` in `src/ir/build.ts`) fails the positive control of the same test in both languages (2 failed, 20 passed).
  */
 import {
   cpSync,
@@ -324,6 +325,18 @@ items:
         (name) => !readFileSync(after[name]).equals(readFileSync(before[name])),
       ),
     ).toEqual([]);
+    // Positive control: each full IR holds its own `params`, so the equal student IRs have left them out.
+    const params = ({ root }: typeof original) => {
+      const file = path.join(root, "build/ticks/ir.json");
+      const full = JSON.parse(readFileSync(file, "utf8")) as {
+        meta: { params?: unknown };
+      };
+      return full.meta.params;
+    };
+    expect([params(original), params(inverted)]).toEqual([
+      { answer: { value: "true", unit: "m" } },
+      { answer: { value: "false", unit: "m" } },
+    ]);
   });
 
   it("the solution crosses the boxes in the author's order, the key lists the answers", async () => {
