@@ -64,6 +64,10 @@
  * alone, the closed schema stops the build. Two faults that leak nothing but cross the wrong boxes in the solution, both
  * in `typst/src/choices.typ`, each fail its test in both languages (2 failed): the boxes for true and false swapped, and
  * every column of options reading the answers of the first.
+ *
+ * Mutation probe (`params` of the document): passing them through the projection (`PLAIN_META_KEYS` in
+ * `src/ir/student.ts`) and the student schema makes the inversion test name the student IR in both languages (2 failed,
+ * 20 passed). Through the projection alone, the closed schema stops the build.
  */
 import {
   cpSync,
@@ -221,8 +225,8 @@ it("the same searches find the sentinels where they belong", async () => {
 
 /**
  * docs/specs/lab.md, slice C1b _Acceptance_: which box is correct reaches no student variant. A document is built twice
- * outside git with the same stamp, the second time with every `correct` inverted, which stays valid: the student IR and
- * the PDFs of write and compact must not change by a byte, so they tell nothing about the answers. The solution and the
+ * outside git with the same stamp, the second time with every `correct` inverted, which stays valid, and another value
+ * in `params`: the student IR and the PDFs of write and compact must not change by a byte, so they tell nothing about the answers. The solution and the
  * key are the positive control: the solution's boxes are read with their texts from the structure tree, so each has to be
  * crossed or empty at its own entry, and no two columns of options have the same answers. The first part has a removed field between two others, where its solution belongs; the
  * second has none, so its solution follows the options (L-19). The long solution of the first leaves room for the prompt
@@ -245,6 +249,7 @@ title: QXTITLE
 subject: physics
 level: { from: 9 }
 topic: QXTOPIC
+params: { answer: { value: "${first}", unit: m } }
 items:
 - part:
     id: mixed

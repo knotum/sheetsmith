@@ -48,6 +48,11 @@ keep their widths; formulas with gaps keep only `tex_blank`, containing numbered
 slots, plus gap widths. Equation alt text uses this blank LaTeX in student PDFs
 and answer-bearing LaTeX in solution and key.
 
+The document's `params` and free `meta` stay out as well. No template reads them, and a
+named value can be the answer to a part. The student schema is closed and rejects both.
+They remain in the full IR. If a student variant ever has to print a named value, resolve
+it into the text before the projection instead of passing `params` on.
+
 Full IR and teacher PDFs still contain answers. A build directory is not a student
 distribution folder; [`handout`](../user/handout.md) creates one from the student PDFs
 its own build reports. Follow the [leak rules](../specs/core.md#rules-of-the-arc) and

@@ -462,8 +462,8 @@ const studentPart = z
 /** The student form: the input of `write` and `compact`, without any answer (E-07). */
 export const studentIrSchema = documentOf(
   "student",
-  // The free data for other tools is not rendered, so a student variant does not receive it.
-  { ...student, meta: student.meta.omit({ meta: true }) },
+  // Named values and the free data for other tools are not rendered, so a student variant does not receive them.
+  { ...student, meta: student.meta.omit({ params: true, meta: true }) },
   z.discriminatedUnion("type", [
     student.textItem,
     student.headingItem,
@@ -476,7 +476,7 @@ export const studentIrSchema = documentOf(
     student.tableItem,
     student.noteItem,
   ]),
-  "The intermediate representation as the write and compact variants receive it (form student): no solution, result, answer, hints or mistakes, gaps without their answer, no \\gap in math and no free meta data.",
+  "The intermediate representation as the write and compact variants receive it (form student): no solution, result, answer, hints or mistakes, gaps without their answer, no \\gap in math, no params and no free meta data.",
 );
 
 /** Either form, as `schema/ir.v1.json` describes every IR file a build writes. */

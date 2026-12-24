@@ -44,8 +44,8 @@ type StudentTextRoot = StudentText["content"];
 
 /**
  * The document fields a student variant receives as they are, by name: a field that a later slice adds to the
- * document stays out of the student form until it is listed here. `lead` and `given` are projected; the free
- * `meta` data for other tools is left out, since rendering ignores it.
+ * document stays out of the student form until it is listed here. `lead` and `given` are projected; `params` and the
+ * free `meta` data for other tools are left out, since rendering ignores them and their values can give an answer away.
  */
 const PLAIN_META_KEYS = [
   "kind",
@@ -63,7 +63,6 @@ const PLAIN_META_KEYS = [
   "publish",
   "default_variant",
   "header_fields",
-  "params",
   "shorthand",
 ] as const satisfies readonly (keyof IrMeta)[];
 

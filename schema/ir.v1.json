@@ -768,33 +768,6 @@
                 ]
               }
             },
-            "params": {
-              "description": "Named values for figure scripts and lint: name: { value: \"2.50\", unit: m }. A name starts with a letter and holds letters, digits and _.",
-              "type": "object",
-              "propertyNames": {
-                "type": "string",
-                "pattern": "^[A-Za-z][A-Za-z0-9_]*$"
-              },
-              "additionalProperties": {
-                "type": "object",
-                "properties": {
-                  "value": {
-                    "type": "string",
-                    "minLength": 1,
-                    "description": "The value as text, so its digits stay as written: quote numbers, \"2.50\"."
-                  },
-                  "unit": {
-                    "description": "Its unit, such as m.",
-                    "type": "string",
-                    "minLength": 1
-                  }
-                },
-                "required": [
-                  "value"
-                ],
-                "additionalProperties": false
-              }
-            },
             "lead": {
               "$ref": "#/$defs/student_text"
             },
@@ -1227,7 +1200,7 @@
         "problems"
       ],
       "additionalProperties": false,
-      "description": "The intermediate representation as the write and compact variants receive it (form student): no solution, result, answer, hints or mistakes, gaps without their answer, no \\gap in math and no free meta data."
+      "description": "The intermediate representation as the write and compact variants receive it (form student): no solution, result, answer, hints or mistakes, gaps without their answer, no \\gap in math, no params and no free meta data."
     }
   ],
   "description": "The intermediate representation of a Sheetsmith document: the full form, or the student form without answers.",
