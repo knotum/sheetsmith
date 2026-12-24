@@ -38,7 +38,7 @@ import { expandTemplate, type TemplateSegment } from "../theme/template.ts";
 import { toolVersion } from "../version.ts";
 import { FIGURES_DIR } from "./figures.ts";
 import { importSpec, MITEX } from "./packages.ts";
-import { removePageReport } from "./pages.ts";
+import { removeOverflow, removePageReport } from "./pages.ts";
 
 /** The name of the Typst package and its namespace in `--package-path`. */
 const PACKAGE = { namespace: "local", name: "sheetsmith" } as const;
@@ -107,8 +107,8 @@ const isStudent = (variant: Variant): boolean =>
 const RENDERED = /\.(?:pdf|png)$/;
 
 /**
- * Removes the staged files, the rendered PDFs and PNGs and the page report of the document `slug`, so a document that
- * fails its check or is refused leaves no output of an earlier build that no longer matches its source. The full IR is the
+ * Removes the staged files, the rendered PDFs and PNGs, the page report and the overflow pages of the document `slug`,
+ * so a document that fails its check or is refused leaves no output of an earlier build that no longer matches its source. The full IR is the
  * check's and is left to it (`removeIr`).
  */
 export function removeRendered(root: string, slug: string): void {
@@ -125,6 +125,7 @@ export function removeRendered(root: string, slug: string): void {
   }
   rmSync(path.join(dir, FIGURES_DIR), { recursive: true, force: true });
   removePageReport(root, slug);
+  removeOverflow(root, slug);
 }
 
 /** Stages the document `ir` (whose full IR is already written) with the theme `theme`. */

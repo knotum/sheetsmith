@@ -191,6 +191,7 @@ variant you asked for. Paths are relative to the working directory.
 | `pngs` | The review pages in order. Empty without `--png` or if the variant failed |
 | `pages` | The page count, also if the variant then failed. `null` if it was not laid out |
 | `max` | Its number in `max_pages`. `null` without one, or if the document failed its check |
+| `overflow` | Only there if the variant is [over its page budget](#see-what-does-not-fit) and `--png` shows why: the PNGs of the last allowed and the first extra page, in that order. For review only |
 | `errors`, `notes` | As in [`check`](#check-content): `file`, `line`, `column`, `code`, `message` and `hint`. The place is `null` for an error that belongs to no file |
 
 Exit status is 0 only if `errors` is empty. With status 1 the report still lists what was
@@ -230,7 +231,7 @@ errors and what to check before you share.
 
 `max` is the variant's number in [`max_pages`](authoring.md#writing-space-and-page-breaks).
 A variant with more pages fails with `layout/page-budget` at that number and leaves no
-PDF or PNG; the other variants still build. Only the variants of the current build are
+PDF or PNG of its own; the other variants still build. Only the variants of the current build are
 checked, on its paper size. A4 and Letter can need different page counts.
 
 The report describes the last build, not every PDF in the folder: it lists each
@@ -240,6 +241,26 @@ with `--png`. It is `false` when the variant failed after layout, for example ov
 budget or with `layout/oversize`. A variant that Typst could not lay out is missing.
 A document that is not rendered, for example because it fails the check, keeps neither
 report nor PDFs.
+
+### See what does not fit
+
+To shorten a worksheet without raising its limit, build it with `--png`. With
+`max_pages: { write: 1 }` and two pages, `build ramp --variant write --png` prints:
+
+```text
+ramp, write: over budget, not built. The last allowed and the first extra page, for review only:
+  my-sheets/build/ramp/overflow/write/page-1.png
+  my-sheets/build/ramp/overflow/write/page-2.png
+```
+
+Look for free space at the end of the first page and for what moved to the second. Then
+shorten the text or its [writing space](authoring.md#writing-space-and-page-breaks) and build again.
+
+- There are always two pages, however many are over. The PDF/UA-1 check runs only once
+  the worksheet fits.
+- They appear only if the page budget is the variant's only error. Fix the others first.
+- The next `build` or `handout` of the worksheet removes them, whichever variants it builds.
+- For `solution` and `key` they show answers. `handout` never copies them.
 
 ## Variants
 

@@ -81,6 +81,77 @@ const variant = (
   ),
 });
 
+/** What `build --png` leaves of ramp's write, which has two pages, with a budget of one. */
+const overflowPages = [1, 2].map(
+  (page) => `sheets/build/ramp/overflow/write/page-${page}.png`,
+);
+
+// docs/specs/build-report.md, R-08: the pages come from the student IR, show nothing but a page count that failed alone,
+// and do not outlive their build.
+it("overflow pages: for a page budget alone, gone after any other result", async () => {
+  const file = path.join(
+    scratch,
+    "sheets/documents/physics/ramp/document.yaml",
+  );
+  const source = readFileSync(file, "utf8").replace(
+    "unit: Mechanics",
+    "max_pages: { write: 1 }",
+  );
+  const shown = () =>
+    overflowPages.filter((page) => existsSync(path.join(scratch, page)));
+  const png = ["ramp", "--png", "--format", "json", "--variant", "write"];
+  const overBudget = async () => {
+    writeFileSync(file, source);
+    expect(await run(...png)).toMatchObject({
+      code: 1,
+      json: { errors: [{ code: "layout/page-budget" }] },
+    });
+    expect(shown()).toEqual(overflowPages);
+  };
+  const errors = async (text: string, ...args: string[]) => {
+    writeFileSync(file, text);
+    const { json } = await run(...args);
+    expect(shown()).toEqual([]);
+    expect(JSON.stringify(json)).not.toContain("overflow/");
+    return (json as { errors: { code: string }[] }).errors.map(
+      ({ code }) => code,
+    );
+  };
+
+  await overBudget();
+  expect(await errors(source.replace("write: 1", "write: 2"), ...png)).toEqual(
+    [],
+  );
+  await overBudget();
+  expect(await errors(source.replace("write: 1", "write: 0"), ...png)).toEqual([
+    "schema/wrong-type",
+  ]);
+  await overBudget();
+  const wide = source.replace("Mark where", "{{Mark | width=300mm}} where");
+  expect(await errors(wide, ...png)).toEqual([
+    "layout/oversize",
+    "layout/page-budget",
+  ]);
+  // Another variant's build, and Typst's death on the pages themselves.
+  await overBudget();
+  expect(
+    await errors(source, "ramp", "--variant", "key", "--format", "json"),
+  ).toEqual([]);
+  killed.args = ["ir=/build/ramp/ir.student.json", "mode=write", "--pages"];
+  expect(await errors(source, ...png)).toEqual([
+    "layout/page-budget",
+    "runner/exec",
+  ]);
+  killed.args = [];
+
+  // A handout fails as before, and neither writes nor keeps such pages.
+  await overBudget();
+  printed = "";
+  expect(await handout(["ramp", "--root", "sheets"], scratch)).toBe(1);
+  expect(shown()).toEqual([]);
+  expect(existsSync(path.join(scratch, "sheets/handout"))).toBe(false);
+});
+
 it("the JSON names the files of its own run, of a build that Typst's death ends too", async () => {
   const ramp = "sheets/documents/physics/ramp/document.yaml";
   const source = readFileSync(path.join(scratch, ramp), "utf8");
@@ -107,7 +178,7 @@ it("the JSON names the files of its own run, of a build that Typst's death ends 
           subject: "physics",
           file: ramp,
           variants: [
-            variant("write", null, 2, 0, 1),
+            { ...variant("write", null, 2, 0, 1), overflow: overflowPages },
             variant("compact", "ramp/ramp-compact", 1, 1, 1),
             variant("solution", "ramp/ramp-solution", 2, 2),
           ],
@@ -145,7 +216,10 @@ it("the JSON names the files of its own run, of a build that Typst's death ends 
   });
   const written = JSON.stringify(partial.json).match(/sheets\/build\/[^"]+/g);
   const onDisk = ["ramp", "rope"].flatMap((slug) =>
-    readdirSync(path.join(scratch, "sheets", "build", slug))
+    readdirSync(path.join(scratch, "sheets", "build", slug), {
+      recursive: true,
+      encoding: "utf8",
+    })
       .filter((file) => /\.(?:pdf|png)$/.test(file))
       .map((file) => `sheets/build/${slug}/${file}`),
   );
