@@ -37,18 +37,21 @@ short safety warning at the point of action when missing it could cause harm.
 
 The [Knotum documentation site](https://docs.knotum.io/sheetsmith) publishes the pages
 that [manifest.json](../public/manifest.json) lists, in that order. A page outside the
-manifest stays unpublished. Its [specification][product-docs] defines the rules. A
-page that breaks them stops the site's build.
+manifest stays unpublished. The site builds from a pinned commit, so a merged change
+appears once a release moves that pin. The site's [specification][product-docs] defines
+the rules. A page that breaks them stops the site's build.
 
 - Add a new page to the manifest. Its file path becomes its URL, so a rename breaks
   incoming links. Use lowercase letters, digits and hyphens in file names.
 - Open each page with one H1. The site uses it as the title. Write no raw HTML
   and no frontmatter.
-- Keep links relative. A link to another listed page becomes a link on the site.
-  A link to any other file in this repository opens that file on GitHub at the
-  published commit. Every target and anchor must exist.
+- Use relative links to files, not folders, inside this repository and `https:` links
+  elsewhere. A link to another listed page becomes a link on the site. A link to any
+  other file outside `docs/public/assets/` opens that file on GitHub at the pinned
+  commit. Every target and anchor must exist.
 - Put images and downloads in `docs/public/assets/`. The site accepts PNG, JPEG and
-  WebP images and PDF, YAML, JSON, CSV and TXT downloads.
+  WebP images and PDF, YAML, JSON, CSV and TXT downloads. It does not accept SVG yet,
+  so export a figure as PNG or WebP.
 
 [product-docs]: https://github.com/knotum/docs/blob/main/docs/specs/product-documentation.md
 
