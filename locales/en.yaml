@@ -25,6 +25,7 @@ choice:
   "false": "False"
   empty: Empty box
   crossed: Crossed box
+wordbank: Word bank
 given: Given
 page: Page
 decimal: "."

@@ -6,5 +6,6 @@ paper: a4
 license: MIT
 publish: [write, compact]
 subjects:
+  english: { en: English, de: Englisch }
   maths: { en: Maths, de: Mathematik }
   physics: { en: Physics, de: Physik }

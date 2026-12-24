@@ -48,6 +48,7 @@ For example, `header_fields: [name, date]` in the config prints that fill-in lin
       - [Side item](#side-item)
     - [Table](#table)
     - [Note](#note)
+    - [Word bank](#word-bank)
 
 ## Config
 
@@ -138,7 +139,7 @@ More in the [guide](authoring.md#documents-problems-and-parts).
 | `title` | optional | string | Shown after the number: "Problem 1 · Rod pendulum". |
 | `source` | optional | string | Attribution, right-aligned in the problem header (printed as written). |
 | `given` | optional | list of [Given value](#given-value) | Given values: a list of `{ label, value }` (inline text each). |
-| `items` | required | list (at least 1) of [Item](#item) | Blocks and parts in reading order: text, heading, break, part, figure, figures, side, table, note. Context between two parts is a text item between them. |
+| `items` | required | list (at least 1) of [Item](#item) | Blocks and parts in reading order: text, heading, break, part, figure, figures, side, table, note, wordbank. Context between two parts is a text item between them. |
 
 More in the [guide](authoring.md#documents-problems-and-parts).
 
@@ -155,6 +156,7 @@ More in the [guide](authoring.md#documents-problems-and-parts).
 | `side` | choose one | [Side block](#side-block) | A figure beside text, in two columns: `{ figure, items, ratio, position }`. The block is printed on one page. |
 | `table` | choose one | [Table](#table) | A numbered table whose head repeats on every page it spans: `{ id, head, rows, caption, align, widths, transpose }`; head and rows are required. Cells are strings: quote numbers, "1.0". |
 | `note` | choose one | [Note](#note) | A highlighted box: `{ id, kind, title, text }`; kind and text are required. A note cannot be referred to. |
+| `wordbank` | choose one | [Word bank](#word-bank) | A box of words to choose from: `{ words }`. Everything in it is printed for students; it takes nothing from the gaps. |
 
 More in the [guide](authoring.md#documents-problems-and-parts).
 
@@ -394,3 +396,11 @@ More in the [guide](authoring.md#tables-and-notes).
 | `text` | required | string | The note's content: paragraphs, lists and display math. Write it as a block scalar (text: \|). |
 
 More in the [guide](authoring.md#tables-and-notes).
+
+### Word bank
+
+| Field | Use | Value | Meaning |
+| --- | --- | --- | --- |
+| `words` | required | list (at least 2) of string | The entries, at least two: words, phrases or formulas (inline text, no gaps). Students see all of them, in an order that follows from the entries alone. |
+
+More in the [guide](authoring.md#word-bank).

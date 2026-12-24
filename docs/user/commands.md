@@ -380,14 +380,14 @@ Problem headers, headings and given values stay with what follows. So do the sho
 texts right before it, together up to one sixth of the text area's height; earlier
 texts can stay on the page before. Longer text can break between lines.
 Tables break between rows and repeat their head; captions stay with their table.
-Notes, figures with captions, figure rows and side blocks stay whole.
+Notes, figures with captions, figure rows, side blocks and word banks stay whole.
 
 Before compilation, layout checks reject oversized indivisible content with
-`layout/oversize`: parts, rows, table heads, notes, figures, rows of figures and
-side blocks. They also catch oversized gaps, decimal numbers wider than their
+`layout/oversize`: parts, rows, table heads, notes, figures, rows of figures,
+side blocks and word banks. They also catch oversized gaps, decimal numbers wider than their
 cells, columns left without room by `widths`, and in work fields a starter line, an
 axis label, a grid cell or a word of an option or statement without enough room. Nested failures are reported
-once. In table cells and side blocks they catch every
+once. In table cells, side blocks and word banks they catch every
 [word, formula or inline code wider than its column](authoring.md#words-wider-than-their-column).
 They do not check words in the captions of a [figure row](figures.md#rows-and-side-blocks)
 or in text across the whole page.

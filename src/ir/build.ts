@@ -45,6 +45,7 @@
  * - `lint/gap-in-choice`: the texts and the label of `choices` and `truefalse` (docs/specs/lab.md, slice C1b).
  * - `lint/gap-in-matching`: the texts and the label of `matching` (docs/specs/matching.md), where students write letters.
  *   There, `lint/duplicate-match` also refuses two prompts or two candidates that read the same.
+ * - `lint/gap-in-wordbank`: an entry of a word bank (docs/specs/wordbank.md), which students read to choose from.
  * - `lint/gap-in-table-label`: the label of a part's table to fill in (docs/specs/tables.md). An open table may give way
  *   to one in the solution, and the gap would go with it. A gap in such a table's cells belongs to the part.
  *
@@ -83,6 +84,7 @@ import {
   type WorkTable,
 } from "../schema/table.ts";
 import { variants } from "../schema/shared.ts";
+import type { Wordbank } from "../schema/wordbank.ts";
 import {
   locateInValue,
   locatePath,
@@ -122,6 +124,7 @@ import {
   type IrSide,
   type IrSideItem,
   type IrSolutionItem,
+  type IrWordbank,
   type IrWorkField,
 } from "./schema.ts";
 
@@ -231,6 +234,15 @@ const IN_MATCHING: GapPolicy = {
     code: "lint/gap-in-matching",
     message: "a gap in a matching field",
     hint: String.raw`Students write a letter beside each prompt here and nothing else: write the text without the gap, or put the gap in the part's prompt. A literal {{ is \{{.`,
+  },
+};
+
+/** The gap policy of a word bank's entries, which students read. */
+const IN_WORDBANK: GapPolicy = {
+  refuse: {
+    code: "lint/gap-in-wordbank",
+    message: "a gap in a word bank",
+    hint: String.raw`Students choose from these entries, so none can be blank: write the entry without the gap, and put the gap in the text or prompt where it is filled in. A literal {{ is \{{.`,
   },
 };
 
@@ -456,6 +468,9 @@ class IrBuilder {
       };
     }
     if ("side" in item) return this.side(item.side, [...at, "side"], owner);
+    if ("wordbank" in item) {
+      return this.wordbank(item.wordbank, [...at, "wordbank"]);
+    }
     return this.numberedFigure(item.figure, [...at, "figure"], gaps);
   }
 
@@ -752,6 +767,27 @@ class IrBuilder {
         ]),
       });
     });
+  }
+
+  /**
+   * The entries in an order that follows from their own texts alone (docs/specs/wordbank.md, W-02). Sorted by their
+   * nodes first: entries that read the same but differ in print, such as `went` and `*went*`, share a digest, and
+   * `candidateOrder` leaves those as they come.
+   */
+  private wordbank({ words }: Wordbank, at: Path): IrWordbank {
+    const entries = words
+      .map((word, index) => {
+        const entry = this.inlineOf(word, [...at, "words", index], IN_WORDBANK);
+        return { entry, nodes: JSON.stringify(entry) };
+      })
+      .sort((a, b) => (a.nodes < b.nodes ? -1 : a.nodes > b.nodes ? 1 : 0))
+      .map(({ entry }) => entry);
+    return {
+      type: "wordbank",
+      words: candidateOrder(entries.map(readingOf), 0).flatMap(
+        (index) => entries[index] ?? [],
+      ),
+    };
   }
 
   /** A text solution becomes one text block, so the renderer reads one form. */

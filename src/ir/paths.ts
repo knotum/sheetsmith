@@ -47,11 +47,14 @@ export function partPaths(ir: Ir): ReadonlyMap<string, Path> {
 
 /**
  * The blocks that carry layout markers of their own (`src/render/layout.ts`): a table, a note, a figure, a figure
- * row and a side block.
+ * row, a side block and a word bank.
  */
 export type MarkedBlock = Extract<
   IrItem | IrSolutionItem,
-  { type: "table" | "note" | "figure" | "plot" | "figures" | "side" }
+  {
+    type:
+      "table" | "note" | "figure" | "plot" | "figures" | "side" | "wordbank";
+  }
 >;
 
 const MARKED: ReadonlySet<string> = new Set([
@@ -61,6 +64,7 @@ const MARKED: ReadonlySet<string> = new Set([
   "plot",
   "figures",
   "side",
+  "wordbank",
 ]);
 
 const isMarked = (block: { type: string } | undefined): block is MarkedBlock =>

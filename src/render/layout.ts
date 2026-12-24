@@ -73,7 +73,7 @@ import { blockAt, partPaths, partsOf, type MarkedBlock } from "../ir/paths.ts";
 import { walkIr } from "../ir/walk.ts";
 import type { Path } from "../schema/validate.ts";
 import type { Variant } from "../schema/shared.ts";
-import type { InlineRoot, TextRoot } from "../text/nodes.ts";
+import type { InlineNode, InlineRoot, TextRoot } from "../text/nodes.ts";
 import { packageSpec } from "./stage.ts";
 
 /** The code `typst eval` runs in the laid-out document: the package's report of its markers. */
@@ -146,9 +146,9 @@ const columnMarker = z.strictObject({
 });
 
 /**
- * A text of the side block `block` (or the name of a note's kind) that holds a piece wider than its room, by the keys
- * and indices that lead to it in the IR's block, with the width of its widest piece and the room, in points. `within`
- * names the block of a text of several: its index and, for a list, the item's.
+ * A text of the side block `block` (or the name of a note's kind), or an entry of the word bank `block`, that holds a
+ * piece wider than its room, by the keys and indices that lead to it in the IR's block, with the width of its widest
+ * piece and the room, in points. `within` names the block of a text of several: its index and, for a list, the item's.
  */
 const pieceMarker = z.strictObject({
   block: z.array(z.int().min(0)).length(2),
@@ -443,6 +443,8 @@ function blockName(block: MarkedBlock): string {
         ? "the figure row in a solution"
         : `the row of figures ${numbers.join(", ")}`;
     }
+    case "wordbank":
+      return "the word bank";
     case "side":
       return `the side block of figure ${block.figure.number}`;
     default: {
@@ -462,6 +464,8 @@ const OVERSIZE_HINTS = {
   plot: "A plot is printed on one page with its caption, and its cells are square: make it smaller (width), or give the y axis a larger step or a shorter range.",
   figures:
     "A figure row is printed on one page with its captions: make its figures smaller (width), or shorten the captions.",
+  wordbank:
+    "A word bank is printed on one page: list fewer or shorter entries, or split the exercise and give each half its own word bank.",
   side: "A side block is printed on one page, its figure beside its items: move items after the block, or make the figure smaller.",
 } as const;
 
@@ -803,7 +807,20 @@ export function widePieceDiagnostics(
     return found;
   });
   const texts = report.pieces.flatMap((marker) => {
-    const { block } = blockAt(ir, marker.block);
+    const { block, path: blockPath } = blockAt(ir, marker.block);
+    if (block.type === "wordbank") {
+      // The entries are printed in another order than in the file, so the message quotes the entry.
+      const entry = block.words[Number(marker.path[1])];
+      if (entry === undefined) {
+        throw new Error(`no entry at ${JSON.stringify(marker.path)}`);
+      }
+      return oversize(
+        `the entry "${plainText(entry)}" of the word bank`,
+        marker,
+        "The entry already has the whole width of the box.",
+        [...blockPath, "words"],
+      );
+    }
     const column = marker.path[0] === "figure" ? "figure" : "items";
     const { path, name } = sideText(ir, block, marker);
     return oversize(
@@ -1055,6 +1072,21 @@ export function plotDiagnostics(
     };
   });
 }
+
+/** What an entry of a word bank says, for a message: its text, a formula as its LaTeX. */
+const plainText = ({
+  children,
+}: {
+  readonly children: readonly InlineNode[];
+}): string =>
+  children
+    .map((node) => {
+      if ("children" in node) return plainText(node);
+      if ("value" in node) return node.value;
+      if (node.type === "math") return `$${node.tex}$`;
+      return node.type === "ref" ? node.printed : "";
+    })
+    .join("");
 
 /** The value that `keys` lead to from `from`, a part of the IR. */
 const valueAt = (from: unknown, keys: readonly (string | number)[]): unknown =>

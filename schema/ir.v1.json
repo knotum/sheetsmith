@@ -602,6 +602,28 @@
                         "text"
                       ],
                       "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "type": {
+                          "type": "string",
+                          "const": "wordbank"
+                        },
+                        "words": {
+                          "minItems": 2,
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/$defs/inline_text"
+                          },
+                          "description": "The entries as printed: in an order that follows from their texts alone, not the author's."
+                        }
+                      },
+                      "required": [
+                        "type",
+                        "words"
+                      ],
+                      "additionalProperties": false
                     }
                   ]
                 }
@@ -1191,6 +1213,28 @@
                         "type",
                         "kind",
                         "text"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "type": {
+                          "type": "string",
+                          "const": "wordbank"
+                        },
+                        "words": {
+                          "minItems": 2,
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/$defs/student_inline_text"
+                          },
+                          "description": "The entries as printed: in an order that follows from their texts alone, not the author's."
+                        }
+                      },
+                      "required": [
+                        "type",
+                        "words"
                       ],
                       "additionalProperties": false
                     }

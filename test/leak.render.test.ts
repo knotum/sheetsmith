@@ -83,6 +83,12 @@
  * and the student schema, and printing the candidates in the order of the author's pairs (`candidateOrder` in
  * `src/ir/matching.ts`), each make both matching tests fail, the first naming the student IR, write and compact (2 failed,
  * 22 passed).
+ *
+ * Mutation probes (docs/specs/wordbank.md), run on the three word bank tests, each naming the student IR, write and
+ * compact: adding the text gaps' answers to the bank in the student form (`studentIr` in `src/ir/student.ts`) fails the
+ * test with other answers and the positive control (2 failed, 1 passed); printing the entries in the author's order
+ * (`wordbank` in `src/ir/build.ts`) fails the test with another listing (1 failed, 2 passed), and so does leaving only
+ * entries that read the same in that order (1 failed, 2 passed).
  */
 import {
   cpSync,
@@ -528,6 +534,98 @@ items:
         `a) ${letters.map((letter, index) => `${index + 1}: ${letter}`).join(", ")}`,
       );
     }
+  });
+});
+
+/**
+ * docs/specs/wordbank.md: neither the gaps' answers nor the order the author lists the words in reaches a student variant
+ * through the word bank. As above, every build has the same stamp, and the files students get must not change by a byte
+ * when only the answers do, or only the listing. The solution and the key are the positive control.
+ */
+describe("a word bank", () => {
+  // The first two read the same and differ only in print, so their order must not fall back on the author's.
+  const listed = [
+    ...["QXRED", "'*QXRED*'", "QXBLUE"],
+    ...["QXGREEN and more", "$QXG$", "QXPINK"],
+  ];
+  const sheets = {
+    original: { words: listed, answers: ["QXRED", "QXBLUE", "QXONE"] },
+    // The last word is in no bank: a bank that collected the answers would print it.
+    answers: { words: listed, answers: ["QXPINK", "QXRED", "QXTWO"] },
+    listing: {
+      words: listed.toReversed(),
+      answers: ["QXRED", "QXBLUE", "QXONE"],
+    },
+  };
+  const content = mkdtempSync(path.join(tmpdir(), "sheetsmith-wordbank-"));
+  const file = (name: keyof typeof sheets, output: string) =>
+    path.join(content, name, "build/bank", output);
+  beforeAll(async () => {
+    vi.stubEnv("SHEETSMITH_REVISION", "1a2b3c4");
+    vi.stubEnv("SHEETSMITH_DATE", "2026-01-31");
+    for (const [name, { words, answers }] of Object.entries(sheets)) {
+      const folder = path.join(content, name, "documents/physics/bank");
+      mkdirSync(folder, { recursive: true });
+      cpSync(
+        path.join(toolDir, "fixtures/content/sheetsmith.config.yaml"),
+        path.join(content, name, "sheetsmith.config.yaml"),
+      );
+      const [first = "", second = "", third = ""] = answers;
+      writeFileSync(
+        path.join(folder, "document.yaml"),
+        String.raw`schema: 1
+kind: worksheet
+title: Bank
+subject: physics
+level: { from: 9 }
+topic: Bank
+items:
+- wordbank: { words: [${words.join(", ")}] }
+- part:
+    id: gaps
+    prompt: 'First {{${first}}}, then {{${second}}} and $x = \gap{${third}}$.'
+`,
+      );
+      const { diagnostics } = await buildContent({
+        cwd: path.join(content, name),
+        variants,
+        png: false,
+      });
+      expect(diagnostics).toEqual([]);
+    }
+  });
+  afterAll(() => {
+    vi.unstubAllEnvs();
+    rmSync(content, { recursive: true, force: true });
+  });
+
+  it.each(["answers", "listing"] as const)(
+    "other %s change no file a student gets",
+    (name) => {
+      expect(
+        ["ir.student.json", "bank.pdf", "bank-compact.pdf"].filter(
+          (output) =>
+            !readFileSync(file(name, output)).equals(
+              readFileSync(file("original", output)),
+            ),
+        ),
+      ).toEqual([]);
+    },
+  );
+
+  it("the solution shows the same bank and the answers, the key only the answers", async () => {
+    const textOf = async (output: string) =>
+      (await pdfText(file("answers", output))).replace(/\s+/g, " ");
+    const bank = /Word bank .*(?= a\) )/.exec(await textOf("bank.pdf"))?.[0];
+    for (const word of listed) {
+      expect(bank).toContain(/QX[A-Z]{2,}/.exec(word)?.[0] ?? "");
+    }
+    const solution = await textOf("bank-solution.pdf");
+    expect(solution).toContain(bank);
+    expect(solution).toContain("First QXPINK, then QXRED and");
+    const key = await textOf("bank-key.pdf");
+    expect(key).toContain("a) QXPINK; QXRED; ");
+    expect(key).not.toContain("Word bank");
   });
 });
 

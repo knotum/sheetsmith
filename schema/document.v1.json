@@ -283,7 +283,7 @@
             "items": {
               "$ref": "#/$defs/item"
             },
-            "description": "Blocks and parts in reading order: text, heading, break, part, figure, figures, side, table, note. Context between two parts is a text item between them."
+            "description": "Blocks and parts in reading order: text, heading, break, part, figure, figures, side, table, note, wordbank. Context between two parts is a text item between them."
           }
         },
         "required": [
@@ -796,6 +796,25 @@
           ],
           "additionalProperties": false,
           "description": "A highlighted box: { id, kind, title, text }; kind and text are required. A note cannot be referred to."
+        },
+        "wordbank": {
+          "type": "object",
+          "properties": {
+            "words": {
+              "minItems": 2,
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "description": "The entries, at least two: words, phrases or formulas (inline text, no gaps). Students see all of them, in an order that follows from the entries alone."
+            }
+          },
+          "required": [
+            "words"
+          ],
+          "additionalProperties": false,
+          "description": "A box of words to choose from: { words }. Everything in it is printed for students; it takes nothing from the gaps."
         }
       },
       "additionalProperties": false,
@@ -844,9 +863,14 @@
           "required": [
             "note"
           ]
+        },
+        {
+          "required": [
+            "wordbank"
+          ]
         }
       ],
-      "description": "A block or part in reading order: text, heading, break, part, figure, figures, side, table or note, each as a map with that one key."
+      "description": "A block or part in reading order: text, heading, break, part, figure, figures, side, table, note or wordbank, each as a map with that one key."
     },
     "work_field": {
       "type": "object",

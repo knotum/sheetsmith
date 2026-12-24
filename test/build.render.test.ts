@@ -163,7 +163,8 @@ const tableText = (
   );
 };
 /**
- * A text item, a heading, a note (its kind's label, " · " and its title, then its text), a table ("Table n" and its
+ * A text item, a heading, a note (its kind's label, " · " and its title, then its text), a word bank (its label and its
+ * entries, row by row), a table ("Table n" and its
  * caption above it, then its head and its rows; transposed, each head entry with its values across) or a figure:
  * "Figure n" and its caption below it, a row's captions after its figures.
  */
@@ -180,6 +181,10 @@ const block = (
       [labels[`note.${entry.kind}`], title].filter(Boolean).join(" "),
       ...text(entry.text, variant),
     ];
+  }
+  if (entry.type === "wordbank") {
+    const entries = entry.words.map((word) => inlineText(word, variant));
+    return [labels.wordbank ?? "", ...entries];
   }
   if (entry.type === "table") {
     return [
@@ -316,6 +321,7 @@ const rendered = [
   "swing",
   "slit",
   "walk",
+  "tenses",
 ];
 
 it.each([
@@ -929,6 +935,19 @@ it("an oversize part or gap fails with layout/oversize at its place", async () =
         at: `documents/physics/tall/document.yaml:${at ?? ""}`,
       })),
     ),
+    // Word banks (docs/specs/wordbank.md): the tall one at its map, the wide entry, by its text, at the list.
+    ...["write", "compact", "solution"].flatMap((variant) =>
+      [
+        ["16:7", "^the word bank is taller than a page"],
+        ["12:9", 'in the entry "The Schwingungs.*" of the word bank is'],
+      ].map(([at, message]) => ({
+        code: "layout/oversize",
+        message: expect.stringMatching(
+          new RegExp(`${message ?? ""}.* in ${variant}$`),
+        ) as string,
+        at: `documents/physics/widebank/document.yaml:${at ?? ""}`,
+      })),
+    ),
     // Canvases (docs/specs/canvas.md), which only write draws: one with its prompt at the part, an image at its field, a
     // plot at its own key.
     ...[
@@ -1075,6 +1094,7 @@ it("an oversize part or gap fails with layout/oversize at its place", async () =
     "oversize, solution",
     "oversize, key",
     "tall, key",
+    "widebank, key",
     "widecanvas, compact",
     "widecanvas, solution",
     "widecanvas, key",

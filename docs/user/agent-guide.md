@@ -254,6 +254,7 @@ with `--png` again if you need them. After any change, create a new handout.
 | Lines, squares, a graph or a page break | [Writing space](authoring.md#writing-space-and-page-breaks) |
 | Boxes to tick | [Choices and statements](authoring.md#choices-and-truefalse-statements) |
 | Pairs to match | [Matching](authoring.md#matching) |
+| Words to choose from | [Word bank](authoring.md#word-bank) |
 | A value table or a measurement table | [Tables to fill in](authoring.md#tables-to-fill-in) |
 | A printed graph | [Plots](plots.md) |
 | Formulas, units and gaps | [Text and math](text-math.md) |

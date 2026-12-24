@@ -25,6 +25,7 @@ choice:
   "false": Falsch
   empty: Leeres Kästchen
   crossed: Angekreuztes Kästchen
+wordbank: Wortkasten
 given: Gegeben
 page: Seite
 decimal: ","

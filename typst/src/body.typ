@@ -14,6 +14,7 @@
 #import "table.typ": table-with-caption
 #import "note.typ": note-block
 #import "figure.typ": figure-block, figure-row, side-block
+#import "wordbank.typ": wordbank-block, wordbank-body
 
 /// "Given  Wavelength: 600 nm   Slit width: 0.1 mm": the given values of the document or of a problem, indented by
 /// `indent`. Like every block that introduces what follows, it is sticky: it moves to the next page with the next
@@ -51,28 +52,44 @@
 /// and headings after it, up to the next other item or long text, are together at most `sticky-share` high (lab spec,
 /// L-20). A long text, or a long run of short ones, would leave most of a page blank; and Typst gives up a run of
 /// sticky blocks that does not fit on a page of its own, which would part a prompt from its options too. Heights are
-/// measured at the width of the text area, each item once, from the last to the first. Needs a context.
-#let sticky-items(items, mode, theme) = {
+/// measured at the width of the text area, each item once, from the last to the first. A word bank introduces the
+/// exercise after it and counts as a text (docs/specs/wordbank.md). Needs a context.
+#let sticky-items(items, ir, mode, theme) = {
   let area = text-area(theme)
   let limit = area.height * sticky-share
   let height-of(body) = measure(width: area.width, body).height
   // The height of the run from the item after this one, with the space above that item; 0pt when no run follows.
   let run = 0pt
   let sticky = ()
+  // The last sticky word bank in the run: its index in `sticky`, and the run's height from it on.
+  let bank = none
   for item in items.rev() {
     if item.type == "heading" {
       // The level changes nothing in how a heading looks (text.typ, `sub-heading`).
       run += height-of(heading-body(item, 2, theme)) + heading-above(theme)
       sticky.push(true)
-    } else if item.type == "text" {
-      let height = height-of(text-body(item, theme))
+    } else if item.type in ("text", "wordbank") {
+      let height = height-of(if item.type == "text" { text-body(item, theme) } else {
+        // Its place names only markers, which measuring leaves out.
+        wordbank-body(item, ir, theme, (), size(theme.space.label-gutter))
+      })
       let short = height <= limit
-      sticky.push(short and height + run <= limit)
+      if bank != none and short and height + run > limit {
+        // Too much for one run: the bank parts from what follows it rather than from what introduces it.
+        sticky.at(bank.index) = false
+        run -= bank.run
+        bank = none
+      }
+      let keeps = short and height + run <= limit
       run = if short { run + height + text-above(theme) } else { 0pt }
+      bank = if not short { none } else if item.type == "wordbank" and keeps {
+        (index: sticky.len(), run: run)
+      } else { bank }
+      sticky.push(keeps)
     } else if item.type == "break" and mode not in item.variants {
       sticky.push(true)
     } else {
-      run = 0pt
+      (run, bank) = (0pt, none)
       sticky.push(false)
     }
   }
@@ -92,9 +109,9 @@
 
 /// One item of a problem, or of a side block's column; `at` is its place in the IR, `(problem index, item index)`,
 /// with its index among the side block's items after them; `figure-bytes` reads a staged figure (figure.typ);
-/// `levels` are the outline levels of headings at its place (`levels-after`), `sticky` is whether a text keeps to the
-/// item after it (`sticky-items`; no matter in a side block, which never breaks), `before` is what introduces a part
-/// (`introduction`).
+/// `levels` are the outline levels of headings at its place (`levels-after`), `sticky` is whether a text or word bank
+/// keeps to the item after it (`sticky-items`; no matter in a side block, which never breaks), `before` is what
+/// introduces a part (`introduction`).
 #let problem-item(item, ir, mode, theme, at, figure-bytes, levels, sticky: false, before: () => none) = {
   let gutter = size(theme.space.label-gutter)
   if item.type == "text" {
@@ -128,6 +145,8 @@
     pad(left: gutter, table-with-caption(item, theme, at, size(theme.space.block)))
   } else if item.type == "note" {
     note-block(item, ir, theme, at, size(theme.space.block), indent: gutter)
+  } else if item.type == "wordbank" {
+    wordbank-block(item, ir, theme, at, text-above(theme), indent: gutter, sticky: sticky)
   } else {
     not-implemented(item.type)
   }
@@ -220,7 +239,7 @@
       problem-item(item, ir, mode, theme, (index, item-index), figure-bytes, levels, ..before)
     }
     context {
-      let sticky = sticky-items(problem.items, mode, theme)
+      let sticky = sticky-items(problem.items, ir, mode, theme)
       for (item-index, item) in problem.items.enumerate() {
         let before() = introduction(problem.items, item-index, opening, draw, sticky)
         draw(item, item-index, sticky: sticky.at(item-index), before: before)

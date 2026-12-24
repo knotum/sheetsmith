@@ -104,9 +104,9 @@
   }
 } else { value }
 
-/// For a text `root` in a column of a side block (`placed`; nothing elsewhere), a marker with its place when a piece of
-/// `body`, the root or a block of it as it is drawn, is wider than the room it has here (`too-wide`): Typst would set it
-/// over the next column without a warning. It goes in the same column as the text, before the text's block, but after a
+/// For a text `root` in a column of a side block or an entry of a word bank (`placed`; nothing elsewhere), a marker with
+/// its place when a piece of `body`, the root or a block of it as it is drawn, is wider than the room it has here
+/// (`too-wide`): Typst would set it over the next column without a warning. It goes in the same column as the text, before the text's block, but after a
 /// list: Typst sets a list closer to a paragraph right before it, and even an empty `place` between the two ends that
 /// (verified with Typst 0.15.1). Between other blocks it moves nothing. `beside` is what takes room beside `body` (a
 /// list's markers); `within` names the block of a text: its index among the text's blocks and, in a list, the item's

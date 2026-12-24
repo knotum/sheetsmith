@@ -1,0 +1,50 @@
+# yaml-language-server: $schema=../../../../../schema/document.v1.json
+schema: 1
+kind: worksheet
+lang: de
+title: Simple past oder present perfect?
+subject: english
+level: { from: 7, to: 8 }
+topic: Zeitformen
+duration: 15
+license: MIT
+header_fields: [name, class, date]
+max_pages: { write: 1, compact: 1, solution: 1, key: 1 }
+items:
+  - text: |
+      Setze in a) bis d) die passende Verbform aus dem Wortkasten ein. Achte auf Signalwörter wie
+      *ago* und *since*. Vier Verbformen bleiben übrig.
+  - wordbank:
+      words:
+        - bought
+        - has bought
+        - have gone
+        - have lived
+        - have never seen
+        - lived
+        - never saw
+        - went
+  - part:
+      id: beach
+      prompt: |
+        We {{went}} to the beach last summer.
+  - part:
+      id: whale
+      prompt: |
+        So far, I {{have never seen}} a whale.
+  - part:
+      id: bike
+      prompt: |
+        She {{bought}} her bike two years ago.
+  - part:
+      id: house
+      prompt: |
+        They {{have lived}} in this house since 2019.
+  - part:
+      id: reason
+      prompt: |
+        Welches Wort im Satz d) verlangt das *present perfect*? Begründe auf Deutsch.
+      work: { lines: 2 }
+      solution: |
+        Das Signalwort ist *since*. Es nennt den Anfang eines Zustands, der bis heute andauert.
+      result: '*since*, denn sie wohnen noch immer dort'

@@ -37,7 +37,7 @@ optional metadata and defaults.
 Use `problems` for numbered problems. Each has an `id` and `items`, with optional
 `title`, `source` and `given`. Use top-level `items` for a single problem without
 a problem header. Items appear in order; each has one block key: `text`, `heading`,
-`break`, `part`, `figure`, `figures`, `side`, `table` or `note`.
+`break`, `part`, `figure`, `figures`, `side`, `table`, `note` or `wordbank`.
 
 A part has `id` and `prompt`, and may have `work`, `solution` and `result`.
 Each part needs a solution unless it owns a gap or has [boxes to tick](#choices-and-truefalse-statements)
@@ -129,7 +129,7 @@ headings and given values before it, breaks between its fields instead, and the 
 field moves alone. Only the last field of a part can be `fill`, and none in a side block
 (`schema/misplaced-fill`).
 
-Code listings and word banks are not implemented and produce `schema/not-in-this-slice`.
+Code listings are not implemented and produce `schema/not-in-this-slice`.
 
 `max_pages: { write: 2, compact: 1 }` sets the most pages a variant may have, each a
 whole number of at least 1. Leave out the variants without a limit. `check` only
@@ -308,6 +308,48 @@ A field never splits across pages. The prompts and the candidates each have half
 width, so a long word or formula can fail with `layout/oversize`, above all in a side block.
 The error names a candidate by its printed letter and points at its text in your pairs.
 See [match](../../fixtures/content/documents/maths/match/document.yaml) for a complete sheet.
+
+## Word bank
+
+A `wordbank` is a box of words that students choose from. It is an item of its own, before the
+parts that use it:
+
+```yaml
+- text: |
+    Complete the sentences with words from the box. Two words are left over.
+- wordbank:
+    words: [amplitude, frequency, period, spring]
+- part:
+    id: time
+    prompt: |
+      The time of one full swing is the {{period}}.
+- part:
+    id: count
+    prompt: |
+      The number of swings per second is the {{frequency}}.
+```
+
+**Everything in the box is printed for students.** List every entry yourself, the answers and a few
+words that fit no gap. Nothing is taken from the gaps, so there is no `auto` and no `extra`
+(`schema/unknown-key`). `compact` and `solution` print the same box, `key` leaves it out.
+
+`words` takes at least two entries of inline text, without gaps (`lint/gap-in-wordbank`). In `[…]`,
+quote an entry with a comma, braces or brackets, and always quote numbers and words such as
+`'true'` and `'null'`.
+
+The entries are printed in another order than yours. It follows from the entries alone and stays the
+same in every build, so you can list the answers first. You cannot choose it.
+
+Before you print, build with `--png` and check:
+
+- **Is every answer in the box**, spelled as in its gap? No error tells you about a missing one.
+- **Does only one entry fit each gap?** A capital letter or an ending can also give an answer away.
+- **How often may a word be used?** Say so in the text above, or list a word twice if it is needed twice.
+
+The box never splits across pages, and a short one stays with the exercise after it. A box taller than
+a page, or a word wider than the box, fails with `layout/oversize`. It cannot stand in a side block or
+a solution. See [tenses](../../fixtures/content/documents/english/tenses/document.yaml) for a complete
+German sheet.
 
 ## Tables to fill in
 

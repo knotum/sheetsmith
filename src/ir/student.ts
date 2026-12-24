@@ -153,6 +153,9 @@ function item(entry: IrItem): StudentItem {
         text: text(content),
       };
     }
+    case "wordbank":
+      // Its entries are the worksheet's own, in an order that says nothing about the answers.
+      return { type: "wordbank", words: entry.words.map(inline) };
   }
 }
 

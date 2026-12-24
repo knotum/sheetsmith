@@ -168,6 +168,12 @@ function* inItem(
       yield* inText(item.text, [...at, "text"]);
       return;
     }
+    case "wordbank":
+      // The entries stand in another order than in the file, so none is named by its index.
+      for (const word of item.words) {
+        yield* inInline(word, [...path, "wordbank", "words"]);
+      }
+      return;
     case "break":
       return;
     case "part": {

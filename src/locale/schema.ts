@@ -88,6 +88,7 @@ export const localeSchema = z
       .describe(
         "Fields to tick: the head of true/false statements, whose words the key lists, and the alt text of an empty and of a crossed box.",
       ),
+    wordbank: phrase.describe('"Word bank", above the words to choose from.'),
     given: phrase.describe('"Given", before the given values.'),
     page: phrase.describe('"Page", in the footer.'),
     decimal: z

@@ -377,6 +377,16 @@ function blocksOf<
     }),
     noteFields,
     noteItem: z.strictObject({ ...noteFields, id: id.optional() }),
+    /** A word bank (docs/specs/wordbank.md): it holds no answer, so both forms are alike. */
+    wordbankItem: z.strictObject({
+      type: z.literal("wordbank"),
+      words: z
+        .array(inlineRoot)
+        .min(2)
+        .describe(
+          "The entries as printed: in an order that follows from their texts alone, not the author's.",
+        ),
+    }),
     /** A side block whose parts are `part`: the form's own. */
     sideItem: <Part extends z.core.$ZodTypeDiscriminable>(part: Part) =>
       z.strictObject({
@@ -532,6 +542,7 @@ export const irSchema = documentOf(
     full.sideItem(part),
     full.tableItem,
     full.noteItem,
+    full.wordbankItem,
   ]),
   "The intermediate representation of a Sheetsmith document, with every answer (form full): the normaliser's output, and the input of the solution and key variants.",
 );
@@ -560,6 +571,7 @@ export const studentIrSchema = documentOf(
     student.sideItem(studentPart),
     student.tableItem,
     student.noteItem,
+    student.wordbankItem,
   ]),
   "The intermediate representation as the write and compact variants receive it (form student): no solution, result, answer, hints or mistakes, gaps without their answer, no \\gap in math, no params and no free meta data.",
 );
@@ -590,4 +602,5 @@ export type IrPlot = Extract<IrItem, { type: "plot" }>;
 export type IrSide = Extract<IrItem, { type: "side" }>;
 export type IrSideItem = IrSide["items"][number];
 export type IrNote = Extract<IrItem, { type: "note" }>;
+export type IrWordbank = Extract<IrItem, { type: "wordbank" }>;
 export type IrMeta = Ir["meta"];

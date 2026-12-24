@@ -127,6 +127,7 @@ const SECTIONS: Readonly<Record<string, Entry>> = {
     guide: "figures.md#rows-and-side-blocks",
   },
   "Side block.items": { title: "Side item" },
+  "Item.wordbank": { title: "Word bank", guide: "authoring.md#word-bank" },
   "Item.table": { title: "Table", guide: "authoring.md#tables-and-notes" },
   "Item.note": { title: "Note", guide: "authoring.md#tables-and-notes" },
 };

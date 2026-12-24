@@ -12,7 +12,7 @@ import { z } from "zod";
 import { byLocation, type Diagnostic, type SourceLocation } from "../errors.ts";
 import { loadYamlFile, type YamlFile, type YamlResult } from "../yaml/load.ts";
 import { sourceOffset } from "../yaml/scalar.ts";
-import { laterKeys, listOf } from "./one-key.ts";
+import { laterKeys, listOf, refusedKeys } from "./one-key.ts";
 
 export type Validated<T> =
   | { readonly ok: true; readonly value: T }
@@ -149,12 +149,17 @@ function describeIssue(
         ),
       );
     }
+    // A key that is refused for a reason, such as `auto` of a word bank, says so.
+    const reasons = new Map(
+      Object.entries((target && refusedKeys.get(target)) ?? {}),
+    );
     return issue.keys.map((key) =>
       at(
         keyNode(map, key),
         "unknown-key",
         `unknown key "${key}"${within(path)}`,
-        `Remove it or correct its spelling; the keys allowed here are: ${allowed.join(", ")}.`,
+        reasons.get(key) ??
+          `Remove it or correct its spelling; the keys allowed here are: ${allowed.join(", ")}.`,
       ),
     );
   }

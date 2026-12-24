@@ -1,6 +1,7 @@
 /**
  * The printed order of a matching field's candidates and the comparison of its texts (docs/specs/matching.md, M-01 to
- * M-03). Both read only what is printed: which candidate belongs to which prompt never enters here.
+ * M-03). Both read only what is printed: which candidate belongs to which prompt never enters here. The entries of a
+ * word bank take the same order (docs/specs/wordbank.md, W-02).
  */
 import { createHash } from "node:crypto";
 
