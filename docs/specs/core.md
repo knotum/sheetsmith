@@ -802,7 +802,10 @@ content repositories; how a figure proves it matches its `params`.
 - This repository is public: synthetic content only, no brand of any content repository, no exam or textbook
   material, no names.
 - Build only what a Task issue asks for; tick this spec's boxes in the PR that fulfils them.
-- **Stop after B6.** Do not start phase C or D, render no reference pages for sign-off, publish nothing to npm, tag
-  nothing, deploy nothing.
+- **Stop after B6.** Do not start phase C or D, render no reference pages for sign-off, publish nothing to npm and
+  deploy nothing.
+- **Releases belong to the maintainer.** Never tag or release. A release exists only when the maintainer merges
+  the release pull request; the release workflow then creates the tag and the GitHub release
+  ([Releasing](../dev/releasing.md)). npm stays excluded.
 - A decision in this spec that looks wrong: ask in the PR with a counter-proposal and follow the spec while that
   stays reversible.

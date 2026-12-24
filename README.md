@@ -80,7 +80,8 @@ logic tests. `check` also runs render tests with the pinned Typst. For focused
 runs and coverage, see [Testing](docs/testing.md#commands). The code uses strict
 TypeScript and ESM and runs directly from source; there is no compilation step.
 Read [AGENTS.md](AGENTS.md) before making changes. For documentation changes,
-see the [writing guide](docs/dev/writing.md).
+see the [writing guide](docs/dev/writing.md). The maintainer releases a version
+by merging the release pull request; see [Releasing](docs/dev/releasing.md).
 
 Code is [MIT licensed](LICENSE). Font and vendored package licences live beside
 their files; see [themes and packages](docs/dev/architecture.md#themes-and-packages).

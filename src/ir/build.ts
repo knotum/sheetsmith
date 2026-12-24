@@ -83,6 +83,7 @@ import { foldedLineBreak } from "../text/folded.ts";
 import type { InlineRoot, TextRoot } from "../text/nodes.ts";
 import { parseInlineText, parseText } from "../text/parse.ts";
 import type { GapPolicy, ParseOptions } from "../text/syntax.ts";
+import { toolVersion } from "../version.ts";
 import type { YamlFile } from "../yaml/load.ts";
 import { foldedLines } from "../yaml/scalar.ts";
 import { numberDocument, type Numbering } from "./numbering.ts";
@@ -178,7 +179,7 @@ const DEFAULT_VARIANT = "write";
  */
 export function documentDefaults(config: Config | undefined): DocumentDefaults {
   const { lang, publish, license, header_fields } =
-    config ?? configSchema.parse({ tool: "0.0.0", subjects: {} });
+    config ?? configSchema.parse({ tool: toolVersion, subjects: {} });
   return {
     lang,
     publish,
