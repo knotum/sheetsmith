@@ -5,6 +5,9 @@ a worked solution and an answer key. It is an experiment on `sheetsmith-lab`, ba
 The maintainer has not accepted or signed off any of it. The [core spec](specs/core.md) is unchanged and
 authoritative. The [lab amendment](specs/lab.md) holds the rules for this branch.
 
+This report and those rules record the first lab run. The [lab mandate](../AGENTS.md#mandate) governs future
+lab runs that the maintainer explicitly requests.
+
 ## Review it in two minutes
 
 Complete the [quickstart setup](../README.md#quickstart) with Node 22. Then run these commands from the

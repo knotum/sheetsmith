@@ -3,6 +3,9 @@
 > Status: Experimental draft, 2026-12-23. Not accepted and not signed off by the maintainer. It applies to the isolated
 > branch `sheetsmith-lab` only. The [core spec](core.md) stays unchanged and authoritative: where this amendment is
 > silent, core applies. Facts marked (verified) were run with the pinned Typst 0.15.1.
+>
+> This status, the scope and the lab rules record the first lab run. The [lab mandate](../../AGENTS.md#mandate) governs
+> future lab runs that the maintainer explicitly requests.
 
 ## Scope
 
@@ -16,7 +19,7 @@ theme functions, header bar, logo and accent mark, theme assets, C4 reference pa
 
 ## Lab rules
 
-- The session mandate lifts "Stop after B6" and the Task, issue and pull request steps of core's
+- For the first run, the session mandate lifts "Stop after B6" and the Task, issue and pull request steps of core's
   [rules for implementing agents](core.md#rules-for-implementing-agents) on this branch only. Nothing is pushed,
   merged, released or published. Every other rule of `AGENTS.md` and core holds: synthetic content, no new dependency,
   the pinned Typst, the test budget, the leak probe.
