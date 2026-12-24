@@ -81,6 +81,7 @@ in a separate folder.
 - [Developer context](docs/dev/architecture.md): rendering, themes, locales and limitations.
 - [Core specification](docs/specs/core.md): design decisions and planned slices.
 - [Lab amendment](docs/specs/lab.md): status and decisions of this experimental branch.
+  The [lab report](docs/lab-report.md) has a two-minute review, evidence and next steps.
 
 ## Development
 
