@@ -1,7 +1,17 @@
 # Sheetsmith
 
 Write a worksheet once in YAML. Sheetsmith generates two student PDFs, a worked
-solution and a short answer key. Only worksheets are supported during development.
+solution and a short answer key.
+
+| You want to | Start with |
+| --- | --- |
+| Try it on your computer | [Quickstart](#quickstart), then [your first worksheet](docs/user/index.md) |
+| Give a brief to an AI agent | [Copy the brief](docs/user/agent-guide.md#copy-this-brief) and paste it into your agent |
+| Adapt last year's lesson | [Copy it under a new name](docs/user/first-lesson.md#base-the-next-lesson-on-this-one) |
+| Start from a finished lesson | [Pick one of five](#adapt-a-finished-lesson) |
+
+**Status.** This is the experimental branch `sheetsmith-lab`, not a release. The maintainer has not accepted
+or signed off its [additions](docs/specs/lab.md#second-lab-run). It makes worksheets only and cannot publish them.
 
 ## Quickstart
 
@@ -43,19 +53,53 @@ student PDFs only:
 pnpm sheetsmith handout pendulum --root fixtures/content
 ```
 
-Two German samples show the fields added by the experimental
-[lab amendment](docs/specs/lab.md), which is not accepted or signed off:
+## Adapt a finished lesson
+
+These German lessons are synthetic and complete with solutions and key. The last column names an exercise
+you can change without touching the others.
+
+| Lesson | For | Shows | Change first |
+| --- | --- | --- | --- |
+| [`brueche-addieren`](fixtures/content/documents/maths/brueche-addieren/document.yaml) | Maths, year 6, 20 min | A rule box, squared space, a mistake to find | The word problem d), `wanderung` |
+| [`lineare-funktionen`](fixtures/content/documents/maths/lineare-funktionen/document.yaml) | Maths, years 8-9, 45 min | A table to fill in, printed graphs, axes to draw in | The two rental times in 2 b), `behauptung`. Tariffs A and B are used in problems 1 and 3 |
+| [`widerstand`](fixtures/content/documents/physics/widerstand/document.yaml) | Physics, years 8-9, 45 min | Measurements, units, a graph beside its questions | Resistance and current in problem 3, `weiterueben` |
+| [`tenses`](fixtures/content/documents/english/tenses/document.yaml) | English, years 7-8, 15 min | Gaps with a word bank | The sentence in a), `beach`. If its verb changes, change the word bank too |
+| [`schleifen`](fixtures/content/documents/computing/schleifen/document.yaml) | Computing, years 9-10, 25 min | A program listing, a trace table, rows for code | Task c), `change`. All tasks use the program above them |
+
+Always change an exercise's prompt, solution and result together. Sheetsmith does not check the answers.
+
+This is the whole path for the fractions lesson. Your copy goes to `my-sheets` beside the checkout.
 
 ```sh
-pnpm sheetsmith build plot --root fixtures/content
-pnpm sheetsmith build quick-check --root fixtures/content
+pnpm sheetsmith list 'mathematik brüche' --root fixtures/content
+pnpm sheetsmith new maths/brueche-addieren --root ../my-sheets --from fixtures/content/documents/maths/brueche-addieren/document.yaml
 ```
 
-[`plot`](fixtures/content/documents/maths/plot/document.yaml) has ruled areas, a graph,
-code rows and a `fill` field;
-[`quick-check`](fixtures/content/documents/maths/quick-check/document.yaml) has choices
-and true/false statements. Open the PDFs in `fixtures/content/build/plot/` and
-`fixtures/content/build/quick-check/`.
+`list` prints the path that `new --from` needs. Edit
+`../my-sheets/documents/maths/brueche-addieren/document.yaml`, then check and build your copy.
+
+```sh
+pnpm sheetsmith check brueche-addieren --root ../my-sheets --require-key
+pnpm sheetsmith build brueche-addieren --root ../my-sheets --png
+```
+
+Look at every page in `../my-sheets/build/brueche-addieren/`. When they are right, create the student folder
+and read the text inside its PDF.
+
+```sh
+pnpm sheetsmith handout brueche-addieren --root ../my-sheets
+pnpm inspect:pdf ../my-sheets/handout/brueche-addieren/brueche-addieren.pdf
+```
+
+A later handout gets its own folder, such as `brueche-addieren_2`. Inspect and share the one the command names.
+
+| Keep private | Give to students |
+| --- | --- |
+| `documents/` and `build/`, which hold the answers | The new folder in `handout/`, after you have read its pages and the report |
+
+[Prepare your first lesson](docs/user/first-lesson.md) explains each step. Two smaller samples show single
+fields. [`plot`](fixtures/content/documents/maths/plot/document.yaml) has writing areas and a graph, and
+[`quick-check`](fixtures/content/documents/maths/quick-check/document.yaml) has boxes to tick.
 
 ## Write your own worksheet
 
@@ -75,11 +119,9 @@ one question looks like this:
 The student gets three lines to write on in `pendulum.pdf`. The worked answer
 appears in `pendulum-solution.pdf`. Choose your next step:
 
-- **Create:** [build your first worksheet](docs/user/index.md) in a separate folder.
-- **Preview:** [rebuild after every save](docs/user/commands.md#rebuild-while-you-edit).
-- **Work with an AI agent:** [copy a brief and follow the steps](docs/user/agent-guide.md).
-- **See a real case:** [a first lesson in German](docs/user/first-lesson.md).
-- **Look up a key:** [field reference](docs/user/fields.md).
+- [Build your first worksheet](docs/user/index.md) in a separate folder.
+- [Rebuild after every save](docs/user/commands.md#rebuild-while-you-edit) while you edit.
+- [Look up a key](docs/user/fields.md) in the field reference.
 
 ## Documentation
 
@@ -92,7 +134,7 @@ appears in `pendulum-solution.pdf`. Choose your next step:
 - [Developer context](docs/dev/architecture.md): rendering, themes, locales and limitations.
 - [Core specification](docs/specs/core.md): design decisions and planned slices.
 - [Lab amendment](docs/specs/lab.md): status and decisions of this experimental branch.
-  The [lab report](docs/lab-report.md) has a two-minute review, evidence and next steps.
+- [Lab report](docs/lab-report.md): a record of the first lab run. It does not cover the second.
 
 ## Development
 

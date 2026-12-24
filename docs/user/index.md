@@ -4,6 +4,10 @@ Create a finished sample worksheet, print it with and without the answers, then 
 your own. Run the commands from a Sheetsmith checkout after the
 [quickstart](../../README.md#quickstart).
 
+To start from a complete German lesson instead, [pick one](../../README.md#adapt-a-finished-lesson) and
+[prepare it for your student](first-lesson.md). If an AI agent does the writing,
+[give it a brief](agent-guide.md#copy-this-brief).
+
 ## Create it
 
 Pick a folder for your worksheets. This example uses `my-sheets` beside the checkout. The
@@ -105,8 +109,8 @@ subjects:
 For the next worksheet, run `new` again with the same `--root` and another short name. For
 another subject, first add a line such as `physics: { en: Physics, de: Physik }` under `subjects`.
 
-For a real tutoring session, [prepare your first lesson](first-lesson.md) from a finished German
-worksheet on fractions.
+To reuse a worksheet later, first decide whether to
+[edit it or copy it](first-lesson.md#base-the-next-lesson-on-this-one).
 
 Next, [add a problem](authoring.md#documents-problems-and-parts),
 [write a formula](text-math.md#formulas), [choose the writing space](authoring.md#writing-space-and-page-breaks)

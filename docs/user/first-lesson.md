@@ -5,8 +5,17 @@ and hand it out. It is made for grade 6 and 20 minutes. The tasks are synthetic.
 
 Run the commands from the Sheetsmith checkout after the [quickstart](../../README.md#quickstart).
 Your own worksheets live in `my-sheets` beside it, so updating the tool never touches them.
+For another subject, pick from the [finished lessons](../../README.md#adapt-a-finished-lesson).
 
 ## Copy the lesson
+
+Search by subject, topic or title. Every word has to match.
+
+```sh
+pnpm sheetsmith list 'mathematik brüche' --root fixtures/content
+```
+
+The last line of the match is the path to copy from.
 
 ```sh
 pnpm sheetsmith new maths/brueche-addieren --root ../my-sheets --from fixtures/content/documents/maths/brueche-addieren/document.yaml
@@ -166,14 +175,41 @@ Check the new PDF in the same way, with its new path.
 
 ## Base the next lesson on this one
 
-Copy your own worksheet in the same way, under a new name:
+First decide whether to edit the worksheet or copy it.
+
+| Situation | Do this |
+| --- | --- |
+| You correct a mistake or adjust a lesson you are still preparing | Edit it in place. Earlier handouts stay as they are |
+| Another student or a new school year needs a different version | Copy it. The old exercises and answers stay available |
+| The lesson is one of the samples in the checkout | Copy it, so an update of the tool does not get in the way |
+
+To copy, find last year's lesson in your own folder, then use its path with a new name.
 
 ```sh
+pnpm sheetsmith list 'brüche' --root ../my-sheets
 pnpm sheetsmith new maths/brueche-addieren-2 --root ../my-sheets --from ../my-sheets/documents/maths/brueche-addieren/document.yaml
 ```
 
 Change the `title` and the exercises in the new `document.yaml`. The first lesson keeps its content.
+`new` never overwrites a worksheet. If the name is taken, it stops with `new/exists`, so choose another one.
 See [what is copied](commands.md#copy-a-worksheet).
+
+## Add a second subject
+
+A new folder knows only the subject of its first worksheet. Before you copy the physics lesson, add its line
+under `subjects` in `../my-sheets/sheetsmith.config.yaml`.
+
+```yaml
+subjects:
+  maths: { en: Maths, de: Mathematik }
+  physics: { en: Physics, de: Physik }
+```
+
+```sh
+pnpm sheetsmith new physics/widerstand --root ../my-sheets --from fixtures/content/documents/physics/widerstand/document.yaml
+```
+
+If you forget the line, nothing is created and the error shows the line to add.
 
 Next, [choose other writing spaces](authoring.md#writing-space-and-page-breaks) or
 [change the colours](themes.md).
