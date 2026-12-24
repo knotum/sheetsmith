@@ -498,7 +498,10 @@ function gapsInStrings(
       {
         code: "lint/gap-in-string",
         message: `${what} in ${field}, a field that is printed as written`,
-        hint: "This field is never parsed, so a gap here would print its answer, also into the student variants (the alt text of a figure is part of every PDF). Rephrase it without the answer, or write { { with a space for two braces.",
+        hint:
+          field === "starter"
+            ? "A starter is printed as written, also into the student variants, so a gap here would print its answer. Code that needs these characters itself cannot be a starter: use other code, or leave that line for the students to write."
+            : "This field is never parsed, so a gap here would print its answer, also into the student variants (the alt text of a figure is part of every PDF). Rephrase it without the answer, or write { { with a space for two braces.",
         location: locateInValue(yaml, path, match.index),
       },
     ];

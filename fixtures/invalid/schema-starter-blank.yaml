@@ -1,0 +1,17 @@
+# expect: schema/wrong-type 15:18
+schema: 1
+kind: worksheet
+title: A falling ball
+subject: physics
+level: { from: 9 }
+topic: Motion
+items:
+  - part:
+      id: fall
+      prompt: |
+        Work on the falling ball.
+      work:
+        code: 1
+        starter: '   '
+      solution: |
+        It gets faster.

@@ -91,6 +91,11 @@ field has rows (`schema/starter-too-long`). Lines are never wrapped: one that is
 fails the build with `layout/oversize`. `language` is stored but not printed. `code` can
 have up to 200 rows.
 
+A starter cannot contain `{{`, even where the language uses it, as in a nested Java array
+or an escaped brace in a Python f-string. It fails with `lint/gap-in-string`, because a
+gap written there by mistake would print its answer. There is no escape: `\{{` fails too.
+Choose code without double braces, or leave that line for the students to write.
+
 `break: [write, solution]` starts a new page in the named variants; `break: []`
 applies to all variants. A part can use `page_break` with a list of variants, except
 inside a side block. Breaks also apply to the key, even when a part has no key entry.

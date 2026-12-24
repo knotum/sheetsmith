@@ -42,7 +42,10 @@ const ruledHeight = length.refine(
     Number.parseFloat(value) * (value.endsWith("cm") ? 10 : 1) <= MAX_HEIGHT,
   {
     error: `a ruled area is at most ${MAX_HEIGHT}mm high`,
-    params: { code: "wrong-type" } satisfies RefinementParams,
+    params: {
+      code: "wrong-type",
+      hint: `Give a height of at most ${MAX_HEIGHT}mm (${MAX_HEIGHT / 10}cm), such as 80mm; a page has room for about 250mm.`,
+    } satisfies RefinementParams,
     when: (payload) => payload.issues.length === 0,
   },
 );
@@ -85,7 +88,7 @@ const ruling = z
     error: '"mm" is not available in this version of Sheetsmith',
     params: {
       code: "not-in-this-slice",
-      hint: "Millimetre ruling is planned with the remaining work fields. Leave ruling out, or write ruling: squares.",
+      hint: "Millimetre ruling is planned with the remaining work fields. Leave ruling out: a graph has squares by default.",
     } satisfies RefinementParams,
   })
   .meta({ enum: ["squares"] })
@@ -126,6 +129,14 @@ export const workField = oneKeyObject({
           "The programming language, such as python: kept for other tools, not printed.",
         ),
       starter: plain
+        .refine((value) => value.trim() !== "", {
+          error: "the starter must not be blank",
+          params: {
+            code: "wrong-type",
+            hint: "Write the code to print on the first rows, or leave starter out for empty rows.",
+          } satisfies RefinementParams,
+          when: (payload) => payload.issues.length === 0,
+        })
         .optional()
         .describe(
           "Code printed on the first rows as written, one line per row, also in the compact variant. Write it as a block scalar (starter: |).",

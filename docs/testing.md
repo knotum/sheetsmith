@@ -174,8 +174,8 @@ What the tests guard, on which layer, and how to run them. The rules for adding 
     and a note's id (`lint-reference-note.yaml`), each reported at the id. Not guarded yet, because the schema rejects
     the item until its slice: a reference to a code listing (slice C1), which must be `lint/unknown-reference`.
     The fields of lab slice C1a have one fixture per rule: a starter with more lines than rows
-    (`schema/starter-too-long`), `ruling: mm` (`schema/not-in-this-slice`), `graph: fill` and a height above 2000 mm
-    (`schema/wrong-type`), an option of another type (`schema/unknown-key`), and a gap in an axis label
+    (`schema/starter-too-long`), `ruling: mm` (`schema/not-in-this-slice`), `graph: fill`, a height above 2000 mm
+    and a blank starter (`schema/wrong-type`), an option of another type (`schema/unknown-key`), and a gap in an axis label
     (`lint/gap-in-axis-label`) or in a starter (`lint/gap-in-string`).
 - **Render** (Vitest with the pinned Typst, `*.render.test.ts`): builds fixture documents and reads the PDFs back -
   text, bytes, fonts and layout markers - with `unpdf` (`test/pdf.ts`; the text as the PDF maps it, without pdf.js's
