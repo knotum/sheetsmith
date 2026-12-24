@@ -96,9 +96,9 @@ try {
 }
 ```
 
-The lock is not reentrant: call `buildContent` inside it, not the CLI's `build`. A command
-that builds repeatedly, such as a watch, calls the CLI's `build` each time and holds no
-lock in between. It can try again after `build/busy`.
+The lock is not reentrant: call `buildContent` inside it, not the CLI's `build`.
+[`watch`](../specs/watch.md) runs the text mode of `build` for each round, holds no lock in
+between and tries again after `build/busy`.
 
 Two limits remain. If only the CLI process is killed, a Typst process it started can
 run on for a moment without the lock. The lock also relies on the file system to rename
@@ -154,8 +154,8 @@ identical PDF bytes; the render suite checks this.
 
 ## Current limits
 
-Only `worksheet` documents and the five CLI commands `setup`, `new`, `check`, `build` and
-`handout` are implemented. Code listings, word banks, open tables, canvas and matching fields,
+Only `worksheet` documents and the six CLI commands `setup`, `new`, `check`, `build`, `watch`
+and `handout` are implemented. Code listings, word banks, open tables, canvas and matching fields,
 theme functions and publishing remain planned work. Layout checks find words and formulas
 wider than their column in table cells and side blocks only, not in figure row
 captions. PDF/UA-1 validation with veraPDF and visual review are manual checks; see

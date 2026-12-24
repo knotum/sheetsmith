@@ -10,6 +10,7 @@ import { newDocument } from "./new.ts";
 import { formatDiagnostic } from "./report.ts";
 import { setup } from "./setup.ts";
 import { UsageError } from "./usage.ts";
+import { watch } from "./watch.ts";
 
 interface Command {
   readonly run: (args: readonly string[]) => number | Promise<number>;
@@ -54,6 +55,13 @@ const COMMANDS: Readonly<Record<string, Command>> = {
       "build [slug] [--root <dir>] [--variant write|compact|solution|key]… [--paper a4|letter] [--png] [--pdf-standard ua-1|none] [--format text|json]",
     summary:
       "Check, then render the PDFs of the content root's documents (or one) into build/<slug>/; --png adds review pages; Typst enforces PDF/UA-1 unless --pdf-standard none",
+  },
+  watch: {
+    run: (args) => watch(args),
+    usage:
+      "watch <slug> [--root <dir>] [--variant write|compact|solution|key]… [--paper a4|letter] [--png]",
+    summary:
+      "Build one document, then again whenever it, the config or the theme changes, until Ctrl-C",
   },
 };
 

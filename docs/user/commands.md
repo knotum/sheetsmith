@@ -2,7 +2,7 @@
 
 Run the examples from the tool checkout after the [quickstart setup](../../README.md#quickstart).
 `pnpm sheetsmith --help` lists the implemented commands: `setup`, `new`, `check`,
-`build` and `handout`. There is no publishing command yet.
+`build`, `watch` and `handout`. There is no publishing command yet.
 
 ## Create a worksheet
 
@@ -105,6 +105,46 @@ headings form an outline without skipped levels. By default, Typst holds every P
 to PDF/UA-1, the standard for accessible PDF, and fails the build on what it finds.
 Its checks do not replace a full validator. For that, use
 `verapdf --flavour ua1 <pdf>`.
+
+## Rebuild while you edit
+
+```sh
+pnpm sheetsmith watch pendulum --root fixtures/content --variant write
+```
+
+`watch <slug>` builds one worksheet, then again each time you save its `document.yaml`, a
+figure in its folder, the config or a file of its theme:
+
+```text
+[14:03:20] Watching pendulum in fixtures/content. Ctrl-C stops.
+[14:03:20] Building…
+fixtures/content/build/pendulum/pendulum.pdf (1 page)
+Built 1 PDF.
+[14:03:22] Waiting for changes…
+```
+
+Open the PDF in a viewer that reloads changed files. `watch` opens nothing itself. It takes
+`--root`, `--variant`, `--paper` and `--png` as [`build`](#build-pdfs) does, with the same
+defaults. One variant is the quickest.
+
+- **After an error,** correct the file and save. As with `build`, a variant that fails has no
+  PDF until then, and some viewers need the file opened again.
+- **If you save during a build,** another build follows with the latest state.
+- **If another command is using `build/`,** `watch` waits and then builds. In the other
+  direction, `build`, `check` or `handout` can report `build/busy` while `watch` is
+  building. Run it again.
+- **To stop,** wait for `Waiting for changes…`, then press Ctrl-C. Ctrl-C during a
+  build can interrupt it and leave its PDFs missing. `watch` then says that the latest state
+  was not built. Run `build` with the same arguments to get the PDFs. The exit status is 0 in
+  both cases. It is 1 if the first build cannot start, for example for an unknown slug.
+
+`watch` does not notice changes to figures outside the worksheet's folder, to files in
+linked folders, to other worksheets or to Git commits. Save `document.yaml` again to build with
+them. Files whose names start with `.` or end with `~` are ignored. The
+[design notes](../specs/watch.md) give the reasons.
+
+The output is still the `build` folder, which holds answers. To share the result, use
+[`handout`](#hand-out-student-copies).
 
 ## Machine-readable build report
 

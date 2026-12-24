@@ -58,6 +58,9 @@ Change `lines: 2` to `lines: 4`, keep the indentation and run both commands agai
 `class-trip.pdf` now has four writing lines there. The other three PDFs look the same,
 because only the first has writing space.
 
+To skip the commands while you edit, let Sheetsmith
+[rebuild after every save](commands.md#rebuild-while-you-edit).
+
 To write your own exercise, replace `prompt`, `solution` and `result` together. The student
 PDFs leave out `solution` and `result`, but print everything in `prompt`. Then adapt `title`,
 `topic`, `level`, `lead` and `given` at the top of the file.

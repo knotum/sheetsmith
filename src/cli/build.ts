@@ -43,7 +43,17 @@ export async function build(
   cwd: string = process.cwd(),
 ): Promise<number> {
   const { format, ...options } = parseBuildArgs(args);
-  if (format === "json") return buildJson(options, cwd);
+  return format === "json" ? buildJson(options, cwd) : buildText(options, cwd);
+}
+
+/**
+ * Builds and prints the outputs and errors as text, which `watch` does for every change. @returns the process exit code
+ * @throws {SheetsmithError} as `build` does in text mode
+ */
+export async function buildText(
+  options: Omit<BuildOptions, "cwd">,
+  cwd: string,
+): Promise<number> {
   const report = await lockedBuild(options, cwd);
   if (report.stopped !== undefined) throw report.stopped;
   const lines: string[] = [];
@@ -116,7 +126,8 @@ async function lockedBuild(
   }
 }
 
-function parseBuildArgs(args: readonly string[]) {
+/** The options of `build`; `format` and `pdfStandard` are undefined unless given. `watch` takes the others. */
+export function parseBuildArgs(args: readonly string[]) {
   let parsed;
   try {
     parsed = parseArgs({
@@ -127,7 +138,7 @@ function parseBuildArgs(args: readonly string[]) {
         paper: { type: "string" },
         png: { type: "boolean", default: false },
         "pdf-standard": { type: "string" },
-        format: { type: "string", default: "text" },
+        format: { type: "string" },
       },
       allowPositionals: true,
       strict: true,
@@ -179,6 +190,7 @@ function parseBuildArgs(args: readonly string[]) {
     paper: paper?.data,
     png: values.png,
     pdfStandard: pdfStandards.find((standard) => standard === pdfStandard),
-    format: parseFormat(values.format),
+    format:
+      values.format === undefined ? undefined : parseFormat(values.format),
   };
 }
