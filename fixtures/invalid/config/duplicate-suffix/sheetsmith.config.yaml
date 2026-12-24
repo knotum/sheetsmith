@@ -1,4 +1,4 @@
 # expect: config/duplicate-suffix 4:23
-tool: '0.0.0' # x-release-please-version
+tool: '0.1.0' # x-release-please-version
 subjects: { physics: { en: Physics } }
 suffixes: { solution: "", key: -answers }
