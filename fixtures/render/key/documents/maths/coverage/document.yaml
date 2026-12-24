@@ -101,3 +101,12 @@ problems:
             table: { head: [$x$, $y$], rows: 2 }
           solution: |
             Both coordinates of each point are equal, for example 1 and 1, or 3 and 3.
+      - part:
+          id: pairs
+          prompt: |
+            Match each line to its slope.
+          work:
+            matching:
+              - [$y = 2x$, two]
+              - [$y = 3x$, three]
+              - [$y = 4x$, four]

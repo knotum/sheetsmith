@@ -1,24 +1,17 @@
 /**
  * Work fields: the writing space of a part (spec: _Work fields_). A field is a map with exactly one type key plus
  * that type's options: writing lines, an empty box, and (docs/specs/lab.md, slices C1a and C1b) dots, squares, a graph,
- * rows for code, choices and true/false statements, a table to fill in (docs/specs/tables.md) and a canvas
- * (docs/specs/canvas.md); matching comes later. Field geometry (pitch, strokes, colours) comes from the theme's tokens, so a
+ * rows for code, choices and true/false statements, a table to fill in (docs/specs/tables.md), a canvas
+ * (docs/specs/canvas.md) and pairs to match (docs/specs/matching.md). Field geometry (pitch, strokes, colours) comes from the theme's tokens, so a
  * field holds only its size, what is printed in it and an optional `label`.
  */
 import { z } from "zod";
 
 import { canvas } from "./canvas.ts";
-import { oneKeyObject, type LaterKey } from "./one-key.ts";
+import { oneKeyObject } from "./one-key.ts";
 import { workTable } from "./table.ts";
 import type { RefinementParams } from "./validate.ts";
 import { fill, inline, length, plain } from "./values.ts";
-
-const LATER_FIELDS = Object.fromEntries(
-  ["matching"].map((key): [string, LaterKey] => [
-    key,
-    { slice: "C1", what: "the remaining work fields" },
-  ]),
-);
 
 /** The sizes of the fields and the descriptions of their options; the IR schema (`src/ir/schema.ts`) reuses them. */
 export const lineCount = z
@@ -106,6 +99,30 @@ const truefalse = z
     "Statements to mark as true or false: a list of entries { text, correct }, printed in this order.",
   );
 
+/** How many pairs a matching field holds; the IR schema and the letters of the candidates follow it. */
+export const MIN_PAIRS = 3;
+export const MAX_PAIRS = 8;
+
+const PAIR_SIZE =
+  "a pair holds two texts, the prompt and the candidate that belongs to it";
+const PAIR_COUNT = `matching takes ${MIN_PAIRS} to ${MAX_PAIRS} pairs`;
+
+const matching = z
+  .array(
+    z
+      .array(inline)
+      .min(2, PAIR_SIZE)
+      .max(2, PAIR_SIZE)
+      .describe(
+        "One pair: [prompt, candidate], two inline texts without a gap. In […], put a text with a comma, or a formula with braces or brackets, in single quotes: ['x = 0, y = 2', '$\\frac{1}{2}$'].",
+      ),
+  )
+  .min(MIN_PAIRS, PAIR_COUNT)
+  .max(MAX_PAIRS, PAIR_COUNT)
+  .describe(
+    `Pairs to match: ${MIN_PAIRS} to ${MAX_PAIRS} entries [prompt, candidate], such as [Slope, $m$]. The prompts are numbered in this order; the candidates are lettered and printed in an order of their own. No two prompts and no two candidates may read the same.`,
+  );
+
 export const choiceColumns = z
   .int()
   .min(1)
@@ -150,6 +167,7 @@ export const workField = oneKeyObject({
     table: workTable,
     choices,
     truefalse,
+    matching,
   },
   options: { label: inline.optional().describe(FIELD_LABEL) },
   own: {
@@ -198,10 +216,20 @@ export const workField = oneKeyObject({
         ),
       columns: choiceColumns.optional(),
     },
+    matching: {
+      seed: z
+        .int()
+        .min(0)
+        .optional()
+        .describe(
+          "Another order of the candidates, the same in every build: a whole number of at least 0. Default 0.",
+        ),
+    },
   },
-  later: LATER_FIELDS,
+  // Every field type of the spec exists.
+  later: {},
   description:
-    "A writing space: { lines: 4 }, { box: 40mm }, { dots: 40mm }, { squares: 40mm }, { graph: 80mm } or { code: 6 }, a coordinate system or an image to draw on: { canvas: { plot, alt } } or { canvas: { src, height, alt } }, a table to fill in: { table: { head: [Time, Distance], rows: 3 } }, or boxes to tick: choices or truefalse with a list of { text, correct }. Optionally with a label. Only the last field of a part may be fill.",
+    "A writing space: { lines: 4 }, { box: 40mm }, { dots: 40mm }, { squares: 40mm }, { graph: 80mm } or { code: 6 }, a coordinate system or an image to draw on: { canvas: { plot, alt } } or { canvas: { src, height, alt } }, a table to fill in: { table: { head: [Time, Distance], rows: 3 } }, boxes to tick: choices or truefalse with a list of { text, correct }, or pairs to match: { matching: [[Slope, $m$], …] }. Optionally with a label. Only the last field of a part may be fill.",
   twoOfThem: "Two fields are a list: work: [{ lines: 3 }, { box: 40mm }].",
   id: "work_field",
 });

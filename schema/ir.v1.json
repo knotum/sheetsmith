@@ -2292,6 +2292,96 @@
                   "truefalse"
                 ],
                 "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "const": "matching"
+                  },
+                  "prompts": {
+                    "minItems": 3,
+                    "maxItems": 8,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "number": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 8
+                        },
+                        "text": {
+                          "$ref": "#/$defs/inline_text"
+                        },
+                        "match": {
+                          "type": "string",
+                          "enum": [
+                            "A",
+                            "B",
+                            "C",
+                            "D",
+                            "E",
+                            "F",
+                            "G",
+                            "H"
+                          ],
+                          "description": "The label of the candidate that belongs to the prompt."
+                        }
+                      },
+                      "required": [
+                        "number",
+                        "text",
+                        "match"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "description": "The numbered prompts, in the author's order."
+                  },
+                  "candidates": {
+                    "minItems": 3,
+                    "maxItems": 8,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "label": {
+                          "type": "string",
+                          "enum": [
+                            "A",
+                            "B",
+                            "C",
+                            "D",
+                            "E",
+                            "F",
+                            "G",
+                            "H"
+                          ]
+                        },
+                        "text": {
+                          "$ref": "#/$defs/inline_text"
+                        }
+                      },
+                      "required": [
+                        "label",
+                        "text"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "description": "The lettered candidates as printed: in an order that follows from their texts and the seed alone."
+                  },
+                  "label": {
+                    "description": "A bold lead-in such as \"Observation:\", at the start of the first writing line or above the area.",
+                    "$ref": "#/$defs/inline_text"
+                  }
+                },
+                "required": [
+                  "type",
+                  "prompts",
+                  "candidates"
+                ],
+                "additionalProperties": false
               }
             ]
           }
@@ -4316,6 +4406,81 @@
                 "required": [
                   "type",
                   "truefalse"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "const": "matching"
+                  },
+                  "prompts": {
+                    "minItems": 3,
+                    "maxItems": 8,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "number": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 8
+                        },
+                        "text": {
+                          "$ref": "#/$defs/student_inline_text"
+                        }
+                      },
+                      "required": [
+                        "number",
+                        "text"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "description": "The numbered prompts, in the author's order."
+                  },
+                  "candidates": {
+                    "minItems": 3,
+                    "maxItems": 8,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "label": {
+                          "type": "string",
+                          "enum": [
+                            "A",
+                            "B",
+                            "C",
+                            "D",
+                            "E",
+                            "F",
+                            "G",
+                            "H"
+                          ]
+                        },
+                        "text": {
+                          "$ref": "#/$defs/student_inline_text"
+                        }
+                      },
+                      "required": [
+                        "label",
+                        "text"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "description": "The lettered candidates as printed: in an order that follows from their texts and the seed alone."
+                  },
+                  "label": {
+                    "description": "A bold lead-in such as \"Observation:\", at the start of the first writing line or above the area.",
+                    "$ref": "#/$defs/student_inline_text"
+                  }
+                },
+                "required": [
+                  "type",
+                  "prompts",
+                  "candidates"
                 ],
                 "additionalProperties": false
               }

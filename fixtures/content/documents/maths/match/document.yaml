@@ -1,0 +1,48 @@
+# yaml-language-server: $schema=../../../../../schema/document.v1.json
+schema: 1
+kind: worksheet
+lang: de
+title: Geraden zuordnen
+subject: maths
+level: { from: 8, to: 9 }
+topic: Lineare Funktionen
+duration: 20
+license: MIT
+header_fields: [name, class, date]
+max_pages: { write: 1, compact: 1, solution: 1, key: 1 }
+given:
+  - label: Funktion
+    value: |
+      $f(x) = 2x - 6$
+items:
+  - part:
+      id: terms
+      prompt: |
+        Welcher Wert gehört zu welchem Begriff? Schreibe zu jeder Nummer den passenden Buchstaben in
+        das Kästchen.
+      work:
+        - matching:
+            - [Steigung von $f$, $2$]
+            - [$y$-Achsenabschnitt von $f$, $-6$]
+            - [Nullstelle von $f$, $3$]
+            - [Funktionswert an der Stelle $5$, $4$]
+          seed: 1
+        - { lines: 2, label: 'Rechnung zur Nullstelle:' }
+      solution: |
+        Aus $2x - 6 = 0$ folgt $x = 3$. Außerdem ist $f(5) = 2 \cdot 5 - 6 = 4$.
+  - part:
+      id: descriptions
+      prompt: |
+        Ordne jeder Beschreibung die passende Funktionsgleichung zu.
+      work:
+        matching:
+          - - Die Gerade steigt und geht durch den Ursprung.
+            - $y = \frac{1}{2}x$
+          - - Die Gerade fällt, ihr $y$-Achsenabschnitt ist $\num{1.5}$.
+            - $y = -x + \num{1.5}$
+          - - Die Gerade ist parallel zur $x$-Achse.
+            - $y = 3$
+          - - Die Gerade steigt und hat die Nullstelle $1$.
+            - $y = x - 1$
+          - - Die Gerade fällt und geht durch den Ursprung.
+            - $y = -3x$

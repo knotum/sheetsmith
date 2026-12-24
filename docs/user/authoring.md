@@ -40,7 +40,8 @@ a problem header. Items appear in order; each has one block key: `text`, `headin
 `break`, `part`, `figure`, `figures`, `side`, `table` or `note`.
 
 A part has `id` and `prompt`, and may have `work`, `solution` and `result`.
-Each part needs a solution unless it owns a gap or has [boxes to tick](#choices-and-truefalse-statements). A solution is text or a list of
+Each part needs a solution unless it owns a gap or has [boxes to tick](#choices-and-truefalse-statements)
+or [pairs to match](#matching). A solution is text or a list of
 `text`, `heading`, `figure`, `figures`, `table` and `note` blocks. Solution blocks
 have no ids or numbers. `result` is a short final answer, highlighted in the solution
 and listed in the key. `answer`, `hints` and `mistakes` are experimental and never
@@ -65,12 +66,13 @@ For editor completion, add a comment with the relative path to the schema:
 | `{ code: 6 }` | Numbered rows for handwritten code |
 | `{ table: { head: [Time, Distance], rows: 3 } }` | [A table to fill in](#tables-to-fill-in) |
 | `choices`, `truefalse` | [Boxes to tick](#choices-and-truefalse-statements) |
+| `matching` | [Pairs to match by letter](#matching) |
 
 The [work field reference](fields.md#work-field) shows which option belongs to which
 field. Every field can have a `label`; multiple fields use a list. Lengths use `mm` or `cm`.
 Labels are bold, above the area or on the first writing line; a label wider than half
 the column moves above the lines. Only `write` prints writing space and its labels;
-boxes to tick and tables are also in `compact` and `solution`.
+boxes to tick, pairs to match and tables are also in `compact` and `solution`.
 
 Squares, dots and graphs consist of whole cells of the theme's grid (5 mm by default),
 so a height is rounded down: `dots: 62mm` gives 12 rows. The limit is `2000mm`.
@@ -127,8 +129,7 @@ headings and given values before it, breaks between its fields instead, and the 
 field moves alone. Only the last field of a part can be `fill`, and none in a side block
 (`schema/misplaced-fill`).
 
-Code listings, word banks and the `matching` field are not
-implemented and produce `schema/not-in-this-slice`.
+Code listings and word banks are not implemented and produce `schema/not-in-this-slice`.
 
 `max_pages: { write: 2, compact: 1 }` sets the most pages a variant may have, each a
 whole number of at least 1. Leave out the variants without a limit. `check` only
@@ -254,6 +255,59 @@ or formula wider than its option or statement fails with `layout/oversize`: shor
 give a long word a hyphen to break at. For options side by side, fewer `columns` help too.
 See [quick-check](../../fixtures/content/documents/maths/quick-check/document.yaml) for a
 complete sheet.
+
+## Matching
+
+Write each prompt together with the candidate that belongs to it:
+
+```yaml
+- part:
+    id: symbols
+    prompt: |
+      Which symbol belongs to which term? Write the letter in the box.
+    work:
+      matching:
+        - [Slope, $m$]
+        - ['Intercept, on the $y$-axis', $b$]
+        - [Zero, $x_0$]
+```
+
+Students get the prompts numbered in your order, each with a box for a letter, and the
+candidates lettered in another order. The solution fills in the letters and the key lists
+them, here “1: A, 2: C, 3: B”. The part needs no `solution`; one you write is placed as
+[beside choices](#choices-and-truefalse-statements).
+
+`matching` takes 3 to 8 pairs of inline text. In `[…]`, quote a text with a comma, as above,
+or it counts as two (`schema/wrong-type`). Quote a formula with braces or brackets as well, or
+the file cannot be read (`yaml/syntax`): `[Frequency, '$\frac{1}{T}$']`. Use single quotes, as
+double quotes change the backslash. Quote numbers too: `'2'`. Neither the texts nor the `label`
+can hold a gap (`lint/gap-in-matching`).
+
+The order of the candidates follows from their texts alone, never from your pairs, and stays
+the same in every build. For another one, such as for a second group, add a `seed`, a whole
+number that is 0 by default:
+
+```yaml
+work:
+  matching: [[Slope, $m$], [Intercept, $b$], [Zero, $x_0$]]
+  seed: 2
+```
+
+Before you print, build with `--png` and check in the solution:
+
+- **Is each letter the only right one?** Two prompts or two candidates that read the same fail
+  with `lint/duplicate-match`. Equal values written differently, such as `$0.5$` and
+  `$\frac{1}{2}$`, a number once as text and once as a formula (`'2'` and `$2$`), which look
+  alike in print, or a candidate that also fits another prompt are yours to find.
+- **Do the texts give the answer away?** A shared word, unit or grammatical form can.
+- **Is the order usable?** By chance, a prompt may stand beside its own candidate. Leave single
+  ones: if you always avoid them, students can rule them out. Take another `seed` only if all
+  letters come out as A, B, C and so on.
+
+A field never splits across pages. The prompts and the candidates each have half of the
+width, so a long word or formula can fail with `layout/oversize`, above all in a side block.
+The error names a candidate by its printed letter and points at its text in your pairs.
+See [match](../../fixtures/content/documents/maths/match/document.yaml) for a complete sheet.
 
 ## Tables to fill in
 

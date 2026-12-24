@@ -7,7 +7,8 @@ branch, defines the further work fields, page budgets and theme inheritance, and
 where they depart from core. [Print details](../specs/print.md) settles the
 hairline between problems and the mark of a result with formulas.
 [Tables to fill in](../specs/tables.md) covers the table of a part's work and empty cells.
-[Canvases](../specs/canvas.md) covers the axes and images that students draw on.
+[Canvases](../specs/canvas.md) covers the axes and images that students draw on,
+[matching](../specs/matching.md) the pairs that they match.
 [Testing](../testing.md) describes the checks. This page describes the implemented
 pipeline, not a separate contract.
 
@@ -52,8 +53,8 @@ and what a new kind of field needs.
 ## Student output
 
 `write` and `compact` receive `ir.student.json`. The projection strips solutions,
-results, answer specs, hints, mistakes, gap answers and the `correct` of options and
-statements before rendering. Text gaps
+results, answer specs, hints, mistakes, gap answers, the `correct` of options and
+statements and the `match` of [prompts to match](../specs/matching.md) before rendering. Text gaps
 keep their widths; formulas with gaps keep only `tex_blank`, containing numbered
 slots, plus gap widths. Equation alt text uses this blank LaTeX in student PDFs
 and answer-bearing LaTeX in solution and key.
@@ -165,7 +166,7 @@ identical PDF bytes; the render suite checks this.
 ## Current limits
 
 Only `worksheet` documents and the six CLI commands `setup`, `new`, `check`, `build`, `watch`
-and `handout` are implemented. Code listings, word banks, matching fields,
+and `handout` are implemented. Code listings, word banks,
 theme functions and publishing remain planned work. Layout checks find words and formulas
 wider than their column in table cells and side blocks only, not in figure row
 captions. PDF/UA-1 validation with veraPDF and visual review are manual checks; see

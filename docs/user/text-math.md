@@ -71,7 +71,8 @@ order. A problem's `given` may contain gaps; the document's `given` and `lead`
 cannot (`lint/gap-outside-problem`). Solutions, results, hints and mistakes cannot
 contain gaps either (`lint/gap-in-solution`), nor can the caption of a figure in a
 [side block](figures.md#rows-and-side-blocks) (`lint/gap-in-side-caption`) or
-[choices and statements](authoring.md#choices-and-truefalse-statements) (`lint/gap-in-choice`).
+[choices and statements](authoring.md#choices-and-truefalse-statements) (`lint/gap-in-choice`)
+or [pairs to match](authoring.md#matching) (`lint/gap-in-matching`).
 
 Plain string fields such as titles, topics, tags, authors, figure alt text and
 source credits are printed as written. Gap syntax there produces

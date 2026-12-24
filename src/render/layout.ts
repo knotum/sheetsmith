@@ -63,7 +63,12 @@
 import { z } from "zod";
 
 import type { Diagnostic, SourceLocation } from "../errors.ts";
-import type { Ir, IrWorkField, IrWorkTable } from "../ir/schema.ts";
+import {
+  CANDIDATE_LABELS,
+  type Ir,
+  type IrWorkField,
+  type IrWorkTable,
+} from "../ir/schema.ts";
 import { blockAt, partPaths, partsOf, type MarkedBlock } from "../ir/paths.ts";
 import { walkIr } from "../ir/walk.ts";
 import type { Path } from "../schema/validate.ts";
@@ -166,16 +171,19 @@ const gridMarker = z.strictObject({
 /**
  * Something of a part's work field that never breaks and is larger than its room (docs/specs/lab.md, slice C1a): the
  * widest line of a code field's starter, a graph's axis label or the grid, whose cells keep their size; or (slice C1b)
- * the widest piece of an option or a statement; or the image or the plot of a canvas
- * (docs/specs/canvas.md). In points.
+ * the widest piece of an option or a statement, or of a prompt or a candidate to match (docs/specs/matching.md); or the
+ * image or the plot of a canvas (docs/specs/canvas.md). In points.
  */
 const misfitMarker = z.strictObject({
   ...partUnit,
-  what: z.enum(["starter", "entry", "x", "y", "grid", "image", "plot"]),
+  what: z.enum([
+    ...(["starter", "entry", "prompt", "candidate"] as const),
+    ...(["x", "y", "grid", "image", "plot"] as const),
+  ]),
   side: z.enum(["width", "height"]),
   needed: z.number(),
   room: z.number(),
-  /** The line of the starter, or the option or statement, from 1. */
+  /** The line of the starter, or the option, statement, prompt or candidate as printed, from 1. */
   nth: z.int().min(1).optional(),
 });
 
@@ -402,7 +410,7 @@ export function oversizeDiagnostics(
           : {
               code: "layout/oversize",
               message: `part "${part}" does not fit in ${variant}: its work field ${field + 1} ${problem}`,
-              hint: "A work field up to 120 mm is never split across pages: make it smaller, or write it as two fields. A graph, a canvas, a table, choices and true/false statements are never split at all.",
+              hint: "A work field up to 120 mm is never split across pages: make it smaller, or write it as two fields. A graph, a canvas, a table, choices, true/false statements and pairs to match are never split at all.",
               location: locate([...partPath, "work", field]),
             };
       return [{ path: partPath, diagnostic }];
@@ -814,6 +822,7 @@ const MISFIT_HINTS = {
     "A line of the starter is never wrapped, as a line break can change what code means: shorten the line, or write it as two.",
   entry: PIECE_HINT,
   column: `${PIECE_HINT} Fewer columns give each option more room.`,
+  matching: `${PIECE_HINT} The prompts and the candidates each have half of the width; outside a side block that is more.`,
   axis: "The label of an axis is one line beside its arrow, inside the grid: shorten it, or make the graph larger. The prompt can say what the axes show.",
   plot: "A canvas is not made smaller to fit, as that would leave less room to draw: write a smaller width, or width: 1 for the whole column. In a side block, another ratio gives it more width.",
   grid: "The cells of a grid keep the size the theme gives them: a side block with another ratio, or no side block, gives the field more width.",
@@ -842,7 +851,9 @@ function imageHint(
 
 /**
  * `layout/oversize` for each misfit of `report`, at its work field: a starter line, in `write` and `compact`, an axis
- * label, a grid, a canvas (its plot at `width`), or an option or a statement, in every variant but `key`. Typst would wrap the line over the row above, or set the label over the axes.
+ * label, a grid, a canvas (its plot at `width`), or an option or a statement, in every variant but `key`; a prompt or a
+ * candidate to match at its own text in its pair, in the order they are printed. Typst would wrap the line over the row
+ * above, or set the label over the axes.
  *
  * @throws {Error} for a marker whose part the IR does not hold: a bug in Sheetsmith
  */
@@ -863,21 +874,34 @@ export function misfitDiagnostics(
       }
       const work = found.part.work[field];
       const inColumns = work?.type === "choices" && work.columns > 1;
-      const [name, hint] =
-        what === "starter"
-          ? [`line ${nth} of the starter`, MISFIT_HINTS.starter]
-          : what === "entry"
-            ? [
-                `${PIECE} in entry ${nth}`,
-                inColumns ? MISFIT_HINTS.column : MISFIT_HINTS.entry,
-              ]
-            : what === "image"
-              ? ["the image", imageHint(work, needed, room)]
-              : what === "plot"
-                ? ["the coordinate system", MISFIT_HINTS.plot]
-                : what === "grid"
-                  ? ["the grid", MISFIT_HINTS.grid]
-                  : [`the label of the ${what} axis`, MISFIT_HINTS.axis];
+      const named = (): [name: string, hint: string] => {
+        switch (what) {
+          case "starter":
+            return [`line ${nth} of the starter`, MISFIT_HINTS.starter];
+          case "entry":
+            return [
+              `${PIECE} in entry ${nth}`,
+              inColumns ? MISFIT_HINTS.column : MISFIT_HINTS.entry,
+            ];
+          case "prompt":
+            return [`${PIECE} in prompt ${nth}`, MISFIT_HINTS.matching];
+          case "candidate":
+            return [
+              `${PIECE} in candidate ${CANDIDATE_LABELS[nth - 1] ?? nth}`,
+              MISFIT_HINTS.matching,
+            ];
+          case "image":
+            return ["the image", imageHint(work, needed, room)];
+          case "plot":
+            return ["the coordinate system", MISFIT_HINTS.plot];
+          case "grid":
+            return ["the grid", MISFIT_HINTS.grid];
+          case "x":
+          case "y":
+            return [`the label of the ${what} axis`, MISFIT_HINTS.axis];
+        }
+      };
+      const [name, hint] = named();
       return {
         code: "layout/oversize",
         message: `${name} in part "${part}" is ${wider(needed, room, side === "width" ? undefined : "high, higher")}, in ${variant}`,
@@ -887,10 +911,32 @@ export function misfitDiagnostics(
           "work",
           field,
           ...(what === "plot" ? ["canvas", "width"] : []),
+          ...(work?.type === "matching" ? pairText(work, what, nth) : []),
         ]),
       };
     },
   );
+}
+
+/**
+ * Where the author wrote the prompt or the candidate printed at place `nth`, from the field: the candidates are printed
+ * in another order than the pairs (docs/specs/matching.md, M-02), so one is found by the prompt that its letter answers.
+ *
+ * @throws {Error} for a place the field does not have: a bug in Sheetsmith
+ */
+function pairText(
+  { prompts }: Extract<IrWorkField, { type: "matching" }>,
+  what: LayoutReport["misfits"][number]["what"],
+  nth: number,
+): Path {
+  const pair =
+    what === "prompt"
+      ? nth - 1
+      : prompts.findIndex(({ match }) => match === CANDIDATE_LABELS[nth - 1]);
+  if (prompts[pair] === undefined) {
+    throw new Error(`a layout marker names no text to match: ${what} ${nth}`);
+  }
+  return ["matching", pair, what === "prompt" ? 0 : 1];
 }
 
 const PLOT_HINTS = {

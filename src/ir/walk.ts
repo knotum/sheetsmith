@@ -192,7 +192,9 @@ function* inItem(
             ? field.choices
             : field.type === "truefalse"
               ? field.truefalse
-              : [];
+              : field.type === "matching"
+                ? [...field.prompts, ...field.candidates]
+                : [];
         for (const { text } of entries) yield* inInline(text, fieldAt);
         yield { kind: "field", field, path: fieldAt };
       }

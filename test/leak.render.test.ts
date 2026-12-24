@@ -78,6 +78,11 @@
  * (`part` in `src/ir/student.ts`) passes the closed schema and leaks its labels, its number and its alt text into the
  * student IR and write: the write row, the student IR test and the canvas test fail (3 failed, 20 passed). compact, which
  * prints no canvas, passes.
+ *
+ * Mutation probes (docs/specs/matching.md): passing `match` through the projection (`workField` in `src/ir/student.ts`)
+ * and the student schema, and printing the candidates in the order of the author's pairs (`candidateOrder` in
+ * `src/ir/matching.ts`), each make both matching tests fail, the first naming the student IR, write and compact (2 failed,
+ * 22 passed).
  */
 import {
   cpSync,
@@ -414,6 +419,115 @@ items:
         (word) => Number(((x(word) - x("SIX")) / quarter).toFixed(2)),
       ),
     ).toEqual([0, 0, 1, 1, 2, 3, 0, 2]);
+  });
+});
+
+/**
+ * docs/specs/matching.md: which candidate belongs to which prompt reaches no student variant. The document is built twice
+ * with the same stamp, the second time with every prompt given another of the same candidates: the student IR and the
+ * PDFs of write and compact must not change by a byte, so neither the order nor a width, an alt text or the metadata
+ * tells anything. The solution and the key are the positive control. Their letters are derived from the candidates as
+ * write prints them, not from the code that sorts them.
+ */
+describe("pairs to match", () => {
+  const prompts = ["QXONE", "QXTWO", "QXTHREE", "QXFOUR"];
+  const candidates = ["QXRED", "QXBLUE with a long text", "QXGREEN", "$QXG$"];
+  const content = mkdtempSync(path.join(tmpdir(), "sheetsmith-matching-"));
+  /** The candidate of the prompt at `index` when every prompt has moved on by `shift`. */
+  const partner = (index: number, shift: number) =>
+    candidates[(index + shift) % candidates.length] ?? "";
+  const built = async (shift: number) => {
+    const root = path.join(content, String(shift));
+    const folder = path.join(root, "documents", "physics", "pairs");
+    mkdirSync(folder, { recursive: true });
+    cpSync(
+      path.join(toolDir, "fixtures/content/sheetsmith.config.yaml"),
+      path.join(root, "sheetsmith.config.yaml"),
+    );
+    const pairs = prompts.map(
+      (prompt, index) => `[${prompt}, ${partner(index, shift)}]`,
+    );
+    writeFileSync(
+      path.join(folder, "document.yaml"),
+      `schema: 1
+kind: worksheet
+title: Pairs
+subject: physics
+level: { from: 9 }
+topic: Pairs
+items:
+- part:
+    id: pairs
+    prompt: Match them.
+    work: { matching: [${pairs.join(", ")}], label: Pairs }
+`,
+    );
+    const { diagnostics, outputs } = await buildContent({
+      cwd: root,
+      variants,
+      png: false,
+    });
+    expect(diagnostics).toEqual([]);
+    const pdf = (variant: Variant) =>
+      outputs.find((output) => output.variant === variant)?.pdf ?? "";
+    return { root, pdf };
+  };
+  let original: Awaited<ReturnType<typeof built>>;
+  let moved: Awaited<ReturnType<typeof built>>;
+  beforeAll(async () => {
+    vi.stubEnv("SHEETSMITH_REVISION", "1a2b3c4");
+    vi.stubEnv("SHEETSMITH_DATE", "2026-01-31");
+    original = await built(0);
+    moved = await built(1);
+  });
+  afterAll(() => {
+    vi.unstubAllEnvs();
+    rmSync(content, { recursive: true, force: true });
+  });
+
+  it("other associations change no file a student gets", () => {
+    const files = ({ root, pdf }: typeof original) => ({
+      ir: path.join(root, "build/pairs/ir.student.json"),
+      write: pdf("write"),
+      compact: pdf("compact"),
+    });
+    const [before, after] = [files(original), files(moved)];
+    expect(
+      (["ir", "write", "compact"] as const).filter(
+        (name) => !readFileSync(after[name]).equals(readFileSync(before[name])),
+      ),
+    ).toEqual([]);
+  });
+
+  it("the solution fills in the letters of the author's pairs, the key lists them", async () => {
+    // In reading order: each prompt with its number and its box, then each candidate with its letter.
+    const fieldOf = async ({ pdf }: typeof original, variant: Variant) =>
+      (await taggedPages(pdf(variant)))
+        .join(" ")
+        .replace(/\s+/g, " ")
+        .replace(/^.*Match them\. Pairs /, "")
+        .trim();
+    const student = await fieldOf(original, "write");
+    expect(student).toMatch(
+      /^1 \[Empty box\] QXONE 2 \[Empty box\] QXTWO 3 \[Empty box\] QXTHREE 4 \[Empty box\] QXFOUR A .+ B .+ C .+ D .+$/,
+    );
+    expect(await fieldOf(original, "compact")).toBe(student);
+    const printed = [...student.matchAll(/ ([A-D]) \[?(QX[A-Z]+)/g)];
+    expect(printed).toHaveLength(4);
+    for (const [shift, sheet] of [original, moved].entries()) {
+      const letters = prompts.map((_, index) => {
+        const word = /QX[A-Z]+/.exec(partner(index, shift))?.[0];
+        return printed.find((entry) => entry[2] === word)?.[1] ?? "none";
+      });
+      const boxes = [...letters];
+      expect(await fieldOf(sheet, "solution")).toBe(
+        student.replace(/\[Empty box\]/g, () => boxes.shift() ?? ""),
+      );
+      const key = (await pdfText(sheet.pdf("key"))).replace(/\s+/g, " ");
+      expect(key).toContain(
+        `a) ${letters.map((letter, index) => `${index + 1}: ${letter}`).join(", ")}`,
+      );
+    }
   });
 });
 

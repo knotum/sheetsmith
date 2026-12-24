@@ -43,6 +43,8 @@
  *   and the gap would go with it.
  * - `lint/gap-in-plot`: the labels in a plot (docs/specs/plots.md), also of a canvas (docs/specs/canvas.md), which stand wherever the renderer finds room.
  * - `lint/gap-in-choice`: the texts and the label of `choices` and `truefalse` (docs/specs/lab.md, slice C1b).
+ * - `lint/gap-in-matching`: the texts and the label of `matching` (docs/specs/matching.md), where students write letters.
+ *   There, `lint/duplicate-match` also refuses two prompts or two candidates that read the same.
  * - `lint/gap-in-table-label`: the label of a part's table to fill in (docs/specs/tables.md). An open table may give way
  *   to one in the solution, and the gap would go with it. A gap in such a table's cells belongs to the part.
  *
@@ -98,6 +100,7 @@ import { parseInlineText, parseText } from "../text/parse.ts";
 import type { GapPolicy, ParseOptions } from "../text/syntax.ts";
 import type { YamlFile } from "../yaml/load.ts";
 import { foldedLines } from "../yaml/scalar.ts";
+import { candidateOrder, readingOf } from "./matching.ts";
 import { numberDocument, type Numbering } from "./numbering.ts";
 import {
   type PrintedForms,
@@ -105,6 +108,7 @@ import {
   referenceResolver,
 } from "./references.ts";
 import {
+  CANDIDATE_LABELS,
   IR_VERSION,
   type Ir,
   type IrCanvas,
@@ -218,6 +222,15 @@ const IN_CHOICE: GapPolicy = {
     code: "lint/gap-in-choice",
     message: "a gap in a field of choices or true/false statements",
     hint: String.raw`Students tick a box here and write nothing: put the gap in the prompt, or write the text without it. A literal {{ is \{{.`,
+  },
+};
+
+/** The gap policy of a matching field, its label too: the boxes for the letters are what a student fills in. */
+const IN_MATCHING: GapPolicy = {
+  refuse: {
+    code: "lint/gap-in-matching",
+    message: "a gap in a matching field",
+    hint: String.raw`Students write a letter beside each prompt here and nothing else: write the text without the gap, or put the gap in the part's prompt. A literal {{ is \{{.`,
   },
 };
 
@@ -549,9 +562,11 @@ class IrBuilder {
     const inLabel =
       "choices" in field || "truefalse" in field
         ? IN_CHOICE
-        : "table" in field
-          ? IN_TABLE_LABEL
-          : gaps;
+        : "matching" in field
+          ? IN_MATCHING
+          : "table" in field
+            ? IN_TABLE_LABEL
+            : gaps;
     const label = optional(
       "label",
       field.label && this.inlineOf(field.label, [...at, "label"], inLabel),
@@ -579,6 +594,12 @@ class IrBuilder {
       return {
         type: "truefalse",
         truefalse: this.entries(field.truefalse, [...at, "truefalse"]),
+        ...label,
+      };
+    }
+    if ("matching" in field) {
+      return {
+        ...this.matching(field.matching, field.seed ?? 0, [...at, "matching"]),
         ...label,
       };
     }
@@ -665,6 +686,72 @@ class IrBuilder {
       text: this.inlineOf(text, [...at, index, "text"], IN_CHOICE),
       correct,
     }));
+  }
+
+  /**
+   * The pairs as two columns: the prompts numbered in the author's order, each with the letter of its candidate, and the
+   * candidates in an order that follows from their own texts and `seed` (docs/specs/matching.md, M-02).
+   */
+  private matching(
+    pairs: readonly (readonly InlineSource[])[],
+    seed: number,
+    at: Path,
+  ): Extract<IrWorkField, { type: "matching" }> {
+    const column = (side: 0 | 1) =>
+      pairs.flatMap((pair, index) => {
+        const text = pair[side];
+        // The schema refused a pair without two texts.
+        return text === undefined
+          ? []
+          : [this.inlineOf(text, [...at, index, side], IN_MATCHING)];
+      });
+    const [prompts, candidates] = [column(0), column(1)];
+    const readings = candidates.map(readingOf);
+    this.refuseRepeated("prompt", prompts.map(readingOf), at);
+    this.refuseRepeated("candidate", readings, at);
+    const order = candidateOrder(readings, seed);
+    const labelAt = (place: number) => {
+      const label = CANDIDATE_LABELS[place];
+      if (label === undefined) throw new Error(`no letter for place ${place}`);
+      return label;
+    };
+    return {
+      type: "matching",
+      prompts: prompts.map((text, index) => ({
+        number: index + 1,
+        text,
+        match: labelAt(order.indexOf(index)),
+      })),
+      candidates: order.flatMap((pair, place) => {
+        const text = candidates[pair];
+        return text === undefined ? [] : [{ label: labelAt(place), text }];
+      }),
+    };
+  }
+
+  /** `lint/duplicate-match` for every reading that an earlier pair has on the same side; one that failed to parse has none. */
+  private refuseRepeated(
+    what: "prompt" | "candidate",
+    readings: readonly string[],
+    at: Path,
+  ): void {
+    readings.forEach((text, index) => {
+      const first = readings.indexOf(text);
+      if (text === "" || first === index) return;
+      this.diagnostics.push({
+        code: "lint/duplicate-match",
+        message: `the ${what} of pair ${index + 1} reads the same as that of pair ${first + 1}`,
+        hint:
+          what === "prompt"
+            ? "Two prompts that read the same would have two right letters each: say in each what sets it apart, or remove one pair."
+            : "Students could not tell which of the two letters is meant: each candidate belongs to one prompt only. Write them so that they differ in more than emphasis or spacing, or use choices when several prompts share an answer.",
+        location: locatePath(this.yaml, [
+          ...at,
+          index,
+          what === "prompt" ? 0 : 1,
+        ]),
+      });
+    });
   }
 
   /** A text solution becomes one text block, so the renderer reads one form. */

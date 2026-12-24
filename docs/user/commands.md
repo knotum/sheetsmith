@@ -64,7 +64,7 @@ describes this internal format; it is not a stable interface before the web phas
 
 Checks cover schemas, text and math syntax, unique ids, references, figure files
 and attribution, and missing solutions. A part needs a solution unless it has a gap or a
-`choices` or `truefalse` field.
+`choices`, `truefalse` or `matching` field.
 `check` also loads the config's theme and reports fonts that formulas or figures
 need but the theme lacks (`render/missing-font`), and tokens that would not print
 well (`theme/print-safety`). It never runs Typst.
@@ -82,7 +82,7 @@ The [key](#variants) leaves out a part that has nothing to list, even if it has 
 fixtures/content/documents/maths/slopes/document.yaml:93:9 lint/missing-key-entry the part 2 a) (id "draw") has no entry in the answer key
 ```
 
-A part has an entry if it has a `result`, a gap of its own, or a `choices` or `truefalse` field.
+A part has an entry if it has a `result`, a gap of its own, or a `choices`, `truefalse` or `matching` field.
 Its own gaps include those in field labels and in the items after it, up to the next part. A gap
 before the first part belongs to the problem and does not count for any part.
 
@@ -291,10 +291,10 @@ shorten the text or its [writing space](authoring.md#writing-space-and-page-brea
 
 | Variant | Shows |
 | --- | --- |
-| `write` | Prompts, blank gaps, writing space and its labels, empty boxes to tick |
-| `compact` | Prompts, blank gaps, the starter of a code field and empty boxes to tick |
-| `solution` | Prompts, solutions and highlighted results; filled gaps, crossed boxes |
-| `key` | Results, owned gap answers and correct choices, separated by semicolons; true/false answers in order |
+| `write` | Prompts, blank gaps, writing space and its labels, empty boxes to tick, pairs to match |
+| `compact` | Prompts, blank gaps, the starter of a code field, empty boxes to tick and pairs to match |
+| `solution` | Prompts, solutions and highlighted results; filled gaps, crossed boxes, letters of matched pairs |
+| `key` | Results, owned gap answers and correct choices, separated by semicolons; true/false answers in order; matched pairs as “1: C, 2: A” |
 
 The key has one line per owner with something to list. Part lines use labels such
 as “1 a)”, or “a)” in an `items` document. A problem's own gaps precede its parts,
@@ -314,8 +314,8 @@ changes. A folder without history uses `HEAD` with `+`. Outside git, supply
 Prompts stay with their first writing field. For fields taller than 120 mm, only
 the first 30 mm must stay with the prompt. Further fields up to 120 mm stay whole;
 taller lines, code rows, squares and dots break between rows and taller boxes can
-break anywhere. A graph, choices and true/false statements stay whole at any height.
-In `compact` and `solution`, choices or statements right after the prompt stay with it
+break anywhere. A graph, choices, true/false statements and pairs to match stay whole at any height.
+In `compact` and `solution`, choices, statements or pairs right after the prompt stay with it
 too; if the two do not fit on one page, the build fails. A part that ends with a `fill` field
 stays whole if it fits on a page with the headings before it; see
 [writing space](authoring.md#writing-space-and-page-breaks).

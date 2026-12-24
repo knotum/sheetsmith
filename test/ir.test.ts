@@ -217,6 +217,32 @@ const tableNumbers = (value: unknown): (number | undefined)[] => {
   return Object.values(value).flatMap(tableNumbers);
 };
 
+// docs/specs/matching.md, M-02: the letters of match, written from its pages by hand. A sheet that is already printed
+// keeps its order, so these may not change; without its seed, the first part would read A, B, C, D.
+it.each([
+  ["terms", "A 2, C -6, D 3, B 4"],
+  [
+    "descriptions",
+    String.raw`A y=\frac{1}{2}x, E y=-x+1\mathord{,}5, B y=3, C y=x-1, D y=-3x`,
+  ],
+])("in match, %s has the letters %s", (id, expected) => {
+  const part = report.irs
+    .find((candidate) => candidate.slug === "match")
+    ?.problems[0]?.items.find((item) => item.type === "part" && item.id === id);
+  const field = part?.type === "part" ? part.work[0] : undefined;
+  const letters = field?.type === "matching" ? field.prompts : [];
+  const candidates = field?.type === "matching" ? field.candidates : [];
+  expect(
+    letters
+      .map(({ match }) => {
+        const text = candidates.find(({ label }) => label === match)?.text;
+        const [node] = text?.children ?? [];
+        return `${match} ${node?.type === "math" ? node.tex.replaceAll(" ", "") : ""}`;
+      })
+      .join(", "),
+  ).toBe(expected);
+});
+
 // Slice B4 (spec: _Ids and references_): tables are numbered in document order across the document, the number each
 // caption prints; the table in a part's solution has none, and the student form, which has no solutions, keeps the
 // numbers of the others. Written from stretch by hand.

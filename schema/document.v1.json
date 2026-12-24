@@ -385,7 +385,7 @@
               "description": "Writing space of the part: one field such as { lines: 4 } or { squares: 40mm }, or a list of them. Only the last may be fill."
             },
             "solution": {
-              "description": "The worked solution, shown only in the solution variant: text (solution: |) or a list of text, heading, figure, figures, table and note blocks. Required unless the part has a gap or a choices or truefalse field.",
+              "description": "The worked solution, shown only in the solution variant: text (solution: |) or a list of text, heading, figure, figures, table and note blocks. Required unless the part has a gap or a choices, truefalse or matching field.",
               "anyOf": [
                 {
                   "type": "string",
@@ -589,7 +589,7 @@
                         "description": "Writing space of the part: one field such as { lines: 4 } or { squares: 40mm }, or a list of them. Only the last may be fill."
                       },
                       "solution": {
-                        "description": "The worked solution, shown only in the solution variant: text (solution: |) or a list of text, heading, figure, figures, table and note blocks. Required unless the part has a gap or a choices or truefalse field.",
+                        "description": "The worked solution, shown only in the solution variant: text (solution: |) or a list of text, heading, figure, figures, table and note blocks. Required unless the part has a gap or a choices, truefalse or matching field.",
                         "anyOf": [
                           {
                             "type": "string",
@@ -1048,6 +1048,22 @@
           },
           "description": "Statements to mark as true or false: a list of entries { text, correct }, printed in this order."
         },
+        "matching": {
+          "minItems": 3,
+          "maxItems": 8,
+          "type": "array",
+          "items": {
+            "minItems": 2,
+            "maxItems": 2,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "One pair: [prompt, candidate], two inline texts without a gap. In […], put a text with a comma, or a formula with braces or brackets, in single quotes: ['x = 0, y = 2', '$\\frac{1}{2}$']."
+          },
+          "description": "Pairs to match: 3 to 8 entries [prompt, candidate], such as [Slope, $m$]. The prompts are numbered in this order; the candidates are lettered and printed in an order of their own. No two prompts and no two candidates may read the same."
+        },
         "x": {
           "description": "The label at the arrow of the horizontal axis (inline text without a gap), such as $t$ in s.",
           "type": "string",
@@ -1096,6 +1112,12 @@
           "minimum": 1,
           "maximum": 4,
           "description": "How many columns the options are printed in, from 1 (the default) to 4; they run down each column."
+        },
+        "seed": {
+          "description": "Another order of the candidates, the same in every build: a whole number of at least 0. Default 0.",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
         },
         "label": {
           "description": "A bold lead-in such as \"Observation:\", at the start of the first writing line or above the area.",
@@ -1154,6 +1176,11 @@
           "required": [
             "truefalse"
           ]
+        },
+        {
+          "required": [
+            "matching"
+          ]
         }
       ],
       "dependentRequired": {
@@ -1183,9 +1210,12 @@
         ],
         "columns": [
           "choices"
+        ],
+        "seed": [
+          "matching"
         ]
       },
-      "description": "A writing space: { lines: 4 }, { box: 40mm }, { dots: 40mm }, { squares: 40mm }, { graph: 80mm } or { code: 6 }, a coordinate system or an image to draw on: { canvas: { plot, alt } } or { canvas: { src, height, alt } }, a table to fill in: { table: { head: [Time, Distance], rows: 3 } }, or boxes to tick: choices or truefalse with a list of { text, correct }. Optionally with a label. Only the last field of a part may be fill."
+      "description": "A writing space: { lines: 4 }, { box: 40mm }, { dots: 40mm }, { squares: 40mm }, { graph: 80mm } or { code: 6 }, a coordinate system or an image to draw on: { canvas: { plot, alt } } or { canvas: { src, height, alt } }, a table to fill in: { table: { head: [Time, Distance], rows: 3 } }, boxes to tick: choices or truefalse with a list of { text, correct }, or pairs to match: { matching: [[Slope, $m$], …] }. Optionally with a label. Only the last field of a part may be fill."
     },
     "canvas": {
       "type": "object",

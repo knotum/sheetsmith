@@ -164,7 +164,7 @@ such as a URL or two files. Both errors print to standard error only.
 ## What it cannot check
 
 The command leaves out what the format marks as an answer: `solution`, `result`,
-`answer`, `hints`, `mistakes`, gap answers and correct choices. It does not understand
+`answer`, `hints`, `mistakes`, gap answers, correct choices and which pairs match. It does not understand
 your text. Check these yourself, as they reach students exactly as written:
 
 - **Answers in the wrong place:** in a prompt, title, caption, table, given value,

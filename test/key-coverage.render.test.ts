@@ -59,5 +59,6 @@ it("--require-key reports exactly the parts the printed key leaves out, and only
     "2 c)",
     "2 d)",
     "2 e)",
+    "2 g)",
   ]);
 });

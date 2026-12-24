@@ -165,7 +165,7 @@ More in the [guide](authoring.md#documents-problems-and-parts).
 | `id` | required | string | The part's stable key, never its label letter: the letters follow the order of the parts. Lower case letters, digits and single hyphens, unique in the document. |
 | `prompt` | required | string | The task text; it may hold gaps (`{{answer}}`). Write it as a block scalar (prompt: \|). |
 | `work` | optional | [Work field](#work-field) or list (at least 1) of [Work field](#work-field) | Writing space of the part: one field such as `{ lines: 4 }` or `{ squares: 40mm }`, or a list of them. Only the last may be fill. |
-| `solution` | optional | string or list (at least 1) of [Solution block](#solution-block) | The worked solution, shown only in the solution variant: text (solution: \|) or a list of text, heading, figure, figures, table and note blocks. Required unless the part has a gap or a choices or truefalse field. |
+| `solution` | optional | string or list (at least 1) of [Solution block](#solution-block) | The worked solution, shown only in the solution variant: text (solution: \|) or a list of text, heading, figure, figures, table and note blocks. Required unless the part has a gap or a choices, truefalse or matching field. |
 | `result` | optional | string | The final line, highlighted in the solution variant and listed in the key (inline text). |
 | `answer` | optional | [Answer](#answer) | Experimental and never rendered: `{ value, unit, tolerance }`, `{ choice }` or `{ expr }`. Checked for shape only. |
 | `hints` | optional | list of string | Experimental and never rendered: hints for the part. |
@@ -197,6 +197,8 @@ More in the [guide](authoring.md#documents-problems-and-parts).
 | `multiple` | only with `choices` | `true` or `false` | Whether several options may be correct. Default false. It is not printed: say in the prompt how many to tick. |
 | `columns` | only with `choices` | whole number (1 to 4) | How many columns the options are printed in, from 1 (the default) to 4; they run down each column. |
 | `truefalse` | choose one | list (at least 1) of [Statement](#statement) | Statements to mark as true or false: a list of entries `{ text, correct }`, printed in this order. |
+| `matching` | choose one | list (3 to 8) of list (2) of string | Pairs to match: 3 to 8 entries [prompt, candidate], such as [Slope, `$m$`]. The prompts are numbered in this order; the candidates are lettered and printed in an order of their own. No two prompts and no two candidates may read the same. One pair: [prompt, candidate], two inline texts without a gap. In […], put a text with a comma, or a formula with braces or brackets, in single quotes: ['x = 0, y = 2', '`$\frac{1}{2}$`']. |
+| `seed` | only with `matching` | whole number (at least 0) | Another order of the candidates, the same in every build: a whole number of at least 0. Default 0. |
 | `label` | optional | string | A bold lead-in such as "Observation:", at the start of the first writing line or above the area. |
 
 More in the [guide](authoring.md#writing-space-and-page-breaks).

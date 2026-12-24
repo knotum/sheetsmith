@@ -106,8 +106,8 @@ items:
       result: 10 cm, because each newton adds 2 cm
 ```
 
-Answers belong only in `solution`, `result`, gaps such as `{{4 cm}}` and the `correct` marks of
-choices. Everything else can reach students, including titles, labels and a figure's `alt`.
+Answers belong only in `solution`, `result`, gaps such as `{{4 cm}}`, the `correct` marks of
+choices and the pairs of a `matching` field, which students get unpaired. Everything else can reach students, including titles, labels and a figure's `alt`.
 
 **Tip for a chart's `alt`:** name the axes with units and ranges, and one or two points a sighted student
 can read off, but not the ones you ask for. “A rising line” is too little to work with. Say a task asks
@@ -253,6 +253,7 @@ with `--png` again if you need them. After any change, create a new handout.
 | --- | --- |
 | Lines, squares, a graph or a page break | [Writing space](authoring.md#writing-space-and-page-breaks) |
 | Boxes to tick | [Choices and statements](authoring.md#choices-and-truefalse-statements) |
+| Pairs to match | [Matching](authoring.md#matching) |
 | A value table or a measurement table | [Tables to fill in](authoring.md#tables-to-fill-in) |
 | A printed graph | [Plots](plots.md) |
 | Formulas, units and gaps | [Text and math](text-math.md) |

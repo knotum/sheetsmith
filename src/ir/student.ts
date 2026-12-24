@@ -1,7 +1,7 @@
 /**
  * The student form of the IR (E-07, _Rules of the arc_: no answer in a student variant): what `write` and
  * `compact` receive in place of the full IR. It drops every part's `solution`, `result`, `answer`, `hints` and
- * `mistakes`, the `correct` of every option and statement, every text gap's answer (`{{…}}`) and owner, wherever a gap may sit, and of a formula with gaps its
+ * `mistakes`, the `correct` of every option and statement, the `match` of every prompt to match, every text gap's answer (`{{…}}`) and owner, wherever a gap may sit, and of a formula with gaps its
  * `tex`, which holds the answers: such a formula keeps only `tex_blank` and its gaps' widths (spec: _Gaps_, "Student
  * variants receive only `tex_blank`"). Typst therefore never holds an answer while it renders a student variant, and
  * no template code decides whether one is printed.
@@ -279,6 +279,20 @@ function workField(field: IrWorkField): StudentField {
       return {
         type: "truefalse",
         truefalse: field.truefalse.map(entry),
+        ...label,
+      };
+    case "matching":
+      // A prompt without its `match`, the letter of the candidate that belongs to it.
+      return {
+        type: "matching",
+        prompts: field.prompts.map(({ number, text }) => ({
+          number,
+          text: inline(text),
+        })),
+        candidates: field.candidates.map(({ label, text }) => ({
+          label,
+          text: inline(text),
+        })),
         ...label,
       };
   }

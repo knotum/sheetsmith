@@ -13,7 +13,7 @@
  * Two forms share this schema (E-07, _Rules of the arc_): the **full** IR that the normaliser writes, which the
  * `solution` and `key` variants receive, and the **student** form that `write` and `compact` receive
  * (`src/ir/student.ts`). The student form has no `solution`, `result`, `answer`, `hints` or `mistakes` in a part, no
- * `correct` in an option or a statement, no answer or owner in a gap, and of a formula with gaps only `tex_blank` and the gaps' widths: its objects are closed
+ * `correct` in an option or a statement, no `match` in a prompt to match (docs/specs/matching.md), no answer or owner in a gap, and of a formula with gaps only `tex_blank` and the gaps' widths: its objects are closed
  * and its math nodes refuse `\gap` and `\gapanswer`, so such a key or formula fails the schema rather than reaching
  * Typst. `form` says which one a file holds, and the renderer refuses a full IR for a student variant.
  *
@@ -52,6 +52,8 @@ import {
   graphHeight,
   graphOrigin,
   lineCount,
+  MAX_PAIRS,
+  MIN_PAIRS,
   squaresHeight,
 } from "../schema/fields.ts";
 import { languageTag, variant } from "../schema/shared.ts";
@@ -76,6 +78,19 @@ const blank = z
   .meta({ id: "blank" })
   .describe("A cell that stays empty in every variant.");
 
+/** The letters of a matching field's candidates, in printed order. */
+export const CANDIDATE_LABELS = [
+  "A",
+  "B",
+  "C",
+  "D",
+  "E",
+  "F",
+  "G",
+  "H",
+] as const;
+const candidateLabel = z.enum(CANDIDATE_LABELS);
+
 /** The printed form of a target, as `src/ir/references.ts` composes it; `what` says what it is. */
 const printed = (what: string) =>
   z
@@ -88,12 +103,14 @@ const printed = (what: string) =>
 /**
  * The schemas both forms build alike from their text roots. `prefix` keeps the ids of the two forms' definitions
  * apart in the generated JSON Schema, as for the text nodes; `entryAnswer` is what an option or a statement holds
- * besides its text: its answer in the full form, nothing in the student form.
+ * besides its text, and `promptAnswer` what a prompt to match does: its answer in the full form, nothing in the
+ * student form.
  */
 function blocksOf<
   Text extends z.ZodType,
   Inline extends z.ZodType,
   Answer extends z.ZodRawShape,
+  Match extends z.ZodRawShape,
 >(
   {
     textRoot,
@@ -103,7 +120,7 @@ function blocksOf<
     inlineRoot: Inline;
   },
   prefix: string,
-  entryAnswer: Answer,
+  { entryAnswer, promptAnswer }: { entryAnswer: Answer; promptAnswer: Match },
 ) {
   const label = inlineRoot.optional().describe(FIELD_LABEL);
   /** An option or a statement: its text and, in the full form, its answer. */
@@ -250,6 +267,28 @@ function blocksOf<
     z.strictObject({
       type: z.literal("truefalse"),
       truefalse: z.array(entry).min(1),
+      label,
+    }),
+    z.strictObject({
+      type: z.literal("matching"),
+      prompts: z
+        .array(
+          z.strictObject({
+            number: z.int().min(1).max(MAX_PAIRS),
+            text: inlineRoot,
+            ...promptAnswer,
+          }),
+        )
+        .min(MIN_PAIRS)
+        .max(MAX_PAIRS)
+        .describe("The numbered prompts, in the author's order."),
+      candidates: z
+        .array(z.strictObject({ label: candidateLabel, text: inlineRoot }))
+        .min(MIN_PAIRS)
+        .max(MAX_PAIRS)
+        .describe(
+          "The lettered candidates as printed: in an order that follows from their texts and the seed alone.",
+        ),
       label,
     }),
   ]);
@@ -439,9 +478,16 @@ function documentOf<
 }
 
 const full = blocksOf(fullNodes, "", {
-  correct: z
-    .boolean()
-    .describe("Whether the option is correct, or the statement true."),
+  entryAnswer: {
+    correct: z
+      .boolean()
+      .describe("Whether the option is correct, or the statement true."),
+  },
+  promptAnswer: {
+    match: candidateLabel.describe(
+      "The label of the candidate that belongs to the prompt.",
+    ),
+  },
 });
 
 /** A block of a worked solution: never numbered, never referenced. */
@@ -490,7 +536,10 @@ export const irSchema = documentOf(
   "The intermediate representation of a Sheetsmith document, with every answer (form full): the normaliser's output, and the input of the solution and key variants.",
 );
 
-const student = blocksOf(studentNodes, "student_", {});
+const student = blocksOf(studentNodes, "student_", {
+  entryAnswer: {},
+  promptAnswer: {},
+});
 const studentPart = z
   .strictObject(student.partFields)
   .meta({ id: "student_part" });

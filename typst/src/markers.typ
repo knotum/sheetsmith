@@ -127,9 +127,9 @@
 #let grid-marker(key, edge) = [#metadata((..key, edge: edge))<sheetsmith-grid>]
 
 /// Something in the work field `key` that never breaks and is larger than its room, as a marker for the CLI
-/// (layout/oversize at the field); nothing when it fits. `what` names it: "starter" or "entry" (an option or a
-/// statement), with `nth`, the starter's line or the entry from 1, "x", "y", "grid", or "image" or "plot"
-/// (of a canvas); `side` is the dimension compared.
+/// (layout/oversize at the field, or at the text to match); nothing when it fits. `what` names it: "starter", "entry" (an
+/// option or a statement), "prompt" or "candidate" (to match), with `nth`, the starter's line or the entry from 1, "x",
+/// "y", "grid", or "image" or "plot" (of a canvas); `side` is the dimension compared.
 #let misfit-marker(key, what, needed, room, side: "width", nth: none) = if needed > room + width-tolerance {
   let at = if nth != none { (nth: nth) }
   place(top + left, [

@@ -385,7 +385,7 @@ it("every document of the fixture content root builds, figures too (slice B5)", 
       ...rendered,
       ...["fall", "coil", "line", "stretch", "sketches"],
       ...["example-1", "example-1-de", "glyphs", "plot", "rest", "quick-check"],
-      ...["slopes", "brueche-addieren", "drawing"],
+      ...["slopes", "brueche-addieren", "drawing", "match"],
     ].sort(),
   );
 });
@@ -984,6 +984,19 @@ it("an oversize part or gap fails with layout/oversize at its place", async () =
       message: `a gap 300 mm wide runs off the right edge of the page in ${variant ?? ""}`,
       at: `documents/physics/widegap/document.yaml:${at ?? ""}`,
     })),
+    // Pairs to match (docs/specs/matching.md), in every variant that draws them; the candidate by its printed letter,
+    // at its text in the third pair.
+    ...["write", "compact", "solution"].flatMap((variant) =>
+      [
+        ["21:7", `^part "tall" .* in ${variant}: its prompt with its first`],
+        ["18:16", `in prompt 2 in part "words" is .* in ${variant}$`],
+        ["19:25", `in candidate A in part "words" is .* in ${variant}$`],
+      ].map(([at, message]) => ({
+        code: "layout/oversize",
+        message: expect.stringMatching(new RegExp(message ?? "")) as string,
+        at: `documents/physics/widematch/document.yaml:${at ?? ""}`,
+      })),
+    ),
     // In plots (docs/specs/plots.md): cells too small, a point's label wider than the grid, an axis label of one word
     // wider than the figure, and an axis with room for one number; in a figure row at the plot's own keys. Then a line
     // between two others too close for its label, whose neighbours' labels stand on their free sides. Last a vertical
@@ -1069,6 +1082,7 @@ it("an oversize part or gap fails with layout/oversize at its place", async () =
     "widecode, key",
     "widegap, solution",
     "widegap, key",
+    "widematch, key",
     "wideplot, key",
     "wideword, key",
     "worktable, key",

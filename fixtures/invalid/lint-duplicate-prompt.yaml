@@ -1,0 +1,17 @@
+# expect: lint/duplicate-match 17:14
+schema: 1
+kind: worksheet
+title: A pendulum
+subject: physics
+level: { from: 9 }
+topic: Oscillations
+items:
+  - part:
+      id: symbols
+      prompt: |
+        Match each quantity with its symbol.
+      work:
+        matching:
+          - [Length, $l$]
+          - [Period, $T$]
+          - [Length, $s$]

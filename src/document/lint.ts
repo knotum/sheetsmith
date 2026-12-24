@@ -25,8 +25,7 @@
  *   an author meant as a gap would print its answer there (spec: _Rules of the arc_, "not in alt text").
  * - `lint/missing-solution`: a part without `solution` that owns no gap. It needs the parsed gaps and their owners,
  *   so it runs on the IR (`missingSolutions`), after the builder has assigned them (spec: _Gaps_, "Ownership"). A
- *   `choices` or `truefalse` field, whose correct boxes the solution variant crosses, exempts a part too; so will
- *   `matching` once it exists.
+ *   `choices`, `truefalse` or `matching` field, whose boxes the solution variant fills in, exempts a part too.
  * - `lint/missing-key-entry` (docs/specs/key-coverage.md): a part the key would not list. Only on request
  *   (`check --require-key`, `LintContext.requireKey`), and on the IR as well (`missingKeyEntries`).
  */
@@ -547,16 +546,18 @@ function gapsInStrings(
 }
 
 /**
- * Whether a field of `part` holds its correct answers itself (`correct` marks), which the solution and the key show.
- * Gaps are not looked at: they count through their owner, in whatever field they sit. A field type that stores
- * answers in another way (`matching`) belongs here once `typst/src/key.typ` lists it.
+ * Whether a field of `part` holds its answers itself (`correct` marks, or the `match` of each prompt), which the
+ * solution and the key show: the types of `is-ticked` in `typst/src/choices.typ`. Gaps are not looked at: they count
+ * through their owner, in whatever field they sit.
  */
 const hasTickedField = (part: IrPart): boolean =>
-  part.work.some(({ type }) => type === "choices" || type === "truefalse");
+  part.work.some(({ type }) =>
+    ["choices", "truefalse", "matching"].includes(type),
+  );
 
 /**
  * `lint/missing-solution` for every part of `ir` (built from `yaml`) without a solution that owns no gap and has no
- * `choices` or `truefalse` field: the solution variant would show nothing for it.
+ * `choices`, `truefalse` or `matching` field: the solution variant would show nothing for it.
  */
 export function missingSolutions(ir: Ir, yaml: YamlFile): Diagnostic[] {
   const owners = gapOwners(ir);
@@ -572,7 +573,7 @@ export function missingSolutions(ir: Ir, yaml: YamlFile): Diagnostic[] {
       {
         code: "lint/missing-solution",
         message: `the part "${part.id}" has no solution`,
-        hint: "Add solution: (text, or a list of blocks) for the solution variant, a gap such as {{answer}} in the prompt, or a choices or truefalse field; without any of them, the solution variant shows no answer for this part. For own measurements in an open table, say what readings to expect.",
+        hint: "Add solution: (text, or a list of blocks) for the solution variant, a gap such as {{answer}} in the prompt, or a choices, truefalse or matching field; without any of them, the solution variant shows no answer for this part. For own measurements in an open table, say what readings to expect.",
         location: locatePath(yaml, where, { key: true }),
       },
     ];
@@ -581,7 +582,7 @@ export function missingSolutions(ir: Ir, yaml: YamlFile): Diagnostic[] {
 
 /**
  * `lint/missing-key-entry` for every part of `ir` (built from `yaml`) that the key leaves out: no `result`, no gap of
- * its own and no field with `correct` marks, the three things `key-lines` in `typst/src/key.typ` lists.
+ * its own and no field that holds its answers itself, the three things `key-lines` in `typst/src/key.typ` lists.
  */
 export function missingKeyEntries(ir: Ir, yaml: YamlFile): Diagnostic[] {
   const owners = gapOwners(ir);
