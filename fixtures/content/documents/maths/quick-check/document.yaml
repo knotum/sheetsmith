@@ -21,15 +21,16 @@ items:
         Wie verläuft der Graph von $f$? Kreuze **genau eine** Antwort an und begründe sie.
       work:
         - choices:
-            - text: Er steigt und schneidet die $y$-Achse bei $6$.
-            - text: Er fällt und schneidet die $y$-Achse bei $6$.
+            - text: Er steigt, $y$-Achsenabschnitt $6$.
+            - text: Er fällt, $y$-Achsenabschnitt $6$.
               correct: true
-            - text: Er fällt und schneidet die $y$-Achse bei $-2$.
-            - text: Er fällt und schneidet die $x$-Achse bei $6$.
+            - text: Er fällt, $y$-Achsenabschnitt $-2$.
+            - text: Er fällt, Nullstelle $6$.
+          columns: 2
         - { lines: 2, label: 'Begründung:' }
       solution: |
-        Die Steigung $-2$ ist negativ, also fällt der Graph. Wegen $f(0) = 6$ schneidet er die
-        $y$-Achse bei $6$. Die $x$-Achse schneidet er bei $3$, denn $f(3) = 0$.
+        Die Steigung $-2$ ist negativ, also fällt der Graph. Wegen $f(0) = 6$ ist der
+        $y$-Achsenabschnitt $6$. Die Nullstelle ist $3$, denn $f(3) = 0$.
   - part:
       id: points
       prompt: |
@@ -49,21 +50,21 @@ items:
   - part:
       id: statements
       prompt: |
-        Wahr oder falsch? Kreuze in jeder Zeile an. Berichtige danach eine falsche Aussage.
+        Wahr oder falsch? Kreuze an. Berichtige dann eine falsche Aussage.
       work:
         - truefalse:
             - text: Der Graph jeder linearen Funktion ist eine Gerade.
               correct: true
-            - text: Verdoppelt man bei $y = 2x + 3$ den $x$-Wert, dann verdoppelt sich immer auch der $y$-Wert.
+            - text: Bei $y = 2x + 3$ verdoppelt sich mit $x$ immer auch $y$.
               correct: false
-            - text: Zwei Geraden mit gleicher Steigung und verschiedenen $y$-Achsenabschnitten schneiden sich nie.
+            - text: Verschiedene Geraden gleicher Steigung sind parallel.
               correct: true
-            - text: Eine Gerade mit der Steigung $0$ verläuft parallel zur $y$-Achse.
+            - text: Eine Gerade mit Steigung $0$ ist parallel zur $y$-Achse.
               correct: false
         - { lines: 1, label: 'Berichtigung:' }
       solution: |
         Zur zweiten Aussage: Für $x = 1$ ist $y = 5$, für $x = 2$ aber $y = 7$ und nicht $10$. Verdoppeln
-        klappt nur bei $y = mx$. Zur vierten Aussage: Die Gerade verläuft parallel zur $x$-Achse.
+        klappt nur bei $y = mx$. Zur vierten Aussage: Die Gerade ist parallel zur $x$-Achse.
   - part:
       id: candle
       prompt: |
