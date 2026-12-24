@@ -43,8 +43,8 @@ the rules. A page that breaks them stops the site's build.
 
 - Add a new page to the manifest. Its file path becomes its URL, so a rename breaks
   incoming links. Use lowercase letters, digits and hyphens in file names.
-- Open each page with one H1. The site uses it as the title. Write no raw HTML
-  and no frontmatter.
+- Open each page with one H1. The site uses it as the title. Write no frontmatter
+  and no raw HTML. An HTML comment is allowed, and the site does not show it.
 - Use relative links to files, not folders, inside this repository and `https:` links
   elsewhere. A link to another listed page becomes a link on the site. A link to any
   other file outside `docs/public/assets/` opens that file on GitHub at the pinned

@@ -34,6 +34,8 @@ This repository is public. The maintainer is the owner in `.github/CODEOWNERS`.
   content root, call `sheet` and check layout markers for silent overflow.
 - **Fixtures** — use the [fixture guide](fixtures/AGENTS.md) for YAML, invalid input and review PNGs.
 - **Specs** — follow the [spec pattern][spec-pattern]. Link the slice from the issue without copying it.
+- **Versions** — a new place that names the tool version needs a
+  [release marker](docs/dev/releasing.md#keep-a-version-in-step).
 - **Briefs and handoffs** — use the [agent work guide][agent-work], including its verbatim paragraph for
   subagents without this file. Hand off only when unfinished work changes hands and context is missing.
 

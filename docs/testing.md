@@ -100,10 +100,12 @@ What the tests guard, on which layer, and how to run them. The rules for adding 
   in German (`lang: de`: decimal commas in cells and from `\num`, „…“ typed as quotes), and `glyphs`, German text
   with Greek letters, µ, Ω, °, −, ×, ·, „“ and ß and no formula. A clean check writes their IR
   to `fixtures/content/build/` (ignored by git).
-  Every fixture config pins `tool:` to the version in `package.json`, as a content repository must: a version bump
-  changes the `tool:` line of `fixtures/content/`, of each `fixtures/render/*/` and of each
-  `fixtures/invalid/config/*/` in the same commit (`fixtures/invalid/config/tool-version/` excepted, which pins
-  another version on purpose).
+  Every fixture config pins `tool:` to the version in `package.json`, as a content repository must. The
+  [release pull request](dev/releasing.md#keep-a-version-in-step) changes the marked `tool:` line of
+  `fixtures/content/`, of each `fixtures/render/*/` and of each `fixtures/invalid/config/*/` together with
+  `package.json` (`fixtures/invalid/config/tool-version/` excepted, which pins another version on purpose).
+  `test/version.test.ts` holds the example config of the first user guide, `docs/public/index.md`, to that version
+  too: nothing else reads the guide, and an author who copies a stale pin gets `config/tool-version`.
   - **Text grammar** (`src/text/parse.test.ts`): one `test.each` table with a row per construct of the spec's
     grammar table, per escape (every ASCII punctuation character) and per inline-only rule, and one with every
     `text/*` error at its offset in the loaded value, with a hint. The expected trees are written by hand. Where such

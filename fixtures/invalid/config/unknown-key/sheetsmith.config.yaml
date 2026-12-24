@@ -1,4 +1,4 @@
 # expect: config/unknown-key 4:1
-tool: 0.0.0
+tool: '0.0.0' # x-release-please-version
 subjects: { physics: { en: Physics } }
 themes: default

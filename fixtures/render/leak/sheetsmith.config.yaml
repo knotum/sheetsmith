@@ -1,4 +1,4 @@
-tool: 0.0.0
+tool: '0.0.0' # x-release-please-version
 theme: default
 lang: en
 subjects: { physics: { en: Physics } }

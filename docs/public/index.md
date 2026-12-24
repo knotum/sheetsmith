@@ -14,11 +14,15 @@ mkdir -p ../my-sheets/documents/maths/addition
 Save this as `../my-sheets/sheetsmith.config.yaml`. The config names the subjects
 you can use across worksheets.
 
+<!-- x-release-please-start-version -->
+
 ```yaml
 tool: 0.0.0
 subjects:
   maths: { en: Maths }
 ```
+
+<!-- x-release-please-end -->
 
 ## Write the exercise
 
