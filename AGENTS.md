@@ -47,10 +47,15 @@ Judge progress by the whole path with a realistic synthetic brief.
 4. Continue with the next high-value step until the user's deadline. Skip padding and long preflight procedures.
    Stop early only when no valuable step is left or every remaining one is blocked.
 
-The coordinator plans and decides, and owns worktree provisioning, installs, signed commits and integration. Claude
-sessions started through Orca implement or review independently when the coordinator directs it. Workers stay within
+The coordinator plans and decides, and owns worktree provisioning, installs, signed commits and integration.
+Independent headless Claude processes implement or review when the coordinator directs it. Workers stay within
 their brief, report wider ideas and do not start agents. They make no Git or GitHub writes unless explicitly assigned.
 
+- Run workers and reviews quietly inside the coordinator's current Orca session, each as a headless process in its
+  assigned Orca worktree: `claude --print --no-session-persistence --permission-prompts none`. Open no separate
+  user-facing chat or terminal. Workers send no notifications or direct messages; their printed output is the report.
+- Keep the main session available to the maintainer while workers run. Normal permissions apply, and anything that
+  would prompt is denied. If a quiet run cannot start, report it to the coordinator and open no visible session instead.
 - Brief workers with goal, scope, owned files, checks and expected report. Use the [agent work guide][agent-work].
 - Isolate parallel edits in separate worktrees with distinct file ownership. Collect all results on `sheetsmith-lab`.
 - Workers run individual commands from their worktree root and change files with the built-in Edit and Write tools,
@@ -58,8 +63,9 @@ their brief, report wider ideas and do not start agents. They make no Git or Git
 - For scratch worksheets, use exactly `build/lab/` in the assigned worktree as the
   [content root](docs/user/authoring.md#content-root-and-config). It is ignored by Git. Use synthetic data only, never
   stage it and do not overwrite unrelated work there.
-- Never run two builds at once in one content root. They share a staging folder and can fail. Parallel scratch
-  builds need separate worktrees.
+- Run one `build` or `check` at a time per content root. They share a [lock](docs/dev/architecture.md#one-writer-per-content-root),
+  and a second command stops with `build/busy` without changing anything. Rerun it when the first has finished. If the
+  lock outlives its command, follow the linked recovery steps. Parallel scratch builds need separate worktrees.
 - Have an independent session review every meaningful change before integration, including layout and rendered pages.
   Always do so for leak rules, text grammar, IR and schema. A self-review is enough for small, low-risk edits.
 - Workers report a genuine blocker to the coordinator with the exact command and message, then continue independent
