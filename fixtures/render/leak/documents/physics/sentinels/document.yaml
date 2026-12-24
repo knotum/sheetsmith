@@ -13,6 +13,8 @@
 # holds no gap (lint/gap-in-side-caption).
 # Plots (docs/specs/plots.md): one in the solution of a part (QXSOLPLOT…, and the number 864.212 at its axis), whose
 # lines, labels, numbers and alt text belong to the solution, and one of the worksheet itself.
+# Tables to fill in (docs/specs/tables.md): one with gaps in its cells (QXGAPWORK…) beside an open one, which gives way to
+# the table in the part's solution (QXSOLWORKTABLE).
 # Lab slice C1a: a graph and a code field in the part whose solution and result hold sentinels. They print no answer of
 # their own; the leak probe plants one in the starter.
 schema: 1
@@ -140,3 +142,20 @@ problems:
                 solution: |
                   It hangs at the end. QXSOLSIDE
                 result: At the end. QXRESSIDE
+      - part:
+          id: readings
+          prompt: |
+            Complete the table, then measure for yourself.
+          work:
+            - table:
+                head: [$l$ in m, $T$ in s, Remark]
+                rows:
+                  - ['1', '{{QXGAPWORKCELL}}', '']
+                  - ['about {{QXGAPWORKTEXT | width=s}}', '$T = \gap[s]{\mathrm{QXGAPWORKMATH}}$', long]
+            - table: { head: [$l$ in m, $T$ in s], rows: 2 }
+              label: 'My readings:'
+          solution:
+            - table:
+                head: [Length, Typical period]
+                rows:
+                  - [short, less QXSOLWORKTABLE]

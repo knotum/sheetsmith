@@ -22,6 +22,7 @@ import type {
 import {
   studentIrSchema,
   type Ir,
+  type IrCell,
   type IrFigure,
   type IrItem,
   type IrMeta,
@@ -39,6 +40,7 @@ type StudentSideItem = (StudentItem & { type: "side" })["items"][number];
 type StudentField = (StudentItem & { type: "part" })["work"][number];
 type StudentText = StudentProblem["items"][number] & { type: "text" };
 type StudentInlineRoot = (StudentItem & { type: "heading" })["content"];
+type StudentCell = (StudentItem & { type: "table" })["rows"][number][number];
 type StudentInline = StudentInlineRoot["children"][number];
 type StudentTextRoot = StudentText["content"];
 
@@ -136,7 +138,7 @@ function item(entry: IrItem): StudentItem {
       return {
         ...table,
         head: head.map(inline),
-        rows: rows.map((row) => row.map(inline)),
+        rows: rows.map((row) => row.map(cell)),
         ...(caption === undefined ? {} : { caption: inline(caption) }),
       };
     }
@@ -237,6 +239,16 @@ function workField(field: IrWorkField): StudentField {
         ...pick(field, ["type", "code", "language", "starter"]),
         ...label,
       };
+    case "table": {
+      const { head, rows } = field;
+      return {
+        ...pick(field, ["type", "align", "widths", "transpose"]),
+        head: head.map(inline),
+        rows:
+          typeof rows === "number" ? rows : rows.map((row) => row.map(cell)),
+        ...label,
+      };
+    }
     case "choices": {
       const { type, choices, columns } = field;
       return { type, choices: choices.map(entry), columns, ...label };
@@ -249,6 +261,10 @@ function workField(field: IrWorkField): StudentField {
       };
   }
 }
+
+/** A table cell: one that stays empty holds nothing, any other is projected like any inline text. */
+const cell = (value: IrCell): StudentCell =>
+  value.type === "blank" ? { type: "blank" } : inline(value);
 
 /** An option or a statement without its answer (`correct`). */
 const entry = ({

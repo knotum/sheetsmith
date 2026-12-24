@@ -72,12 +72,16 @@ export function locatePath(
 /**
  * Places a path of the YAML file `file` (the config, or a document) for an error found after the file was checked, such
  * as a build's: the file is loaded once, on the first error; should it no longer load, the error is placed at its start.
+ * Such a path comes from the IR, whose `work` is always a list: a single field written as a map is found without index.
  */
 export function placeIn(file: string): (at: Path) => SourceLocation {
   let yaml: YamlResult | undefined;
   return (at) => {
     yaml ??= loadYamlFile(file);
-    return yaml.ok ? locatePath(yaml.yaml, at) : { file, line: 1, column: 1 };
+    if (!yaml.ok) return { file, line: 1, column: 1 };
+    const field = at.indexOf("work") + 1;
+    const single = field > 0 && isMap(nodeAt(yaml.yaml, at.slice(0, field)));
+    return locatePath(yaml.yaml, single ? at.toSpliced(field, 1) : at);
   };
 }
 

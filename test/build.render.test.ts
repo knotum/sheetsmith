@@ -65,6 +65,7 @@ import type {
   IrSide,
   IrSideItem,
   IrSolutionItem,
+  IrWorkTable,
 } from "../src/ir/schema.ts";
 import { toolPaths } from "../src/paths.ts";
 import { buildContent, type BuildReport } from "../src/render/build.ts";
@@ -143,6 +144,24 @@ const given = (
             `${inlineText(label, variant)}: ${inlineText(value, variant)}`,
         ),
       ];
+/** A table's head and rows, transposed each head entry with its values; an empty cell and an open table's rows are no text. */
+const tableText = (
+  { head, rows, transpose }: IrWorkTable,
+  variant: Variant,
+): string[] => {
+  const cells = typeof rows === "number" ? [] : rows;
+  const printed = transpose
+    ? head.map((entry, index) => [
+        entry,
+        ...cells.flatMap((row) => row[index] ?? []),
+      ])
+    : [head, ...cells];
+  return printed.map((row) =>
+    row
+      .map((cell) => (cell.type === "blank" ? "" : inlineText(cell, variant)))
+      .join(" "),
+  );
+};
 /**
  * A text item, a heading, a note (its kind's label, " · " and its title, then its text), a table ("Table n" and its
  * caption above it, then its head and its rows; transposed, each head entry with its values across) or a figure:
@@ -163,21 +182,10 @@ const block = (
     ];
   }
   if (entry.type === "table") {
-    const caption = [
+    return [
       "number" in entry ? `${labels.table ?? ""} ${entry.number}` : "",
       entry.caption === undefined ? "" : inlineText(entry.caption, variant),
-    ];
-    const printed = entry.transpose
-      ? entry.head.map((head, index) => [
-          head,
-          ...entry.rows.flatMap((row) => row[index] ?? []),
-        ])
-      : [entry.head, ...entry.rows];
-    return [
-      ...caption,
-      ...printed.map((row) =>
-        row.map((cell) => inlineText(cell, variant)).join(" "),
-      ),
+      ...tableText(entry, variant),
     ];
   }
   if (entry.type === "figure") {
@@ -212,10 +220,15 @@ const item = (
   }
   if (entry.type !== "part") return block(entry, variant, labels);
   const lines = [`${entry.label})`, ...text(entry.prompt, variant)];
-  if (variant === "write") {
-    for (const { label } of entry.work) {
-      if (label !== undefined) lines.push(inlineText(label, variant));
-    }
+  // docs/specs/tables.md: compact and solution print a table to fill in too, but an open one gives way to a table in
+  // the solution. In the fixtures no removed field stands before one, so the solution follows them all.
+  const modelled = entry.solution?.some(({ type }) => type === "table");
+  for (const field of entry.work) {
+    const open = field.type === "table" && typeof field.rows === "number";
+    if (variant !== "write" && field.type !== "table") continue;
+    if (variant === "solution" && open && modelled === true) continue;
+    if (field.label !== undefined) lines.push(inlineText(field.label, variant));
+    if (field.type === "table") lines.push(...tableText(field, variant));
   }
   if (variant === "solution") {
     lines.push(
@@ -302,6 +315,7 @@ const rendered = [
   "lever",
   "swing",
   "slit",
+  "walk",
 ];
 
 it.each([
@@ -686,6 +700,36 @@ it("stretch, write: a transposed table prints each head entry as a row", async (
   );
 });
 
+// docs/specs/tables.md: the empty rows of an open table are no text, so they are read from the layout markers. The row
+// to write in is the default theme's field.table-row, 8 mm; the table with a model in its solution is not printed there.
+it.each([
+  { variant: "write", walk: [0, 1, 2, 3], pulse: [0, 1, 2] },
+  { variant: "compact", walk: [0, 1], pulse: [0, 1] },
+  { variant: "solution", walk: [0], pulse: [] },
+] as const)(
+  "walk, $variant: an open table has its empty rows",
+  ({ variant, walk, pulse }) => {
+    const units =
+      report.outputs.find(
+        (output) => output.slug === "walk" && output.variant === variant,
+      )?.layout.units ?? [];
+    const rowsOf = (part: string) =>
+      units.filter(
+        (unit) =>
+          "part" in unit &&
+          unit.part === part &&
+          unit.edge === "start" &&
+          unit.column === 0,
+      );
+    expect(rowsOf("walk").map(({ row }) => row)).toEqual(walk);
+    expect(rowsOf("pulse").map(({ row }) => row)).toEqual(pulse);
+    const tops = rowsOf("walk").map(({ y }) => (y * 25.4) / 72);
+    tops.slice(2).forEach((top, index) => {
+      expect(top - (tops[index + 1] ?? 0)).toBeCloseTo(8, 2);
+    });
+  },
+);
+
 it("two builds of ramp give the same bytes in every variant", async () => {
   const first = report.outputs
     .filter((output) => output.slug === "ramp")
@@ -972,6 +1016,23 @@ it("an oversize part or gap fails with layout/oversize at its place", async () =
         at: `documents/physics/wideword/document.yaml:${at ?? ""}`,
       })),
     ),
+    // Tables in a part's work (docs/specs/tables.md), the first written as a single field, not a list.
+    ...["write", "compact", "solution"].flatMap((variant) =>
+      [
+        ...(variant === "write"
+          ? [["31:7", '^part "tall" .*: its prompt with its first work field']]
+          : []),
+        ...(variant === "solution"
+          ? []
+          : [["20:21", 'cell 2 of row 1 of the table in part "narrow" is']]),
+        ["27:33", 'head entry 3 of the table in part "squeezed" is left no'],
+        ["17:24", 'head entry 2 of the table in part "narrow" is'],
+      ].map(([at, message]) => ({
+        code: "layout/oversize",
+        message: expect.stringMatching(new RegExp(message ?? "")) as string,
+        at: `documents/physics/worktable/document.yaml:${at ?? ""}`,
+      })),
+    ),
   ]);
   expect(
     built.outputs.map(({ slug, variant }) => `${slug}, ${variant}`),
@@ -988,6 +1049,7 @@ it("an oversize part or gap fails with layout/oversize at its place", async () =
     "widegap, key",
     "wideplot, key",
     "wideword, key",
+    "worktable, key",
   ]);
   expect(
     readdirSync(path.join(fixture, "build", "oversize")).filter((file) =>

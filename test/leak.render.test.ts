@@ -69,6 +69,10 @@
  * `src/ir/student.ts`) and the student schema makes the inversion test name the student IR in both languages (2 failed,
  * 20 passed). Through the projection alone, the closed schema stops the build. Dropping them from the full IR instead
  * (`meta` in `src/ir/build.ts`) fails the positive control of the same test in both languages (2 failed, 20 passed).
+ *
+ * Mutation probe (docs/specs/tables.md): adding the answer of a work table's text gap after the gap in the student form
+ * (`workField` in `src/ir/student.ts`) keeps every gap and leaks QXGAPWORKCELL and QXGAPWORKTEXT into the student IR and
+ * the text layer of write and compact: both rows and the student IR test fail (3 failed, 19 passed).
  */
 import {
   cpSync,
@@ -107,6 +111,7 @@ const sentinels = {
     "QXSOLPLOTLINE",
     "QXSOLPLOTPOINT",
     "QXSOLPLOTALT",
+    "QXSOLWORKTABLE",
     // A number at the solution plot's axis.
     "864.212",
   ],
@@ -129,6 +134,9 @@ const sentinels = {
     "QXGAPCAPTION",
     "QXGAPSIDE",
     "QXGAPFIGROW",
+    "QXGAPWORKCELL",
+    "QXGAPWORKTEXT",
+    "QXGAPWORKMATH",
   ],
 };
 type Kind = keyof typeof sentinels;
@@ -210,7 +218,10 @@ it("the same searches find the sentinels where they belong", async () => {
   );
 
   const shownGaps = sentinels.gaps.filter((text) => text !== "QXGAPLABEL");
-  const mathGaps = ["QXGAPMATH", "QXGAPWIDE", "QXGAPDISPLAY", "QXGAPCELLMATH"];
+  const mathGaps = [
+    ...["QXGAPMATH", "QXGAPWIDE", "QXGAPDISPLAY", "QXGAPCELLMATH"],
+    "QXGAPWORKMATH",
+  ];
   expect(await occurrences(pdfOf("solution"), sentinels.gaps)).toEqual(
     expect.arrayContaining([
       ...shownGaps.map((text) => `${text} in the text layer`),

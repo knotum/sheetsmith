@@ -1,0 +1,74 @@
+# yaml-language-server: $schema=../../../../../schema/document.v1.json
+# Tables to fill in (docs/specs/tables.md), in plain text only so that the PDFs can be compared word by word: a value
+# table across and one down with cells without a fixed answer, an open table whose head stays in the solution, and one
+# that gives way to the table there.
+schema: 1
+kind: worksheet
+title: Walking at a steady speed
+subject: physics
+level: { from: 7 }
+topic: Motion
+license: MIT
+max_pages: { write: 1, compact: 1, solution: 1, key: 1 }
+problems:
+  - id: values
+    title: A value table
+    items:
+      - part:
+          id: steady
+          prompt: |
+            Mia walks 1.5 m in every second. Fill in the value table.
+          work:
+            table:
+              head: [Time in s, Distance in m]
+              align: [center, center]
+              transpose: true
+              rows:
+                - ['0', '0']
+                - ['1', '{{1.5}}']
+                - ['2', '3']
+                - ['3', '{{4.5}}']
+                - ['4', '{{6}}']
+      - part:
+          id: compare
+          prompt: |
+            Say for each speed how far Mia gets in 10 s. Then write down when you walk like that yourself.
+          work:
+            - table:
+                head: [Speed in m/s, Distance in m, When I walk like that]
+                align: [decimal, center, left]
+                widths: [0.25, 0.25, 0.5]
+                rows:
+                  - ['0.8', '{{8}}', '']
+                  - ['1.5', '15', on my way to school]
+                  - ['2.0', '{{20}}', '']
+            - { lines: 1, label: 'Rule:' }
+          solution: |
+            Multiply the speed by 10 s.
+          result: ten times the speed
+  - id: measuring
+    title: Your own walk
+    items:
+      - part:
+          id: walk
+          prompt: |
+            Walk along the corridor at a steady speed. Measure the distance after three times you choose.
+          work:
+            table: { head: [Time in s, Distance in m], rows: 3 }
+            label: 'My readings:'
+          solution: |
+            The readings differ. At a steady speed, twice the time gives twice the distance.
+      - part:
+          id: pulse
+          prompt: |
+            Count your pulse for 15 s, at rest and after the walk.
+          work:
+            table: { head: [Situation, Beats in 15 s], rows: 2, widths: [0.6, 0.4] }
+          solution:
+            - text: |
+                Typical readings:
+            - table:
+                head: [Before or after, Typical count]
+                rows:
+                  - [at rest, 15 to 20]
+                  - [after the walk, 20 to 30]

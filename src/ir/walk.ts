@@ -25,11 +25,13 @@ import type {
 import { problemPath } from "./paths.ts";
 import type {
   Ir,
+  IrCell,
   IrItem,
   IrSideItem,
   IrSolutionItem,
   IrTable,
   IrWorkField,
+  IrWorkTable,
 } from "./schema.ts";
 
 /** A figure as every form and place holds it: an item, one of a row or a side block, or a solution's. */
@@ -168,6 +170,9 @@ function* inItem(
           if (field.y !== undefined) yield* inInline(field.y, fieldAt);
           if (field.x !== undefined) yield* inInline(field.x, fieldAt);
         }
+        if (field.type === "table") {
+          yield* inTable(field, [...fieldAt, "table"]);
+        }
         const entries =
           field.type === "choices"
             ? field.choices
@@ -235,21 +240,24 @@ function* inCaption(
 
 /**
  * A table's caption, then its head entries and its cells row by row; transposed, each head entry with its values,
- * as the table is printed.
+ * as the table is printed. A cell that stays empty holds nothing to visit, nor do the rows of an open table.
  */
 function* inTable(
-  table: Omit<IrTable, "id" | "number" | "printed">,
+  table: Omit<IrTable, "id" | "number" | "printed"> | IrWorkTable,
   path: Path,
 ): Generator<IrVisit> {
-  if (table.caption !== undefined) {
+  if ("caption" in table && table.caption !== undefined) {
     yield* inInline(table.caption, [...path, "caption"]);
   }
-  const cell = (row: number, entry: number, value: InlineRoot) =>
-    inInline(value, [...path, "rows", row, entry]);
+  const rows = typeof table.rows === "number" ? [] : table.rows;
+  const cell = function* (row: number, entry: number, value: IrCell) {
+    if (value.type === "blank") return;
+    yield* inInline(value, [...path, "rows", row, entry]);
+  };
   if (table.transpose) {
     for (const [entry, head] of table.head.entries()) {
       yield* inInline(head, [...path, "head", entry]);
-      for (const [row, cells] of table.rows.entries()) {
+      for (const [row, cells] of rows.entries()) {
         const value = cells[entry];
         if (value !== undefined) yield* cell(row, entry, value);
       }
@@ -259,7 +267,7 @@ function* inTable(
   for (const [entry, head] of table.head.entries()) {
     yield* inInline(head, [...path, "head", entry]);
   }
-  for (const [row, cells] of table.rows.entries()) {
+  for (const [row, cells] of rows.entries()) {
     for (const [entry, value] of cells.entries()) {
       yield* cell(row, entry, value);
     }

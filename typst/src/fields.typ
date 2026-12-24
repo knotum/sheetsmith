@@ -1,5 +1,5 @@
 // Work fields (docs/specs/core.md, Work fields; docs/specs/lab.md, slices C1a to C2): writing lines, an empty box, dots,
-// squares, a graph, rows for code and boxes to tick (choices.typ), each with an optional bold label. The geometry comes from tokens only:
+// squares, a graph, rows for code, boxes to tick (choices.typ) and a table to fill in (table.typ), each with an optional bold label. The geometry comes from tokens only:
 // field.line-pitch, stroke.field, color.field-line and radius.box here, field.grid in ruled.typ. Documents never set
 // any of it.
 //
@@ -11,6 +11,7 @@
 #import "markers.typ": grid-marker, misfit-marker, piece-marker
 #import "ruled.typ": cells, graph-area, ruled-area, ruled-rows
 #import "choices.typ": is-ticked, ticked-area
+#import "table.typ": work-table
 
 /// Page breaking (spec): a field up to this height is unbreakable; a taller one keeps only its first `kept` with
 /// what comes before it and then breaks between writing lines, or anywhere in a box. Spec values, not tokens.
@@ -21,7 +22,7 @@
 #let fill-minimum = 40mm
 
 /// Whether `field` extends to the bottom margin.
-#let is-fill(field) = field.at(field.type) == "fill"
+#let is-fill(field) = field.at(field.type, default: none) == "fill"
 
 /// The rows of `pitch` in the minimum of a `fill` field; a hair for a pitch that divides it evenly but for rounding.
 #let fill-rows(pitch) = calc.max(1, calc.ceil(fill-minimum / pitch - 0.0001))
@@ -213,6 +214,8 @@
     let rows(start, end) = layout(region => stack(..code-rows(field, key, theme, region.width).slice(start, end)))
     let tail = layout(region => code-rows(field, key, theme, region.width).slice(count).join())
     ({ label-above(field, theme); rows(0, count) }, if count < field.code { tail })
+  } else if field.type == "table" {
+    ({ label-above(field, theme); work-table(field, theme, key) }, none)
   } else if is-ticked(field) {
     ({ label-above(field, theme); ticked-area(field, key, labels, theme) }, none)
   } else {

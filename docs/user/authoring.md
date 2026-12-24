@@ -57,12 +57,13 @@ For editor completion, add a comment with the relative path to the schema:
 | `{ squares: 40mm }`, `{ dots: 40mm }` | A squared or dotted area |
 | `{ graph: 80mm }` | A squared grid with two axes to plot on |
 | `{ code: 6 }` | Numbered rows for handwritten code |
+| `{ table: { head: [Time, Distance], rows: 3 } }` | [A table to fill in](#tables-to-fill-in) |
 | `choices`, `truefalse` | [Boxes to tick](#choices-and-truefalse-statements) |
 
 A field can have a `label`; multiple fields use a list. Lengths use `mm` or `cm`.
 Labels are bold, above the area or on the first writing line; a label wider than half
 the column moves above the lines. Only `write` prints writing space and its labels;
-boxes to tick are also in `compact` and `solution`.
+boxes to tick and tables are also in `compact` and `solution`.
 
 Squares, dots and graphs consist of whole cells of the theme's grid (5 mm by default),
 so a height is rounded down: `dots: 62mm` gives 12 rows. The limit is `2000mm`.
@@ -119,7 +120,7 @@ headings and given values before it, breaks between its fields instead, and the 
 field moves alone. Only the last field of a part can be `fill`, and none in a side block
 (`schema/misplaced-fill`).
 
-Code listings, word banks and the `table`, `canvas` and `matching` fields are not
+Code listings, word banks and the `canvas` and `matching` fields are not
 implemented and produce `schema/not-in-this-slice`.
 
 `max_pages: { write: 2, compact: 1 }` sets the most pages a variant may have, each a
@@ -177,11 +178,83 @@ give a long word a hyphen to break at. For options side by side, fewer `columns`
 See [quick-check](../../fixtures/content/documents/maths/quick-check/document.yaml) for a
 complete sheet.
 
+## Tables to fill in
+
+To put a table right under a prompt, write it as a field of the part's `work`. A `table`
+[item](#tables-and-notes) between two parts is for information to read: it is printed after
+the solution of the part before it, and its gaps are listed there in the key.
+
+For a value table, give the known cells and write the others as gaps:
+
+```yaml
+- part:
+    id: values
+    prompt: |
+      Complete the value table of $y = 2x + 1$.
+    work:
+      table:
+        head: [$x$, $y$]
+        align: [center, center]
+        transpose: true
+        rows:
+          - ['0', '1']
+          - ['1', '{{3}}']
+          - ['2', '{{5}}']
+```
+
+A gap that fills its cell prints as an empty cell. A `\gap` in a formula draws its own box
+there, so prefer `{{…}}` unless the answer needs a formula.
+
+The solution shows this table with its answers and the key lists them under the part, so it
+needs no `solution`. If you write one, do not repeat the table there.
+
+For measurements, `rows` is the number of empty rows, from 1 to 20:
+
+```yaml
+- part:
+    id: walk
+    prompt: |
+      Walk at a steady speed and measure three times.
+    work:
+      table: { head: [Time in s, Distance in m], rows: 3 }
+      label: 'My readings:'
+    solution: |
+      The readings differ. Twice the time gives about twice the distance.
+```
+
+`compact` prints one empty row. The solution prints only the head, or nothing of this table
+if your `solution` has a `table` block, for example with typical readings. The key lists
+nothing. Such a part still needs a `solution` (`lint/missing-solution`): say what to expect.
+
+What a cell holds decides who sees it:
+
+| Cell | Student copies | Solution | Key |
+| --- | --- | --- | --- |
+| `'1.5'` | 1.5 | 1.5 | – |
+| `'{{1.5}}'` | empty | 1.5, highlighted | 1.5 |
+| `''` | empty | empty | – |
+
+Use `''`, with the quotes, for an observation without a fixed answer. It works in every table
+but not in a `head`. A cell with nothing at all is an error (`schema/wrong-type`), and so is
+one with only spaces (`text/empty`), so that you notice a forgotten value.
+
+`head`, `rows`, `align`, `widths` and `transpose` work as in [any table](#tables-and-notes).
+The table is as wide as the text and its columns are equal; `widths` gives a column for
+remarks more room. With `transpose`, `rows: 3` gives three empty columns, and there is room
+for about eight. There is no `id`, number or `caption`; use `label`, which holds no gap
+(`lint/gap-in-table-label`).
+
+The table never splits across pages, and as the first field it stays with the prompt. Split a
+long one into two fields. See [walk](../../fixtures/content/documents/physics/walk/document.yaml)
+for a complete sheet.
+
 ## Tables and notes
 
 A `table` needs `head` and `rows`. Each row has one cell per header entry.
-Cells are nonempty inline text: quote numeric strings such as `'1.0'`, and use
-`–` for a missing reading. A mismatched row produces `schema/column-count`.
+Cells are inline text: quote numeric strings such as `'1.0'`, and use
+`–` for a missing reading or `''` for a cell that [stays empty](#tables-to-fill-in).
+In a list in `[…]`, also quote text with a comma, such as `'1,5'` or `'$10\,T$ in s'`.
+A mismatched row produces `schema/column-count`.
 
 | Optional key | Meaning |
 | --- | --- |

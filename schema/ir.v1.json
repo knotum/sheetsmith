@@ -484,20 +484,6 @@
                             "$ref": "#/$defs/inline_text"
                           }
                         },
-                        "rows": {
-                          "minItems": 1,
-                          "type": "array",
-                          "items": {
-                            "minItems": 1,
-                            "type": "array",
-                            "items": {
-                              "$ref": "#/$defs/inline_text"
-                            }
-                          }
-                        },
-                        "caption": {
-                          "$ref": "#/$defs/inline_text"
-                        },
                         "align": {
                           "minItems": 1,
                           "type": "array",
@@ -534,6 +520,28 @@
                           "description": "true prints each head entry as a row label with its values across, for a measurement series. Default false.",
                           "type": "boolean"
                         },
+                        "rows": {
+                          "minItems": 1,
+                          "type": "array",
+                          "items": {
+                            "minItems": 1,
+                            "type": "array",
+                            "items": {
+                              "anyOf": [
+                                {
+                                  "$ref": "#/$defs/inline_text"
+                                },
+                                {
+                                  "description": "A cell that stays empty in every variant.",
+                                  "$ref": "#/$defs/blank"
+                                }
+                              ]
+                            }
+                          }
+                        },
+                        "caption": {
+                          "$ref": "#/$defs/inline_text"
+                        },
                         "id": {
                           "$ref": "#/$defs/id"
                         },
@@ -552,9 +560,9 @@
                       "required": [
                         "type",
                         "head",
-                        "rows",
                         "align",
                         "transpose",
+                        "rows",
                         "number",
                         "printed"
                       ],
@@ -1067,20 +1075,6 @@
                             "$ref": "#/$defs/student_inline_text"
                           }
                         },
-                        "rows": {
-                          "minItems": 1,
-                          "type": "array",
-                          "items": {
-                            "minItems": 1,
-                            "type": "array",
-                            "items": {
-                              "$ref": "#/$defs/student_inline_text"
-                            }
-                          }
-                        },
-                        "caption": {
-                          "$ref": "#/$defs/student_inline_text"
-                        },
                         "align": {
                           "minItems": 1,
                           "type": "array",
@@ -1117,6 +1111,28 @@
                           "description": "true prints each head entry as a row label with its values across, for a measurement series. Default false.",
                           "type": "boolean"
                         },
+                        "rows": {
+                          "minItems": 1,
+                          "type": "array",
+                          "items": {
+                            "minItems": 1,
+                            "type": "array",
+                            "items": {
+                              "anyOf": [
+                                {
+                                  "$ref": "#/$defs/student_inline_text"
+                                },
+                                {
+                                  "description": "A cell that stays empty in every variant.",
+                                  "$ref": "#/$defs/blank"
+                                }
+                              ]
+                            }
+                          }
+                        },
+                        "caption": {
+                          "$ref": "#/$defs/student_inline_text"
+                        },
                         "id": {
                           "$ref": "#/$defs/id"
                         },
@@ -1135,9 +1151,9 @@
                       "required": [
                         "type",
                         "head",
-                        "rows",
                         "align",
                         "transpose",
+                        "rows",
                         "number",
                         "printed"
                       ],
@@ -1870,6 +1886,100 @@
                 "properties": {
                   "type": {
                     "type": "string",
+                    "const": "table"
+                  },
+                  "head": {
+                    "minItems": 1,
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/$defs/inline_text"
+                    }
+                  },
+                  "align": {
+                    "minItems": 1,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "left",
+                        "center",
+                        "right",
+                        "decimal"
+                      ]
+                    },
+                    "description": "Per head entry; left where the author gave none."
+                  },
+                  "widths": {
+                    "description": "Per column: a share of the text column above 0 up to 1, or auto (as wide as its widest cell, the default). The shares add up to at most 1. Not with transpose.",
+                    "type": "array",
+                    "items": {
+                      "anyOf": [
+                        {
+                          "type": "number",
+                          "exclusiveMinimum": 0,
+                          "maximum": 1
+                        },
+                        {
+                          "type": "string",
+                          "const": "auto"
+                        }
+                      ]
+                    }
+                  },
+                  "transpose": {
+                    "default": false,
+                    "description": "true prints each head entry as a row label with its values across, for a measurement series. Default false.",
+                    "type": "boolean"
+                  },
+                  "rows": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 20,
+                        "description": "How many empty rows to write in, a whole number from 1 to 20; with transpose, how many empty columns."
+                      },
+                      {
+                        "minItems": 1,
+                        "type": "array",
+                        "items": {
+                          "minItems": 1,
+                          "type": "array",
+                          "items": {
+                            "anyOf": [
+                              {
+                                "$ref": "#/$defs/inline_text"
+                              },
+                              {
+                                "description": "A cell that stays empty in every variant.",
+                                "$ref": "#/$defs/blank"
+                              }
+                            ]
+                          }
+                        }
+                      }
+                    ],
+                    "description": "The rows of a table to fill in: their cells, or how many empty ones an open table has."
+                  },
+                  "label": {
+                    "description": "A bold lead-in such as \"Observation:\", at the start of the first writing line or above the area.",
+                    "$ref": "#/$defs/inline_text"
+                  }
+                },
+                "required": [
+                  "type",
+                  "head",
+                  "align",
+                  "transpose",
+                  "rows"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": "string",
                     "const": "choices"
                   },
                   "choices": {
@@ -2497,20 +2607,6 @@
                       "$ref": "#/$defs/inline_text"
                     }
                   },
-                  "rows": {
-                    "minItems": 1,
-                    "type": "array",
-                    "items": {
-                      "minItems": 1,
-                      "type": "array",
-                      "items": {
-                        "$ref": "#/$defs/inline_text"
-                      }
-                    }
-                  },
-                  "caption": {
-                    "$ref": "#/$defs/inline_text"
-                  },
                   "align": {
                     "minItems": 1,
                     "type": "array",
@@ -2546,14 +2642,36 @@
                     "default": false,
                     "description": "true prints each head entry as a row label with its values across, for a measurement series. Default false.",
                     "type": "boolean"
+                  },
+                  "rows": {
+                    "minItems": 1,
+                    "type": "array",
+                    "items": {
+                      "minItems": 1,
+                      "type": "array",
+                      "items": {
+                        "anyOf": [
+                          {
+                            "$ref": "#/$defs/inline_text"
+                          },
+                          {
+                            "description": "A cell that stays empty in every variant.",
+                            "$ref": "#/$defs/blank"
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  "caption": {
+                    "$ref": "#/$defs/inline_text"
                   }
                 },
                 "required": [
                   "type",
                   "head",
-                  "rows",
                   "align",
-                  "transpose"
+                  "transpose",
+                  "rows"
                 ],
                 "additionalProperties": false
               },
@@ -2620,6 +2738,19 @@
         "prompt",
         "work",
         "page_break"
+      ],
+      "additionalProperties": false
+    },
+    "blank": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "blank"
+        }
+      },
+      "required": [
+        "type"
       ],
       "additionalProperties": false
     },
@@ -3551,6 +3682,100 @@
                 "required": [
                   "type",
                   "code"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "const": "table"
+                  },
+                  "head": {
+                    "minItems": 1,
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/$defs/student_inline_text"
+                    }
+                  },
+                  "align": {
+                    "minItems": 1,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "left",
+                        "center",
+                        "right",
+                        "decimal"
+                      ]
+                    },
+                    "description": "Per head entry; left where the author gave none."
+                  },
+                  "widths": {
+                    "description": "Per column: a share of the text column above 0 up to 1, or auto (as wide as its widest cell, the default). The shares add up to at most 1. Not with transpose.",
+                    "type": "array",
+                    "items": {
+                      "anyOf": [
+                        {
+                          "type": "number",
+                          "exclusiveMinimum": 0,
+                          "maximum": 1
+                        },
+                        {
+                          "type": "string",
+                          "const": "auto"
+                        }
+                      ]
+                    }
+                  },
+                  "transpose": {
+                    "default": false,
+                    "description": "true prints each head entry as a row label with its values across, for a measurement series. Default false.",
+                    "type": "boolean"
+                  },
+                  "rows": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 20,
+                        "description": "How many empty rows to write in, a whole number from 1 to 20; with transpose, how many empty columns."
+                      },
+                      {
+                        "minItems": 1,
+                        "type": "array",
+                        "items": {
+                          "minItems": 1,
+                          "type": "array",
+                          "items": {
+                            "anyOf": [
+                              {
+                                "$ref": "#/$defs/student_inline_text"
+                              },
+                              {
+                                "description": "A cell that stays empty in every variant.",
+                                "$ref": "#/$defs/blank"
+                              }
+                            ]
+                          }
+                        }
+                      }
+                    ],
+                    "description": "The rows of a table to fill in: their cells, or how many empty ones an open table has."
+                  },
+                  "label": {
+                    "description": "A bold lead-in such as \"Observation:\", at the start of the first writing line or above the area.",
+                    "$ref": "#/$defs/student_inline_text"
+                  }
+                },
+                "required": [
+                  "type",
+                  "head",
+                  "align",
+                  "transpose",
+                  "rows"
                 ],
                 "additionalProperties": false
               },

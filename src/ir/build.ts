@@ -43,6 +43,8 @@
  *   and the gap would go with it.
  * - `lint/gap-in-plot`: the labels in a plot (docs/specs/plots.md), which stand wherever the renderer finds room.
  * - `lint/gap-in-choice`: the texts and the label of `choices` and `truefalse` (docs/specs/lab.md, slice C1b).
+ * - `lint/gap-in-table-label`: the label of a part's table to fill in (docs/specs/tables.md). An open table may give way
+ *   to one in the solution, and the gap would go with it. A gap in such a table's cells belongs to the part.
  *
  * Tables and notes (slice B4) are blocks like a text item: their cells, captions, titles and text take the gap policy
  * of where they stand, and in a solution they refuse gaps like every solution block. A table's `align` is written out
@@ -74,15 +76,17 @@ import {
   DEFAULT_ALIGN,
   EMPTY_CELL_HINT,
   type SolutionTable,
+  type WorkTable,
 } from "../schema/table.ts";
 import { variants } from "../schema/shared.ts";
 import {
   locateInValue,
+  locatePath,
   scalarAt,
   type Path,
   type Validated,
 } from "../schema/validate.ts";
-import type { InlineSource, TextSource } from "../schema/values.ts";
+import type { CellSource, InlineSource, TextSource } from "../schema/values.ts";
 import { axisCells, inCells, tickNumbers } from "../plot/geometry.ts";
 import { formulaHandler } from "../math/formula.ts";
 import type { DecimalSeparator } from "../math/normalise.ts";
@@ -101,6 +105,7 @@ import {
 import {
   IR_VERSION,
   type Ir,
+  type IrCell,
   type IrFigure,
   type IrItem,
   type IrMeta,
@@ -204,6 +209,15 @@ const IN_CHOICE: GapPolicy = {
     code: "lint/gap-in-choice",
     message: "a gap in a field of choices or true/false statements",
     hint: String.raw`Students tick a box here and write nothing: put the gap in the prompt, or write the text without it. A literal {{ is \{{.`,
+  },
+};
+
+/** The gap policy of the label of a table to fill in. */
+const IN_TABLE_LABEL: GapPolicy = {
+  refuse: {
+    code: "lint/gap-in-table-label",
+    message: "a gap in the label of a table",
+    hint: String.raw`The label names the table: put the gap in a cell, or in the prompt. A literal {{ is \{{.`,
   },
 };
 
@@ -523,12 +537,26 @@ class IrBuilder {
   }
 
   private field(field: WorkField, at: Path, gaps: GapPolicy): IrWorkField {
-    const ticked = "choices" in field || "truefalse" in field;
+    const inLabel =
+      "choices" in field || "truefalse" in field
+        ? IN_CHOICE
+        : "table" in field
+          ? IN_TABLE_LABEL
+          : gaps;
     const label = optional(
       "label",
-      field.label &&
-        this.inlineOf(field.label, [...at, "label"], ticked ? IN_CHOICE : gaps),
+      field.label && this.inlineOf(field.label, [...at, "label"], inLabel),
     );
+    if ("table" in field) {
+      const { rows, ...table } = field.table;
+      const tableAt = [...at, "table"];
+      return {
+        ...this.tableKeys(table, tableAt, gaps),
+        rows:
+          typeof rows === "number" ? rows : this.tableRows(rows, tableAt, gaps),
+        ...label,
+      };
+    }
     if ("choices" in field) {
       const { choices, columns = 1 } = field;
       return {
@@ -640,25 +668,61 @@ class IrBuilder {
     gaps: GapPolicy,
   ): Extract<IrSolutionItem, { type: "table" }> {
     return {
-      type: "table",
-      head: table.head.map((entry, index) =>
-        this.inlineOf(entry, [...at, "head", index], inTableHead(gaps)),
-      ),
-      rows: table.rows.map((row, rowIndex) =>
-        row.map((cell, column) =>
-          this.inlineOf(cell, [...at, "rows", rowIndex, column], gaps, {
-            emptyHint: EMPTY_CELL_HINT,
-          }),
-        ),
-      ),
+      ...this.tableKeys(table, at, gaps),
+      rows: this.tableRows(table.rows, at, gaps),
       ...optional(
         "caption",
         table.caption && this.inlineOf(table.caption, [...at, "caption"], gaps),
+      ),
+    };
+  }
+
+  /** What a table block and the table of a part's work share besides their rows. */
+  private tableKeys(
+    table: Omit<WorkTable, "rows">,
+    at: Path,
+    gaps: GapPolicy,
+  ): Omit<Extract<IrSolutionItem, { type: "table" }>, "rows" | "caption"> {
+    return {
+      type: "table",
+      head: table.head.map((entry, index) =>
+        this.inlineOf(entry, [...at, "head", index], inTableHead(gaps)),
       ),
       align: table.align ?? table.head.map(() => DEFAULT_ALIGN),
       ...optional("widths", table.widths),
       transpose: table.transpose,
     };
+  }
+
+  private tableRows(
+    rows: SolutionTable["rows"],
+    at: Path,
+    gaps: GapPolicy,
+  ): IrCell[][] {
+    return rows.map((row, index) =>
+      row.map((cell, column) =>
+        this.cell(cell, [...at, "rows", index, column], gaps),
+      ),
+    );
+  }
+
+  /** A cell: `''` stays empty, but only in quotes; an empty block scalar is a value someone forgot. */
+  private cell(value: CellSource, at: Path, gaps: GapPolicy): IrCell {
+    if (value === "") {
+      const style = scalarAt(this.yaml, at)?.type;
+      if (style !== "QUOTE_SINGLE" && style !== "QUOTE_DOUBLE") {
+        this.diagnostics.push({
+          code: "text/empty",
+          message: "this cell has no text",
+          hint: EMPTY_CELL_HINT,
+          location: locatePath(this.yaml, at),
+        });
+      }
+      return { type: "blank" };
+    }
+    return this.inlineOf(value as string as InlineSource, at, gaps, {
+      emptyHint: EMPTY_CELL_HINT,
+    });
   }
 
   /** The keys every note has; `gaps` owns or refuses the gaps of its title and text. */

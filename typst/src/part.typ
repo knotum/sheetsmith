@@ -2,8 +2,11 @@
 // lists parts in key.typ. What a variant shows follows the spec's table:
 //
 // - write: the prompt and the work fields with their labels;
-// - compact: the prompt, the starter of a code field as plain lines, and the fields to tick (choices.typ);
-// - solution: the prompt, the fields to tick with their correct boxes crossed, the solution and the result, highlighted;
+// - compact: the prompt, the starter of a code field as plain lines, the fields to tick (choices.typ) and the tables to
+//   fill in, an open one with a single row;
+// - solution: the prompt, the fields to tick with their correct boxes crossed, the tables with their answers, the solution
+//   and the result, highlighted; of an open table only the head, and nothing beside a solution with a table
+//   (docs/specs/tables.md);
 // - answer, hints and mistakes: in no variant.
 //
 // write and compact read the student form of the IR (E-07), which holds no solution, result or correct box, so nothing
@@ -114,9 +117,18 @@
   pagebreak(weak: true)
 }
 
-/// A field to tick (choices.typ) in compact and solution, with its label, as one unit; `prompted` with the part's
-/// prompt before it (`prompt-with`).
-#let ticked-field(item, index, labels, theme, prompted: false) = {
+/// Whether `field` is printed in compact and solution too: a field to tick or a table to fill in.
+#let is-kept(field) = is-ticked(field) or field.type == "table"
+
+/// The part `item` with `rows` empty rows in each of its open tables.
+#let with-open-rows(item, rows) = (
+  ..item,
+  work: item.work.map(field => if field.type == "table" and type(field.rows) == int { (..field, rows: rows) } else { field }),
+)
+
+/// A field that compact and solution keep, with its label, as one unit; `prompted` with the part's prompt before it
+/// (`prompt-with`).
+#let kept-field(item, index, labels, theme, prompted: false) = {
   let key = (part: item.id, field: index)
   let (head, _) = field-parts(item.work.at(index), key, labels, theme)
   let space = size(theme.space.paragraph)
@@ -130,24 +142,24 @@
   }
 }
 
-/// The prompt in compact and solution. A field to tick right after it, at `index` of the part's work, is one unit with
-/// it, as the first field is in write (lab spec, L-21): a sticky prompt alone would stay behind when it fits on no page
+/// The prompt in compact and solution. A kept field right after it, at `index` of the part's work, is one unit with it, as the first field is in write (lab spec, L-21): a sticky prompt alone would stay behind when it fits on no page
 /// with the field and what introduces the part. Without such a field (`none`), the prompt is `sticky` when something
 /// that may break follows it.
 #let prompt-with(item, index, labels, theme, sticky: false) = if index != none {
-  ticked-field(item, index, labels, theme, prompted: true)
+  kept-field(item, index, labels, theme, prompted: true)
 } else {
   block(above: size(theme.space.part), sticky: sticky, labelled(item, theme))
 }
 
-/// compact: the prompt, then the starter of each code field and the fields to tick; the prompt keeps to the first of
-/// them across a page break.
+/// compact: the prompt, then the starter of each code field and the kept fields; the prompt keeps to the first of them
+/// across a page break.
 #let compact-part(item, labels, theme) = {
-  let drawn = item.work.enumerate().filter(((index, field)) => "starter" in field or is-ticked(field))
-  let joined = if drawn.len() > 0 and is-ticked(drawn.first().last()) { drawn.first().first() }
+  let item = with-open-rows(item, 1)
+  let drawn = item.work.enumerate().filter(((index, field)) => "starter" in field or is-kept(field))
+  let joined = if drawn.len() > 0 and is-kept(drawn.first().last()) { drawn.first().first() }
   prompt-with(item, joined, labels, theme, sticky: drawn.len() > 0)
   for (index, field) in drawn.filter(((index, _)) => index != joined) {
-    if is-ticked(field) { ticked-field(item, index, labels, theme) } else {
+    if is-kept(field) { kept-field(item, index, labels, theme) } else {
       let key = (part: item.id, field: index)
       block(above: size(theme.space.paragraph), in-column(theme, starter-block(field, key, theme)))
     }
@@ -237,23 +249,26 @@
   )
 }
 
-/// solution: the prompt, the fields to tick in their order, and the solution once, where the first removed field was
+/// solution: the prompt, the kept fields in their order, and the solution once, where the first removed field was
 /// (spec: Solution placement), or after them all when none is removed (lab spec, L-19). The prompt keeps to what follows
-/// it across a page break.
+/// it across a page break. An open table is removed when the solution holds a table block, whatever is in it.
 #let solution-part(item, ir, theme, at, figure-bytes, level) = {
+  let item = with-open-rows(item, 0)
   let answered = "solution" in item or "result" in item
-  let ticked = item.work.enumerate().filter(((_, field)) => is-ticked(field)).map(((index, _)) => index)
-  let place = item.work.position(field => not is-ticked(field))
+  let has-table = item.at("solution", default: ()).any(entry => entry.type == "table")
+  let stays(field) = is-kept(field) and not (has-table and field.type == "table" and field.rows == 0)
+  let kept = item.work.enumerate().filter(((_, field)) => stays(field)).map(((index, _)) => index)
+  let place = item.work.position(field => not stays(field))
   if place == none { place = item.work.len() }
-  // The field to tick right after the prompt: the first one, unless the solution stands between the two.
-  let joined = ticked.find(index => index < place or not answered)
+  // The kept field right after the prompt: the first one, unless the solution stands between the two.
+  let joined = kept.find(index => index < place or not answered)
   let draw(indices) = for index in indices.filter(index => index != joined) {
-    ticked-field(item, index, ir.labels, theme)
+    kept-field(item, index, ir.labels, theme)
   }
   prompt-with(item, joined, ir.labels, theme, sticky: answered)
-  draw(ticked.filter(index => index < place))
+  draw(kept.filter(index => index < place))
   if answered { answer-block(item, ir, theme, at, figure-bytes, level) }
-  draw(ticked.filter(index => index >= place))
+  draw(kept.filter(index => index >= place))
 }
 
 /// A part in `mode` (write, compact or solution); it starts on a new page in the variants of its `page_break`. `at` is

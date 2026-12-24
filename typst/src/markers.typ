@@ -49,6 +49,7 @@
 /// part's prompt with its first field being field 0 in write and `(part: id, field: n, prompt: true)` in compact and
 /// solution, where n is the field to tick right after it; `(block: at)` for a note, a figure, a figure row and a side block,
 /// and `(block: at, row: n)` for the cells of a table's printed row n (from 0, the head row first unless transposed),
+/// or `(part: id, field: n, row: n)` for those of a part's table to fill in, inside the field's unit,
 /// where `at` is the block's place in the IR: `(problem index, item index)`, with the block's index in its part's
 /// solution after them for a solution block, and for a part beside a side block's figure the part's index among the
 /// block's items before that (src/ir/paths.ts, `blockAt`). A table's head is laid out again on every page, so a key

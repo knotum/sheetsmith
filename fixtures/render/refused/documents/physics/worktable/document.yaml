@@ -1,0 +1,66 @@
+# Tables in a part's work (docs/specs/tables.md): in one written as a single field a word wider than its column and a
+# gap wider than its cell, in the second field of a part a column that widths leave no room, and a table with its prompt
+# taller than a page.
+schema: 1
+kind: worksheet
+title: Tables without room
+subject: physics
+level: { from: 9 }
+topic: Motion
+items:
+  - part:
+      id: narrow
+      prompt: |
+        Fill in.
+      work:
+        table:
+          head: [Time, Wavelengthmeasurement]
+          widths: [0.8, 0.2]
+          rows:
+            - ['1', 'about {{2 | width=l}}']
+  - part:
+      id: squeezed
+      prompt: |
+        Fill in.
+      work:
+        - { lines: 1 }
+        - table: { head: [A, B, C], widths: [0.5, 0.5, auto], rows: 2 }
+      solution: |
+        Nothing to see.
+  - part:
+      id: tall
+      prompt: |
+        Fill in.
+
+        1
+
+        2
+
+        3
+
+        4
+
+        5
+
+        6
+
+        7
+
+        8
+
+        9
+
+        10
+
+        11
+
+        12
+
+        13
+
+        14
+
+        15
+      work: { table: { head: [Time], rows: 20 } }
+      solution: |
+        Nothing to see.

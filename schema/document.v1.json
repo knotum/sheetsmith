@@ -708,8 +708,7 @@
                 "type": "array",
                 "items": {
                   "type": "string",
-                  "minLength": 1,
-                  "description": "A cell: inline text, written as a string ('1.0', not 1.0, which loses its zero). A cell is never empty: write a dash, '–', for a value that was not measured, or a gap, {{answer}}, for a value to fill in, which prints as an empty cell."
+                  "description": "A cell: inline text, written as a string ('1.0', not 1.0, which loses its zero). For a cell without a value write a gap, {{answer}}, to be filled in, with the answer in the solution and the key; two quotes, '', for a cell that stays empty in every variant; or a dash, '–', for a value that was not measured."
                 },
                 "description": "One row: a cell per head entry, in the head's order."
               },
@@ -916,6 +915,87 @@
           "maximum": 200,
           "description": "Numbered rows for handwritten code: how many, a whole number from 1 to 200. The pitch comes from the theme."
         },
+        "table": {
+          "type": "object",
+          "properties": {
+            "head": {
+              "minItems": 1,
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "description": "A column's head (inline text); with transpose, a row's label. A head holds no gap."
+              },
+              "description": "The column heads, one per column (inline text each); with transpose, the label of each row."
+            },
+            "rows": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 20,
+                  "description": "How many empty rows to write in, a whole number from 1 to 20; with transpose, how many empty columns."
+                },
+                {
+                  "minItems": 1,
+                  "type": "array",
+                  "items": {
+                    "minItems": 1,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "description": "A cell: inline text, written as a string ('1.0', not 1.0, which loses its zero). For a cell without a value write a gap, {{answer}}, to be filled in, with the answer in the solution and the key; two quotes, '', for a cell that stays empty in every variant; or a dash, '–', for a value that was not measured."
+                    },
+                    "description": "One row: a cell per head entry, in the head's order."
+                  },
+                  "description": "The rows: lists of cells, each as long as head. With transpose, each row is printed as a column."
+                }
+              ],
+              "description": "The rows: a whole number from 1 to 20 for that many empty rows (rows: 3), or a list of rows with one cell per head entry, where {{answer}} is a value to fill in and '' a cell without a fixed answer."
+            },
+            "align": {
+              "description": "Per head entry: left (the default), center, right, or decimal (the cells align on their first . or ,). With transpose it still refers to head entries, which are then rows.",
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "left",
+                  "center",
+                  "right",
+                  "decimal"
+                ]
+              }
+            },
+            "widths": {
+              "description": "Per column: a share of the text column above 0 up to 1, or auto (as wide as its widest cell). The shares add up to at most 1. Without widths, the columns are equal and as wide as the text column together. Not with transpose.",
+              "type": "array",
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "number",
+                    "exclusiveMinimum": 0,
+                    "maximum": 1
+                  },
+                  {
+                    "type": "string",
+                    "const": "auto"
+                  }
+                ]
+              }
+            },
+            "transpose": {
+              "default": false,
+              "description": "true prints each head entry as a row label with its values across, for a measurement series. Default false.",
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "head",
+            "rows"
+          ],
+          "additionalProperties": false,
+          "description": "A table to fill in: { head, rows, align, widths, transpose }; head and rows are required. rows: 3 prints three empty rows; a list of rows gives some of the cells. It has no id, number or caption: use the label beside it."
+        },
         "choices": {
           "minItems": 2,
           "maxItems": 8,
@@ -1054,6 +1134,11 @@
         },
         {
           "required": [
+            "table"
+          ]
+        },
+        {
+          "required": [
             "choices"
           ]
         },
@@ -1092,7 +1177,7 @@
           "choices"
         ]
       },
-      "description": "A writing space: { lines: 4 }, { box: 40mm }, { dots: 40mm }, { squares: 40mm }, { graph: 80mm } or { code: 6 }, or boxes to tick: choices or truefalse with a list of { text, correct }. Optionally with a label. Only the last field of a part may be fill."
+      "description": "A writing space: { lines: 4 }, { box: 40mm }, { dots: 40mm }, { squares: 40mm }, { graph: 80mm } or { code: 6 }, a table to fill in: { table: { head: [Time, Distance], rows: 3 } }, or boxes to tick: choices or truefalse with a list of { text, correct }. Optionally with a label. Only the last field of a part may be fill."
     },
     "solution_item": {
       "type": "object",
@@ -1294,8 +1379,7 @@
                 "type": "array",
                 "items": {
                   "type": "string",
-                  "minLength": 1,
-                  "description": "A cell: inline text, written as a string ('1.0', not 1.0, which loses its zero). A cell is never empty: write a dash, '–', for a value that was not measured, or a gap, {{answer}}, for a value to fill in, which prints as an empty cell."
+                  "description": "A cell: inline text, written as a string ('1.0', not 1.0, which loses its zero). For a cell without a value write a gap, {{answer}}, to be filled in, with the answer in the solution and the key; two quotes, '', for a cell that stays empty in every variant; or a dash, '–', for a value that was not measured."
                 },
                 "description": "One row: a cell per head entry, in the head's order."
               },

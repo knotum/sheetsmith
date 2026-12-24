@@ -1,17 +1,18 @@
 /**
  * Work fields: the writing space of a part (spec: _Work fields_). A field is a map with exactly one type key plus
  * that type's options: writing lines, an empty box, and (docs/specs/lab.md, slices C1a and C1b) dots, squares, a graph,
- * rows for code, choices and true/false statements; the other types come later. Field geometry (pitch, strokes, colours) comes from the theme's tokens, so a
+ * rows for code, choices and true/false statements, and a table to fill in (docs/specs/tables.md); the other types come later. Field geometry (pitch, strokes, colours) comes from the theme's tokens, so a
  * field holds only its size, what is printed in it and an optional `label`.
  */
 import { z } from "zod";
 
 import { oneKeyObject, type LaterKey } from "./one-key.ts";
+import { workTable } from "./table.ts";
 import type { RefinementParams } from "./validate.ts";
 import { fill, inline, length, plain } from "./values.ts";
 
 const LATER_FIELDS = Object.fromEntries(
-  ["table", "canvas", "matching"].map((key): [string, LaterKey] => [
+  ["canvas", "matching"].map((key): [string, LaterKey] => [
     key,
     { slice: "C1", what: "the remaining work fields" },
   ]),
@@ -143,6 +144,7 @@ export const workField = oneKeyObject({
     squares: squaresHeight,
     graph: graphHeight,
     code: codeRows,
+    table: workTable,
     choices,
     truefalse,
   },
@@ -196,7 +198,7 @@ export const workField = oneKeyObject({
   },
   later: LATER_FIELDS,
   description:
-    "A writing space: { lines: 4 }, { box: 40mm }, { dots: 40mm }, { squares: 40mm }, { graph: 80mm } or { code: 6 }, or boxes to tick: choices or truefalse with a list of { text, correct }. Optionally with a label. Only the last field of a part may be fill.",
+    "A writing space: { lines: 4 }, { box: 40mm }, { dots: 40mm }, { squares: 40mm }, { graph: 80mm } or { code: 6 }, a table to fill in: { table: { head: [Time, Distance], rows: 3 } }, or boxes to tick: choices or truefalse with a list of { text, correct }. Optionally with a label. Only the last field of a part may be fill.",
   twoOfThem: "Two fields are a list: work: [{ lines: 3 }, { box: 40mm }].",
   id: "work_field",
 });

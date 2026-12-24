@@ -28,7 +28,8 @@
  * figure item, each with its number; a side block's `items` are text, headings and parts, and its `ratio` and
  * `position` are written out. A figure drawn from numbers (docs/specs/plots.md) is a `plot` wherever a figure stands.
  * A table's cells are inline roots like any inline field, so a gap in a cell is
- * an ordinary gap node, which the student form strips of its answer like every other. Not a stable public interface
+ * an ordinary gap node, which the student form strips of its answer like every other; a cell written as `''` is a
+ * `blank`. The table of a part's work (docs/specs/tables.md) has the same cells, or as `rows` the number of its empty ones. Not a stable public interface
  * before the web phase.
  */
 import { z } from "zod";
@@ -36,7 +37,7 @@ import { z } from "zod";
 import { answer, figureShape, side } from "../schema/items.ts";
 import { PLOT_LABELS } from "../schema/plot.ts";
 import { noteKind } from "../schema/note.ts";
-import { columnAligns, tableShape } from "../schema/table.ts";
+import { columnAligns, openRows, tableShape } from "../schema/table.ts";
 import { documentFields } from "../schema/document.ts";
 import {
   AXIS_LABELS,
@@ -65,6 +66,12 @@ export const ANSWER_KEYS = [
   "hints",
   "mistakes",
 ] as const;
+
+/** A table cell written as `''` (docs/specs/tables.md): it stays empty in every variant. */
+const blank = z
+  .strictObject({ type: z.literal("blank") })
+  .meta({ id: "blank" })
+  .describe("A cell that stays empty in every variant.");
 
 /** The printed form of a target, as `src/ir/references.ts` composes it; `what` says what it is. */
 const printed = (what: string) =>
@@ -99,6 +106,25 @@ function blocksOf<
   /** An option or a statement: its text and, in the full form, its answer. */
   const entry = z.strictObject({ text: inlineRoot, ...entryAnswer });
 
+  /**
+   * A table as the renderer reads it: every head entry and cell parsed, `align` given for every head entry. `widths`
+   * stays absent where the author left it out: every column is then as wide as its widest cell, or in the table of
+   * a part's work as the others.
+   */
+  const tableKeys = {
+    type: z.literal("table"),
+    head: z.array(inlineRoot).min(1),
+    align: z
+      .array(z.enum(columnAligns))
+      .min(1)
+      .describe("Per head entry; left where the author gave none."),
+    widths: tableShape.widths,
+    transpose: tableShape.transpose,
+  };
+  const tableRows = z
+    .array(z.array(z.union([inlineRoot, blank])).min(1))
+    .min(1);
+
   const workField = z.discriminatedUnion("type", [
     z.strictObject({ type: z.literal("lines"), lines: lineCount, label }),
     z.strictObject({ type: z.literal("box"), box: boxHeight, label }),
@@ -127,6 +153,15 @@ function blocksOf<
         .min(1)
         .optional()
         .describe("The printed code, one entry per row from row 1."),
+      label,
+    }),
+    z.strictObject({
+      ...tableKeys,
+      rows: z
+        .union([openRows, tableRows])
+        .describe(
+          "The rows of a table to fill in: their cells, or how many empty ones an open table has.",
+        ),
       label,
     }),
     z.strictObject({
@@ -230,21 +265,10 @@ function blocksOf<
     z.strictObject({ label: inlineRoot, value: inlineRoot }),
   );
 
-  /**
-   * A table as the renderer reads it: every head entry and cell parsed, `align` given for every head entry. `widths`
-   * stays absent where the author left it out: every column is then as wide as its widest cell.
-   */
   const tableFields = {
-    type: z.literal("table"),
-    head: z.array(inlineRoot).min(1),
-    rows: z.array(z.array(inlineRoot).min(1)).min(1),
+    ...tableKeys,
+    rows: tableRows,
     caption: inlineRoot.optional(),
-    align: z
-      .array(z.enum(columnAligns))
-      .min(1)
-      .describe("Per head entry; left where the author gave none."),
-    widths: tableShape.widths,
-    transpose: tableShape.transpose,
   };
 
   /** A note as the renderer reads it. */
@@ -494,6 +518,9 @@ export type IrPart = Extract<IrItem, { type: "part" }>;
 export type IrSolutionItem = z.output<typeof solutionItem>;
 export type IrWorkField = IrPart["work"][number];
 export type IrTable = Extract<IrItem, { type: "table" }>;
+/** The table of a part's work. */
+export type IrWorkTable = Extract<IrWorkField, { type: "table" }>;
+export type IrCell = IrTable["rows"][number][number];
 /** A numbered figure of either kind: an image file or a plot. */
 export type IrFigure = Extract<IrItem, { type: "figure" | "plot" }>;
 export type IrPlot = Extract<IrItem, { type: "plot" }>;

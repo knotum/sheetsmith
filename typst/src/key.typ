@@ -43,9 +43,11 @@
     } else if value.at("type", default: none) == "table" {
       // As the table is printed (src/ir/walk.ts): its caption above it first, then its cells row by row; transposed,
       // each head entry's values. The head holds no gap (lint/gap-in-table-head).
+      // A part's open table (docs/specs/tables.md) has a number of empty rows: nothing to list.
+      let rows = if type(value.rows) == int { () } else { value.rows }
       let printed = if value.transpose {
-        range(value.head.len()).map(entry => value.rows.map(row => row.at(entry)))
-      } else { value.rows }
+        range(value.head.len()).map(entry => rows.map(row => row.at(entry)))
+      } else { rows }
       found = gap-answers((value.at("caption", default: ()), printed), found: found)
     } else if value.at("type", default: none) == "side" {
       // As the block is read (src/ir/walk.ts): the left column first, so the figure after the items by default.

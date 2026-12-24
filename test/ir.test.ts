@@ -115,6 +115,8 @@ it.each([
   ["up and down", "motion", "sketches"],
   ["highest point", "motion", "sketches"],
   ["brightest", "bands", "sketches"],
+  // In a cell of the part's own table (docs/specs/tables.md).
+  ["20", "compare", "walk"],
 ])("the gap %j belongs to %s", (answer, owner, slug = "coil") => {
   const ir = report.irs.find((candidate) => candidate.slug === slug);
   expect(ir).toBeDefined();

@@ -63,7 +63,7 @@
 import { z } from "zod";
 
 import type { Diagnostic, SourceLocation } from "../errors.ts";
-import type { Ir } from "../ir/schema.ts";
+import type { Ir, IrWorkTable } from "../ir/schema.ts";
 import { blockAt, partPaths, partsOf, type MarkedBlock } from "../ir/paths.ts";
 import { walkIr } from "../ir/walk.ts";
 import type { Path } from "../schema/validate.ts";
@@ -83,10 +83,13 @@ const position = {
   y: z.number(),
 };
 
-/** What a unit is: one of a part's (`markers.typ`), or a note or a table row, by the block's place in the IR. */
+/**
+ * What a unit is: one of a part's (`markers.typ`), or a note or a table row, by the block's place in the IR; a cell of
+ * the table in a part's work (docs/specs/tables.md) by the part and its field.
+ */
 const partUnit = { part: z.string(), field: z.int().min(0) };
-const blockUnit = {
-  block: z.array(z.int().min(0)).min(2).max(4),
+const blockUnit = { block: z.array(z.int().min(0)).min(2).max(4) };
+const cellUnit = {
   row: z.int().min(0).optional(),
   /**
    * A table cell's start marker: its printed column, its inset at either side and the width left for its content,
@@ -107,10 +110,11 @@ const marker = z.union([
   z.strictObject({
     ...position,
     ...partUnit,
-    /** The unit starts with the part's prompt: in compact and solution, the field to tick right after it. */
+    ...cellUnit,
+    /** The unit starts with the part's prompt: in compact and solution, the field to tick or table right after it. */
     prompt: z.literal(true).optional(),
   }),
-  z.strictObject({ ...position, ...blockUnit }),
+  z.strictObject({ ...position, ...blockUnit, ...cellUnit }),
 ]);
 
 const gapMarker = z.strictObject({
@@ -221,10 +225,15 @@ export function parseLayoutReport(stdout: string): LayoutReport {
 /**
  * A unit: a part's prompt with its first field (`field` 0 in write; in compact and solution `prompt` with the field to
  * tick right after it) or its field n, or a note or a table's printed row `row` (from 0, the head row first unless the
- * table is transposed) at the place `block` in the IR.
+ * table is transposed) at the place `block` in the IR, or such a row of the table that is the part's field.
  */
 export type Unit =
-  | { readonly part: string; readonly field: number; readonly prompt?: true }
+  | {
+      readonly part: string;
+      readonly field: number;
+      readonly prompt?: true;
+      readonly row?: number;
+    }
   | { readonly block: readonly number[]; readonly row?: number };
 
 /** A unit that does not fit: its end lies below the text area, or on another page than its start. */
@@ -234,17 +243,16 @@ export interface Overflow {
 }
 
 /** The unit a marker belongs to. */
-const unitOf = (marker: LayoutReport["units"][number]): Unit =>
-  "part" in marker
+const unitOf = (marker: LayoutReport["units"][number]): Unit => ({
+  ...("part" in marker
     ? {
         part: marker.part,
         field: marker.field,
         ...(marker.prompt === undefined ? {} : { prompt: marker.prompt }),
       }
-    : {
-        block: marker.block,
-        ...(marker.row === undefined ? {} : { row: marker.row }),
-      };
+    : { block: marker.block }),
+  ...(marker.row === undefined ? {} : { row: marker.row }),
+});
 
 /** Typst's positions are floating point; a unit that ends exactly at the bottom edge fits. */
 const TOLERANCE_PT = 0.01;
@@ -368,7 +376,9 @@ export function oversizeDiagnostics(
         );
         return [{ path, diagnostic }];
       }
-      const { part, field, prompt } = unit;
+      const { part, field, prompt, row } = unit;
+      // A row of the table in a part's work: its field is a unit too, and holds it.
+      if (row !== undefined) return [];
       const partPath = paths.get(part);
       if (partPath === undefined) {
         throw new Error(`a layout marker names the unknown part "${part}"`);
@@ -384,7 +394,7 @@ export function oversizeDiagnostics(
           : {
               code: "layout/oversize",
               message: `part "${part}" does not fit in ${variant}: its work field ${field + 1} ${problem}`,
-              hint: "A work field up to 120 mm is never split across pages: make it smaller, or write it as two fields. A graph, choices and true/false statements are never split at all.",
+              hint: "A work field up to 120 mm is never split across pages: make it smaller, or write it as two fields. A graph, a table, choices and true/false statements are never split at all.",
               location: locate([...partPath, "work", field]),
             };
       return [{ path: partPath, diagnostic }];
@@ -487,12 +497,17 @@ function blockOversize(
  */
 const WIDTH_TOLERANCE_PT = 0.1;
 
-/** A table, numbered or in a solution. */
-type MarkedTable = Extract<MarkedBlock, { type: "table" }>;
+/** A table, numbered, in a solution or in a part's work. */
+type MarkedTable = Extract<MarkedBlock, { type: "table" }> | IrWorkTable;
+
+/** Which table a cell belongs to: a block, by its place in the IR, or a field of a part. */
+type TableKey =
+  | { readonly block: readonly number[] }
+  | { readonly part: string; readonly field: number };
 
 /** A table cell as laid out, by its printed row and column; in points, from the left of the page. */
 interface CellBox {
-  readonly block: readonly number[];
+  readonly key: TableKey;
   readonly row: number;
   readonly column: number;
   /** The left and right edges of the room for its content, within the cell's inset. */
@@ -506,19 +521,23 @@ interface CellBox {
 function cellBoxes(report: LayoutReport): CellBox[] {
   const found = new Map<string, CellBox>();
   for (const marker of report.units) {
-    if (!("block" in marker) || marker.column === undefined) continue;
-    const { block, row = 0, column, x, inset = 0, room = 0 } = marker;
+    if (marker.column === undefined) continue;
+    const { row = 0, column, x, inset = 0, room = 0 } = marker;
     const { least, piece } = marker;
-    const key = JSON.stringify([block, row, column]);
-    const known = found.get(key);
+    const key: TableKey =
+      "part" in marker
+        ? { part: marker.part, field: marker.field }
+        : { block: marker.block };
+    const name = JSON.stringify([key, row, column]);
+    const known = found.get(name);
     // The end marker of a cell with a piece too wide for it.
     if (known !== undefined && piece !== undefined) {
-      found.set(key, { ...known, piece });
+      found.set(name, { ...known, piece });
     }
     if (known !== undefined) continue;
     const left = x + inset;
-    found.set(key, {
-      block,
+    found.set(name, {
+      key,
       row,
       column,
       left,
@@ -530,6 +549,38 @@ function cellBoxes(report: LayoutReport): CellBox[] {
 }
 
 /**
+ * The table that `key` names, with its path in the file and its name in a message.
+ *
+ * @throws {Error} for a key that names no table: a bug in Sheetsmith
+ */
+function tableAt(
+  ir: Ir,
+  key: TableKey,
+): {
+  readonly table: MarkedTable;
+  readonly path: Path;
+  readonly name: string;
+} {
+  if ("block" in key) {
+    const { block, path } = blockAt(ir, key.block);
+    if (block.type === "table") {
+      return { table: block, path, name: blockName(block) };
+    }
+  } else {
+    const found = [...partsOf(ir)].find(({ part }) => part.id === key.part);
+    const field = found?.part.work[key.field];
+    if (found !== undefined && field?.type === "table") {
+      return {
+        table: field,
+        path: [...found.path, "work", key.field, "table"],
+        name: `the table in part "${key.part}"`,
+      };
+    }
+  }
+  throw new Error(`a cell marker names no table: ${JSON.stringify(key)}`);
+}
+
+/**
  * The table that `cell` belongs to, and the head entry or cell as written in the file that it prints: a printed
  * row and column, turned back for a transposed table and counted without the head row or column.
  */
@@ -538,32 +589,34 @@ function cellAt(
   cell: CellBox,
 ): {
   readonly table: MarkedTable;
+  readonly name: string;
   readonly entry: number;
   readonly what: string;
   readonly path: Path;
 } {
-  const { block, path } = blockAt(ir, cell.block);
-  if (block.type !== "table") {
-    throw new Error(
-      `a cell marker names a ${block.type}: ${JSON.stringify(cell)}`,
-    );
-  }
-  const [entry, row] = block.transpose
+  const { table, path, name } = tableAt(ir, cell.key);
+  const [entry, row] = table.transpose
     ? [cell.row, cell.column - 1]
     : [cell.column, cell.row - 1];
-  const table = blockName(block);
   return row < 0
     ? {
-        table: block,
+        table,
+        name,
         entry,
-        what: `head entry ${entry + 1} of ${table}`,
+        what: `head entry ${entry + 1} of ${name}`,
         path: [...path, "head", entry],
       }
     : {
-        table: block,
+        table,
+        name,
         entry,
-        what: `cell ${entry + 1} of row ${row + 1} of ${table}`,
-        path: [...path, "rows", row, entry],
+        what: `cell ${entry + 1} of row ${row + 1} of ${name}`,
+        path: [
+          ...path,
+          "rows",
+          // The empty rows of an open table are one number in the file.
+          ...(typeof table.rows === "number" ? [] : [row, entry]),
+        ],
       };
 }
 
@@ -609,13 +662,13 @@ export function wideCellDiagnostics(
   };
   return cellBoxes(report).flatMap((cell): Diagnostic[] => {
     const room = cell.right - cell.left;
-    const { table, entry, what, path } = cellAt(ir, cell);
+    const { table, name, entry, what, path } = cellAt(ir, cell);
     const past = cell.right - report.area.right;
     // A column with no room is drawn at the text area's right edge, its content in the margin.
     const squeezed = room <= WIDTH_TOLERANCE_PT;
     if (
       (squeezed || past > WIDTH_TOLERANCE_PT) &&
-      once(["edge", cell.block, cell.column])
+      once(["edge", cell.key, cell.column])
     ) {
       return [
         {
@@ -634,11 +687,11 @@ export function wideCellDiagnostics(
     if (cell.least === undefined || cell.least <= room + WIDTH_TOLERANCE_PT) {
       return [];
     }
-    if (!once(["decimal", cell.block, entry])) return [];
+    if (!once(["decimal", cell.key, entry])) return [];
     return [
       {
         code: "layout/oversize",
-        message: `the numbers of head entry ${entry + 1} of ${blockName(table)} are ${mm(cell.least)} mm wide, wider than their cells (${mm(room)} mm), in ${variant}`,
+        message: `the numbers of head entry ${entry + 1} of ${name} are ${mm(cell.least)} mm wide, wider than their cells (${mm(room)} mm), in ${variant}`,
         hint: `The numbers of a decimal column share one width and are never broken. ${roomInTable(table)}`,
         location: locate(path),
       },
@@ -721,7 +774,7 @@ export function widePieceDiagnostics(
   const cells = cellBoxes(report).flatMap((cell) => {
     if (cell.piece === undefined) return [];
     const { table, entry, what, path } = cellAt(ir, cell);
-    const series = JSON.stringify([cell.block, entry]);
+    const series = JSON.stringify([cell.key, entry]);
     const isValue = table.transpose && cell.column > 0;
     if (isValue && seriesReported.has(series)) return [];
     const found = oversize(
@@ -959,15 +1012,21 @@ const inCell = (path: Path): boolean =>
 
 /**
  * The path in the file of the field that holds each gap `variant` draws as a blank or slot, in document order: every
- * gap in `write`; in `compact`, which draws no work field, all but those in a field's label; none in `solution` and
- * `key`, which print the answers. The parts' answer fields hold no gap (`lint/gap-in-solution`), the document's lead
+ * gap in `write`; in `compact`, all but those in the label of a field it does not draw, which is every field whose label
+ * may hold one; none in `solution` and `key`, which print the answers. The parts' answer fields hold no gap (`lint/gap-in-solution`), the document's lead
  * and given values neither (`lint/gap-outside-problem`).
  */
 function blankPaths(ir: Ir, variant: Variant): Path[] {
   if (variant !== "write" && variant !== "compact") return [];
   return [...walkIr(ir)].flatMap((visit) => {
     if (visit.kind !== "node") return [];
-    if (variant === "compact" && visit.path.includes("work")) return [];
+    if (
+      variant === "compact" &&
+      visit.path.includes("work") &&
+      !inCell(visit.path)
+    ) {
+      return [];
+    }
     const { node } = visit;
     const count =
       node.type === "gap"

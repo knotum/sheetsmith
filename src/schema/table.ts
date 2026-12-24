@@ -1,11 +1,13 @@
 /**
  * The table block (spec: _Blocks_, _Table keys_, slice B4): `table: { id, head, rows, caption, align, widths,
- * transpose }`. Heads, cells and the caption are inline text (spec: _Text classes_).
+ * transpose }`. Heads, cells and the caption are inline text (spec: _Text classes_). The work field `table`
+ * (docs/specs/tables.md) is the same table without `id` and `caption`, whose `rows` may also be a number of empty rows.
  *
  * A cell is always a string ("Table cells are strings", spec: _YAML conventions_): YAML loads `1.0` as the number 1, so
- * the schema rejects a number in a cell, and its wrong-type error says to quote it. A cell is never empty
- * (`EMPTY_CELL_HINT`). A cell that is exactly one gap prints as an empty cell to fill in; other gaps in a cell print inline (the IR builder and the renderer read that from
- * the cell's parsed text). A head holds no gap: it is repeated on every page the table spans (`src/ir/build.ts`).
+ * the schema rejects a number in a cell, and its wrong-type error says to quote it. `''` is a cell that stays empty in
+ * every variant; one left out (`null`) or of only whitespace is an error (`EMPTY_CELL_HINT`). A cell that is exactly one
+ * gap prints as an empty cell to fill in; other gaps in a cell print inline (the IR builder and the renderer read that
+ * from the cell's parsed text). A head holds no gap: it is repeated on every page the table spans (`src/ir/build.ts`).
  *
  * The rules between the keys - every list as long as `head`, no `widths` with `transpose`, widths that fit the text
  * column - are a refinement, reported at the list that breaks them.
@@ -13,7 +15,7 @@
 import { z } from "zod";
 
 import type { RefinementParams } from "./validate.ts";
-import { id, inline } from "./values.ts";
+import { cell, id, inline } from "./values.ts";
 
 /** How the cells of a head entry are aligned; `decimal` aligns them on their first `.` or `,`. */
 export const columnAligns = ["left", "center", "right", "decimal"] as const;
@@ -23,12 +25,15 @@ export type ColumnAlign = (typeof columnAligns)[number];
 export const DEFAULT_ALIGN: ColumnAlign = "left";
 
 /**
- * Why a cell is never empty, and what to write instead: the hint for an empty cell (the schema's, through the cell's
- * description) and for one of only whitespace (the IR builder's). An empty cell is refused, not printed blank, so that
- * a forgotten value is not silently lost; a dash marks one on purpose.
+ * What to write for a cell without a value: the hint for one left out (the schema's, through the cell's description)
+ * and for one of only whitespace (the IR builder's). Both are refused, not printed blank, so that a forgotten value is
+ * not silently lost; `''` leaves a cell empty on purpose.
  */
 export const EMPTY_CELL_HINT =
-  "A cell is never empty: write a dash, '–', for a value that was not measured, or a gap, {{answer}}, for a value to fill in, which prints as an empty cell.";
+  "For a cell without a value write a gap, {{answer}}, to be filled in, with the answer in the solution and the key; two quotes, '', for a cell that stays empty in every variant; or a dash, '–', for a value that was not measured.";
+
+/** The most empty rows of an open table: with its head, they fit on one page. */
+const MAX_OPEN_ROWS = 20;
 
 /** A column's share of the text column, above 0 up to 1, or `auto`: as wide as its widest cell. */
 const columnWidth = z.union([z.number().gt(0).lte(1), z.literal("auto")]);
@@ -50,7 +55,7 @@ export const tableShape = {
     .array(
       z
         .array(
-          inline.describe(
+          cell.describe(
             `A cell: inline text, written as a string ('1.0', not 1.0, which loses its zero). ${EMPTY_CELL_HINT}`,
           ),
         )
@@ -89,7 +94,7 @@ export const tableShape = {
 /** The table keys whose values the rules compare. */
 interface TableValue {
   readonly head: readonly unknown[];
-  readonly rows: readonly (readonly unknown[])[];
+  readonly rows: number | readonly (readonly unknown[])[];
   readonly align?: readonly unknown[] | undefined;
   readonly widths?: readonly (number | "auto")[] | undefined;
   readonly transpose: boolean;
@@ -106,13 +111,15 @@ function tableRules(value: TableValue, context: z.core.$RefinementCtx): void {
       message: `${what} has ${found} ${found === 1 ? "entry" : "entries"}, but the head has ${columns}`,
       params: {
         code: "column-count",
-        hint: `Every row, and align and widths when given, holds one entry per head entry (${columns} here), in the head's order. A cell to be filled in is a gap, {{answer}}.`,
+        hint: `Every row, and align and widths when given, holds one entry per head entry (${columns} here), in the head's order. ${EMPTY_CELL_HINT}`,
       } satisfies RefinementParams,
     });
   };
-  value.rows.forEach((row, index) => {
-    count(["rows", index], row.length, `row ${index + 1}`);
-  });
+  if (typeof value.rows !== "number") {
+    value.rows.forEach((row, index) => {
+      count(["rows", index], row.length, `row ${index + 1}`);
+    });
+  }
   if (value.align !== undefined) count(["align"], value.align.length, "align");
   if (value.widths === undefined) return;
   if (value.transpose) {
@@ -149,7 +156,7 @@ function tableRules(value: TableValue, context: z.core.$RefinementCtx): void {
 }
 
 /** A table schema of `shape`, with its rules; they run once the keys themselves are valid. */
-function tableOf<Shape extends Omit<typeof tableShape, "id">>(
+function tableOf<Shape extends z.ZodRawShape>(
   shape: Shape,
   description: string,
 ) {
@@ -157,7 +164,7 @@ function tableOf<Shape extends Omit<typeof tableShape, "id">>(
     .strictObject(shape)
     .superRefine(
       (value, context) => {
-        tableRules(value as TableValue, context);
+        tableRules(value as unknown as TableValue, context);
       },
       {
         when: (payload) => payload.issues.length === 0,
@@ -178,5 +185,31 @@ export const solutionTable = tableOf(
   "A table in a solution: { head, rows, caption, align, widths, transpose }, without an id and without a number.",
 );
 
+/** How many empty rows an open table has; the IR schema reuses it. */
+export const openRows = z
+  .int()
+  .min(1)
+  .max(MAX_OPEN_ROWS)
+  .describe(
+    `How many empty rows to write in, a whole number from 1 to ${MAX_OPEN_ROWS}; with transpose, how many empty columns.`,
+  );
+
+/** The table of a part's work (docs/specs/tables.md): the keys of a table but its id and caption, and `rows` as a number too. */
+export const workTable = tableOf(
+  {
+    ...z.strictObject(tableShape).omit({ id: true, caption: true }).shape,
+    rows: z
+      .union([openRows, tableShape.rows])
+      .describe(
+        `The rows: a whole number from 1 to ${MAX_OPEN_ROWS} for that many empty rows (rows: 3), or a list of rows with one cell per head entry, where {{answer}} is a value to fill in and '' a cell without a fixed answer.`,
+      ),
+    widths: tableShape.widths.describe(
+      "Per column: a share of the text column above 0 up to 1, or auto (as wide as its widest cell). The shares add up to at most 1. Without widths, the columns are equal and as wide as the text column together. Not with transpose.",
+    ),
+  },
+  "A table to fill in: { head, rows, align, widths, transpose }; head and rows are required. rows: 3 prints three empty rows; a list of rows gives some of the cells. It has no id, number or caption: use the label beside it.",
+);
+
 export type Table = z.output<typeof table>;
 export type SolutionTable = z.output<typeof solutionTable>;
+export type WorkTable = z.output<typeof workTable>;
