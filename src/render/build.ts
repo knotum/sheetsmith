@@ -42,6 +42,7 @@ import type { Variant } from "../schema/shared.ts";
 import type { Theme } from "../theme/load.ts";
 import { typstDiagnostics } from "./diagnostics.ts";
 import {
+  introductionDiagnostics,
   LAYOUT_EXPRESSION,
   misfitDiagnostics,
   overflows,
@@ -380,8 +381,10 @@ async function renderDocument(
           const { locate, paper } = options;
           counted = variantPages(layout.pages, variant, options.budget);
           const gaps = wideGapDiagnostics(layout, ir, variant, locate);
+          const tall = overflows(layout);
           found.push(
-            ...oversizeDiagnostics(overflows(layout), ir, variant, locate),
+            ...oversizeDiagnostics(tall, ir, variant, locate),
+            ...introductionDiagnostics(layout, tall, ir, variant, locate),
             ...gaps,
             ...wideCellDiagnostics(layout, ir, variant, locate),
             ...widePieceDiagnostics(layout, ir, variant, locate, gaps),

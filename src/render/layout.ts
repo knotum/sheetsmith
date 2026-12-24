@@ -122,6 +122,8 @@ const marker = z.union([
     ...cellUnit,
     /** The unit starts with the part's prompt: in compact and solution, the field to tick or table right after it. */
     prompt: z.literal(true).optional(),
+    /** The start marker of a part's first unit: its height with what introduces it (P-05), in points. */
+    introduced: z.number().optional(),
   }),
   z.strictObject({ ...position, ...blockUnit, ...cellUnit }),
 ]);
@@ -224,9 +226,17 @@ const layoutReportSchema = z.strictObject({
   pages: z.int().min(1),
   /** Where the sheet ends on its last page, from the top, in points; read only to measure a fit (`pages.ts`). */
   end: z.number(),
-  /** The bottom and right edges of the text area, from the top and the left of the page, in points. */
-  area: z.strictObject({ bottom: z.number(), right: z.number() }),
+  /** The top, bottom and right edges of the text area, from the top and the left of the page, in points. */
+  area: z.strictObject({
+    top: z.number(),
+    bottom: z.number(),
+    right: z.number(),
+  }),
   units: z.array(marker),
+  /** The page on which the headings, given values and short texts that move with a part start. */
+  introductions: z.array(
+    z.strictObject({ part: z.string(), page: z.int().min(1) }),
+  ),
   gaps: z.array(gapMarker),
   pieces: z.array(pieceMarker),
   columns: z.array(columnMarker),
@@ -427,6 +437,54 @@ export function oversizeDiagnostics(
   return reported
     .filter(({ path }) => !reported.some((outer) => isInside(path, outer.path)))
     .map(({ diagnostic }) => diagnostic);
+}
+
+/**
+ * `layout/oversize` at each part whose first unit fits on a page, but not with the headings, given values and short
+ * texts that move with it (docs/specs/print.md, P-05). They would take a page of their own. Both the measured height
+ * and the pages must say so. A part with a unit in `found` is reported already.
+ */
+export function introductionDiagnostics(
+  report: LayoutReport,
+  found: readonly Overflow[],
+  ir: Ir,
+  variant: Variant,
+  locate: (path: Path) => SourceLocation,
+): Diagnostic[] {
+  const paths = partPaths(ir);
+  const failed = new Set(
+    found.flatMap(({ unit }) => ("part" in unit ? [unit.part] : [])),
+  );
+  const starts = new Map(
+    report.introductions.map(({ part, page }) => [part, page]),
+  );
+  return report.units.flatMap((unit): Diagnostic[] => {
+    if (!("part" in unit) || unit.introduced === undefined) return [];
+    const { part, page } = unit;
+    const over = unit.introduced - (report.area.bottom - report.area.top);
+    const start = starts.get(part);
+    if (
+      over <= TOLERANCE_PT ||
+      start === undefined ||
+      start === page ||
+      failed.has(part)
+    ) {
+      return [];
+    }
+    const path = paths.get(part);
+    if (path === undefined) {
+      throw new Error(`a layout marker names the unknown part "${part}"`);
+    }
+    const mm = (Math.ceil((over * 254) / 72) / 10).toFixed(1);
+    return [
+      {
+        code: "layout/oversize",
+        message: `part "${part}" does not fit in ${variant} with what introduces it: the heading, given values or short text before it would stand alone on page ${start}, as together they are about ${mm} mm taller than a page`,
+        hint: `Make the part's first printed field, its prompt or the text before it at least ${mm} mm shorter in print, or split a long list into two parts. To print the introduction on a page of its own on purpose, set page_break on the part.`,
+        location: locate(path),
+      },
+    ];
+  });
 }
 
 /** Whether the path `inner` lies strictly inside the path `outer`. */

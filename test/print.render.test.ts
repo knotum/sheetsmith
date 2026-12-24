@@ -1,8 +1,9 @@
 /**
  * Contract (docs/specs/print.md): the hairline between problems never opens a page (P-01), and a result with formulas
- * has one rule below all of it (P-02). Read from the lines each PDF draws, on A4 and Letter.
+ * has one rule below all of it (P-02). Read from the lines each PDF draws, on A4 and Letter. A heading that cannot
+ * stay with its part's first unit fails the build, and one that is parted from it on purpose does not (P-05).
  *
- * The sheet is pairs of problems, each pair on a new page. The first problem of each pair is one line (7 mm) longer
+ * The sheet for P-01 and P-02 is pairs of problems, each pair on a new page. The first problem of each pair is one line (7 mm) longer
  * than in the pair before, so its end moves past the foot of the page in steps smaller than the 10 mm above a
  * hairline: in some pair the hairline has no room although the problem has. The build would also fail on Typst's
  * warning if the layout did not settle.
@@ -38,6 +39,81 @@ const pairs = Array.from(
   (_, pair) =>
     problem(`long${pair}`, 22 + pair, "") +
     problem(`short${pair}`, 0, "\n      - break: [solution]"),
+);
+
+/** A problem whose part `id` is introduced by a heading and `text`; `rest` ends the part. */
+const introduced = (id: string, text: string, rest: string) => `
+  - id: ${id}-problem
+    items:
+      - text: ${text}
+      - part: { id: ${id}, prompt: Decide., solution: Done., ${rest} }`;
+const statements = (count: number) =>
+  `work: { truefalse: [${"{ text: $1 + 1 = 2$, correct: true }, ".repeat(count)}] }`;
+
+// `count` statements and a graph of `graph` mm just fit on a page with their introduction, one row or 5 mm more do not.
+it.each([
+  { paper: "a4", count: 28, graph: 230 },
+  { paper: "letter", count: 25, graph: 210 },
+] as const)(
+  "$paper: a heading left alone before a part that fits on a page fails, unless it is meant",
+  async ({ paper, count, graph }) => {
+    const content = mkdtempSync(path.join(root, "introduced-"));
+    cpSync(
+      path.join(toolPaths.themes, "../fixtures/content/sheetsmith.config.yaml"),
+      path.join(content, "sheetsmith.config.yaml"),
+    );
+    const write = (slug: string, problems: string[]) => {
+      const folder = path.join(content, "documents", "physics", slug);
+      mkdirSync(folder, { recursive: true });
+      writeFileSync(
+        path.join(folder, "document.yaml"),
+        `schema: 1\nkind: worksheet\ntitle: Rules\nsubject: physics\nlevel: { from: 8 }\ntopic: Rules\nproblems:${problems.join("")}\n`,
+      );
+    };
+    const short = "Read this.";
+    const fill = (height: number) =>
+      `work: [{ graph: ${height}mm }, { lines: fill }]`;
+    write("kept", [
+      introduced("list", short, statements(count)),
+      introduced("filled", short, fill(graph)),
+      introduced(
+        "broken",
+        short,
+        `page_break: [write, compact, solution], ${statements(count + 1)}`,
+      ),
+      introduced("long", "Read on. ".repeat(150), statements(count + 1)),
+      introduced("split", short, "work: { lines: 60 }"),
+    ]);
+    write("parted", [
+      introduced("list", short, statements(count + 1)),
+      introduced("filled", short, fill(graph + 5)),
+    ]);
+    const report = await buildContent({
+      cwd: content,
+      variants: ["write", "compact", "solution", "key"],
+      paper,
+      png: false,
+    });
+    expect(
+      report.diagnostics.map(({ code, message, location }) => [
+        code,
+        /part "\w+" does not fit in \w+ with/.exec(message)?.[0] ?? message,
+        path.basename(path.dirname(location?.file ?? "")),
+      ]),
+    ).toEqual(
+      ["list write", "filled write", "list compact", "list solution"].map(
+        (at) => {
+          const [part = "", variant = ""] = at.split(" ");
+          return [
+            "layout/oversize",
+            `part "${part}" does not fit in ${variant} with`,
+            "parted",
+          ];
+        },
+      ),
+    );
+    expect(report.outputs).toHaveLength(5);
+  },
 );
 
 it.each(["a4", "letter"] as const)(

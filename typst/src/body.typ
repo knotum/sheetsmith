@@ -16,6 +16,7 @@
 #import "figure.typ": figure-block, figure-row, side-block
 #import "wordbank.typ": wordbank-block, wordbank-body
 #import "listing.typ": listing-block
+#import "markers.typ": introduction-marker
 
 /// "Given  Wavelength: 600 nm   Slit width: 0.1 mm": the given values of the document or of a problem, indented by
 /// `indent`. Like every block that introduces what follows, it is sticky: it moves to the next page with the next
@@ -182,6 +183,15 @@
   for at in range(start, index) { draw(items.at(at), at) }
 }
 
+/// The marker of the introduction (`introduction`) that starts at the item `index` of `items`, when a part follows it
+/// and does not start on a new page by its own `page_break` in `mode`. Needs `sticky` as `introduction` does.
+#let introduces(items, index, mode, sticky) = {
+  let next = range(index, items.len()).find(at => not sticky.at(at))
+  if next == none { return }
+  let item = items.at(next)
+  if item.type == "part" and mode not in item.page_break { introduction-marker(item.id) }
+}
+
 /// Whether `problem` ends its last page in `mode`: with a page break, or with a part whose last field takes the rest of
 /// the page (part.typ, `write-part`).
 #let ends-page(problem, mode) = {
@@ -217,6 +227,8 @@
     block(above: size(theme.space.block), text-blocks(meta.lead, theme))
   }
   let given = if "given" in meta { given-row(meta.given, ir, theme) }
+  // The introduction of the first problem starts with these given values.
+  context introduces(ir.problems.first().items, 0, mode, sticky-items(ir.problems.first().items, ir, mode, theme))
   given
   let first-space = v(size(theme.space.problem), weak: true)
   for (index, problem) in ir.problems.enumerate() {
@@ -231,6 +243,7 @@
       if not meta.shorthand { problem-header(problem, theme) }
       if "given" in problem { given-row(problem.given, ir, theme, indent: size(theme.space.label-gutter)) }
     }
+    if index > 0 { context introduces(problem.items, 0, mode, sticky-items(problem.items, ir, mode, theme)) }
     header
     // The document's given values are sticky too, so they move with the first problem.
     let opening = if index == 0 and given != none { given + first-space + header } else { header }
@@ -245,6 +258,9 @@
       let sticky = sticky-items(problem.items, ir, mode, theme)
       for (item-index, item) in problem.items.enumerate() {
         let before() = introduction(problem.items, item-index, opening, draw, sticky)
+        if item-index > 0 and sticky.at(item-index) and not sticky.at(item-index - 1) {
+          introduces(problem.items, item-index, mode, sticky)
+        }
         draw(item, item-index, sticky: sticky.at(item-index), before: before)
       }
     }

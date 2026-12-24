@@ -487,6 +487,10 @@ moves with the result.
 Problem headers, headings and given values stay with what follows. So do the short
 texts right before it, together up to one sixth of the text area's height; earlier
 texts can stay on the page before. Longer text can break between lines.
+If they do not fit on one page with the part's prompt and first printed field, they would stand
+alone on a page. The build then fails with `layout/oversize` at the part and says how many
+millimetres to lose. Shorten the field or the text, or split a long list into two parts.
+To keep the introduction on its own page, set `page_break` on the part.
 Tables break between rows and repeat their head; captions stay with their table.
 Notes, figures with captions, figure rows, side blocks, word banks and code listings stay whole.
 

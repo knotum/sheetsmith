@@ -1570,7 +1570,7 @@ ${steps.join("")}- part:
 );
 
 // docs/specs/lab.md, L-21. intro: prompt and statements fit on a page together, but not with the heading and the text
-// before them, which stay behind. tall: the statements alone fit on a page, with their prompt they do not. mixed: the
+// before them, which would stand alone on page 2 (docs/specs/print.md, P-05). tall: the statements alone fit on a page, with their prompt they do not. mixed: the
 // same below a writing field, which only write prints: compact then sets them right after the prompt, while in solution
 // the solution stands between the two.
 it("compact and solution keep a prompt with the statements right after it, or fail at the part", async () => {
@@ -1619,10 +1619,16 @@ ${before}- part:
         path.basename(path.dirname(location?.file ?? "")),
         location?.line,
         code,
-        message,
+        message.replace(/, as together .*/, ""),
       ]),
-    ).toEqual(
-      [
+    ).toEqual([
+      ...["compact", "solution"].map((variant) => [
+        "intro",
+        11,
+        "layout/oversize",
+        `part "cart" does not fit in ${variant} with what introduces it: the heading, given values or short text before it would stand alone on page 2`,
+      ]),
+      ...[
         ["mixed", "compact", "work field 2, the first it prints,"],
         ["tall", "compact", "first work field"],
         ["tall", "solution", "first work field"],
@@ -1632,10 +1638,8 @@ ${before}- part:
         "layout/oversize",
         `part "cart" does not fit in ${variant ?? ""}: its prompt with its ${field ?? ""} is taller than a page`,
       ]),
-    );
+    ]);
     expect(built.outputs.map(({ slug, variant }) => [slug, variant])).toEqual([
-      ["intro", "compact"],
-      ["intro", "solution"],
       ["mixed", "solution"],
     ]);
     for (const { slug, variant, pdf } of built.outputs) {
@@ -1644,14 +1648,8 @@ ${before}- part:
       );
       const pageOf = (text: string) =>
         pages.findIndex((page) => page.includes(text)) + 1;
-      const places = (
-        slug === "intro"
-          ? ["Read this first.", "Look at the cart.", "Row 1.", "Row 29."]
-          : ["Look at the cart.", "It rolls.", "Row 1.", "Row 31."]
-      ).map(pageOf);
-      expect(places, `${slug}, ${variant}`).toEqual(
-        slug === "intro" ? [2, 3, 3, 3] : [1, 1, 2, 2],
-      );
+      const places = ["Look at the cart.", "It rolls.", "Row 1.", "Row 31."];
+      expect(places.map(pageOf), `${slug}, ${variant}`).toEqual([1, 1, 2, 2]);
     }
   } finally {
     rmSync(content, { recursive: true, force: true });

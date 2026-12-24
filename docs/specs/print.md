@@ -19,6 +19,7 @@ column in a figure row, ran over the margin or the next caption while the build 
 | P-02 | **A result with a formula gets one rule below all of it** when `highlight.underline` is set: `stroke.rule` in `highlight.color`, as wide as the result, clear of fractions. Its words have the weight of its formulas, except where the author writes `**bold**`. | The whole answer is marked without colour. Typst's underline skips formulas, and maths has no bold here, as bold letters are vectors. | `highlight.weight` does not apply to the words of such a result. A result of several lines has one rule below the last, not one per line. | `highlighted-result` in `typst/src/gaps.typ` |
 | P-03 | **A piece wider than the page's column fails the build** with `layout/oversize` at its field, as in table cells and side blocks. It covers the lead, given values, texts, headings, prompts, field labels, solutions, results, notes and the captions of figures, figure rows, tables and code listings, and in the key the results. | Cut-off text is noticed only on paper. | A sheet that used to print with such a piece no longer builds. The check repeats the insets of the body's templates. | The call of `text-widths` in `typst/src/sheet.typ` |
 | P-04 | **A character without a glyph is the author's to fix, not a bug.** The message names it with its code point and font. The code stays `typst/error`, and there is no source position. | The old hint blamed Sheetsmith and asked for the whole worksheet, which holds answers. The hint for real bugs now asks for a minimal made-up example. | Typst gives no position in the worksheet (verified), and the character can also come from a figure, the config or the theme. So the author has to search. The message no longer names the place in Sheetsmith's package. | `MISSING_GLYPH` in `src/render/diagnostics.ts` |
+| P-05 | **An introduction never takes a page by accident.** The headings, given values and short texts that move with a part fail as `layout/oversize` at the part when they do not fit on one page with its first unit, although that unit fits alone. The message names the page and the height to lose, rounded up to 0.1 mm. | No page break can help, and the page with only a heading costs a sheet per copy. The author can shorten a field or split a list, which the tool cannot decide. | A document that built with such a page now fails, also where the introduction stayed behind a prompt and its statements under [L-21](lab.md#decisions). A `page_break` on the part keeps the page on purpose. | `introductionDiagnostics` in `src/render/layout.ts` |
 
 No token, schema, IR or text changes. Results without a formula, gaps and the key look as before.
 
@@ -38,6 +39,10 @@ No token, schema, IR or text changes. Results without a formula, gaps and the ke
   measured once after the body, outside the flow, and leave nothing behind when they fit. Markers beside the text, as
   side blocks have them, moved pages: where a block breaks before its first line, the marker stayed on the page, and
   the problem's header with it (verified).
+- **P-05.** Nothing is drawn differently. The start marker of a part's first unit carries the unit's height together
+  with its introduction, and a second marker tells the page on which the introduction starts. The build fails only when
+  the height exceeds the text area and the two pages differ. A part with a unit that is too tall itself is reported for
+  that alone.
 
 ## Limits
 
@@ -53,6 +58,9 @@ No token, schema, IR or text changes. Results without a formula, gaps and the ke
 - A change to an inset in the body's templates needs the same change in `typst/src/widths.typ`.
 - For P-04, Typst looks for missing glyphs only while it enforces PDF/UA-1. With `--pdf-standard none` it reports none
   (verified).
+- P-05 covers a part's prompt with its first field in `write`, and with the field to tick or table right after it in
+  `compact` and `solution`. A heading before a tall figure, note, side block or other block is not checked, nor is one
+  before a prompt that a starter or a solution follows.
 
 ## Test
 
@@ -67,3 +75,6 @@ variants that print it, and none in that problem.
 
 `src/render/diagnostics.test.ts` has a row for a character without a glyph and one for an invisible character without a
 named font.
+
+For P-05 it builds a list, and a graph before a `fill` field, that just fit with their introduction, and the same one
+step taller, on both papers. Only the taller ones fail. A `page_break`, a long text and a field that may split build.
