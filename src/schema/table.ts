@@ -201,7 +201,7 @@ export const workTable = tableOf(
     rows: z
       .union([openRows, tableShape.rows])
       .describe(
-        `The rows: a whole number from 1 to ${MAX_OPEN_ROWS} for that many empty rows (rows: 3), or a list of rows with one cell per head entry, where {{answer}} is a value to fill in and '' a cell without a fixed answer.`,
+        `The rows: a whole number from 1 to ${MAX_OPEN_ROWS} for that many empty rows (rows: 3; with transpose, empty columns), or a list of rows with one cell per head entry. A row may mix given values, written as strings ('1.0'), gaps to fill in, {{answer}}, and '', a cell that stays empty in every variant, for an observation without a fixed answer.`,
       ),
     widths: tableShape.widths.describe(
       "Per column: a share of the text column above 0 up to 1, or auto (as wide as its widest cell). The shares add up to at most 1. Without widths, the columns are equal and as wide as the text column together. Not with transpose.",

@@ -40,6 +40,14 @@ Typst runs without network access and uses packages in `vendor/`.
 document check on it before [create.ts](../../src/new/create.ts) writes the first file.
 The reasons are in the [authoring specification](../specs/authoring.md).
 
+## Schemas and field reference
+
+`just schema` generates the JSON Schemas in `schema/` and the authors'
+[field reference](../user/fields.md) from the zod schemas and their descriptions.
+`just schema-check` fails when one is stale. After adding a field, run `just schema`
+and read the new lines. [The specification](../specs/field-reference.md) has the reasons
+and what a new kind of field needs.
+
 ## Student output
 
 `write` and `compact` receive `ir.student.json`. The projection strips solutions,

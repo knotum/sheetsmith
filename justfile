@@ -14,7 +14,7 @@ lint:
 typecheck:
     pnpm typecheck
 
-# The JSON Schemas in schema/ are generated from the zod schemas: `just schema` writes them, `schema-check` compares.
+# The JSON Schemas in schema/ and docs/user/fields.md are generated from the zod schemas: `just schema` writes them, `schema-check` compares.
 schema:
     pnpm schema
 

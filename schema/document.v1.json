@@ -39,13 +39,13 @@
               "description": "The first school year, such as 9."
             },
             "to": {
-              "description": "The last school year, if more than one, such as 10.",
+              "description": "The last school year, if more than one, such as 10; not less than from.",
               "type": "integer",
               "minimum": 1,
               "maximum": 9007199254740991
             },
             "school": {
-              "description": "The kind of school, if it matters, as printed.",
+              "description": "The kind of school, if it matters. It is not printed.",
               "type": "string",
               "minLength": 1
             }
@@ -130,7 +130,7 @@
       ]
     },
     "header_fields": {
-      "description": "The fill-in line on page 1: a list of name, date, class. Default: the config's, else the theme's.",
+      "description": "The fill-in line on page 1 of write and compact: a list of name, date, class, printed in this order; [] hides the line. Default: the config's, else the theme's.",
       "type": "array",
       "items": {
         "type": "string",
@@ -889,7 +889,7 @@
               "const": "fill"
             }
           ],
-          "description": "A dotted area: its height as a length such as 40mm, rounded down to whole cells of the theme's grid (at least one), or fill to reach the bottom margin."
+          "description": "A dotted area: its height as a length such as 40mm, at most 2000mm, rounded down to whole cells of the theme's grid (at least one), or fill to reach the bottom margin."
         },
         "squares": {
           "anyOf": [
@@ -902,12 +902,12 @@
               "const": "fill"
             }
           ],
-          "description": "A squared area: its height as a length such as 40mm, rounded down to whole cells of the theme's grid (at least one), or fill to reach the bottom margin."
+          "description": "A squared area: its height as a length such as 40mm, at most 2000mm, rounded down to whole cells of the theme's grid (at least one), or fill to reach the bottom margin."
         },
         "graph": {
           "type": "string",
           "pattern": "^(\\d+(?:\\.\\d+)?)(mm|cm)$",
-          "description": "A squared grid with two axes to plot on: its height as a length such as 80mm, rounded down to whole cells of the theme's grid (at least two). It is never split across pages and cannot be fill."
+          "description": "A squared grid with two axes to plot on: its height as a length such as 80mm, at most 2000mm, rounded down to whole cells of the theme's grid (at least two). It is never split across pages and cannot be fill."
         },
         "code": {
           "type": "integer",
@@ -951,7 +951,7 @@
                   "description": "The rows: lists of cells, each as long as head. With transpose, each row is printed as a column."
                 }
               ],
-              "description": "The rows: a whole number from 1 to 20 for that many empty rows (rows: 3), or a list of rows with one cell per head entry, where {{answer}} is a value to fill in and '' a cell without a fixed answer."
+              "description": "The rows: a whole number from 1 to 20 for that many empty rows (rows: 3; with transpose, empty columns), or a list of rows with one cell per head entry. A row may mix given values, written as strings ('1.0'), gaps to fill in, {{answer}}, and '', a cell that stays empty in every variant, for an observation without a fixed answer."
             },
             "align": {
               "description": "Per head entry: left (the default), center, right, or decimal (the cells align on their first . or ,). With transpose it still refers to head entries, which are then rows.",

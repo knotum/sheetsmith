@@ -50,13 +50,13 @@
                       "description": "The first school year, such as 9."
                     },
                     "to": {
-                      "description": "The last school year, if more than one, such as 10.",
+                      "description": "The last school year, if more than one, such as 10; not less than from.",
                       "type": "integer",
                       "minimum": 1,
                       "maximum": 9007199254740991
                     },
                     "school": {
-                      "description": "The kind of school, if it matters, as printed.",
+                      "description": "The kind of school, if it matters. It is not printed.",
                       "type": "string",
                       "minLength": 1
                     }
@@ -139,7 +139,7 @@
               ]
             },
             "header_fields": {
-              "description": "The fill-in line on page 1: a list of name, date, class. Default: the config's, else the theme's.",
+              "description": "The fill-in line on page 1 of write and compact: a list of name, date, class, printed in this order; [] hides the line. Default: the config's, else the theme's.",
               "type": "array",
               "items": {
                 "type": "string",
@@ -676,13 +676,13 @@
                       "description": "The first school year, such as 9."
                     },
                     "to": {
-                      "description": "The last school year, if more than one, such as 10.",
+                      "description": "The last school year, if more than one, such as 10; not less than from.",
                       "type": "integer",
                       "minimum": 1,
                       "maximum": 9007199254740991
                     },
                     "school": {
-                      "description": "The kind of school, if it matters, as printed.",
+                      "description": "The kind of school, if it matters. It is not printed.",
                       "type": "string",
                       "minLength": 1
                     }
@@ -765,7 +765,7 @@
               ]
             },
             "header_fields": {
-              "description": "The fill-in line on page 1: a list of name, date, class. Default: the config's, else the theme's.",
+              "description": "The fill-in line on page 1 of write and compact: a list of name, date, class, printed in this order; [] hides the line. Default: the config's, else the theme's.",
               "type": "array",
               "items": {
                 "type": "string",
@@ -1752,7 +1752,7 @@
                         "const": "fill"
                       }
                     ],
-                    "description": "A dotted area: its height as a length such as 40mm, rounded down to whole cells of the theme's grid (at least one), or fill to reach the bottom margin."
+                    "description": "A dotted area: its height as a length such as 40mm, at most 2000mm, rounded down to whole cells of the theme's grid (at least one), or fill to reach the bottom margin."
                   },
                   "label": {
                     "description": "A bold lead-in such as \"Observation:\", at the start of the first writing line or above the area.",
@@ -1783,7 +1783,7 @@
                         "const": "fill"
                       }
                     ],
-                    "description": "A squared area: its height as a length such as 40mm, rounded down to whole cells of the theme's grid (at least one), or fill to reach the bottom margin."
+                    "description": "A squared area: its height as a length such as 40mm, at most 2000mm, rounded down to whole cells of the theme's grid (at least one), or fill to reach the bottom margin."
                   },
                   "label": {
                     "description": "A bold lead-in such as \"Observation:\", at the start of the first writing line or above the area.",
@@ -1806,7 +1806,7 @@
                   "graph": {
                     "type": "string",
                     "pattern": "^(\\d+(?:\\.\\d+)?)(mm|cm)$",
-                    "description": "A squared grid with two axes to plot on: its height as a length such as 80mm, rounded down to whole cells of the theme's grid (at least two). It is never split across pages and cannot be fill."
+                    "description": "A squared grid with two axes to plot on: its height as a length such as 80mm, at most 2000mm, rounded down to whole cells of the theme's grid (at least two). It is never split across pages and cannot be fill."
                   },
                   "x": {
                     "description": "The label at the arrow of the horizontal axis (inline text without a gap), such as $t$ in s.",
@@ -3556,7 +3556,7 @@
                         "const": "fill"
                       }
                     ],
-                    "description": "A dotted area: its height as a length such as 40mm, rounded down to whole cells of the theme's grid (at least one), or fill to reach the bottom margin."
+                    "description": "A dotted area: its height as a length such as 40mm, at most 2000mm, rounded down to whole cells of the theme's grid (at least one), or fill to reach the bottom margin."
                   },
                   "label": {
                     "description": "A bold lead-in such as \"Observation:\", at the start of the first writing line or above the area.",
@@ -3587,7 +3587,7 @@
                         "const": "fill"
                       }
                     ],
-                    "description": "A squared area: its height as a length such as 40mm, rounded down to whole cells of the theme's grid (at least one), or fill to reach the bottom margin."
+                    "description": "A squared area: its height as a length such as 40mm, at most 2000mm, rounded down to whole cells of the theme's grid (at least one), or fill to reach the bottom margin."
                   },
                   "label": {
                     "description": "A bold lead-in such as \"Observation:\", at the start of the first writing line or above the area.",
@@ -3610,7 +3610,7 @@
                   "graph": {
                     "type": "string",
                     "pattern": "^(\\d+(?:\\.\\d+)?)(mm|cm)$",
-                    "description": "A squared grid with two axes to plot on: its height as a length such as 80mm, rounded down to whole cells of the theme's grid (at least two). It is never split across pages and cannot be fill."
+                    "description": "A squared grid with two axes to plot on: its height as a length such as 80mm, at most 2000mm, rounded down to whole cells of the theme's grid (at least two). It is never split across pages and cannot be fill."
                   },
                   "x": {
                     "description": "The label at the arrow of the horizontal axis (inline text without a gap), such as $t$ in s.",

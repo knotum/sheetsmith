@@ -11,7 +11,7 @@ below are in the experimental [`specs/lab.md`](specs/lab.md).
 | `just verify` | format check, lint, typecheck, generated schemas up to date, `sheetsmith check` of `fixtures/content/`, logic tests | the agent loop, before every push |
 | `just check` | `verify` plus the render tests | before a PR is done; CI on every pull request and on `main` |
 | `just format` | Prettier on code, JSON and YAML | after editing |
-| `just schema` | regenerates `schema/*.json` from the zod schemas (`verify` fails while they differ, and on a `$defs` entry without a name of its own) | after changing a schema |
+| `just schema` | regenerates `schema/*.json` and the [field reference](user/fields.md) from the zod schemas (`verify` fails while one differs, on a `$defs` entry without a name of its own, and on a key the reference cannot describe) | after changing a schema or a description |
 
 ## Layers
 

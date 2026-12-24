@@ -53,13 +53,13 @@ const gridHeight = (what: string) =>
   z
     .union([ruledHeight, fill])
     .describe(
-      `${what}: its height as a length such as 40mm, rounded down to whole cells of the theme's grid (at least one), or fill to reach the bottom margin.`,
+      `${what}: its height as a length such as 40mm, at most ${MAX_HEIGHT}mm, rounded down to whole cells of the theme's grid (at least one), or fill to reach the bottom margin.`,
     );
 export const dotsHeight = gridHeight("A dotted area");
 export const squaresHeight = gridHeight("A squared area");
 
 export const graphHeight = ruledHeight.describe(
-  "A squared grid with two axes to plot on: its height as a length such as 80mm, rounded down to whole cells of the theme's grid (at least two). It is never split across pages and cannot be fill.",
+  `A squared grid with two axes to plot on: its height as a length such as 80mm, at most ${MAX_HEIGHT}mm, rounded down to whole cells of the theme's grid (at least two). It is never split across pages and cannot be fill.`,
 );
 
 export const codeRows = z

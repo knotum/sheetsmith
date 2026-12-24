@@ -11,6 +11,8 @@
  * `reused: "ref"` is not used: it extracts every repeated schema under a counter (`__schema12`) that renumbers with
  * any change. Both commands fail on such a name, which zod also writes for a recursive schema without an id, and on
  * one name that two files define differently: a name means one schema in every file.
+ *
+ * Both commands also cover the field reference for authors, `docs/user/fields.md` (`field-reference.ts`).
  */
 import { readFileSync, writeFileSync } from "node:fs";
 import { isDeepStrictEqual } from "node:util";
@@ -23,6 +25,7 @@ import { irFileSchema } from "../ir/schema.ts";
 import { toolDir } from "../paths.ts";
 import { themeFileSchema } from "../theme/schema.ts";
 import { documentSchema } from "./document.ts";
+import { fieldReference } from "./field-reference.ts";
 
 /**
  * The generated files by name, below `schema/`. `input` describes what an author writes (keys with defaults are
@@ -37,8 +40,6 @@ const SCHEMAS: Readonly<
   "tokens.v1.json": { schema: themeFileSchema, io: "input" },
 };
 
-const schemaDir = path.join(toolDir, "schema");
-
 /** The JSON Schema of every generated file, by name. */
 function jsonSchemas(): Map<string, Record<string, unknown>> {
   return new Map(
@@ -49,14 +50,23 @@ function jsonSchemas(): Map<string, Record<string, unknown>> {
   );
 }
 
-/** The text of every generated file. */
-export function generateSchemas(schemas = jsonSchemas()): Map<string, string> {
-  return new Map(
-    [...schemas].map(([name, json]) => [
-      name,
+/** The text of every generated file, by its path in the repository. */
+function generatedFiles(
+  schemas: Map<string, Record<string, unknown>>,
+): Map<string, string> {
+  return new Map([
+    ...[...schemas].map(([name, json]): [string, string] => [
+      `schema/${name}`,
       `${JSON.stringify(json, null, 2)}\n`,
     ]),
-  );
+    [
+      "docs/user/fields.md",
+      fieldReference(
+        schemas.get("config.v1.json") ?? {},
+        schemas.get("document.v1.json") ?? {},
+      ),
+    ],
+  ]);
 }
 
 /** The definitions that have no name of their own, or whose name two files define differently. */
@@ -94,8 +104,8 @@ function run(check: boolean): number {
     return 1;
   }
   const stale: string[] = [];
-  for (const [name, text] of generateSchemas(schemas)) {
-    const file = path.join(schemaDir, name);
+  for (const [name, text] of generatedFiles(schemas)) {
+    const file = path.join(toolDir, name);
     if (!check) {
       writeFileSync(file, text);
       continue;
@@ -106,7 +116,7 @@ function run(check: boolean): number {
     } catch {
       committed = undefined;
     }
-    if (committed !== text) stale.push(path.relative(toolDir, file));
+    if (committed !== text) stale.push(name);
   }
   if (stale.length > 0) {
     process.stderr.write(

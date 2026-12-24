@@ -64,7 +64,7 @@ export const configSchema = z
       .array(headerField)
       .optional()
       .describe(
-        "The fill-in line on page 1: a list of name, date, class. Without it the theme token header.fields applies.",
+        "The fill-in line on page 1 of write and compact: a list of name, date, class, printed in this order; [] hides the line. Without the key the theme token header.fields applies.",
       ),
     subjects: z
       .record(

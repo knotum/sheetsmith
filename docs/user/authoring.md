@@ -3,6 +3,7 @@
 Start with the [first worksheet](index.md). For a larger
 synthetic example, read [example-1](../../fixtures/content/documents/physics/example-1/document.yaml)
 or its [German counterpart](../../fixtures/content/documents/physics/example-1-de/document.yaml).
+To look up a key, its values and its default, use the [field reference](fields.md).
 
 ## Content root and config
 
@@ -19,15 +20,19 @@ its subject folder and a config subject key.
 `theme`, `lang`, `paper`, `license`, `header_fields`, `suffixes` and `publish`.
 The default theme is `default` ([make your own](themes.md)), language is `en`, and paper is `a4`.
 `publish` is reserved for the publishing workflow; it does not limit `build`.
-See the [config schema](../../schema/config.v1.json) for all keys and defaults.
+`header_fields` sets the fill-in line on page 1 of `write` and `compact`: a list of
+`name`, `date` and `class`, printed in the order you write. `header_fields: []` hides
+the line. A document's list replaces the config's; without either, the theme decides.
+See the [config fields](fields.md#config) for all keys and defaults, and for those a
+document can override.
 Unknown keys are errors, including in nested objects.
 
 ## Documents, problems and parts
 
 Every document needs `schema: 1`, `kind: worksheet`, `title`, `subject`, `level`,
 `topic`, and either `problems` or `items`. Use `level: { from: 9 }`, a range such as
-`{ from: 9, to: 10 }`, or `uni`. Optional metadata and defaults are described in the
-[document schema](../../schema/document.v1.json).
+`{ from: 9, to: 10 }`, or `uni`. The [document fields](fields.md#document) list the
+optional metadata and defaults.
 
 Use `problems` for numbered problems. Each has an `id` and `items`, with optional
 `title`, `source` and `given`. Use top-level `items` for a single problem without
@@ -60,7 +65,8 @@ For editor completion, add a comment with the relative path to the schema:
 | `{ table: { head: [Time, Distance], rows: 3 } }` | [A table to fill in](#tables-to-fill-in) |
 | `choices`, `truefalse` | [Boxes to tick](#choices-and-truefalse-statements) |
 
-A field can have a `label`; multiple fields use a list. Lengths use `mm` or `cm`.
+The [work field reference](fields.md#work-field) shows which option belongs to which
+field. Every field can have a `label`; multiple fields use a list. Lengths use `mm` or `cm`.
 Labels are bold, above the area or on the first writing line; a label wider than half
 the column moves above the lines. Only `write` prints writing space and its labels;
 boxes to tick and tables are also in `compact` and `solution`.
