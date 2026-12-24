@@ -133,6 +133,8 @@ The content root is the nearest ancestor of the working directory that contains 
 slug, unique in the content root, and the subject folder must equal the document's `subject`. Unknown config keys
 are errors.
 
+<!-- x-release-please-start-version -->
+
 ```yaml
 # tool: the exact tool version; a mismatch is an error (the single source of the pin)
 tool: 0.1.0
@@ -150,6 +152,8 @@ subjects:
 # suffixes: one per variant, each different
 suffixes: { write: '', compact: -compact, solution: -solution, key: -key }
 ```
+
+<!-- x-release-please-end -->
 
 The config follows the same YAML conventions as a document (_YAML conventions_), so a comment sits on its own line.
 

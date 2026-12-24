@@ -44,11 +44,13 @@ jobs:
           token: ${{ steps.app-token.outputs.token }}
 
   # The documentation site verifies the tag and the commit at GitHub itself and opens a pull request there.
-  # If this job fails, start the workflow "Pin product release" in knotum/docs by hand with the same values.
+  # The job also runs when release-please failed after it had created the release: a rerun finds nothing to release
+  # and would never send the notice. If this job fails, rerun it, or start the workflow "Pin product release" in
+  # knotum/docs by hand with the same values.
   notify-docs:
     name: Notify the documentation site
     needs: release-please
-    if: needs.release-please.outputs.release_created == 'true'
+    if: ${{ !cancelled() && needs.release-please.outputs.release_created == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
 
