@@ -120,20 +120,25 @@ export async function buildContent(
 ): Promise<BuildReport> {
   const report = normaliseContent(options);
   const { root, config } = report;
+  const theme = config && contentTheme(root, config);
+  const notes = theme?.ok === true ? theme.value.notes : [];
   // A build that renders nothing for a document leaves nothing of an earlier build for it either.
-  if (report.diagnostics.length > 0 || config === undefined) {
+  if (
+    report.diagnostics.length > 0 ||
+    config === undefined ||
+    theme === undefined
+  ) {
     for (const { slug } of report.documents) {
       removeIr(root, slug);
       removeRendered(root, slug);
     }
-    return { root, outputs: [], diagnostics: report.diagnostics, notes: [] };
+    return { root, outputs: [], diagnostics: report.diagnostics, notes };
   }
   for (const ir of report.irs) writeIr(root, ir);
 
-  const theme = contentTheme(root, config);
   if (!theme.ok) {
     for (const { slug } of report.documents) removeRendered(root, slug);
-    return { root, outputs: [], diagnostics: theme.diagnostics, notes: [] };
+    return { root, outputs: [], diagnostics: theme.diagnostics, notes };
   }
   stageShared(root, theme.value);
   const fonts = fontCheck(root, theme.value);
@@ -168,7 +173,7 @@ export async function buildContent(
     outputs.push(...rendered.outputs);
     diagnostics.push(...rendered.diagnostics);
   }
-  return { root, outputs, diagnostics, notes: theme.value.notes };
+  return { root, outputs, diagnostics, notes };
 }
 
 interface RenderOptions {

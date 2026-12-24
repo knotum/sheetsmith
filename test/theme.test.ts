@@ -170,6 +170,18 @@ it.each([
     expected: ["theme/extends-cycle school 1:14"],
   },
   {
+    name: "does not say what it extends",
+    files: { school: `{ "color": { "line": "#000000" } }` },
+    expected: ["theme/missing-field school 1:1"],
+  },
+  {
+    name: "sets a key twice",
+    files: {
+      school: `{ "extends": "default", "color": { "text": "#000000" }, "color": { "line": "#ffffff" } }`,
+    },
+    expected: ["theme/syntax school 1:57"],
+  },
+  {
     name: "inherits an unknown key",
     files: {
       school: `{ "extends": "../base" }`,
@@ -196,7 +208,7 @@ it.each([
     name: "does not print safely",
     files: {
       school: `{ "extends": "../base",
-"color": { "line": "#9a9999", "field-line": "#999999" },
+"color": { "line": "#9a9999", "field-line": "#999999", "text": "#ffffff" },
 "stroke": { "rule": "0.14mm", "field": "0.4pt" },
 "size": { "body": "9.9pt" } }`,
       base: `{ "extends": "default", "size": { "small": "6.99pt", "label": "7pt" } }`,
@@ -204,6 +216,7 @@ it.each([
     expected: [
       "theme/print-safety base 1:44",
       "theme/print-safety school 2:20",
+      "theme/print-safety school 2:64",
       "theme/print-safety school 3:21",
       "theme/print-safety school 4:19",
     ],
@@ -220,7 +233,7 @@ it.each([
   ).toEqual(expected);
 });
 
-it("a finding the theme allows is a note, in valid JSON and as a line, and exits with 0", () => {
+it("a finding the theme allows is a note, in valid JSON and as a line, and exits with 0", async () => {
   const root = contentRoot({
     school: `{ "extends": "../base", "color": { "line": "#c0c0c0" } }`,
     base: `{ "extends": "default", "lint": { "allow": ["color.line"] } }`,
@@ -247,4 +260,16 @@ it("a finding the theme allows is a note, in valid JSON and as a line, and exits
   } finally {
     stdout.mockRestore();
   }
+
+  // Also beside the errors of a document, for which a build stops before it renders anything.
+  const folder = path.join(root, "documents", "physics", "broken");
+  mkdirSync(folder, { recursive: true });
+  writeFileSync(path.join(folder, "document.yaml"), "schema: 1\n");
+  const built = await buildContent({
+    cwd: root,
+    variants: ["write"],
+    png: false,
+  });
+  expect(built.diagnostics).not.toEqual([]);
+  expect(built.notes).toMatchObject([{ code: "theme/print-safety" }]);
 });

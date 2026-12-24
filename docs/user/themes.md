@@ -34,6 +34,8 @@ directory of the theme that says it. The other theme may extend a third.
 
 - Maps merge key by key. A list, such as `figure-series`, or a `null` replaces the
   inherited one.
+- A bare name means a built-in theme. For one beside this one, write `../base`, not `base`.
+- Setting a key twice in the same map fails with `theme/syntax`.
 - With `"extends": null` a theme stands alone and must set every token.
 - A theme inside the content folder can extend by path only themes inside it.
 - A chain that comes back to itself fails with `theme/extends-cycle`; a missing
@@ -42,7 +44,8 @@ directory of the theme that says it. The other theme may extend a third.
 Fonts are TTF or OTF files in the theme's `fonts/`. The fonts of every extended theme
 stay available. If two themes ship the same family, the nearest one wins style by
 style, so supply all the weights and italics you use: a missing bold would come from
-the other theme's files. `assets/` is not inherited; no token uses it yet.
+the other theme's files. This holds for the math font too: a file without an OpenType
+MATH table that hides the inherited one fails with `render/missing-font`. `assets/` is not inherited; no token uses it yet.
 
 ## Print safety
 
@@ -51,7 +54,7 @@ Pale lines vanish on a copier. `check` and `build` therefore refuse a theme with
 
 | Tokens | Minimum |
 | --- | --- |
-| `color.text-muted`, `color.line`, `color.field-line`, `figure.grid`, `highlight.color` | Blackness 0.40, as `#999999` has |
+| `color.text`, `color.text-muted`, `color.line`, `color.field-line`, `figure.grid`, `highlight.color` | Blackness 0.40, as `#999999` has |
 | `stroke.*`, `figure.stroke` | 0.4 pt |
 | `size.body` | 10 pt |
 | Other `size.*` lengths, `figure.font-size` | 7 pt |

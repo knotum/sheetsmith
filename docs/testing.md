@@ -46,9 +46,10 @@ What the tests guard, on which layer, and how to run them. The rules for adding 
     **Inheritance and print safety** (same file, lab slice C3): small themes in a temporary content root. One row holds
     a chain of three themes to its merged tokens, font directories and the place of an inherited token; one row per
     refusal gives the theme, line and column of a missing parent, one outside the content root through a symbolic link,
-    a cycle, a theme that extends itself through a link, an inherited `__proto__` key, a grid below 1 mm, an unknown
+    a cycle, a theme that extends itself through a link, one without `extends`, a key set twice, an inherited `__proto__` key, a grid below 1 mm, an unknown
     `lint.allow` entry and one value just below the minimum of each print rule. An allowed finding is a note in
-    `check`'s JSON and text, with exit code 0.
+    `check`'s JSON and text, with exit code 0,
+    and `build` keeps it beside a document's errors.
 
   The expect line may also sit in a `.yml` file (`config/missing-document` points at a misspelt `document.yml`).
   Tables and notes (slice B4) have one fixture per rule of their keys: a row with another number of entries
@@ -267,7 +268,8 @@ What the tests guard, on which layer, and how to run them. The rules for adding 
     `tokens.json` and leaves no PDF. A math font Typst cannot use is caught before Typst runs, by `sheetsmith check` too:
     `src/render/math.test.ts` (logic layer) has one row per case on the default theme's real font files - Libertinus
     Math passes, Source Sans 3 has no MATH table, an unknown family is not in `fonts/` - each `render/missing-font` at
-    the `font.math` token. `render/missing-package` (mitex not vendored) has no test: the repository always holds
+    the `font.math` token. Four more rows put a temporary copy of the math font without its MATH table before the real
+    one: a regular or medium copy hides it, as in Typst, a bold or italic one does not. `render/missing-package` (mitex not vendored) has no test: the repository always holds
     mitex. `fixtures/render/refused/` holds `oversize`, a part whose prompt with its first
     field is taller than a page (`layout/oversize` at the part in `write`, which leaves no PDF, while its other
     variants build), `widegap`, a text gap and a math gap 300 mm wide (`layout/oversize` at the prompt in `write`

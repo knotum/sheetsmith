@@ -1,5 +1,5 @@
 /**
- * The print-safety lint (spec: _Theme_, "Print safety"; docs/specs/lab.md, L-09): greys that a copier would lose,
+ * The print-safety lint (spec: _Theme_, "Print safety"; docs/specs/lab.md, L-09): text and lines too pale for a copier,
  * strokes too thin for a printer and text too small to read. It runs on the merged tokens whenever a theme is loaded.
  *
  * Values are compared unrounded, with room only for floating-point error, so a value just below its minimum fails.
@@ -17,6 +17,7 @@ const TEXT = { rule: "length", minimum: 7 } as const;
 
 /** Every linted token, by its path. */
 const RULES = {
+  "color.text": BLACKNESS,
   "color.text-muted": BLACKNESS,
   "color.line": BLACKNESS,
   "color.field-line": BLACKNESS,

@@ -6,15 +6,15 @@
  *
  * - `render/missing-package`: mitex is not in the tool's `vendor/`. Reported at the document's first formula, since
  *   a document without formulas never needs it and still builds.
- * - `render/missing-font`: the theme's `font.math` family is not in its `fonts/`, or the file has no OpenType `MATH`
- *   table. Reported at that token in the theme's `tokens.json`, once per check or build, by the font check that
+ * - `render/missing-font`: the theme's `font.math` family is not in its `fonts/`, or the file Typst takes for it, which
+ *   may hide one of an extended theme, has no OpenType `MATH` table. Reported at that token in the theme's `tokens.json`, once per check or build, by the font check that
  *   `sheetsmith check` runs too (`fonts.ts`).
  */
 import type { Diagnostic, SourceLocation } from "../errors.ts";
 import type { Ir } from "../ir/schema.ts";
 import { walkIr } from "../ir/walk.ts";
 import type { Path } from "../schema/validate.ts";
-import { fontFaces, type FontFace } from "../theme/fonts.ts";
+import { fontFaces, formulaFace, type FontFace } from "../theme/fonts.ts";
 import type { Theme } from "../theme/load.ts";
 import { importSpec, isVendored, MITEX, vendoredDir } from "./packages.ts";
 
@@ -58,17 +58,15 @@ export function mathFontDiagnostic(
   faces: readonly FontFace[] = theme.fontDirs.flatMap(fontFaces),
 ): Diagnostic | undefined {
   const family = theme.tokens.font.math;
-  const named = faces.filter(({ families }) =>
-    families.some((name) => name.toLowerCase() === family.toLowerCase()),
-  );
-  if (named.some(({ math }) => math)) return undefined;
+  const face = formulaFace(faces, family);
+  if (face?.math === true) return undefined;
   return {
     code: "render/missing-font",
     message:
-      named.length === 0
+      face === undefined
         ? `the math font "${family}" of the token font.math is not in the theme's fonts/`
-        : `the math font "${family}" of the token font.math has no OpenType MATH table, so it cannot set formulas`,
-    hint: "Typst sets formulas only with a font that has an OpenType MATH table, and uses only the fonts in the theme's fonts/: add the files of such a font there (TTF or OTF), or name one that is there.",
+        : `the math font "${family}" of the token font.math has no OpenType MATH table in ${face.file}, so it cannot set formulas`,
+    hint: "Typst sets formulas only with a font that has an OpenType MATH table, and uses only the fonts in the theme's fonts/: add the files of such a font there (TTF or OTF), or name one that is there. A file of the same family in a nearer theme can hide an inherited one.",
     location: theme.locate(["font", "math"]),
   };
 }

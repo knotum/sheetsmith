@@ -6,8 +6,8 @@
       "anyOf": [
         {
           "type": "string",
-          "minLength": 1,
-          "description": "The theme this one extends: a built-in name such as default, or the path of a theme directory relative to this one, such as ../base."
+          "pattern": "^(?![/\\\\]|[A-Za-z]:).",
+          "description": "The theme this one extends: a built-in name such as default, or the path of a theme directory relative to this one, such as ../base; null for a theme that sets every token itself."
         },
         {
           "type": "null"
@@ -434,6 +434,7 @@
           "items": {
             "type": "string",
             "enum": [
+              "color.text",
               "color.text-muted",
               "color.line",
               "color.field-line",

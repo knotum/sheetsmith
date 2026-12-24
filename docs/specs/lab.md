@@ -36,7 +36,7 @@ theme functions, header bar, logo and accent mark, theme assets, C4 reference pa
 | L-06 | **`fill` where it has a meaning.** On `lines`, `box`, `dots` and `squares`, only in `write`. A part inside a `side` block refuses it (`schema/misplaced-fill`): the block is one unbreakable unit. Fields without a size take none. |
 | L-07 | **Page report.** `build/<slug>/pages.json` is `{ paper, variants: { <variant>: { pages, max?, built } } }` for every variant laid out in the run, also one that then failed. `built` is `true` only when the run wrote the variant's PDF and every PNG asked for; it is `false` for a variant over budget, with an oversize unit or refused by the compile. Each PDF line on stdout ends with its page count. |
 | L-08 | **`extends`.** `null`, a built-in name (`^[a-z0-9_-]+$`) or a path relative to the directory of the `tokens.json` that names it. A theme that extends may omit any token; the theme at the end of the chain is complete. A path is never absolute, and from a theme inside the content root it leads, links followed, to a theme inside it. Cycles are found by real path. |
-| L-09 | **Print lint** runs when a theme is loaded, so in `check` and `build`. Blackness is compared unrounded, with room only for floating-point error (10⁻¹²): `#999999`, exactly 0.40, passes, `#9a9999` (0.399) fails. Lengths compare in points the same way. Apart from the lint, and not to be allowed, `field.grid` and `field.line-pitch` are at least 1 mm (`theme/wrong-type`): a tiny pitch would draw lines without end. |
+| L-09 | **Print lint** runs when a theme is loaded, so in `check` and `build`. Blackness is compared unrounded, with room only for floating-point error (10⁻¹²): `#999999`, exactly 0.40, passes, `#9a9999` (0.399) fails. Lengths compare in points the same way. **Departure from core:** `color.text` is held to the same blackness, so white text on white paper fails; `lint.allow` accepts it like any other. Apart from the lint, and not to be allowed, `field.grid` and `field.line-pitch` are at least 1 mm (`theme/wrong-type`): a tiny pitch would draw lines without end. |
 | L-10 | **Letter** stays a build input (config `paper`, `--paper`), never a token or document field. |
 | L-11 | **True/false in the key** (C1b) lists the locale's words in statement order, not "correct texts only": no text marks a statement as false. |
 | L-12 | **Column widths** are checked as the local branch `column-oversize` does it, taken over ahead of C1a: see [Words wider than their column](#words-wider-than-their-column). |
@@ -144,7 +144,7 @@ Order: C1a → C2 → C3 → C1b. C3 shares no file with the others. Shared file
 - _Rules:_
   - `theme/not-found` at an `extends` that names no theme; `theme/extends-cycle` at the `extends` that closes a cycle.
     A schema or lint error names the file, line and column of the theme that set the value.
-  - `theme/print-safety`: blackness below 0.40 for `color.text-muted`, `color.line`, `color.field-line`,
+  - `theme/print-safety`: blackness below 0.40 for `color.text` (L-09), `color.text-muted`, `color.line`, `color.field-line`,
     `figure.grid`, `highlight.color`; a stroke (`stroke.*`, `figure.stroke`) below 0.4 pt; `size.body` below 10 pt;
     any other `size.*` length or `figure.font-size` below 7 pt. The message gives the value and the minimum.
   - `lint.allow` lists token paths (`color.line`). A listed finding is skipped and printed as a `note:` line, in

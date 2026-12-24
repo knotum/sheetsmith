@@ -147,7 +147,7 @@ function loadChain(
       return failed({
         code: "theme/not-found",
         message: `there is no theme "${name}": ${file} ${problem}`,
-        hint: `A theme is a built-in name (${builtInThemes().join(", ")}) or the path of a directory with ${TOKENS_FILE}, relative to ${links.length === 0 ? "the content root" : "the directory of the theme that extends it"}.`,
+        hint: `A theme is a built-in name (${builtInThemes().join(", ")}) or the path of a directory with ${TOKENS_FILE}, relative to ${links.length === 0 ? "the content root" : `the directory of the theme that extends it${builtIn ? `: "../${name}" is the theme beside it` : ""}`}.`,
         location: at,
       });
     }
@@ -251,8 +251,24 @@ function loadTokensFile(
     });
   }
   const document = parseDocument(source, { version: "1.2" });
+  // JSON.parse keeps the last of two equal keys without a word, so a token would be lost.
+  const repeated = document.errors.filter(
+    ({ code }) => code === "DUPLICATE_KEY",
+  );
+  if (repeated.length > 0) {
+    return {
+      ok: false,
+      diagnostics: repeated.map(({ pos: [offset] }) => ({
+        code: "theme/syntax",
+        message: `${TOKENS_FILE} sets this key a second time in the same map`,
+        hint: "Merge the two into one: only the last would count.",
+        location: locate(offset),
+      })),
+    };
+  }
   const yaml: YamlFile = { file, source, document, locate };
-  const extending = isMap(json) && (json.extends ?? null) !== null;
+  // Without `extends`, that one key is reported rather than every token a complete theme would need.
+  const extending = isMap(json) && json.extends !== null;
   const tokens: Validated<Layer> = validate(
     extending ? extendingSchema : tokensSchema,
     yaml,

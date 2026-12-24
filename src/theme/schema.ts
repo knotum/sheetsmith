@@ -11,7 +11,6 @@
  * Tokens that only phase C draws (a header bar, a logo, a name and tagline in the header, the title's accent mark)
  * accept only their "off" value for now, so a theme cannot set something the renderer would silently leave out.
  */
-import path from "node:path";
 import { z } from "zod";
 
 import { phraseKeys } from "../locale/schema.ts";
@@ -201,14 +200,12 @@ export const tokensSchema = z
   })
   .describe("The design tokens of a Sheetsmith theme.");
 
+/** A built-in name or a relative path; an absolute one, also of Windows, would tie the theme to one computer. */
 const parent = z
   .string()
-  .min(1)
-  .refine((name) => !path.isAbsolute(name), {
-    error: "a theme extends another by name or by relative path",
-  })
+  .regex(/^(?![/\\]|[A-Za-z]:)./)
   .describe(
-    "The theme this one extends: a built-in name such as default, or the path of a theme directory relative to this one, such as ../base.",
+    "The theme this one extends: a built-in name such as default, or the path of a theme directory relative to this one, such as ../base; null for a theme that sets every token itself.",
   );
 
 /** `schema` with every key optional, also in the maps it holds; a list or a value stays whole. */
