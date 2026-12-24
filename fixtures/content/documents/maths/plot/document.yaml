@@ -10,8 +10,8 @@ license: MIT
 header_fields: [name, class, date]
 max_pages: { write: 2, compact: 1 }
 lead: |
-  Ein ausgedachtes Modell beschreibt die Temperatur an einem Wintertag. Du zeichnest den Graphen
-  der Funktion, deutest ihn und prüfst sie mit Python.
+  Ein ausgedachtes Modell beschreibt die Temperatur an einem Wintertag. Du zeichnest den Graphen,
+  deutest die Funktionsgleichung und prüfst die Funktion mit Python.
 given:
   - label: Funktion
     value: |
@@ -43,7 +43,7 @@ items:
         Bei $(2 \mid 0)$ schneidet sie die $x$-Achse.
       result: |
         Strecke von $(-6 \mid -4)$ bis $(6 \mid 2)$; Nullstelle bei $(2 \mid 0)$.
-  - break: [write]
+  - break: [write, solution]
   - part:
       id: meaning
       prompt: |
