@@ -109,6 +109,8 @@ const columnMarker = z.strictObject({
 });
 
 const layoutReportSchema = z.strictObject({
+  /** How many pages the variant has. */
+  pages: z.int().min(1),
   /** The bottom and right edges of the text area, from the top and the left of the page, in points. */
   area: z.strictObject({ bottom: z.number(), right: z.number() }),
   units: z.array(marker),

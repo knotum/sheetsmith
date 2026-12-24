@@ -255,6 +255,7 @@ class IrBuilder {
     return {
       ...without(document, [
         "schema",
+        "max_pages",
         "problems",
         "lang",
         "license",

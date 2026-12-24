@@ -205,6 +205,33 @@
       },
       "additionalProperties": {}
     },
+    "max_pages": {
+      "type": "object",
+      "properties": {
+        "write": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "compact": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "solution": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "key": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        }
+      },
+      "additionalProperties": false,
+      "description": "The most pages a variant may have, each a whole number of at least 1: { write: 2, compact: 1 }. The build of a variant with more pages fails."
+    },
     "problems": {
       "description": "Numbered problems, each { id, items }. Use either problems or items.",
       "minItems": 1,

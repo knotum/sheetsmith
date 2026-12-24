@@ -13,11 +13,12 @@
  * formulas lack the vendored mitex or the theme's math font (`render/missing-package`, `math.ts`;
  * `render/missing-font`, `fonts.ts`), whose figures Typst cannot read (`render/figure-file`, `figures.ts`) or name a
  * font family the theme does not have (`render/missing-font`, `fonts.ts`), whose render makes Typst warn
- * (`typst/warning`) or that has a unit taller than a page or a gap wider than the text column (`layout/oversize`),
- * fails on its own, and the other documents still build. Any other check error or a broken theme stops the build
- * before anything is rendered. A variant whose render failed leaves no PDF behind, and a document that is not
- * rendered at all (a check error, a broken theme, `render/not-implemented`) keeps no staged file, PDF or PNG of an
- * earlier build.
+ * (`typst/warning`), that has a unit taller than a page or a gap wider than the text column (`layout/oversize`) or
+ * more pages than its budget (`layout/page-budget`, `pages.ts`), fails on its own, and the other documents still
+ * build. Any other check error or a broken theme stops the build before anything is rendered. A variant whose render
+ * failed leaves no PDF behind, and a document that is not rendered at all (a check error, a broken theme,
+ * `render/not-implemented`) keeps no staged file, PDF, PNG or page report of an earlier build. The page report,
+ * `build/<slug>/pages.json`, lists every variant this build laid out, also one that failed.
  */
 import { readdirSync, rmSync } from "node:fs";
 import path from "node:path";
@@ -29,6 +30,7 @@ import type { Ir } from "../ir/schema.ts";
 import { buildDir, removeIr, writeIr } from "../ir/write.ts";
 import { toolPaths } from "../paths.ts";
 import { placeIn, type Path } from "../schema/validate.ts";
+import type { PageBudget } from "../schema/document.ts";
 import type { Variant } from "../schema/shared.ts";
 import type { Theme } from "../theme/load.ts";
 import { typstDiagnostics } from "./diagnostics.ts";
@@ -44,6 +46,12 @@ import {
 import { probeFigures, stageFigures } from "./figures.ts";
 import { fontCheck } from "./fonts.ts";
 import { mathPackageDiagnostic } from "./math.ts";
+import {
+  budgetDiagnostics,
+  removePageReport,
+  variantPages,
+  writePageReport,
+} from "./pages.ts";
 import { revisionOf, type Revision } from "./revision.ts";
 import {
   packagesDir,
@@ -163,6 +171,7 @@ export async function buildContent(
       png: options.png,
       pdfStandard: options.pdfStandard ?? defaultPdfStandard,
       suffixes: config.suffixes,
+      budget: report.budgets.get(ir.slug),
       revision: revisionOf(path.dirname(entry.file)),
       locate,
     });
@@ -178,6 +187,8 @@ interface RenderOptions {
   readonly png: boolean;
   readonly pdfStandard: PdfStandard;
   readonly suffixes: Config["suffixes"];
+  /** The document's `max_pages`, if it sets one. */
+  readonly budget: PageBudget | undefined;
   readonly revision: Revision | undefined;
   /** Places a path of the document file. */
   readonly locate: (at: Path) => SourceLocation;
@@ -190,6 +201,7 @@ async function renderDocument(
   theme: Theme,
   options: RenderOptions,
 ): Promise<{ outputs: BuildOutput[]; diagnostics: Diagnostic[] }> {
+  removePageReport(root, ir.slug);
   const staged = stageDocument(root, ir, theme);
   const dir = buildDir(root, ir.slug);
   // Exactly the flags of the render pipeline, step 3: root, packages, the theme's fonts only, the stamp's
@@ -248,7 +260,9 @@ async function renderDocument(
       const found = typstDiagnostics(laidOut, run);
       const layout =
         found.length === 0 ? parseLayoutReport(laidOut.stdout) : undefined;
-      if (layout !== undefined) {
+      const pages =
+        layout && variantPages(layout.pages, variant, options.budget);
+      if (layout !== undefined && pages !== undefined) {
         found.push(
           ...oversizeDiagnostics(
             overflows(layout),
@@ -258,6 +272,7 @@ async function renderDocument(
           ),
           ...wideGapDiagnostics(layout, ir, variant, options.locate),
           ...wideCellDiagnostics(layout, ir, variant, options.locate),
+          ...budgetDiagnostics(pages, variant, options.paper, options.locate),
         );
       }
       if (found.length === 0) {
@@ -296,12 +311,22 @@ async function renderDocument(
       if (found.length > 0 || layout === undefined) {
         rmSync(pdf, { force: true });
         for (const page of pngsNow()) rmSync(page);
-        return { diagnostics: found };
+        return { variant, pages, diagnostics: found };
       }
       return {
+        variant,
+        pages,
         output: { slug: ir.slug, variant, pdf, pngs: pngsNow(), layout },
       };
     }),
+  );
+  writePageReport(
+    root,
+    ir.slug,
+    options.paper,
+    results.flatMap(({ variant, pages }) =>
+      pages === undefined ? [] : [[variant, pages] as const],
+    ),
   );
   return {
     outputs: results.flatMap((result) =>

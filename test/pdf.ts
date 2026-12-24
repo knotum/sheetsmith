@@ -84,6 +84,27 @@ export const pdfText = async (file: string): Promise<string> =>
 export const footerTexts = (file: string, margin: Margin): Promise<string[]> =>
   pageTexts(file, (baseline, bottom) => baseline < bottom + margin.bottom * MM);
 
+/** The width and height of every page of the PDF `file`, in whole points. */
+export async function pageSizes(file: string): Promise<[number, number][]> {
+  const pdf = await getDocumentProxy(new Uint8Array(readFileSync(file)));
+  try {
+    const sizes: [number, number][] = [];
+    for (let number = 1; number <= pdf.numPages; number++) {
+      const { view } = await pdf.getPage(number);
+      const [left, bottom, right, top] = view as [
+        number,
+        number,
+        number,
+        number,
+      ];
+      sizes.push([Math.round(right - left), Math.round(top - bottom)]);
+    }
+    return sizes;
+  } finally {
+    await pdf.loadingTask.destroy();
+  }
+}
+
 /** A run of text as pdf.js reads it: its page (from 1), its start and baseline in points, its width. */
 export interface TextRun {
   readonly page: number;

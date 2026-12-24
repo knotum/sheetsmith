@@ -239,6 +239,11 @@ What the tests guard, on which layer, and how to run them. The rules for adding 
   - **Same input, same bytes** (same file): `ramp` built a second time gives byte-identical PDFs in every variant.
     The PDF's dates come from `--creation-timestamp` (the revision stamp's date), which was checked once by hand in
     the PDF (`/CreationDate`, `xmp:CreateDate`).
+  - **Page counts, budgets and paper** (same file, lab slice C2): every PDF of the fixture content root has as many
+    pages as its layout reports, all A4. `ramp`, built on Letter in a content root of its own with a budget of one page
+    for `write` and `compact`, fails in `write` with `layout/page-budget` at the number and leaves no PDF there; every
+    other page is 612 × 792 pt. `pages.json` holds the counts, also that of `write`, then only `compact` after a build
+    of `compact`, and is gone once the document fails its check.
   - **Nothing silently lost** (same file): `fixtures/render/missing-font/` is a content root whose theme names
     font families its `fonts/` does not hold; its build fails with `typst/warning` at the font token in the theme's
     `tokens.json` and leaves no PDF. A math font Typst cannot use is caught before Typst runs, by `sheetsmith check` too:
@@ -311,6 +316,7 @@ What users rely on, and what costs rights or data when wrong:
 | The PDF shows the document's text in order | Render: tree-equals-PDF |
 | Same input, same bytes | Render: two builds |
 | Nothing silently lost: oversize units, warnings, unknown placeholders, missing fonts fail | Render: fixtures |
+| Page counts, page budgets and paper size match the PDF | Render: PDF pages |
 | A part's prompt never splits from its first field | Render: page position |
 | A part's result stays with the end of its solution | Render: page position |
 | Gap sizes and the gap line pitch | Render: layout markers |

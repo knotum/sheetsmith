@@ -21,7 +21,9 @@ as `build` does. It only reads files and never runs Typst.
 `build` stages inputs beneath the content root's `build/`: the local Typst package,
 `theme.json`, each document's full and student IR, expanded footer and processed
 figures. The package reads staged inputs only and calls `sheet` to render them.
-Each variant is evaluated for layout markers before it is compiled. See
+Each variant is evaluated for layout markers before it is compiled; the same
+evaluation counts its pages for `max_pages` and `pages.json`. `max_pages` is not part
+of the IR: the document loader hands it to the build beside the IR. See
 [the render pipeline](../specs/core.md#render-pipeline) and
 [layout diagnostics](../user/commands.md#layout-errors-and-limits).
 
@@ -89,7 +91,7 @@ identical PDF bytes; the render suite checks this.
 ## Current limits
 
 Only `worksheet` documents and the three CLI commands `setup`, `check` and `build`
-are implemented. Code listings, further work fields, page budgets, theme
+are implemented. Code listings, further work fields, theme
 inheritance and publishing remain planned work. `fill` sizes pass schema checking
 but fail rendering. Long words and formulas wider than their column are not yet
 covered by layout markers. PDF/UA-1 validation with veraPDF and visual review are

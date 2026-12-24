@@ -1,0 +1,73 @@
+/**
+ * Page budgets and the page report (docs/specs/lab.md, slice C2, L-07). The page count of a variant comes from the
+ * layout check's `typst eval` (`layout.ts`), so counting costs no render of its own and needs no PNG.
+ *
+ * `build/<slug>/pages.json` lists the variants the last build laid out, with their page counts and budgets, also one
+ * that then failed: an author over budget sees by how much. The report never outlives its build: it is removed before
+ * a document renders and with the document's other output (`removeRendered`).
+ */
+import { rmSync, writeFileSync } from "node:fs";
+import path from "node:path";
+
+import type { Config } from "../config/schema.ts";
+import type { Diagnostic, SourceLocation } from "../errors.ts";
+import { buildDir } from "../ir/write.ts";
+import type { PageBudget } from "../schema/document.ts";
+import type { Variant } from "../schema/shared.ts";
+import type { Path } from "../schema/validate.ts";
+
+type Paper = Config["paper"];
+
+/** A variant as laid out: its page count, and its budget when the document sets one. */
+export interface VariantPages {
+  readonly pages: number;
+  readonly max?: number;
+}
+
+const reportFile = (root: string, slug: string): string =>
+  path.join(buildDir(root, slug), "pages.json");
+
+/** The page count of `variant` with its budget, as the page report lists it. */
+export function variantPages(
+  pages: number,
+  variant: Variant,
+  budget: PageBudget | undefined,
+): VariantPages {
+  const max = budget?.[variant];
+  return max === undefined ? { pages } : { pages, max };
+}
+
+/** `layout/page-budget` for a variant with more pages than its budget, at the budget's value in the document. */
+export function budgetDiagnostics(
+  { pages, max }: VariantPages,
+  variant: Variant,
+  paper: Paper,
+  locate: (at: Path) => SourceLocation,
+): Diagnostic[] {
+  if (max === undefined || pages <= max) return [];
+  return [
+    {
+      code: "layout/page-budget",
+      message: `${variant} has ${pages} pages on ${paper} paper, over its budget of ${max}`,
+      hint: "Shorten the content or its writing space, or raise the variant's number in max_pages.",
+      location: locate(["max_pages", variant]),
+    },
+  ];
+}
+
+/** Writes the page report of the document `slug`; without a variant laid out there is nothing to report. */
+export function writePageReport(
+  root: string,
+  slug: string,
+  paper: Paper,
+  laidOut: readonly (readonly [Variant, VariantPages])[],
+): void {
+  if (laidOut.length === 0) return;
+  const report = { paper, variants: Object.fromEntries(laidOut) };
+  writeFileSync(reportFile(root, slug), `${JSON.stringify(report, null, 2)}\n`);
+}
+
+/** Removes the page report an earlier build left for the document `slug`. */
+export function removePageReport(root: string, slug: string): void {
+  rmSync(reportFile(root, slug), { force: true });
+}

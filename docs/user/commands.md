@@ -56,6 +56,32 @@ to PDF/UA-1, the standard for accessible PDF, and fails the build on what it fin
 Its checks do not replace a full validator. For that, use
 `verapdf --flavour ua1 <pdf>`.
 
+## Page budgets and the page report
+
+`build` prints each PDF with its page count, such as `ramp.pdf (2 pages)`, and writes
+`build/<slug>/pages.json`:
+
+```json
+{
+  "paper": "letter",
+  "variants": {
+    "write": { "pages": 2, "max": 1 },
+    "compact": { "pages": 1 }
+  }
+}
+```
+
+`max` is the variant's number in [`max_pages`](authoring.md#writing-space-and-page-breaks).
+A variant with more pages fails with `layout/page-budget` at that number and leaves no
+PDF or PNG; the other variants still build. Only the variants of the current build are
+checked, on its paper size. A4 and Letter can need different page counts.
+
+The report describes the last build, not every PDF in the folder: it lists each
+variant that build laid out, also one that then failed, while PDFs of variants you did
+not select stay from earlier builds. A variant that Typst could not lay out is missing.
+A document that is not rendered, for example because it fails the check, keeps neither
+report nor PDFs.
+
 ## Variants
 
 | Variant | Shows |

@@ -58,8 +58,13 @@ Only `write` prints writing space and its labels.
 applies to all variants. A part can use `page_break` with a list of variants, except
 inside a side block. Breaks also apply to the key, even when a part has no key entry.
 `fill` is accepted as a field size but currently fails at build time with
-`render/not-implemented`. Code listings, other work fields and `max_pages` are
-not implemented and produce `schema/not-in-this-slice`.
+`render/not-implemented`. Code listings and other work fields are not implemented
+and produce `schema/not-in-this-slice`.
+
+`max_pages: { write: 2, compact: 1 }` sets the most pages a variant may have, each a
+whole number of at least 1. Leave out the variants without a limit. `check` only
+validates the numbers; `build` compares them with the laid-out pages. See
+[page budgets and the page report](commands.md#page-budgets-and-the-page-report).
 
 ## Tables and notes
 

@@ -63,10 +63,15 @@
   ))<sheetsmith-area>
 ]
 
-/// What `typst eval` hands the CLI after layout: the text area's edges, every unit marker with its page and its
-/// distance from the left and the top of the page, every gap marker (gaps.typ: the top left and bottom right corner of
-/// each blank and slot, in document order) and every column marker with its page and position, in points.
+/// The end of the sheet: its page is the page count, as `typst eval` has no context for `counter(page).final()`. After
+/// a weak page break at the end it stays on the page before, so it adds no page (both verified with Typst 0.15.1).
+#let end-marker = [#metadata(none)<sheetsmith-end>]
+
+/// What `typst eval` hands the CLI after layout: the page count, the text area's edges, every unit marker with its page
+/// and its distance from the left and the top of the page, every gap marker (gaps.typ: the top left and bottom right
+/// corner of each blank and slot, in document order) and every column marker with its page and position, in points.
 #let layout-report() = (
+  pages: query(<sheetsmith-end>).first().location().page(),
   area: query(<sheetsmith-area>).first().value,
   units: query(<sheetsmith-unit>).map(marker => (
     ..marker.value,

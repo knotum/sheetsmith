@@ -18,6 +18,7 @@ import { CONFIG_FILE, loadConfig } from "./config/load.ts";
 import { loadDocument, type DocumentContext } from "./document/load.ts";
 import type { Ir } from "./ir/schema.ts";
 import { fontCheck } from "./render/fonts.ts";
+import type { PageBudget } from "./schema/document.ts";
 import { placeIn, type Validated } from "./schema/validate.ts";
 import { loadTheme, type Theme } from "./theme/load.ts";
 
@@ -39,6 +40,8 @@ export interface CheckReport {
   readonly documents: readonly DocumentEntry[];
   /** The IR of every checked document without an error, in the order of `documents`. */
   readonly irs: readonly Ir[];
+  /** The page budgets of the documents in `irs` that set one, by slug. */
+  readonly budgets: ReadonlyMap<string, PageBudget>;
   readonly diagnostics: readonly Diagnostic[];
 }
 
@@ -111,7 +114,14 @@ export function normaliseContent(options: CheckOptions): CheckReport {
     root,
     ...(config.ok ? { config: config.value } : {}),
     documents,
-    irs: loaded.flatMap((result) => (result.ok ? [result.value] : [])),
+    irs: loaded.flatMap((result) => (result.ok ? [result.value.ir] : [])),
+    budgets: new Map(
+      loaded.flatMap((result) =>
+        result.ok && result.value.maxPages !== undefined
+          ? [[result.value.ir.slug, result.value.maxPages] as const]
+          : [],
+      ),
+    ),
     diagnostics: [
       ...(config.ok ? [] : config.diagnostics),
       ...discovered.diagnostics,

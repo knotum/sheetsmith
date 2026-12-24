@@ -77,6 +77,7 @@ import {
   bodyText,
   embeddedFonts,
   footerTexts,
+  pageSizes,
   pdfBytes,
   pdfText,
   textRuns,
@@ -697,6 +698,86 @@ it("two builds of ramp give the same bytes in every variant", async () => {
   expect(again.outputs.map((output) => readFileSync(output.pdf))).toEqual(
     first,
   );
+});
+
+// docs/specs/lab.md, slice C2: the page count is the PDF's, also with a page break at the end of the document.
+it("every PDF has the page count of its layout, on A4", async () => {
+  for (const { pdf, layout } of report.outputs) {
+    const a4 = Array.from({ length: layout.pages }, () => [595, 842]);
+    expect(await pageSizes(pdf), pdf).toEqual(a4);
+  }
+});
+
+// docs/specs/lab.md, slice C2 and Letter: ramp has two pages in write and solution and one in compact and key. Its
+// budget of one page fails write only, whose pages are still in the report; solution has no budget. The report lists
+// the variants of its own build alone, and goes with the PDFs once the document no longer passes the check.
+it("ramp on Letter: a variant over max_pages fails at its number, and pages.json reports this build only", async () => {
+  const content = mkdtempSync(path.join(tmpdir(), "sheetsmith-pages-"));
+  try {
+    cpSync(
+      path.join(root, "sheetsmith.config.yaml"),
+      path.join(content, "sheetsmith.config.yaml"),
+    );
+    const folder = path.join("documents", "physics", "ramp");
+    const file = path.join(content, folder, "document.yaml");
+    cpSync(path.join(root, folder), path.dirname(file), { recursive: true });
+    const source = readFileSync(file, "utf8").replace(
+      "unit: Mechanics",
+      "max_pages: { write: 1, compact: 1 }",
+    );
+    writeFileSync(file, source);
+    const built = path.join(content, "build", "ramp");
+    const pages = () =>
+      JSON.parse(
+        readFileSync(path.join(built, "pages.json"), "utf8"),
+      ) as unknown;
+    const build = (chosen: readonly Variant[]) =>
+      buildContent({
+        cwd: content,
+        variants: chosen,
+        paper: "letter",
+        png: false,
+      });
+
+    const all = await build(variants);
+    expect(all.diagnostics).toMatchObject([
+      {
+        code: "layout/page-budget",
+        message: "write has 2 pages on letter paper, over its budget of 1",
+        location: { file, line: 8, column: 21 },
+      },
+    ]);
+    expect(all.outputs.map(({ variant }) => variant)).toEqual(
+      variants.slice(1),
+    );
+    expect(existsSync(path.join(built, "ramp.pdf"))).toBe(false);
+    expect(pages()).toEqual({
+      paper: "letter",
+      variants: {
+        write: { pages: 2, max: 1 },
+        compact: { pages: 1, max: 1 },
+        solution: { pages: 2 },
+        key: { pages: 1 },
+      },
+    });
+    for (const { pdf, layout } of all.outputs) {
+      const letter = Array.from({ length: layout.pages }, () => [612, 792]);
+      expect(await pageSizes(pdf), pdf).toEqual(letter);
+      expect(layout.area.bottom).toBeCloseTo(792 - margin.bottom * MM);
+    }
+
+    expect((await build(["compact"])).diagnostics).toEqual([]);
+    expect(pages()).toEqual({
+      paper: "letter",
+      variants: { compact: { pages: 1, max: 1 } },
+    });
+
+    writeFileSync(file, source.replace("write: 1", "write: 0"));
+    expect((await build(variants)).outputs).toEqual([]);
+    expect(readdirSync(built)).toEqual([]);
+  } finally {
+    rmSync(content, { recursive: true, force: true });
+  }
 });
 
 // fixtures/render/refused/: oversize, whose part is taller than a page with its first field, widegap, whose gaps are
