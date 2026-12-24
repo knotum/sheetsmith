@@ -505,5 +505,25 @@ footer. In `key` they check results only, not gap answers or correct options.
 Typst warnings fail the build as `typst/warning`; missing theme fonts are reported
 at their font tokens. Failed variants leave no PDF.
 
+### Characters the theme cannot print
+
+An emoji or a letter of another script can be missing from the theme's fonts. `check` does not notice, but
+`build` fails with `typst/error` and names the character, its code point and the font:
+
+```text
+typst/error Typst fails for glyphs, write: the character "🙂" (U+1F642) could not be displayed with the font "Source Code Pro"
+```
+
+Search the worksheet for the character and replace it, or [add a font that has it](themes.md#characters-a-font-lacks).
+The error has no line number, because the character can also come from a figure, the config or the theme.
+
+- An invisible character is shown by its code point only, such as `\u{200d}` in a joined emoji.
+- If an ordinary letter is named, look for a combining mark right after it.
+- With `--pdf-standard none`, Typst does not report missing characters, and the PDF can lack them. Use the default
+  to find them.
+
+If a hint calls an error a bug in Sheetsmith, report it with a minimal made-up example. Never send your worksheet,
+which can hold answers and private details.
+
 See [developer context](../dev/architecture.md) for staging and answer stripping,
 and [Testing](../testing.md) for automated coverage and manual checks.

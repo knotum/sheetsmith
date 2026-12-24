@@ -1,7 +1,7 @@
 # Spec amendment: print details from the first rehearsal
 
-> Status: Experimental, 2026-12-24, second lab run. It applies to the branch `sheetsmith-lab` only and settles three
-> details of the page that the [core spec](core.md) and the [lab amendment](lab.md) leave open. Facts marked
+> Status: Experimental, 2026-12-24, second lab run. It applies to the branch `sheetsmith-lab` only and settles
+> details of printing that the [core spec](core.md) and the [lab amendment](lab.md) leave open. Facts marked
 > (verified) were run with the pinned Typst 0.15.1.
 
 A tutor printed a worksheet's solution and found two faults. After a natural page break, the hairline between two
@@ -18,6 +18,7 @@ column in a figure row, ran over the margin or the next caption while the build 
 | P-01 | **The hairline belongs to the problem before it.** It is drawn `space.problem` below that problem's end, on the same page, and left out when that place is below the text area. | A hairline can close a page but never open one, for any content, theme or paper size. | A problem that ends within `space.problem` of the page's foot has no hairline after it; the page break separates the two. A hairline still closes a page when the next problem moves on its own, as before. | `divider` in `typst/src/body.typ` |
 | P-02 | **A result with a formula gets one rule below all of it** when `highlight.underline` is set: `stroke.rule` in `highlight.color`, as wide as the result, clear of fractions. Its words have the weight of its formulas, except where the author writes `**bold**`. | The whole answer is marked without colour. Typst's underline skips formulas, and maths has no bold here, as bold letters are vectors. | `highlight.weight` does not apply to the words of such a result. A result of several lines has one rule below the last, not one per line. | `highlighted-result` in `typst/src/gaps.typ` |
 | P-03 | **A piece wider than the page's column fails the build** with `layout/oversize` at its field, as in table cells and side blocks. It covers the lead, given values, texts, headings, prompts, field labels, solutions, results, notes and the captions of figures, figure rows, tables and code listings, and in the key the results. | Cut-off text is noticed only on paper. | A sheet that used to print with such a piece no longer builds. The check repeats the insets of the body's templates. | The call of `text-widths` in `typst/src/sheet.typ` |
+| P-04 | **A character without a glyph is the author's to fix, not a bug.** The message names it with its code point and font. The code stays `typst/error`, and there is no source position. | The old hint blamed Sheetsmith and asked for the whole worksheet, which holds answers. The hint for real bugs now asks for a minimal made-up example. | Typst gives no position in the worksheet (verified), and the character can also come from a figure, the config or the theme. So the author has to search. The message no longer names the place in Sheetsmith's package. | `MISSING_GLYPH` in `src/render/diagnostics.ts` |
 
 No token, schema, IR or text changes. Results without a formula, gaps and the key look as before.
 
@@ -47,9 +48,11 @@ No token, schema, IR or text changes. Results without a formula, gaps and the ke
 - P-03 does not check the title block, a problem's title and source, the running header and footer, or in the key gap
   answers, table labels and correct options. The key's column is narrower than the solution's, so an answer can fit in
   `solution` and still run over in `key`.
-- The message says "a word, formula, inline code or gap", as Typst does not say which piece it was. A label is reported
-  at its work field, as a gap in it is.
+- The message of P-03 says "a word, formula, inline code or gap", as Typst does not say which piece it was. A label is
+  reported at its work field, as a gap in it is.
 - A change to an inset in the body's templates needs the same change in `typst/src/widths.typ`.
+- For P-04, Typst looks for missing glyphs only while it enforces PDF/UA-1. With `--pdf-standard none` it reports none
+  (verified).
 
 ## Test
 
@@ -61,3 +64,6 @@ in greys, is checked by hand.
 `fixtures/render/refused/documents/physics/widetext` has a piece too wide in each kind of field, and a first problem
 whose long text, formula, list and `line` gaps fit. `test/build.render.test.ts` expects each error at its field in the
 variants that print it, and none in that problem.
+
+`src/render/diagnostics.test.ts` has a row for a character without a glyph and one for an invisible character without a
+named font.

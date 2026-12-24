@@ -55,6 +55,13 @@ style, so supply all the weights and italics you use: a missing bold would come 
 the other theme's files. This holds for the math font too: a file without an OpenType
 MATH table that hides the inherited one fails with `render/missing-font`. `assets/` is not inherited; no token uses it yet.
 
+### Characters a font lacks
+
+If a build names a [character it could not display](commands.md#characters-the-theme-cannot-print), put a font file
+with that character into the theme's `fonts/`. No token has to change: Typst takes a character that the named font
+lacks from any other font there. To use the new font for all text of a kind, name its family in `font.body`,
+`font.heading` or `font.mono`. Only fonts in `fonts/` count, not those installed on your computer.
+
 ## Print safety
 
 Pale lines vanish on a copier. `check` and `build` therefore refuse a theme with

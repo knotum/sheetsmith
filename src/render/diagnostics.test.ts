@@ -33,6 +33,18 @@ it.each([
     "Typst fails for ramp, write: expected expression (at render.typ:3:1)",
   ],
   [
+    "a character without a glyph",
+    `${packageSpec}/src/listing.typ:40:2: error: PDF/UA-1 error: the text \`"🙂"\` could not be displayed with font \`"Source Code Pro"\``,
+    "typst/error",
+    'the character "🙂" (U+1F642) could not be displayed with the font "Source Code Pro"',
+  ],
+  [
+    "an invisible character without a glyph or a known font",
+    'error: PDF/UA-1 error: the text `"\\u{200d}"` could not be displayed',
+    "typst/error",
+    'the character "\\u{200d}" (U+200D) could not be displayed with the theme\'s fonts',
+  ],
+  [
     "a line of an unknown form",
     "something Typst has never printed",
     "typst/warning",
