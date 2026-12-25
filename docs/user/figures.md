@@ -5,25 +5,36 @@ values and points from numbers, without an image, see [plots](plots.md). For an 
 students draw on, see [canvases](authoring.md#canvases-to-draw-on).
 
 Keep image files within the content root, normally in the document's folder or
-its `figures/` subfolder. Such a `figure` needs `src` and `alt`:
+its `figures/` subfolder. For example, put the [pendulum drawing](../../fixtures/content/documents/physics/sketches/figures/pendulum.svg)
+in `figures/` beside `document.yaml`. Add this item under `items`.
 
 ```yaml
-figure:
-  src: figures/pendulum.svg
-  alt: A weight suspended from a fixed point by a string.
-  source: Synthetic illustration
-  license: MIT
+- figure:
+    src: figures/pendulum.svg
+    alt: A bob marked m hangs from a string marked l, pulled a little to the right.
+    source: Drawn for the Sheetsmith fixtures
+    license: MIT
 ```
 
-This is a block fragment, not a complete document. `src` is a relative path to an
-`.svg`, `.png` or `.jpg`. Include `source` and `license`; they may be omitted only
-when a Python file with the same basename sits beside the image. Figure generation
-is not a current CLI command. Keep alt text free of answers: student PDFs include it.
+Each image needs `src` and `alt`. Use a relative path to an `.svg`, `.png` or `.jpg` for
+`src`. Include `source` and `license` unless a Python file with the same basename sits
+beside the image. Sheetsmith does not run that file.
+
+The figure's `source` and `license` record the credit in the source files. To print a
+credit below the picture, put it in `caption` too. A licence in the footer belongs to
+the worksheet. Student PDFs include `alt`, so describe what students can see without
+giving away the answer. Here the starting position is given. Ask which way the bob
+will move when released. Asking which way it was pulled would put the answer in `alt`.
 
 Optional keys are `id`, `caption`, `width` and `styled`. An id makes the figure a
 reference target. Width is a share of the column or a length, at most the column
 width. The default is 0.6, or 1 (the whole column) in a row or side block. Figures
 are centred with their number and caption below.
+
+**Check labels at print size.** In a narrow column a drawing shrinks along with its
+lettering. Compare the smallest label with the text beside it. If the label is hard
+to read, trim empty space in the image or give it a wider column. Use line styles
+or labels as well as colour so the figure still works in greyscale.
 
 ## Rows and side blocks
 

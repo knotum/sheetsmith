@@ -87,10 +87,11 @@ Look at every page in `../my-sheets/build/brueche-addieren/`. When they are righ
 and read the text inside its PDF.
 
 ```sh
-pnpm sheetsmith handout brueche-addieren --root ../my-sheets
+pnpm sheetsmith handout brueche-addieren --root ../my-sheets --png
 pnpm inspect:pdf ../my-sheets/handout/brueche-addieren/brueche-addieren.pdf
 ```
 
+The [review images](docs/user/handout.md#review-images) stay in `build/brueche-addieren/`.
 A later handout gets its own folder, such as `brueche-addieren_2`. Inspect and share the one the command names.
 
 | Keep private | Give to students |
