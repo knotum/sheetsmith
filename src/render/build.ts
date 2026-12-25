@@ -58,6 +58,7 @@ import {
 import { probeFigures, stageFigures } from "./figures.ts";
 import { fontCheck } from "./fonts.ts";
 import { mathPackageDiagnostic } from "./math.ts";
+import { prepareOutputs, previewOf, updateOutputFiles } from "./outputs.ts";
 import {
   budgetDiagnostics,
   fitAdvice,
@@ -302,6 +303,9 @@ async function renderDocument(
   removeOverflow(root, ir.slug);
   const staged = stageDocument(root, ir, theme);
   const dir = buildDir(root, ir.slug);
+  updateOutputFiles(ir.slug, () => {
+    prepareOutputs(dir, ir.slug, options.suffixes, options.variants);
+  });
   // Exactly the flags of the render pipeline, step 3: root, packages, the theme chain's fonts only, the stamp's
   // date as the creation date, and the inputs.
   const common = [
@@ -331,18 +335,18 @@ async function renderDocument(
     options.variants.map(async (variant): Promise<RenderedVariant> => {
       const name = `${ir.slug}${options.suffixes[variant]}`;
       const pdf = path.join(dir, `${name}.pdf`);
-      const pngPattern = new RegExp(`^${escapeRegExp(name)}-\\d+\\.png$`);
       const pngsNow = () =>
         readdirSync(dir)
-          .filter((file) => pngPattern.test(file))
+          .filter((file) => previewOf(name, file))
           .sort()
           .map((file) => path.join(dir, file));
       const removeOutput = () => {
-        for (const png of pngsNow()) rmSync(png);
-        rmSync(pdf, { force: true });
-        removeOverflow(root, ir.slug, variant);
+        updateOutputFiles(ir.slug, () => {
+          for (const png of pngsNow()) rmSync(png);
+          rmSync(pdf, { force: true });
+          removeOverflow(root, ir.slug, variant);
+        });
       };
-      removeOutput();
 
       const args = [
         ...common,
@@ -370,6 +374,7 @@ async function renderDocument(
       let counted: VariantPages | undefined;
       let overBudget: Diagnostic[] = [];
       try {
+        removeOutput();
         // Lay out and check first; compile only what passed.
         const layOut = (...inputs: string[]) =>
           runTypst([
@@ -481,7 +486,7 @@ async function renderDocument(
         return { variant, ...counted, output, diagnostics: [] };
       } catch (error) {
         if (!(error instanceof SheetsmithError)) throw error;
-        removeOutput();
+        if (error.code !== "build/output-names") removeOutput();
         // Non-empty only when Typst died while it measured the overhang or drew the overflow pages.
         return { variant, ...counted, diagnostics: overBudget, stopped: error };
       }
@@ -512,6 +517,3 @@ async function renderDocument(
   );
   return results;
 }
-
-const escapeRegExp = (text: string): string =>
-  text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
