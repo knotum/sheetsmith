@@ -143,7 +143,8 @@ The worked `solution` appears in `pendulum-solution.pdf`, and the short `result`
 - [Developer context](docs/dev/architecture.md): rendering, themes, locales and limitations.
 - [Core specification](docs/specs/core.md): design decisions and planned slices.
 - [Lab amendment](docs/specs/lab.md): status and decisions of this experimental branch.
-- [Lab report](docs/lab-report.md): a record of the first lab run. It does not cover the second.
+- [Tutoring report](docs/tutoring-report.md) with the second run's sample lessons, print checks and remaining limits.
+- [First lab report](docs/lab-report.md) with the earlier decisions and review results.
 
 ## Development
 

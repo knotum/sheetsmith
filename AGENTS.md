@@ -30,9 +30,10 @@ Judge progress by the whole path with a realistic synthetic brief.
 
 - A session request from the maintainer to run the lab makes the coordinator the delegated product maintainer
   for this branch. The coordinator sets priorities and accepts results without prompts for ordinary local work.
-- [Core](docs/specs/core.md), the [lab amendment](docs/specs/lab.md) and the [lab report](docs/lab-report.md)
-  are inputs, not gates. The coordinator may reject, adapt or go beyond phases C and D. "Stop after B6" does not
-  apply. Ordinary reversible spec, format, schema and IR choices are the coordinator's and need no further approval.
+- [Core](docs/specs/core.md), the [lab amendment](docs/specs/lab.md), the [first report](docs/lab-report.md)
+  and the [tutoring report](docs/tutoring-report.md) inform the work. The coordinator may reject, adapt or go
+  beyond phases C and D. "Stop after B6" does not apply. The coordinator can make reversible spec, format,
+  schema and IR choices without further approval.
 - This local-only workflow replaces ordinary push and PR defaults, including those in linked guides. No issue, PR
   or sign-off is needed. Where a guide asks for a PR record, use the lab report.
 - Add each notable decision to the lab amendment with its reason, tradeoff and way back. Keep the record of
@@ -48,18 +49,22 @@ Judge progress by the whole path with a realistic synthetic brief.
    Stop early only when no valuable step is left or every remaining one is blocked.
 
 The coordinator plans and decides, and owns worktree provisioning, installs, signed commits and integration.
-Independent headless Claude processes implement or review when the coordinator directs it. Workers stay within
+Independent headless workers implement or review when the coordinator directs it. Workers stay within
 their brief, report wider ideas and do not start agents. They make no Git or GitHub writes unless explicitly assigned.
 
-- Run workers and reviews quietly inside the coordinator's current Orca session, each as a headless process in its
-  assigned Orca worktree: `claude --print --no-session-persistence --permission-prompts none`. Open no separate
-  user-facing chat or terminal. Workers send no notifications or direct messages; their printed output is the report.
+- Run workers quietly inside the coordinator's current Orca session, each in its assigned worktree. Open no
+  separate user-facing chat or terminal. Workers send no notifications or direct messages. Their printed output
+  is the report. Choose a model permitted by the maintainer for this run.
+  - For local edits or review, use `claude --print --no-session-persistence --permission-prompts none`.
+  - For an independent review or draft, another option is
+    `codex exec --ephemeral --sandbox read-only --no-subagents --no-read-memories --web-search disabled -c 'notify=[]'`.
+    For an editing assignment in an isolated worktree, use `--sandbox workspace-write` from the start.
 - Keep the main session available to the maintainer while workers run. Normal permissions apply, and anything that
   would prompt is denied. If a quiet run cannot start, report it to the coordinator and open no visible session instead.
 - Brief workers with goal, scope, owned files, checks and expected report. Use the [agent work guide][agent-work].
 - Isolate parallel edits in separate worktrees with distinct file ownership. Collect all results on `sheetsmith-lab`.
-- Workers run individual commands from their worktree root and change files with the built-in Edit and Write tools,
-  not bundled shell edits. Documented command forms match the project permission rules, but can still be blocked.
+- Workers run individual commands from their worktree root and change files with built-in editing tools
+  (Edit, Write or apply_patch). Avoid bundled shell edits. Documented commands can still be blocked.
 - For scratch worksheets, use exactly `build/lab/` in the assigned worktree as the
   [content root](docs/user/authoring.md#content-root-and-config). It is ignored by Git. Use synthetic data only, never
   stage it and do not overwrite unrelated work there.

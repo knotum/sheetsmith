@@ -1,0 +1,166 @@
+# Preparing lessons on sheetsmith-lab
+
+Start with the [fractions lesson](user/first-lesson.md), change one task and print a fresh student copy.
+For a new topic, [give an agent the brief](user/agent-guide.md#copy-this-brief). An agent needs a checkout,
+an editor and a way to run the CLI and view pages. Sheetsmith itself runs locally and calls no AI service.
+
+This report covers the second lab run through `e12eae9`, starting after `2e3041a`. The
+[first report](lab-report.md) records the earlier work. The [lab amendment](specs/lab.md#second-lab-run)
+explains each change to [core](specs/core.md) and how to undo it.
+The branch is experimental. The maintainer has not signed off the printed pages.
+
+> [!WARNING]
+> **Before integrating any of this work into `main`, rewrite [AGENTS.md](../AGENTS.md) for normal development.**
+> Compare [.claude/settings.json](../.claude/settings.json) with the version on `main` and restore the usual
+> permissions unless the maintainer accepts each difference. The lab rules cover only this branch and its
+> assigned worktrees.
+
+## Try a lesson
+
+After [setup](../README.md#quickstart), run these from the checkout. Use a fresh folder for this review.
+
+```sh
+pnpm sheetsmith list 'mathematik brüche' --root fixtures/content
+pnpm sheetsmith new maths/brueche-addieren --from fixtures/content/documents/maths/brueche-addieren/document.yaml --root ../my-sheets
+pnpm sheetsmith check brueche-addieren --require-key --root ../my-sheets
+pnpm sheetsmith build brueche-addieren --root ../my-sheets --png
+```
+
+Look at all four pages in `../my-sheets/build/brueche-addieren/`. In d), compare the total walking time
+with the worked fractions and key. To try an edit, change just
+[the last exercise](user/first-lesson.md#change-only-exercise-d) in your copy. Recheck and rebuild,
+then compare the four pages again.
+
+```sh
+pnpm sheetsmith handout brueche-addieren --root ../my-sheets --png
+pnpm inspect:pdf ../my-sheets/handout/brueche-addieren/brueche-addieren.pdf
+```
+
+Use the path that `handout` prints. It creates a new folder for each run and defaults to the writing copy.
+**Only give students the checked PDF in that folder.** The source and build folders hold answers. Read the
+actual [handout](user/handout.md), including its text, alt texts and metadata. The preview images stay in
+the private build folder.
+
+## What I would use in tutoring
+
+| Task | Where to start | What to check |
+| --- | --- | --- |
+| Prepare tomorrow's lesson | [Find a worksheet](user/commands.md#find-a-worksheet) by topic, then [copy it](user/commands.md#copy-a-worksheet) with the figures it needs | The five [German lessons](../README.md#adapt-a-finished-lesson) each suggest a first edit. Check the licence, language and theme of the copy. |
+| Write from a brief | Give each task a stable `id`. Use the [field reference](user/fields.md) and the [build report](user/commands.md#machine-readable-build-report). | Solve every task. A key entry can be incomplete or wrong even when `check --require-key` passes. |
+| Change one exercise | [Watch a worksheet](user/commands.md#rebuild-while-you-edit) while editing the prompt, working space, solution and short result together. | Check the diff. A reference, a shared word bank or a graph can make another part depend on the edit. |
+| Make a copy easy to read | Inherit the [default theme](user/themes.md#start-from-default) and change only a few tokens. | Look at the actual paper size, legibility in greyscale, handwriting space and every page break. |
+| Mark a lesson | Use the key for a quick check and the worked solution for the explanation. | Tables can name answers by row and column. Compare them with the student sheet, especially when labels repeat. |
+
+The most useful additions beyond the original plan were [plots from numbers](user/plots.md), a measured
+[one-page overrun](user/commands.md#how-much-is-too-much) and separate handout folders. They address three
+recurring tasks in the trials. The tutor can move a point, decide how much space to trim and keep yesterday's
+copy when making a correction.
+
+## What the trials showed
+
+All content was synthetic. Separate agents wrote and reviewed the lessons. The two new German briefs
+tested whether authors could write a lesson with just the user guides, README and CLI help. The discount
+and triangle sheets stayed in a local practice folder. The other five lessons are in the checkout.
+
+- **Fractions, year 6.** Replacing d) in the guide changed five lines in one task. The result became
+  1 hour and 35 minutes (1 7/12 hours). The old handout kept its original 3/4-hour task. With a name
+  line, the revised sheet fit on A4. On Letter it was 10.4 mm too tall until the writing spaces were
+  adjusted as in the guide. The command-line and config settings for Letter produced identical PDFs.
+- **Discounts, year 7.** The first input passed the key check. Its writing copy was 40.3 mm too tall.
+  Shorter instructions, two fewer labels and less writing space made all four variants fit in one revision.
+  Another agent changed only c) from a 20% discount on 30 euros to 25% on 36 euros. Only that part changed
+  in the worksheet. The updated worked solution distinguishes the 9 euros saved from the price of 27 euros.
+  A separate theme changed accent and line colours. The previous handout remained byte for byte the same.
+- **Triangle area, year 7.** The author drew a labelled SVG, including the altitude and right angle.
+  The first writing copy exceeded A4 by 43.3 mm. Moving the first task beside the drawing and trimming
+  the image margins left 3.9 mm to lose. One fewer 5 mm row in b) was enough. The drawing and source
+  copied together. All four variants fit on one page each.
+- **The agent guide's spring example.** This was a worked example with the input in the guide.
+  Replaying it caught an outdated description of the printed key. Changing only c) to ask for the force
+  at 7 cm gave 3.5 N. Requesting 120 mm for the calculation exceeded the limit by 23.4 mm.
+  With 95 mm the sheet fit. A reviewer read all 17 pages across the original and the three edits.
+- **Editing while watching.** A misspelt `liens` in place of `lines` cleared the stale student PDF and
+  image. Correcting it restored them. The diagnostic now suggests the intended key in unambiguous cases.
+  Restoring the original line colour restored the earlier output.
+
+The quickstart now gives students a rule for estimating the pendulum period, room for the second
+explanation and a key entry for the first task. The fractions worksheet carries its MIT licence into a
+fresh folder. Reviews corrected the spring energy model, removed a clue from the English instructions,
+made room for a German answer and caught internal math commands in the reading order. A false claim
+for students to challenge and the choices in a word bank still belong on the student sheet.
+
+## Evidence and limits
+
+- `VITEST_MAX_WORKERS=2 mise exec node@22 -- just check` passed. The run covered formatting,
+  lint, types, generated files, 27 documents, 634 logic tests and 170 render tests. No tests failed
+  or were skipped in that run. The build used the pinned Typst 0.15.1. Some local runs also emitted
+  Node's experimental proxy warning. Typst warnings still fail the build.
+- The [leak checks](testing.md#test-contract) cover dedicated examples. Adding a field label's answer
+  to a student label caused three failures. Adding answers to the blank form of equations caused ten.
+  With each probe removed, all 29 leak cases passed. The [amendment](specs/lab.md#second-lab-run)
+  records the probes. The seven trial lessons also passed the stricter key check. Running the same optional
+  check over all 27 fixtures reported 13 parts in six other files. `slopes` illustrates the
+  [missing entry diagnostic](user/commands.md#require-a-complete-answer-key). `rest`, `walk`, `slit`,
+  `ramp` and `sketches` also have parts without a short answer. Review those before teaching from them.
+- A separate local trial used the five German lessons above plus the discount and triangle sheets.
+  Seven calls to `handout` produced 14 student PDFs. Each matched its build, and the 14 teacher PDFs
+  stayed separate. Reviewers checked 34 pages and read all 28 inspection reports. No unintended
+  answers were found in student text, reading order, alt text, properties or XMP. There were no
+  attachments or annotations. This is evidence for these files alone. New sheets still need inspection.
+- In another checkout at the same revision, the exported YAML, SVG, theme and config reproduced all
+  28 PDFs byte for byte. All seven documents and the config used local copies of the schemas for
+  [editor completion](user/authoring.md#editor-completion). Moving to a different commit can change the
+  revision in the footer.
+- The render tests for page breaks and credits are longer than their fixes. They check text and positions
+  on actual pages, including transposed rows, repeated headings, a ten-page document and a refused footer.
+  The CLI cases also have to check which files a failed command leaves behind.
+- Independent review agents inspected 625 of the 652 PNG pages. The coordinator inspected the
+  remaining 27 pages for `slit`, `spring` and `stretch` on A4 with the `_test` theme. The normal build
+  refused five PDFs. To see the affected pages, we raised only their page limits in a disposable copy.
+  The checked-in limits stayed in place.
+
+| Theme | Paper | PDFs within budget | Pages inspected including overflows |
+| --- | --- | ---: | ---: |
+| Default | A4 | 108 of 108 | 159 |
+| Default | Letter | 108 of 108 | 162 |
+| `_test` | A4 | 106 of 108 | 163 |
+| `_test` | Letter | 105 of 108 | 168 |
+
+The wider monospaced test font pushed `lineare-funktionen` in `write` from its two-page limit to three
+pages on A4 and four on Letter. `widerstand` in `compact` needed two pages instead of one on both papers.
+`brueche-addieren` in `write` needed two instead of one on Letter. A theme change calls for another build.
+Layouts and the answer key need separate checks. In particular, the German key leaves less space for
+credits. The [footer](user/themes.md#footer) now tries to fit them before refusing a page that would cut them off.
+
+A short table now moves with its caption. In a separate page-break trial, 14 of 136 ordinary and 6 of 48
+transposed examples split before the change. None of those split afterwards. This can leave extra white
+space. Compared with the earlier review at `f94782a`, the A4 writing copies of both spring pendulum examples
+and the German worked solution grew from two to three pages over the course of the edits.
+
+A separate table can still move away from its instruction. In both themes on the A4 `compact` copy of
+[`stretch`](../fixtures/content/documents/physics/stretch/document.yaml), task 2 a) ends page 2 and its
+table starts page 3. The caption repeats the instruction. I kept this long-table test intact. For a lesson, use
+[a table inside the task](user/authoring.md#tables-to-fill-in) or try a page break on that part and check
+the new layout. In the wide test font, the label “Modell” touches its line on the third solution page of
+`slopes`. It remains legible. Check labels again if you change the fonts.
+
+The one-page limit is a promise to fail if the result is too long. The tool will not silently shorten an
+exercise to make it fit. The same applies to text the [layout checks](specs/print.md#limits) can identify
+as too wide. Look closely at titles, long running headers and keys, which the checks cover only in part.
+
+## What I would do next
+
+1. **Print and teach a lesson.** Allow about half an hour for a first print review, then try it in a real
+   session. Start with `lineare-funktionen` and `widerstand`. Check handwriting space, whether the
+   axes and labels survive a grey copy and whether finding a value in the key saves time.
+2. **Listen to a tagged worksheet.** Allow one to two hours for a first screen reader and PDF/UA review.
+   Check the reading order of a table, a fraction with a blank and a diagram beside a task. The inspection
+   report alone cannot tell how the formula sounds.
+3. **Use that evidence to pick the next change.** If the same print issue recurs, keep a small synthetic
+   example. A focused layout fix and checks on both papers may take half a day or more. These are planning
+   estimates. No physical print, screen reader, external PDF/UA validation or classroom trial took place here.
+
+I would keep publication, a template repository, a migration command and a Python figure library separate.
+The local workflow needs none of them. A public export also needs a decision about which files may leave
+the content root. Today `handout` is an explicit local selection and ignores `publish`. See the
+[remaining scope](specs/lab.md#second-lab-run) for the other differences from phases C and D.

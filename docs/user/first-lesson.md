@@ -97,12 +97,14 @@ header_fields: [name]
 
 `[name, date]` adds the date. The line appears on page 1 of the student copies only.
 
-On A4 the sheet still fits on one page. On Letter, also set `squares` to `15mm` in a) and b)
-and to `25mm` in d).
+On A4 the sheet still fits on one page. For Letter, set `squares` to `15mm` in a) and b)
+and to `25mm` in d). Pass `--paper letter` to both `build` and `handout` for this lesson.
+To use Letter for the whole folder, set `paper: letter` at the top level of
+`../my-sheets/sheetsmith.config.yaml` instead.
 
 ## Keep it on one page
 
-`max_pages` in the lesson allows one page for the student copy. If you set `squares: 60mm` in d),
+`max_pages` in the lesson allows one page for the student copy. On A4, if you set `squares: 60mm` in d),
 the build stops with `layout/page-budget`. Add `--png` to see why:
 
 ```sh
