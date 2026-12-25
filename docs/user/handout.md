@@ -152,7 +152,8 @@ out. Fix the error at the place it names and run the command again.
 The command builds in `build/<slug>/` like `build` with the same variants. It replaces those PDFs
 and `pages.json` there and removes the variants' earlier PNGs. With `--png` it writes new ones, or the
 [pages at the limit](commands.md#see-what-does-not-fit) if only the page budget failed. PDFs and PNGs
-of other variants stay. A failed check removes all of the document's PDFs and PNGs from
+of other variants stay unless you [changed their suffixes](commands.md#build-pdfs).
+A failed check removes all of the document's PDFs and PNGs from
 `build/`, including solutions. Build them again when you need them.
 
 If the command is killed while it copies, an empty folder or a hidden

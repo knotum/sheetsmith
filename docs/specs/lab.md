@@ -238,7 +238,8 @@ Documents stay at `schema: 1`, and no key was renamed or removed. Some worksheet
 
 - **The build now refuses** some figure files (L-29), text too wide for its room (L-48), an introduction that would
   stand alone on a page (L-49), some theme fonts with bold or italic formulas (L-52), a prompt that does not fit
-  on one page with a label kept after it (L-54) and a footer that cannot fit clear of the edge (L-59).
+  on one page with a label kept after it (L-54), a footer that cannot fit clear of the edge (L-59),
+  gap openers in inline code (L-60) and suffixes that differ only by case (L-63).
 - **More pages** can come from the longer key (L-35), short tables that move whole (L-51) and kept labels in `compact`
   and `solution` (L-54). A tight `max_pages` can then fail.
 
@@ -282,6 +283,11 @@ Documents stay at `schema: 1`, and no key was renamed or removed. Some worksheet
 | L-57 | **A problem's source never runs into its title.** A source that leaves the title too little room goes below it. Both wrap between words. See the [guide](../user/authoring.md#documents-problems-and-parts) and [P-08](print.md#decisions). | An ordinary source and a German compound were printed over each other, and the build succeeded. | Page breaks can move, also where the two did not touch. As in L-48, a single word wider than the text area still runs over the margin without an error. | Restore the fixed two columns of `problem-header` in `typst/src/body.typ`. The overlap then returns. |
 | L-58 | **Alt texts in teacher PDFs show a gap's answer in plain braces,** `A(t) = {2t + 4}`. **Departure from core:** the [alt text](core.md#gaps) of a formula with a gap is no longer `tex` as it is. See [B-07](blanks.md#decisions). | It held the internal command `\gapanswer`, which says nothing to a person. | The alt text no longer marks the answer. It is still LaTeX, and how a screen reader speaks it was not tested. | Pass `node.tex` as the alt text again in `typst/src/math.typ`. The IR did not change. |
 | L-59 | **A footer must fit with at least 3 mm to the paper's edge.** The variant and revision move to the side when that makes room for the credits. A footer that still cannot fit fails with `layout/oversize`. See [P-09](print.md#decisions). | The end of an ordinary list of credits disappeared from a key even though the build succeeded. | The revision can move between pages. Even a single line can fail with a small bottom margin. The four arrangements can miss a fit. | Restore the centred grid in `typst/src/frame.typ` and remove the footer marker and diagnostic together. Check the last line by hand again. |
+| L-60 | **Inline code refuses the gap openers of a listing**, including in a solution. See [the text guide](../user/text-math.md#yaml-and-text) and [listings](listings.md#contract). | Formatting a gap as code printed the answer on both student sheets and lost its entry in the key. | `text/gap-in-code` also excludes literal adjacent opening braces in some programs. | Remove the check in the inline scanner and review every code span by hand. |
+| L-61 | **`new` checks the draft name and the spelling of image paths.** See [N-23 and N-24](authoring.md#working-beside-unfinished-drafts). | A new worksheet could fail its first check. A copied figure could still read the original image. | Use another name or fix the path before copying. Ordinary builds can still use the longer path. | Revert the extra checks or revise L-41 to rewrite paths. |
+| L-62 | **A missing source clears identifiable output.** A watch notices an empty folder with the same slug, including its removal. See [W-09](watch.md#decisions). | The last PDF could survive a file rename, and the watch could miss the end of a naming conflict. | A cold lookup cannot infer ownership from a name alone. Damaged staging can leave old files. | Drop the watch history and the missing-folder cleanup. |
+| L-63 | **Output suffixes must differ even ignoring case.** See the [config fields](../user/fields.md#suffixes). | On some systems a student's file could share a name with a solution. | This also refuses such a pair on a case-sensitive disk. Change one suffix. | Restore exact comparison and limit the content root to case-sensitive disks. |
+| L-64 | **A renamed variant loses its old files** when the next build reaches that worksheet, even with another variant selected. See [R-12](build-report.md#decisions). | An old teacher PDF could keep a name reassigned to a student variant. | This needs one private file per built worksheet. A missing record cannot identify old names. | Remove the record and rebuild in a fresh output folder on each change of suffixes. |
 
 **Not part of this branch.** These parts of core stay unbuilt: publishing with its manifest and thumbnails, the
 template repository, `migrate`, the `figures` command and the Python figure library. So do theme functions, the header
@@ -298,3 +304,10 @@ IR (3 failed, 26 passed). With the original code restored, all 29 passed.
 Leak probe for L-58 (B-07), in the same file. Adding `+` and the answer in braces after each slot in `tex_blank`
 (`src/math/gaps.ts`) made it fail and name the math gaps' answers in `write`, `compact` and the student IR (10 failed,
 19 passed). With the original code restored, all 29 passed.
+
+Leak probe for L-60. Adding the answer of a text gap to a code span in the student form made the same
+test name `QXGAPTEXT` in both student PDFs and their IR (3 failed, 26 passed). After restoration all 29 passed.
+
+Leak probe for L-64. In the sentinel fixture only, copying the solution over the writing PDF after rendering
+exposed `QXSOLTEXT` in the text layer and `QXSOLFIGALT` in the bytes. The sentinel and canvas tests failed
+(2 failed, 27 passed). The original renderer was restored byte for byte and all 29 passed.

@@ -120,11 +120,16 @@ below are in the experimental [`specs/lab.md`](specs/lab.md).
     back unchanged from a clean check, an existing config keeps its text and language, and every refusal, and a write
     that fails halfway, leaves the folder as it was. A copy (`--from`) has the original's bytes and every image it
     names, also a canvas and one in a solution, and a changed licence is noted, never written.
+    An image path that needs the original slug fails only for a copy. A matching draft blocks creation.
   - **Command help** (`test/help.test.ts`): `--help` and `-h` after each command print its help with status 0 and
     write nothing. The same text as an option's value or after `--` is not a request for help.
   - **Unfinished drafts** (`test/draft.test.ts`): a folder without a `document.yaml` fails a check of the whole root and
-    of its own slug. For another slug it is only a note. A slug used twice fails every check. See
+    of its own slug. For another slug it is only a note. A slug used twice fails every check.
+    A missing source clears earlier output identified by the IR. An unrelated directory stays intact.
+    A cleanup error leaves the original error and the selected variants in the JSON report. See
     [the user guide](user/commands.md#unfinished-worksheets-beside-it).
+  - **Output names** (`src/render/outputs.test.ts`). An invalid record cannot justify deleting
+    an unselected PDF. This covers broken JSON, duplicate suffixes and an invalid path.
   - **Finding worksheets** (`test/list.test.ts`): `list` prints a worksheet's metadata and no other content. It names what
     it could not search, whatever the query, and changes nothing, also while another command holds the lock.
   - **The lock** (`test/lock.test.ts`): while a second process holds a root, `check` and `build` report `build/busy` under
@@ -387,7 +392,8 @@ below are in the experimental [`specs/lab.md`](specs/lab.md).
     SVG or as a canvas. The picture stays readable and the right way up. What the picture shows is
     [for the author to check](user/figures.md#photos-and-private-data).
   - **Watch** (`test/watch.render.test.ts`): each round ends with a build of the latest sources, also after a draft, a
-    broken file, an edit during a build or `build/busy`. Stopping leaves no lock.
+    broken file, an edit during a build or `build/busy`. Moving the worksheet away after only some
+    variants built clears their PDFs. Stopping leaves no lock.
   - **Overlapping builds** (`test/lock.render.test.ts`): a second `build` or `check` is refused, and the first still writes
     every PDF. If a variant throws, the lock is released only after the others have finished.
   - **New worksheets** (`test/new.render.test.ts`): the English and German samples of `sheetsmith new`, created in a
@@ -404,6 +410,9 @@ below are in the experimental [`specs/lab.md`](specs/lab.md).
     variant over its budget and Typst's death simulated after it wrote its files. The report has both errors as
     diagnostics and names exactly the PDFs and PNGs on disk; text mode ends with the runner's error alone. A later run
     names only its own file. A `handout` whose second variant is killed reports the error and creates no folder.
+    Swapping student and teacher suffixes and building a third variant removes the previous files
+    of both renamed variants, preserving the key and an unrelated file. A folder in place of
+    a PDF triggers `build/output-names` while the report still names the other variant's PDF.
     [Overflow pages](user/commands.md#see-what-does-not-fit) appear only when the page budget is the variant's sole error,
     and the document's next build or handout removes them. For a limit of one page, a box shortened by the
     [height in the hint](user/commands.md#how-much-is-too-much) fits, and one 0.15 mm taller does not. Where shortening alone

@@ -53,7 +53,9 @@ runs from the checkout, so there you need `--root`.
 `documents` and the subject folder must be real folders. `new` refuses symbolic links there, although
 `check` and `build` follow a linked `documents`.
 
-`new` never replaces a file. If it fails, it removes the files and folders it had just created.
+Choose a slug that is free across all subjects. Even an [unfinished draft](#unfinished-worksheets-beside-it)
+can occupy that name. `new` never replaces a file. If it fails, it removes the files and folders it
+had just created.
 
 ### Copy a worksheet
 
@@ -72,6 +74,10 @@ copy, and the original is only read.
 - **Not taken over:** the original root's theme, paper size, `header_fields` and licence. The copy
   uses those of its own root, so it can look different.
 
+Keep paths local to the worksheet. In a folder called `drawing`, use `src: figures/lens.svg`.
+The longer path `../drawing/figures/lens.svg` can work in the original, but it would still read the
+original image after copying to `drawing-2`. The command refuses the copy and suggests the shorter path.
+
 If the worksheet has no `license` of its own and the two roots differ, a `note:` line names the
 licence before and after. `new` never writes a licence for you. Before you share the copy, find out
 which one is right and add it as `license` to the new `document.yaml`.
@@ -88,10 +94,11 @@ Edit the new `document.yaml` to change the title. If the command refuses to copy
 | Code | Correction |
 | --- | --- |
 | `new/exists` | Choose another slug |
+| `config/missing-document` | Fix the draft named in the error or choose another slug |
 | `new/from-file` | Name a `documents/<subject>/<slug>/document.yaml` below a `sheetsmith.config.yaml`, without symbolic links |
 | `new/from-subject` | Use the subject that the hint names |
 | `new/from-language` | The original has no `lang` and your root has another default. [Use a separate root](#copy-into-a-root-in-another-language) |
-| `new/from-figure` | Put the image itself into the worksheet's folder, not a link or a hidden file. If a script draws it, add `source` and `license` to the figure |
+| `new/from-figure` | Use the local `src` suggested by the error. Keep the image itself in a visible folder without links. If a script draws it, add `source` and `license` to the figure |
 
 Any other error is in the original or in a config, at the place it names. Correct it there first.
 
@@ -235,6 +242,12 @@ It stays an error if it has the name you asked for, even if another subject has 
 with that name. Errors in the config and any slug used twice (`config/duplicate-slug`) always stop
 these four commands.
 
+If `document.yaml` goes missing from a selected worksheet folder, `check` removes its earlier
+`ir.json`. A build also clears its previous PDFs, PNGs and page report. Sheetsmith uses the
+[staged files](../dev/architecture.md#pipeline-and-intermediate-representation) to identify that output.
+If those files are missing or damaged, or the whole folder is gone before a new command starts,
+old files can remain. Treat only the files named by a successful build as current.
+
 ## Build PDFs
 
 ```sh
@@ -259,8 +272,20 @@ the next command normally recovers by itself. If it still reports `build/busy`, 
 [how to recover](../dev/architecture.md#one-writer-per-content-root).
 
 All four variants build by default, regardless of `publish`. PDFs use
-`build/<slug>/<slug><suffix>.pdf`; configure `suffixes` to change the defaults
-`''`, `-compact`, `-solution` and `-key`. Suffixes must be distinct.
+`build/<slug>/<slug><suffix>.pdf`. Set `suffixes` to change the defaults
+`''`, `-compact`, `-solution` and `-key`. Names must differ even when case is ignored.
+For example, `-Blatt` and `-blatt` would name one file on some systems.
+
+When you change a suffix, the next build of that worksheet removes the previous PDF and
+numbered previews for that variant, even if you selected only another variant. This prevents
+an old solution from keeping a filename now meant for students. To get the renamed PDF, build
+that variant and open the path printed for it.
+
+After upgrading, build all four variants once before changing suffixes. Without a valid
+`build/<slug>/suffixes.json`, Sheetsmith cannot identify earlier names. Old files can remain.
+If `build/output-names` appears, check permissions and whether a folder is in the way.
+Close open PDFs and rebuild all variants.
+Use [`handout`](handout.md) to get fresh student copies in a separate folder.
 
 Every PDF is tagged. Equations and figures have alt text; title, problem and content
 headings form an outline without skipped levels. By default, Typst holds every PDF
@@ -293,7 +318,10 @@ defaults. One variant is the quickest.
   PDF until then, and some viewers need the file opened again.
 - **If the worksheet is still a [draft](#unfinished-worksheets-beside-it),** such as a folder
   without a `document.yaml`, `watch` reports `config/missing-document` and builds once the file
-  is in place.
+  is in place. If an empty folder in another subject has the same name, removing it
+  also starts a build.
+- **If you move the whole worksheet away,** a running watch that found it earlier can still
+  identify and remove its old output. It waits for the worksheet to return.
 - **If you save during a build,** another build follows with the latest state.
 - **If another command is using `build/`,** `watch` waits and then builds. In the other
   direction, `build`, `check` or `handout` can report `build/busy` while `watch` is
@@ -402,9 +430,9 @@ A variant with more pages fails with `layout/page-budget` at that number and lea
 PDF or PNG of its own; the other variants still build. Only the variants of the current build are
 checked, on its paper size. A4 and Letter can need different page counts.
 
-The report describes the last build, not every PDF in the folder: it lists each
-variant that build laid out, while PDFs of variants you did not select stay from
-earlier builds. `built` is `true` when the build wrote the variant's PDF, and its PNGs
+The report lists each variant the last build laid out. Earlier PDFs of unselected
+variants can remain if their [suffixes](#build-pdfs) stayed the same.
+`built` is `true` when the build wrote the variant's PDF, and its PNGs
 with `--png`. It is `false` when the variant failed after layout, for example over
 budget or with `layout/oversize`. A variant that Typst could not lay out is missing.
 A document that is not rendered, for example because it fails the check, keeps neither

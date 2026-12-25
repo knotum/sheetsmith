@@ -162,6 +162,10 @@ Exit status 0 does not mean that the worksheet is good. Open each PNG and check:
 - **`key`:** every entry matches the solution and answers the whole task.
 - **The brief:** level, length and each requested task.
 
+If a number and its unit split across lines, keep them together with a non-breaking space.
+For example, the space in `8 €` is U+00A0. Paste the actual character into a `|` block.
+For program output, write `` `total` = {{6}} `` with the [gap outside the backticks](text-math.md#yaml-and-text).
+
 Report what you looked at, your assumptions and anything you could not check. If you cannot open
 images, say so and leave this step to a person.
 
@@ -184,8 +188,9 @@ Edit only the part with the id `predict`:
 ```
 
 - Change `prompt`, `work`, `solution` and `result` together, so that no old answer stays behind.
-- Keep every `id`, also when you reword or move a part. References such as `[@predict]` use it, and the
-  letters a), b), c) follow the order by themselves.
+- Keep each `id` and use it in references such as `[@predict]`. In the
+  [tenses lesson](../../fixtures/content/documents/english/tenses/document.yaml), `[@house]`
+  prints d). Move that sentence up one place and the question about it will point to c).
 - Do not reformat or rewrite the rest of the file. Compare it with the earlier version, for example
   with `git diff` if the folder is in Git.
 

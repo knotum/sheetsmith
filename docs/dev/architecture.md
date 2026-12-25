@@ -38,6 +38,11 @@ after a clean check and removes that of the checked documents after an error.
 With a slug, discovery problems of other worksheets become notes, so a draft does not
 block a finished one. A slug used twice or an error in the config always stops the run.
 See [working beside unfinished drafts](../specs/authoring.md#working-beside-unfinished-drafts).
+Discovery records the names of real worksheet folders separately from guesses based on
+misplaced files. With a missing source, cleanup requires the exact slug and form in the
+earlier IR. The full IR identifies the check output. The student IR identifies the build
+and survives a failed check. A running [watch](../specs/watch.md) also remembers the name
+it discovered, so moving a folder away after a partial build can clear the surviving PDFs.
 
 `build` stages inputs beneath the content root's `build/`: the local Typst package,
 `theme.json`, each document's full and student IR, expanded footer and processed
@@ -58,8 +63,13 @@ a diagnostic. A missing glyph or theme font is for the author or theme to fix, a
 hint says so. Any other `typst/error` or `typst/warning` is treated as a bug in Sheetsmith.
 A missing glyph has no source position, as Typst gives none.
 
-`build` reports the files of its own run, never what it finds in `build/`. The
-[JSON report](../user/commands.md#machine-readable-build-report) and `handout` rely on that.
+Before the variants render in parallel, [outputs.ts](../../src/render/outputs.ts) checks
+the previous names in `build/<slug>/suffixes.json`. It removes the PDFs and numbered
+previews of renamed variants under the build lock. A rename puts the next record in
+place before any variant renders, so an interrupted run can still be cleaned up.
+The record grants no permission to share a file. The
+[JSON report](../user/commands.md#machine-readable-build-report) and `handout` take
+their files only from the results of the current run.
 
 The runner uses only the release in [toolchain.json](../../toolchain.json).
 `setup` verifies its SHA-256 before extraction and caches it in `.cache/`.
