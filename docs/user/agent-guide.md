@@ -58,6 +58,7 @@ lang: en
 title: Stretching a spring
 subject: physics
 level: { from: 8 }
+duration: 20
 topic: Forces
 max_pages: { write: 1, compact: 1 }
 lead: |
@@ -127,9 +128,11 @@ alt: >-
 
 The student can work out both answers, but neither is stated.
 
-The key lists each gap by itself, in the order printed, without the table's head: here `4 cm; 8 cm`.
-So put the unit inside the gap where the answer needs one. Do not repeat gap answers in a `result`,
-or the key prints them twice. A `result` is for a further answer.
+For a), the key prints `Extension: 2 N → 4 cm; 4 N → 8 cm`. Give the table distinct row and
+column labels so the tutor can tell which value goes where. If the key cannot use the labels,
+it [lists the answers in printed order](authoring.md#tables-to-fill-in). Put the unit in the gap
+if the student should write it too. Save `result` for a further answer. Repeating gap answers
+there prints them twice.
 
 ## 2. Check and build
 
