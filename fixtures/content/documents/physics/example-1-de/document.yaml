@@ -134,7 +134,7 @@ problems:
 
             $$ E = \gap[30mm]{\tfrac{1}{2} D s^2} $$
 
-            Beim Durchgang durch die Ruhelage ist sie ganz umgewandelt in {{kinetische Energie | width=line}}
+            In der Ruhelage ist $E$ ganz umgewandelt in {{kinetische Energie | width=line}}
           answer: { expr: 'D*s^2/2' }
       - part:
           id: fastest
