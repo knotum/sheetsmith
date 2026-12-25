@@ -52,8 +52,8 @@ problems:
       - part:
           id: walk
           prompt: |
-            Walk at a steady speed. Measure the distance at three different times.
-            Copy both tables into your notebook if you need more rows.
+            Copy both tables to your notebook if needed. Count heartbeats for 15 s at rest.
+            Walk steadily. Record three time and distance pairs.
           work:
             table: { head: [Time in s, Distance in m], rows: 3 }
             label: 'My readings:'
@@ -62,14 +62,14 @@ problems:
       - part:
           id: pulse
           prompt: |
-            Count your pulse for 15 s, at rest and after the walk.
+            Count again for 15 s as soon as you stop. Record both counts.
           work:
             table: { head: [Situation, Beats in 15 s], rows: 2, widths: [0.6, 0.4] }
           solution:
             - text: |
-                Typical readings:
+                Example readings:
             - table:
-                head: [Before or after, Typical count]
+                head: [Before or after, Example count]
                 rows:
                   - [at rest, 15 to 20]
                   - [after the walk, 20 to 30]
