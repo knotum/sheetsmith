@@ -10,7 +10,7 @@
  * to an error report. It holds the content root's lock (`src/lock.ts`) meanwhile, so it never touches the IR of a
  * running build; when a build holds it, the check reports `build/busy` like any other error.
  */
-import { checkContent, type CheckReport } from "../check.ts";
+import { checkContent, cleanupSlugs, type CheckReport } from "../check.ts";
 import { findRoot } from "../config/discover.ts";
 import { SheetsmithError, type Diagnostic } from "../errors.ts";
 import { removeIr, writeIr } from "../ir/write.ts";
@@ -99,7 +99,7 @@ function checkAndWrite(
     if (report.diagnostics.length === 0) {
       for (const ir of report.irs) written.set(ir.slug, writeIr(root, ir));
     } else {
-      for (const { slug } of report.documents) removeIr(root, slug);
+      for (const slug of cleanupSlugs(report, "full")) removeIr(root, slug);
     }
     return { report, written };
   } finally {

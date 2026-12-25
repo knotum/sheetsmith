@@ -77,7 +77,7 @@ it("waits for a draft, builds the last edit, recovers from broken, missing and b
   const bin = path.join(toolDir, "bin", "sheetsmith.mjs");
   const child = spawn(
     process.execPath,
-    [bin, "watch", "ramp", "--variant", "write"],
+    [bin, "watch", "ramp", "--variant", "write", "--variant", "solution"],
     { cwd: root, stdio: ["ignore", "pipe", "inherit"] },
   );
   const exited = once(child, "exit");
@@ -106,20 +106,19 @@ it("waits for a draft, builds the last edit, recovers from broken, missing and b
   const idle = () => until("Waiting for changes…");
 
   expect(await idle()).toContain("config/missing-document");
-  save(file, source);
+  // Even a partial first build leaves an output to remove if the folder goes away.
+  const partial = `${source}\nmax_pages: { solution: 1 }\n`;
+  save(file, partial);
   // An edit during a build: that build is followed by one with the edit.
   await until("Changed, building…");
-  save(file, titled("Edited meanwhile"));
+  save(file, partial.replace("A cart on a ramp", "Edited meanwhile"));
   await idle();
-  expect(await idle()).toContain("Built 1 PDF.");
+  expect(await idle()).toContain("layout/page-budget");
   expect(await pdfText(pdf)).toContain("Edited meanwhile");
-
-  save(file, "title: [\n");
-  expect(await idle()).toContain("yaml/syntax");
-  expect(existsSync(pdf)).toBe(false);
 
   renameSync(folder, path.join(root, "away"));
   expect(await idle()).toContain("config/unknown-slug");
+  expect(existsSync(pdf)).toBe(false);
 
   // Another command holds the lock when the worksheet comes back.
   const release = lockBuild(root);
@@ -127,11 +126,16 @@ it("waits for a draft, builds the last edit, recovers from broken, missing and b
   save(file, titled("Back again"));
   expect(await until("Waiting for the other command")).toContain("build/busy");
   release();
-  expect(await idle()).toContain("Built 1 PDF.");
+  expect(await idle()).toContain("Built 2 PDFs.");
   expect(await pdfText(pdf)).toContain("Back again");
+
+  save(file, "title: [\n");
+  expect(await idle()).toContain("yaml/syntax");
+  expect(existsSync(pdf)).toBe(false);
 
   // A theme is watched from the change of the config that names it, also while it does not exist.
   const theme = path.join(root, "theme");
+  save(file, source);
   save(
     config,
     readFileSync(config, "utf8").replace("theme: default", "theme: ./theme"),
@@ -139,7 +143,7 @@ it("waits for a draft, builds the last edit, recovers from broken, missing and b
   expect(await idle()).toContain("theme/not-found");
   mkdirSync(theme);
   save(path.join(theme, "tokens.json"), '{ "extends": "default" }');
-  expect(await idle()).toContain("Built 1 PDF.");
+  expect(await idle()).toContain("Built 2 PDFs.");
   // Only the seven changes above led to a build, never its own output.
   expect(printed.match(/Changed, building…/g)).toHaveLength(7);
 

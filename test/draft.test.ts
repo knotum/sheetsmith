@@ -2,13 +2,24 @@
  * Contract (docs/specs/authoring.md, N-21 and N-22): a folder without a `document.yaml` fails the whole content root
  * and its own slug, but is only a note for another slug. A slug used twice fails every check.
  */
-import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import {
+  cpSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  renameSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
+import { build } from "../src/cli/build.ts";
 import { check } from "../src/cli/check.ts";
 import { toolDir } from "../src/paths.ts";
+import { sourceSnapshot } from "../src/sources.ts";
 
 let root: string;
 let stdout: string;
@@ -44,6 +55,61 @@ function run(...args: string[]) {
 }
 
 const draft = "config/missing-document documents/mathe/fit-probe";
+
+it("a missing document clears its IR on check and its old outputs on build", async () => {
+  expect(run("ramp").status).toBe(0);
+  const built = path.join(root, "build/ramp");
+  const folder = path.join(root, "documents/physics/ramp");
+  renameSync(
+    path.join(folder, "document.yaml"),
+    path.join(folder, "document.yml"),
+  );
+  const files = ["pages.json", "ramp-1.png", "ramp.pdf"];
+  for (const file of files) writeFileSync(path.join(built, file), "old");
+  expect(run("ramp").status).toBe(1);
+  expect.soft(readdirSync(built).sort()).toEqual(files);
+  writeFileSync(
+    path.join(built, "ir.student.json"),
+    JSON.stringify({ ir: 1, form: "student", slug: "ramp" }),
+  );
+  const other = path.join(root, "build/fit-probe");
+  mkdirSync(other);
+  writeFileSync(path.join(other, "notes.pdf"), "unrelated");
+  expect(await build([], root)).toBe(1);
+  expect(readdirSync(built)).toEqual([]);
+  expect(readdirSync(other)).toEqual(["notes.pdf"]);
+});
+
+it("a differently named draft, a misplaced file alone and an unknown name keep earlier output", async () => {
+  expect(run("ramp").status).toBe(0);
+  const ir = path.join(root, "build/ramp/ir.json");
+  expect(run("fit-probe").status).toBe(1);
+  mkdirSync(path.join(root, "documents/mathe/Ramp"));
+  expect(await build(["Ramp"], root)).toBe(1);
+  renameSync(
+    path.join(root, "documents/physics/ramp"),
+    path.join(root, "away"),
+  );
+  await expect(build(["ramp"], root)).rejects.toMatchObject({
+    code: "config/unknown-slug",
+  });
+  writeFileSync(path.join(root, "documents/ramp.yaml"), "");
+  expect(run("ramp").status).toBe(1);
+  expect(existsSync(ir)).toBe(true);
+});
+
+it("an empty folder with the watched name counts until removed, ignoring editor files", () => {
+  const snapshot = sourceSnapshot(root, "ramp");
+  const initial = snapshot();
+  const folder = path.join(root, "documents/mathe/ramp");
+  mkdirSync(folder);
+  const blocked = snapshot();
+  writeFileSync(path.join(folder, "document.yaml~"), "");
+  expect(snapshot()).toBe(blocked);
+  rmSync(folder, { recursive: true });
+  expect(snapshot()).not.toBe(blocked);
+  expect(snapshot()).toBe(initial);
+});
 
 it("a draft folder fails the whole root and its own slug, and is a note with its hint for another", () => {
   const failed = { status: 1, errors: [draft], notes: [] };

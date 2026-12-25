@@ -19,15 +19,17 @@ the [behaviour](../user/commands.md#rebuild-while-you-edit). This page has the r
 | W-06 | If the first build cannot start, for example for a slug with neither a worksheet nor a [draft](authoring.md#working-beside-unfinished-drafts), the command ends with status 1. Later the same error is printed and the watch goes on. A draft of that name, such as a folder without a `document.yaml`, is reported as `config/missing-document`, and the watch waits for the correction from the start. | A typing error should not wait for ever, but a folder can vanish for a moment while someone works. A draft shows that the name is meant. | Always go on. |
 | W-07 | After Ctrl-C, `SIGTERM` or `SIGHUP` the watch waits until Typst has ended and the lock is released, then exits with 0. If the latest state was not built, it says that PDFs may be missing or out of date and to run `build`. Other errors are still printed. | A terminal sends Ctrl-C to Typst too, so it interrupts a running build after the old PDF was removed. Typst in its own process group would finish, but a Typst that hangs could then not be stopped with Ctrl-C, and could outlive a watch that is killed. A signal to the watch alone lets the build finish. A wrapper such as pnpm can pass on a second Ctrl-C, which must not leave a lock. One that arrives after the last line can still set the exit status. | Run Typst in its own process group during `watch`. |
 | W-08 | `--variant` as in `build`, instead of core's `watch <slug> [variant]`. No `--format` or `--pdf-standard`. | One syntax for both commands. JSON would need a stream format, and nobody has asked for one. | Add the options. |
+| W-09 | A missing `document.yaml` in a selected worksheet folder clears the matching full IR on `check` and the generated output identified by the student IR on `build`. Once `watch` finds the worksheet, it remembers its name for cleanup even if its folder disappears. | Even a partial build can leave stale PDFs. A new command has no history for an unknown name or misplaced YAML file alone. A missing or damaged student IR cannot identify a previous build. Its files stay in place. | Keep the missing-file rule and warn about stale output when a folder disappears. |
 
 ## What is watched
 
 - `sheetsmith.config.yaml`.
-- Every file in `documents/<subject>/<slug>/`, at any depth. The slug is looked up in every subject folder.
+- The presence of `documents/<subject>/<slug>/` in each subject and every file below it. An empty folder of the
+  same name in another subject blocks the build. Removing it starts a new build.
 - `tokens.json`, `fonts/` and `assets/` of the config's theme and of every theme it extends. The list is read again
   after each change. If a theme has an error, it ends at that theme until the error is fixed.
 
-A change is a new path, inode, size, modification time or mode. Files whose names start with `.`, end with `~` or look
+A file change is a new path, inode, size, modification time or mode. Files whose names start with `.`, end with `~` or look
 like `#name#` do not count, as editors create them. `build/` and `handout/` are never looked at.
 
 ## Left open

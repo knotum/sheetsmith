@@ -25,7 +25,7 @@
 import { readdirSync, rmSync } from "node:fs";
 import path from "node:path";
 
-import { contentTheme, normaliseContent } from "../check.ts";
+import { cleanupSlugs, contentTheme, normaliseContent } from "../check.ts";
 import type { DocumentEntry } from "../config/discover.ts";
 import type { Config } from "../config/schema.ts";
 import {
@@ -83,6 +83,8 @@ export interface BuildOptions {
   readonly cwd: string;
   readonly root?: string | undefined;
   readonly slug?: string | undefined;
+  /** One watch session remembers the worksheet it found, even if its folder moves away. */
+  readonly watch?: { previousSlug?: string };
   /** The variants to render; all four by default. */
   readonly variants: readonly Variant[];
   /** The paper size; the config's by default. */
@@ -166,7 +168,11 @@ const PNG_PPI = "144";
 export async function buildContent(
   options: BuildOptions,
 ): Promise<BuildReport> {
-  const report = normaliseContent(options);
+  const report = normaliseContent(options, options.watch?.previousSlug);
+  // A partial build can leave PDFs, too. Remember only a name found by discovery.
+  if (options.watch && report.documents[0]) {
+    options.watch.previousSlug = report.documents[0].slug;
+  }
   const { root, config } = report;
   const theme = config && contentTheme(root, config);
   const notes = [
@@ -211,8 +217,8 @@ export async function buildContent(
     config === undefined ||
     theme === undefined
   ) {
-    for (const { slug } of report.documents) {
-      removeIr(root, slug);
+    for (const slug of cleanupSlugs(report, "full")) removeIr(root, slug);
+    for (const slug of cleanupSlugs(report, "student")) {
       removeRendered(root, slug);
     }
     return finish(report.diagnostics);
