@@ -53,9 +53,10 @@ No token, schema, IR or text changes. Results without a formula, gaps and the ke
   The weight of a heading or label and `\mathbf`, `\textbf`, `\textit` or `\emph` in a formula change nothing
   (verified).
 - **P-07.** The table is measured in its column and set in a block that does not break when it is short. A taller
-  table breaks between its rows and repeats its head as before. The quarter holds the example with four measurements
-  and leaves room for headings above it. Cells keep their layout markers, and a row, head or caption too tall for a
-  page is never short, so it still fails as `layout/oversize`.
+  table breaks between its printed rows as before. A normal one repeats its head, and a transposed one has a label in
+  each row instead. The quarter holds the example with four measurements and leaves room for headings above it. Cells
+  keep their layout markers, so a row or head too tall for a page still fails as `layout/oversize`. A caption has no
+  such marker. One taller than a page wraps onto the next page without a report.
 
 ## Limits
 
@@ -99,4 +100,5 @@ For P-05 it builds a list, and a graph before a `fill` field, that just fit with
 step taller, on both papers. Only the taller ones fail. A `page_break`, a long text and a field that may split build.
 
 For P-07 it moves short tables past the foot of an A4 page line by line, normal ones as items and transposed ones in
-solutions. Each stands on one page with its heading and caption. A table of forty rows splits and repeats its head.
+solutions. Each stands on one page with its heading, its caption and all its cells. A normal table of forty rows splits
+and repeats its head.

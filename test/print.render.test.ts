@@ -127,8 +127,9 @@ it("a short table keeps to its caption and heading on one page, a long one split
   );
   const folder = path.join(content, "documents", "physics", "tables");
   mkdirSync(folder, { recursive: true });
+  // Every cell names its table: transposed, the second entry of `head` and of each row is a printed row of its own.
   const table = (id: string, rows: number, more = "") =>
-    `table: { caption: ${id}-caption, head: [${id}-head, B], rows: [${Array.from({ length: rows }, (_, row) => `[${id}-${row}, x]`).join(", ")}]${more} }`;
+    `table: { caption: ${id}-caption, head: [${id}-head, ${id}-b], rows: [${Array.from({ length: rows }, (_, row) => `[${id}-${row}, ${id}-${row}b]`).join(", ")}]${more} }`;
   const steps = 14;
   const problems = Array.from({ length: steps }, (_, step) => {
     const lines = "text: Step., ".repeat(20 + step);
@@ -162,7 +163,8 @@ it("a short table keeps to its caption and heading on one page, a long one split
     runs.flatMap(({ str, page }) => (str.startsWith(`${id}-`) ? [page] : []));
   for (let step = 0; step < steps; step++) {
     for (const id of [`i${step}`, `s${step}`]) {
-      expect(pages(id), id).toHaveLength(7);
+      // The heading, the caption and all ten cells.
+      expect(pages(id), id).toHaveLength(12);
       expect(new Set(pages(id)), id).toHaveLength(1);
     }
   }
