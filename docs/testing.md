@@ -342,9 +342,9 @@ below are in the experimental [`specs/lab.md`](specs/lab.md).
     than a page (at the entry in `write`, `compact` and `solution`, the last at the part in the same variants), while a longer
     option that wraps is not reported.
     Plots, canvases, matching, word banks, listings and tables to fill in each have such a document (`wideplot`,
-    `widecanvas`, `widematch`, `widebank`, `widelisting`, `worktable`). `widetext` holds a piece wider than the page's
-    column in each kind of field that [P-03](specs/print.md#decisions) covers. Each error is expected at its field, in the
-    variants that print it.
+    `widecanvas`, `widematch`, `widebank`, `widelisting`, `worktable`). `widetext` covers the [width check](specs/print.md#decisions)
+    for body text, prompts, solutions, results and captions, including a figure alone and a figure in a row.
+    Each error is expected at its field in the variants that print it.
   - **Ruled areas and code rows** (same file, lab slice C1a): in `plot`'s `write`, the layout markers at the corners of
     each ruled area give 32 × 8 cells of 5 mm for `squares: 40mm`, 32 × 16 for `graph: 80mm`, whose axes cross at
     column 16 and row 8, and 32 × 18 for `dots: fill`. The code field prints rows 1 to 6 with the starter on row 1 in

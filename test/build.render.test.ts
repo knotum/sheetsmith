@@ -1144,8 +1144,9 @@ it("an oversize part or gap fails with layout/oversize at its place", async () =
         at: `documents/physics/wideplot/document.yaml:${at ?? ""}`,
       })),
     ),
-    // Text as wide as the page and the captions of a figure row and of listings (docs/specs/print.md, P-03); nothing in the document's
-    // first problem, whose lines fit. The key prints the result only.
+    // Text as wide as the page and the captions of a figure row, listings, a single figure and a table
+    // (docs/specs/print.md, P-03); nothing in the document's first problem, whose lines fit. The key prints the result
+    // only.
     ...["write", "compact", "solution", "key"].flatMap((variant) =>
       [
         ...(variant === "key"
@@ -1175,6 +1176,12 @@ it("an oversize part or gap fails with layout/oversize at its place", async () =
         ...(variant === "solution"
           ? [["106:26", 'the solution of part "listed"']]
           : []),
+        ...(variant === "key"
+          ? []
+          : [
+              ["113:20", "the caption of figure 6"],
+              ["117:20", "the caption of table 2"],
+            ]),
       ].map(([at, where]) => ({
         code: "layout/oversize",
         message: expect.stringMatching(

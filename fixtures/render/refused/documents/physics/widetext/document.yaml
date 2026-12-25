@@ -106,3 +106,15 @@ problems:
                 caption: 'Runs `the_period_of_a_long_pendulum_measured_over_ten_full_swings_and_divided_by_ten_afterwards_in_the_laboratory`'
                 body: |
                   print(30 / 10)
+      - figure:
+          src: figures/pole.svg
+          alt: A pole.
+          width: 0.1
+          caption: 'See `the_period_of_a_long_pendulum_measured_over_ten_full_swings_and_divided_by_ten_afterwards_in_the_laboratory`'
+          source: Drawn for the Sheetsmith fixtures
+          license: MIT
+      - table:
+          caption: 'From `the_period_of_a_long_pendulum_measured_over_ten_full_swings_and_divided_by_ten_afterwards_in_the_laboratory`'
+          head: [Pendulum, Length]
+          rows:
+            - [first, '1.0']

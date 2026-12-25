@@ -88,9 +88,9 @@ distance from the foot of a page, in steps smaller than `space.problem`. Right a
 long line, never two. Below every long line but the running header's is a problem's header on the same page. Each
 result, a fraction in it, stands whole above one rule of its own width. The look, also in greys, is checked by hand.
 
-`fixtures/render/refused/documents/physics/widetext` has a piece too wide in each kind of field, and a first problem
-whose long text, formula, list and `line` gaps fit. `test/build.render.test.ts` expects each error at its field in the
-variants that print it, and none in that problem.
+The first problem in `fixtures/render/refused/documents/physics/widetext` has long text, a formula, a list and
+`line` gaps that fit. Other fields, including captions for figures, tables and code, hold pieces that are too wide.
+`test/build.render.test.ts` expects each error at its field in the variants that print it and none in the first problem.
 
 `src/render/diagnostics.test.ts` has a row for a character without a glyph and one for an invisible character without a
 named font.
