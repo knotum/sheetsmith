@@ -104,7 +104,9 @@ problems:
           figure:
             id: bands-photo
             src: figures/bands.png
-            alt: Upright bands of light that differ in brightness, one in the middle and others on both sides.
+            alt: >-
+              The vertical bands have peak brightness values of 45, 165, 255, 165 and 45 from left to right
+              on a scale from 0 (dark) to 255 (light).
             caption: Bands of light on a screen.
             source: Drawn for the Sheetsmith fixtures
             license: MIT

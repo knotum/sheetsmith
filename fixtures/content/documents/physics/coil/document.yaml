@@ -27,7 +27,7 @@ problems:
           prompt: |
             The unit of the inductance is the {{henry | width=s}}, and
             $1\unit{H} = 1\,\frac{\gap[15mm]{\mathrm{V} \cdot \mathrm{s}}}{\mathrm{A}}$.
-          work: { lines: 1, label: 'Its symbol: {{H | width=60mm}}' }
+          work: { lines: 1, label: 'In millihenries, 0.5 H is {{500 mH | width=60mm}}' }
       - part:
           id: voltage
           prompt: |

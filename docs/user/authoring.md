@@ -105,7 +105,7 @@ Labels are bold, above the area or on the first writing line. A label wider than
 the column moves above the lines. Only `write` prints the writing space.
 Boxes to tick, pairs to match and tables also appear in `compact` and `solution`.
 
-A label of writing space with a gap is a question, such as `label: 'Its symbol: {{H}}'`. `compact` prints
+A label of writing space with a gap is a question, such as `label: '0.5 H in mH: {{500}}'`. `compact` prints
 it with a blank and `solution` with the answer, both without the writing space. Other labels, such as
 “Calculation:”, stay in `write` only. In `solution`, the worked solution follows the first writing space's
 label, and later labels with a gap come after it.
@@ -434,6 +434,9 @@ an entry in the key.
   first line of the code is itself indented, write `body: |2` and start every line
   two spaces further in than `body`: YAML removes these two and keeps the rest.
 - `numbers: true` numbers the lines from 1. Use it when a task says “line 3”.
+- If indentation matters, describe it in a sentence beside the listing, as in the
+  [loop exercise](../../fixtures/content/documents/computing/schleifen/document.yaml).
+  Text extracted from a PDF can lose the indentation. Check the printed lines too.
 - `caption` is inline text above the code.
 - `language` is stored but not printed, and nothing is highlighted.
 - Sheetsmith does not run or check the code. Run it yourself, and compare the output you print.

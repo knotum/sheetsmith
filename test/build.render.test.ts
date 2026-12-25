@@ -1299,7 +1299,7 @@ const gapSizes: {
   { gap: "against, m", kind: "text", width: 45 },
   { gap: "henry, s", kind: "text", width: 25 },
   { gap: "V s, 15mm", kind: "math", width: 15, height: 8 },
-  { gap: "H in a field label, 60mm", kind: "text", width: 60 },
+  { gap: "500 mH in a field label, 60mm", kind: "text", width: 60 },
   { gap: "10 V in display math, 30mm", kind: "math", width: 30, height: 8 },
   { gap: "2 in an exponent, 5mm", kind: "math", width: 12, height: 8 },
   { gap: "in its magnetic field, line", kind: "text", width: "line" },

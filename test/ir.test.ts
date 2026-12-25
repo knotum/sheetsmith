@@ -107,7 +107,7 @@ it.each([
   ["against", "law"],
   ["henry", "unit"],
   [String.raw`\mathrm{V} \cdot \mathrm{s}`, "unit"],
-  ["H", "unit"],
+  ["500 mH", "unit"],
   [String.raw`10\unit{V}`, "voltage"],
   ["2", "store"],
   ["in its magnetic field", "store"],

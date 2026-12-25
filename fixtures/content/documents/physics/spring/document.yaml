@@ -10,7 +10,7 @@ authors: [Sheetsmith fixtures]
 header_fields: [name, date, class]
 lead: |
   A spring gets longer when a weight hangs on it. This sheet looks at **how far** it
-  stretches and *why* the steps stay the same.
+  stretches and *how* the steps compare.
 
   You need:
   - a spring and a ruler,
@@ -29,7 +29,7 @@ problems:
         value: 2 cm
     items:
       - text: |
-          Hang the weights on the spring one after the other and read the length each time.
+          Hang one weight on the spring and read its length.
       - part:
           id: two-weights
           prompt: |
@@ -44,7 +44,7 @@ problems:
       - part:
           id: steps
           prompt: |
-            1. Write the three lengths in a list.
+            1. Measure and list the lengths with one, two and then three weights.
             2. Compare the steps between them.
           work: { lines: 3 }
           solution: |

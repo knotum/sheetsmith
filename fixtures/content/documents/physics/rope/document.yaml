@@ -17,7 +17,7 @@ problems:
           id: speed
           prompt: |
             The speed of the wave is its wavelength times its {{frequency}}.
-          work: { lines: 1, label: 'Its unit: {{metres per second}}' }
+          work: { lines: 1, label: 'SI unit of wave speed: {{metres per second}}' }
           result: speed = wavelength × frequency
       - part:
           id: tension
