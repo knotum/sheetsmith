@@ -59,9 +59,29 @@ printed. See [output variants](commands.md#variants).
 `lead` introduces the document. Document and problem `given` values are lists of
 `{ label, value }`. Both label and value use inline text.
 
-For editor completion, add a comment with the relative path to the schema:
-`# yaml-language-server: $schema=../../../../../schema/document.v1.json`
-(this path fits documents under `fixtures/content/documents/<subject>/<slug>/`).
+## Editor completion
+
+For field names and descriptions as you type, point a YAML editor that understands
+`yaml-language-server` comments to the [document schema](../../schema/document.v1.json).
+Keep a copy beside your worksheets if you move them between computers. In the Sheetsmith
+checkout, for an existing content root `../my-sheets` that has no `schema` folder yet, run
+
+```sh
+mkdir ../my-sheets/schema &&
+  cp schema/config.v1.json schema/document.v1.json ../my-sheets/schema/
+```
+
+Add the matching comment as the first line of each file, replacing any old schema comment.
+The path starts at the file you are editing.
+
+| File in `my-sheets/` | First line |
+| --- | --- |
+| `sheetsmith.config.yaml` | `# yaml-language-server: $schema=./schema/config.v1.json` |
+| `documents/<subject>/<slug>/document.yaml` | `# yaml-language-server: $schema=../../../schema/document.v1.json` |
+
+When you update Sheetsmith, refresh both copies from the new checkout. Run
+[`check`](commands.md#check-content) even when the editor finds no errors. It also checks
+rules between fields, references and formulas.
 
 ## Writing space and page breaks
 

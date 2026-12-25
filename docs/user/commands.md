@@ -80,7 +80,8 @@ which one is right and add it as `license` to the new `document.yaml`.
 The copy keeps this line, but outside the checkout the path usually leads nowhere, and the editor may report
 a missing schema. Only the editor reads it: `check` and `build` ignore it. Delete the line, or
 correct the path, which starts at the new `document.yaml`. With `my-sheets` beside a checkout named
-`sheetsmith`, it is `../../../../sheetsmith/schema/document.v1.json`.
+`sheetsmith`, it is `../../../../sheetsmith/schema/document.v1.json`. To move your worksheets
+between computers, [keep the schemas with them](authoring.md#editor-completion).
 
 Edit the new `document.yaml` to change the title. If the command refuses to copy, nothing is created:
 
