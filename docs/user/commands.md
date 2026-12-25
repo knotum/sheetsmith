@@ -172,6 +172,8 @@ Without `--root`, Sheetsmith searches upward for the nearest
 one document. See [what else can stop it](#unfinished-worksheets-beside-it).
 
 Diagnostics use `path:line:col code message`, followed by a `hint:` line.
+If an unknown key looks like a typo of one allowed key, the hint starts with a suggestion.
+For `work: { liens: 4 }` it is `Did you mean "lines"?`, followed by all allowed keys. Sheetsmith never changes the file.
 `--format json` provides structured diagnostics and names the written IR files.
 Exit status is 0 for success, 1 for content or build errors, and 2 for invalid usage.
 

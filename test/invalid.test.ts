@@ -8,6 +8,8 @@
  *   the file the error belongs to (the config, a document for discovery errors, or a figure for `lint/sentinel` and
  *   `render/missing-font`). It also runs through `sheetsmith check`, which must print the error as
  *   `path:line:col code message` with a `hint:` line and exit 1.
+ *
+ * The hint for a misspelt key names the key that was most likely meant, and none when that would be a guess.
  */
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
@@ -15,6 +17,7 @@ import { expect, it, vi } from "vitest";
 
 import { checkContent, checkDocument } from "../src/check.ts";
 import { check as checkCommand } from "../src/cli/check.ts";
+import { loadDocumentSource } from "../src/document/load.ts";
 import type { Diagnostic } from "../src/errors.ts";
 import { toolDir } from "../src/paths.ts";
 
@@ -83,4 +86,37 @@ it.each(cases)("$name reports its expected error", ({ files, check, root }) => {
   } finally {
     stdout.mockRestore();
   }
+});
+
+it.each([
+  ["liens", "lines", "items: [{ part: { work: { liens: 4 } } }]"],
+  ["promt", "prompt", "items: [{ part: { promt: Why? } }]"],
+  ["max-pages", "max_pages", "max-pages: 2"],
+  [
+    "heigth",
+    "height",
+    "items: [{ part: { work: { canvas: { src: a.svg, heigth: 7cm } } } }]",
+  ],
+  // Close to two keys, already there, too short, or a key that the field's type rules out.
+  ["figurs", undefined, "items: [{ figurs: {} }]"],
+  ["promt", undefined, "items: [{ part: { prompt: Why?, promt: How? } }]"],
+  ["z", undefined, "items: [{ part: { work: { graph: 80mm, z: $t$ } } }]"],
+  [
+    "tikcs",
+    undefined,
+    "items: [{ part: { work: { lines: 4, tikcs: true } } }]",
+  ],
+  ["grahp", undefined, "items: [{ part: { work: { lines: 4, grahp: 8cm } } }]"],
+])("the hint for the unknown key %s suggests %s in %s", (key, meant, yaml) => {
+  const result = loadDocumentSource("document.yaml", yaml, {});
+  const found = result.ok
+    ? undefined
+    : result.diagnostics.find(({ code }) => code === "schema/unknown-key");
+
+  expect(found?.location).toMatchObject({
+    line: 1,
+    column: yaml.indexOf(`${key}:`) + 1,
+  });
+  expect(/^Did you mean "(.+?)"\?/.exec(found?.hint ?? "")?.[1]).toBe(meant);
+  expect(found?.hint).toContain("the keys allowed here are: ");
 });
