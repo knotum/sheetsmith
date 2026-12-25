@@ -12,7 +12,7 @@ header_fields: [name, class, date]
 max_pages: { write: 1, compact: 1, solution: 1, key: 1 }
 items:
   - text: |
-      Setze in a) bis d) die passende Verbform aus dem Wortkasten ein. Achte auf die
+      Setze in jede Lücke die passende Verbform aus dem Wortkasten ein. Achte auf die
       Signalwörter. Vier Verbformen bleiben übrig.
   - wordbank:
       words:
@@ -43,7 +43,7 @@ items:
   - part:
       id: reason
       prompt: |
-        Welches Signalwort in Satz d) weist auf das *present perfect* hin? Begründe auf Deutsch.
+        Welches Signalwort in Satz [@house] weist auf das *present perfect* hin? Begründe auf Deutsch.
       work: { lines: 2 }
       solution: |
         Das Signalwort ist *since*. Es nennt den Anfang eines Zustands, der bis heute andauert.
