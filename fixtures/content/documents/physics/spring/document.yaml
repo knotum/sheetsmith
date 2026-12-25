@@ -36,7 +36,8 @@ problems:
             Predict the length of the spring with two weights.
           work: { lines: 2 }
           solution: |
-            About 14 cm.
+            Each weight adds 2 cm, so the length is about 10 cm + 2 · 2 cm = 14 cm.
+          result: about 14 cm
           page_break: [solution]
       - break: [compact]
       - heading: Reading the lengths
@@ -47,7 +48,8 @@ problems:
             2. Compare the steps between them.
           work: { lines: 3 }
           solution: |
-            The steps are equal: each weight adds 2 cm.
+            The lengths are about 12 cm, 14 cm and 16 cm. The steps are equal: each weight adds 2 cm.
+          result: about 12 cm, 14 cm and 16 cm; equal steps of 2 cm
   - id: record
     title: Writing it down
     items:
@@ -58,4 +60,6 @@ problems:
             is on [the example page](https://example.org/spring).
           work: { lines: 3 }
           solution: |
-            Two columns: the number of weights and the length.
+            Two columns: the number of weights and the length in cm.
+            Rows: `1,12` then `2,14` then `3,16`.
+          result: number of weights; length in cm
