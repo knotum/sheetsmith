@@ -37,6 +37,8 @@ below are in the experimental [`specs/lab.md`](specs/lab.md).
     subject without a name in the document's language a `lint/subject-name` (`config/subject-name`).
     Each also runs through `sheetsmith check`, which must exit with 1 and print `path:line:col code message` and a
     `hint:` line.
+  - A second table in `test/invalid.test.ts` holds the spelling that the hint of `schema/unknown-key` suggests. It
+    has none if two keys are close, the key is already there or too short, or the field's type rules it out.
 
   - `fixtures/invalid/themes/<name>/` is the default theme's tokens with one error (`theme/*`: an unknown token
     placeholder or locale key, an unknown key, a value of the wrong type, a missing token, broken JSON).
@@ -359,12 +361,15 @@ below are in the experimental [`specs/lab.md`](specs/lab.md).
     without them, and does not leave them on a page of their own. After a long run of short texts (L-20), only the last
     ones move to page 2 with a part, whose options (`compact`) or `fill` field (`write`) stay with it. That no hairline
     opens a page after a `fill` field, and that the field shows no seam at its minimum, is checked by hand.
-  - **Dividers, results, introductions and short tables** (`test/print.render.test.ts`, [print details](specs/print.md)):
+  - **Dividers, results, introductions, short tables and sources** (`test/print.render.test.ts`, [print details](specs/print.md)):
     in `solution` on A4 and Letter, no hairline opens or closes a page, wherever a problem ends, and one rule underlines a
     whole result with formulas. A part that would leave its heading alone on a page fails with `layout/oversize`. A `page_break`, a
     long text or a field that can split allows it. On A4, a short table stays on one page with its caption and heading,
     also transposed in a solution, and a long one splits and repeats its head. Not covered are a table just above a
     quarter of the text area, and a heading before a tall figure, note or side block.
+    In `write` on both papers, a long source stands below its problem's title and a short one beside it. A title or
+    source taller than a page prints every word once and in order. Not covered are a title of several lines beside its
+    source, and a single word wider than the text area, which `build` does not report.
   - **Plots and listings** (`test/build.render.test.ts`): in `slopes`, the numbers at the axes stand one square cell apart.
     At five widths, each line's name is nearest to its own line. In `schleifen`, a listing keeps its indentation and
     blank lines. The empty rows of `walk`'s open tables are counted from the layout markers.
@@ -468,6 +473,7 @@ What users rely on, and what costs rights or data when wrong:
 | Page counts, page budgets and paper size match the PDF | Render: PDF pages |
 | The height in the hint for a one-page budget is enough, and there is no number where none is sure | Render: rebuilt sheets |
 | No divider opens or closes a page, no heading is left alone before a part, a short table stays whole | Render: drawn lines and page position |
+| A problem's source and title are not printed over each other | Render: text positions |
 | A part's prompt never splits from its first field | Render: page position |
 | A part's result stays with the end of its solution | Render: page position |
 | Gap sizes and the gap line pitch | Render: layout markers |

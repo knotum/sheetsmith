@@ -24,6 +24,10 @@ every reference to it. A part also carries `printed_label`, the “b)” beside 
 prompt. Typst prints these fields as they are, so a reference matches its target
 in every variant.
 
+For an unknown key, [validate.ts](../../src/schema/validate.ts) suggests a spelling if exactly
+one allowed key is a single edit away and fits there. It reads the rules between keys from the
+schema's metadata and never changes the input.
+
 `check` also loads the theme and compares its fonts with those the documents need,
 as `build` does. For a formula, it repeats Typst's choice of font file, which can
 differ [in bold or italic text](../specs/print.md#decisions). It never runs Typst,
@@ -207,5 +211,9 @@ checks find words and formulas wider than their room in the body's text, caption
 lines of code listings that are too wide. They skip the title block, problem headers and the running
 header and footer, and in `key` everything but the results
 ([print details](../specs/print.md#limits)).
+A problem's title and source are measured only to place them. They wrap between words, and a long
+source goes below the title instead of running into it. A single word wider than the text area still
+runs over the margin without an error. A title and source taller than a page continue on the next one,
+or fail as `layout/oversize` before a part without a `page_break`.
 PDF/UA-1 validation with veraPDF and visual review are manual checks; see
 [test coverage](../testing.md#test-contract).
