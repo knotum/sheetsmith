@@ -66,8 +66,8 @@ below are in the experimental [`specs/lab.md`](specs/lab.md).
   `schema/wrong-type`.
   A new error code gets a fixture there, not a new test - except a `text/*` code, which gets a row in the text
   grammar table (below). Not guarded, because a fixture cannot express them: the errors without a place in a file
-  (`config/not-found`, `config/unknown-slug`, `render/revision` from the environment variables, `typst/error`,
-  a failed Typst run, which a theme that passed its schema reaches only through a bug in Sheetsmith's package), `yaml/unreadable` (file permissions do not
+  (`config/not-found`, `config/unknown-slug`, `render/revision` from the environment variables, `typst/error`
+  from a failed Typst run, whose message forms have rows of their own, see _Typst's messages_ below), `yaml/unreadable` (file permissions do not
   survive git), and the `locale/*` codes, which report an error in the tool's own `locales/*.yaml`: the locale rows
   below load every shipped locale, so a broken or incomplete one fails them. `fixtures/content/` is the fixture content repository; `just verify` runs
   `sheetsmith check` on it, so a lint rule that flags valid content fails the loop. Its documents cover the phase-A
@@ -106,7 +106,9 @@ below are in the experimental [`specs/lab.md`](specs/lab.md).
   emphasis, code, links, ordered lists, breaks, a figure row, a PNG, a transposed table, the other note kinds and a
   reference to a problem), `example-1-de` the same
   in German (`lang: de`: decimal commas in cells and from `\num`, „…“ typed as quotes), and `glyphs`, German text
-  with Greek letters, µ, Ω, °, −, ×, ·, „“ and ß and no formula. A clean check writes their IR
+  with Greek letters, µ, Ω, °, −, ×, ·, „“ and ß and no formula. Later documents each show a newer kind of content,
+  such as `slopes` (plots), `drawing` (canvases), `walk` (tables to fill in), `match` (matching), `tenses` (a word
+  bank) and `schleifen` (code listings), or a whole lesson. A clean check writes their IR
   to `fixtures/content/build/` (ignored by git).
   Every fixture config pins `tool:` to the version in `package.json`, as a content repository must: a version bump
   changes the `tool:` line of `fixtures/content/`, of each `fixtures/render/*/` and of each
@@ -118,6 +120,26 @@ below are in the experimental [`specs/lab.md`](specs/lab.md).
     names, also a canvas and one in a solution, and a changed licence is noted, never written.
   - **Command help** (`test/help.test.ts`): `--help` and `-h` after each command print its help with status 0 and
     write nothing. The same text as an option's value or after `--` is not a request for help.
+  - **Unfinished drafts** (`test/draft.test.ts`): a folder without a `document.yaml` fails a check of the whole root and
+    of its own slug. For another slug it is only a note. A slug used twice fails every check. See
+    [the user guide](user/commands.md#unfinished-worksheets-beside-it).
+  - **Finding worksheets** (`test/list.test.ts`): `list` prints a worksheet's metadata and no other content. It names what
+    it could not search, whatever the query, and changes nothing, also while another command holds the lock.
+  - **The lock** (`test/lock.test.ts`): while a second process holds a root, `check` and `build` report `build/busy` under
+    every path to it and change nothing. The lock of a killed holder is cleared. One that may still be held stays.
+  - **PDF inspection** (`test/inspect-pdf.test.ts`): `pnpm inspect:pdf` on small PDFs written by hand shows custom metadata,
+    hidden notes, attachments and alt texts, and says when tags are missing. A tagged paragraph stays whole around
+    nested content. A file it cannot read gives an error and no report.
+  - **Photos** (`test/photos.test.ts`): what a cleaned JPEG keeps, byte for byte, and which files are refused, also inside
+    an SVG.
+  - **Typst's messages** (`src/render/diagnostics.test.ts`): one row per form of line that Typst prints. A character
+    [without a glyph](user/commands.md#characters-the-theme-cannot-print) is named with its code point, and with the font
+    if Typst names one. It is the author's to fix, so not every `typst/error` is a bug in Sheetsmith. An unknown form
+    fails as `typst/warning`.
+  - **Plot geometry** (`src/plot/geometry.test.ts`): the numbers at the axes and the visible piece of a line, computed by
+    hand.
+  - **Schemas**: `src/schema/listing.test.ts` holds the lines of a listing with tabs and blank lines.
+    `src/schema/field-reference.test.ts` shows that the field reference stops at a key it cannot describe in full.
   - **Text grammar** (`src/text/parse.test.ts`): one `test.each` table with a row per construct of the spec's
     grammar table, per escape (every ASCII punctuation character) and per inline-only rule, and one with every
     `text/*` error at its offset in the loaded value, with a hint. The expected trees are written by hand. Where such
@@ -184,9 +206,8 @@ below are in the experimental [`specs/lab.md`](specs/lab.md).
     counted) and a part beside a side block's figure ("2 a)"); the target itself carries the same form as its `printed`
     (which its header, caption or key line prints) in both IR forms, and a part also its `printed_label` ("a)"); and one
     row gives the numbers of all tables of `stretch` in the full IR and in the student form. `lint/unknown-reference`
-    has three negative fixtures, an id nothing has (`lint-unknown-reference.yaml`), `main` (`lint-reference-main.yaml`)
-    and a note's id (`lint-reference-note.yaml`), each reported at the id. Not guarded yet, because the schema rejects
-    the item until its slice: a reference to a code listing (slice C1), which must be `lint/unknown-reference`.
+    has four negative fixtures, an id nothing has (`lint-unknown-reference.yaml`), `main` (`lint-reference-main.yaml`),
+    a note's id (`lint-reference-note.yaml`) and a code listing's (`lint-reference-listing.yaml`), each reported at the id.
     The fields of lab slice C1a have one fixture per rule: a starter with more lines than rows
     (`schema/starter-too-long`), `ruling: mm` (`schema/not-in-this-slice`), `graph: fill`, a height above 2000 mm
     and a blank starter (`schema/wrong-type`), an option of another type (`schema/unknown-key`), and a gap in an axis label
@@ -195,6 +216,9 @@ below are in the experimental [`specs/lab.md`](specs/lab.md).
     fixture per rule: a single option, five columns, two correct options without `multiple` and none with it
     (`schema/wrong-type`), a statement without `correct` (`schema/missing-field`), and a gap in a statement and in a
     label (`lint/gap-in-choice`). That such a part needs no solution is shown by `quick-check`, which checks clean.
+    Plots, canvases, matching, word banks, listings and tables to fill in follow the same pattern, with one fixture per
+    refusal. The _Tests_ section of each [spec](specs/) names them. The letters of `match` are pinned by hand, so a sheet
+    that is already printed keeps its order.
 - **Render** (Vitest with the pinned Typst, `*.render.test.ts`): builds fixture documents and reads the PDFs back -
   text, bytes, fonts and layout markers - with `unpdf` (`test/pdf.ts`; the text as the PDF maps it, without pdf.js's
   Unicode normalisation, which would read µ as μ; fonts by the `/FontName` of their descriptors, as `pdffonts` would
@@ -202,11 +226,13 @@ below are in the experimental [`specs/lab.md`](specs/lab.md).
   (E-19). Run `pnpm sheetsmith setup` once first. Render tests then run offline: the runner gives Typst no network,
   so a package that is not in `vendor/` fails instead of being downloaded.
   - **Tree-equals-PDF** (`test/build.render.test.ts`): `sheetsmith build` of `fixtures/content/` once; for
-    `pendulum`, `ramp`, `spring`, `rope`, `lever`, `swing` and `slit` in every variant, and the `key` of `sketches`
+    `pendulum`, `ramp`, `spring`, `rope`, `lever`, `swing`, `slit`, `walk`, `tenses` and `schleifen` in every variant, and the `key` of `sketches`
     (its SVGs hold labels, which are in the text layer of every other variant), the PDF's body text (between the theme's top and bottom
     margin, so without the running header and the footer) equals, word by word, the text the IR gives for that variant:
-    field labels in `write` only, solutions and results in `solution`, the key's lines ("1 a)" and the result) in `key`,
-    answer specs, hints and mistakes nowhere. With `rope` (slice B2) a text gap prints nothing in `write` and `compact`
+    field labels in `write`, and [in `compact` and `solution`](specs/blanks.md#decisions) only if they hold a gap or
+    their field stays, such as a table to fill in, solutions and results in `solution`, the key's lines ("1 a)" and the result) in `key`,
+    answer specs, hints and mistakes nowhere. A word bank prints its label and entries, a listing its caption and lines,
+    and the keys of `walk` and `schleifen`, which name answers by row and column, are written out by hand. With `rope` (slice B2) a text gap prints nothing in `write` and `compact`
     and its answer in `solution`, and the key has a line "1" for a problem's own gaps and, per part, the result and its
     gaps' answers in document order, separated by "; ". The expected text is written in the test from the spec's tables,
     not taken from the renderer. A reference prints its `printed` from the IR (slice B3), and the reference rows above
@@ -227,7 +253,7 @@ below are in the experimental [`specs/lab.md`](specs/lab.md).
   - **Theme inheritance** (same file, lab slice C3): `plot` with a theme two levels above `default` has the 10 mm grid of
     the middle theme (layout markers) and embeds the nearest theme's body font and `default`'s math font, all from
     `default`'s `fonts/`.
-  - **Formulas** (same file): `fall`, `coil` and (slice B6) reference example 1, `example-1` and `example-1-de`, build
+  - **Formulas** (same file): `fall`, `coil`, `slopes` and (slice B6) reference example 1, `example-1` and `example-1-de`, build
     in every variant, and no PDF's text holds `\`, `$` or `{{` (spec, slices B1 and B2), with the vendored mitex
     (`vendor/preview/mitex/0.2.8/`) and the default theme's math font
     (`themes/default/fonts/LibertinusMath-Regular.otf`); a missing one fails the suite.
@@ -252,10 +278,10 @@ below are in the experimental [`specs/lab.md`](specs/lab.md).
     glyph the body font lacks, which Typst sets without a warning. Table 1 of `example-1-de` has eleven decimal numbers
     in three decimal columns; pdf.js reads each as two runs, the second starting with the decimal comma, and those runs
     start at one place per column (the decimal point is the _Tables_ row's). `example-1` and `example-1-de` build in
-    every variant with `--pdf-standard ua-1`, Typst's own PDF/UA-1 check (it fails, for example, on an equation or image
+    every variant under the default `--pdf-standard ua-1`, Typst's own PDF/UA-1 check (it fails, for example, on an equation or image
     without alt text, or on a skipped heading level), and declare the standard in their metadata. veraPDF, the full
     PDF/UA-1 check, is not part of the suite: it is run by hand on such a build (`pnpm sheetsmith build example-1 --root
-    fixtures/content --pdf-standard ua-1`, then `verapdf --flavour ua1` on its PDFs).
+    fixtures/content`, then `verapdf --flavour ua1` on its PDFs).
   - **Footer** (same file): the footer of `spring` on every page, in every variant: the expanded credits template,
     the variant's name in `solution` and `key` only, the revision stamp and "Page n / N".
   - **A part's prompt never splits from its first field** (same file): in `ramp`'s `write`, the prompt of 1 c) is on
@@ -278,12 +304,13 @@ below are in the experimental [`specs/lab.md`](specs/lab.md).
     `tokens.json` and leaves no PDF. A math font Typst cannot use is caught before Typst runs, by `sheetsmith check` too:
     `src/render/math.test.ts` (logic layer) has one row per case on the default theme's real font files - Libertinus
     Math passes, Source Sans 3 has no MATH table, an unknown family is not in `fonts/` - each `render/missing-font` at
-    the `font.math` token. Four more rows put a temporary copy of the math font without its MATH table before the real
-    one: a regular or medium copy hides it, as in Typst, a bold or italic one does not. `render/missing-package` (mitex not vendored) has no test: the repository always holds
+    the `font.math` token. More rows put a temporary copy of the math font without its MATH table before the real
+    one. A regular or medium copy fails every worksheet with a formula, a bold or italic one only those whose formulas
+    stand in such text ([P-06](specs/print.md#decisions)). `render/missing-package` (mitex not vendored) has no test: the repository always holds
     mitex. `fixtures/render/refused/` holds `oversize`, a part whose prompt with its first
     field is taller than a page (`layout/oversize` at the part in `write`, which leaves no PDF, while its other
-    variants build), `widegap`, a text gap and a math gap 300 mm wide (`layout/oversize` at the prompt in `write`
-    and `compact`, at the field's label in `write` only, which `compact` does not print; `solution` and `key`
+    variants build), `widegap`, a text gap and a math gap 300 mm wide (`layout/oversize` at the prompt and
+    at the field's label, each in `write` and `compact`, which keeps a label with a gap; `solution` and `key`
     build), `tall`, a table row, a table head and a note each taller than a page (slice B4: `layout/oversize` at the
     row's cells, at the head and at the note in `write`, `compact` and `solution`, and not at the one-line row the
     tall head pushes down; `key` prints none of them and builds), `narrow` (slice B4), a gap in a caption wider than
@@ -312,8 +339,12 @@ below are in the experimental [`specs/lab.md`](specs/lab.md).
     row although it could break at its spaces (`layout/oversize` at the field in `write` and `compact`), and two axis
     labels without room, one too wide and one too high (at the field, in `write` only). Lab slice C1b adds
     `widechoice`, a word wider than its option's column, a formula wider than its statement's and statements taller
-    than a page (at the field in `write`, `compact` and `solution`, the last at the part in `write`), while a longer
+    than a page (at the entry in `write`, `compact` and `solution`, the last at the part in the same variants), while a longer
     option that wraps is not reported.
+    Plots, canvases, matching, word banks, listings and tables to fill in each have such a document (`wideplot`,
+    `widecanvas`, `widematch`, `widebank`, `widelisting`, `worktable`). `widetext` holds a piece wider than the page's
+    column in each kind of field that [P-03](specs/print.md#decisions) covers. Each error is expected at its field, in the
+    variants that print it.
   - **Ruled areas and code rows** (same file, lab slice C1a): in `plot`'s `write`, the layout markers at the corners of
     each ruled area give 32 × 8 cells of 5 mm for `squares: 40mm`, 32 × 16 for `graph: 80mm`, whose axes cross at
     column 16 and row 8, and 32 × 18 for `dots: fill`. The code field prints rows 1 to 6 with the starter on row 1 in
@@ -327,7 +358,29 @@ below are in the experimental [`specs/lab.md`](specs/lab.md).
     document's given values, with `problems` and with `items`, breaks between its fields when it only fits on a page
     without them, and does not leave them on a page of their own. After a long run of short texts (L-20), only the last
     ones move to page 2 with a part, whose options (`compact`) or `fill` field (`write`) stay with it. That no hairline
-    opens a page after a `fill` field or a `break`, and that the field shows no seam at its minimum, is checked by hand.
+    opens a page after a `fill` field, and that the field shows no seam at its minimum, is checked by hand.
+  - **Dividers, results, introductions and short tables** (`test/print.render.test.ts`, [print details](specs/print.md)):
+    in `solution` on A4 and Letter, no hairline opens or closes a page, wherever a problem ends, and one rule underlines a
+    whole result with formulas. A part that would leave its heading alone on a page fails with `layout/oversize`. A `page_break`, a
+    long text or a field that can split allows it. On A4, a short table stays on one page with its caption and heading,
+    also transposed in a solution, and a long one splits and repeats its head. Not covered are a table just above a
+    quarter of the text area, and a heading before a tall figure, note or side block.
+  - **Plots and listings** (`test/build.render.test.ts`): in `slopes`, the numbers at the axes stand one square cell apart.
+    At five widths, each line's name is nearest to its own line. In `schleifen`, a listing keeps its indentation and
+    blank lines. The empty rows of `walk`'s open tables are counted from the layout markers.
+  - **Labels of blanks** (`test/blanks.render.test.ts`, [spec](specs/blanks.md)): in English and German, the tags of
+    `write` and `compact` name each gap once at its place in the reading order, in text, cells, labels and formulas.
+    `solution` has the answers there. The page itself shows no such label. No screen reader was tried.
+  - **Answer key** (`test/key-coverage.render.test.ts`): `check --require-key` reports exactly the parts that the printed key
+    leaves out. The answers of a table are listed by row and column, or in a flat list when a label cannot name them.
+    Whether an answer is right is not checked.
+  - **Photos** (`test/photos.render.test.ts`): no private metadata of a synthetic photo reaches a PDF, as a figure, inside an
+    SVG or as a canvas. The picture stays readable and the right way up. What the picture shows is
+    [for the author to check](user/figures.md#photos-and-private-data).
+  - **Watch** (`test/watch.render.test.ts`): each round ends with a build of the latest sources, also after a draft, a
+    broken file, an edit during a build or `build/busy`. Stopping leaves no lock.
+  - **Overlapping builds** (`test/lock.render.test.ts`): a second `build` or `check` is refused, and the first still writes
+    every PDF. If a variant throws, the lock is released only after the others have finished.
   - **New worksheets** (`test/new.render.test.ts`): the English and German samples of `sheetsmith new`, created in a
     fresh folder with a space in its path, build in every variant on one page of A4 and Letter. No answer is in the
     student copies or the student IR, and the solution and key show theirs.
@@ -335,11 +388,17 @@ below are in the experimental [`specs/lab.md`](specs/lab.md).
     `build/` have the names of the student files. The new folder holds fresh student PDFs only, without a sentinel in
     text, tags or bytes, and the same search finds them in the teacher PDFs. No run changes an earlier handout, takes
     another worksheet's slug as its folder name or accepts an `--out` that exists or lies in `build/`, `documents/` or
-    an earlier handout. A failed or refused run leaves no handout. Not guarded: file systems that ignore case.
+    an earlier handout. A failed or refused run leaves no handout. An unfinished draft of another worksheet is a note and
+    never enters the handout. With `--png`, the review pages of the selected variants stay in `build/<slug>/` and are
+    listed as private, and the handout still holds PDFs only. Not guarded: file systems that ignore case.
   - **Build report** (`test/build-report.render.test.ts`): `build --format json` on copies of `ramp` and `rope`, with one
     variant over its budget and Typst's death simulated after it wrote its files. The report has both errors as
     diagnostics and names exactly the PDFs and PNGs on disk; text mode ends with the runner's error alone. A later run
     names only its own file. A `handout` whose second variant is killed reports the error and creates no folder.
+    [Overflow pages](user/commands.md#see-what-does-not-fit) appear only when the page budget is the variant's sole error,
+    and the document's next build or handout removes them. For a limit of one page, a box shortened by the
+    [height in the hint](user/commands.md#how-much-is-too-much) fits, and one 0.15 mm taller does not. Where shortening alone
+    does not help, or no sure height is known, the hint gives no number.
   - **Leak test** (`test/leak.render.test.ts`): `fixtures/render/leak/` is a document whose solution, result,
     answer, hints and mistakes carry sentinel words (`QX…`). Each variant's PDF must contain none of those it may not
     show (spec: _Rules of the arc_) - not in the text layer (pdf.js through the fonts' ToUnicode maps, whitespace
@@ -359,9 +418,16 @@ below are in the experimental [`specs/lab.md`](specs/lab.md).
     `QXRESSIDE`); a gap in a figure's caption, in the caption of a figure in a row and one beside a side block's figure
     are gaps like any other (`QXGAPCAPTION`, `QXGAPFIGROW`, `QXGAPSIDE`). None may
     reach `write` or `compact`, in the text layer or in the bytes, where a math gap's answer would be the alt text of
-    its equation; the positive control finds them in the `solution` text layer (but for the label's, which only
-    `write` prints), the math gaps' in its bytes, and all in the `key`. A change to the projection, the leak rules,
-    the gap resolution or the variant templates gets a mutation probe in its PR.
+    its equation; the positive control finds them in the `solution` text layer (also the label's, as a
+    [label with a gap](specs/blanks.md#decisions) stays there and in `compact`), the math gaps' in its bytes, and all in
+    the `key`. Plots, listings and tables to fill in carry sentinels of the same kinds, and a canvas appears in
+    `write` only.
+
+    A change to the projection, the leak rules, the gap resolution or the variant templates needs a
+    [mutation probe](../test/AGENTS.md#leak-probe). That includes which labels `compact` and `solution` keep and how
+    blanks are named. The probe puts an answer into a student variant, and the leak test must fail for that answer. Record
+    both results in the PR, or in the [lab report](lab-report.md) for a lab run, and never commit the mutation. The
+    headers of the leak and blanks tests list earlier probes.
 
     Reference example 1 (slice B6) is held to the same rules in both languages, built in a temporary content root of
     its own. Its answers are plain words, so the test names each by a phrase only that answer holds, written from the
@@ -380,9 +446,13 @@ below are in the experimental [`specs/lab.md`](specs/lab.md).
     one, and in `write` all are empty. The lines of the `key` change with the answers. The same reading holds the order
     in `solution`: a solution stands where the removed field between two others was, or after the options, and a prompt
     moves to the next page with its options. In `test/build.render.test.ts`, a prompt and a long list of statements in
-    `compact` and `solution` leave the heading and text before them behind, and fail with `layout/oversize` at the part
-    when they do not fit on one page (L-21), but not when a solution stands between them. A further test reads from the texts' positions how the options are divided
+    `compact` and `solution` fail with `layout/oversize` at the part when they do not fit on one page (L-21), but not when
+    a solution stands between them. If they fit only without the heading and text before them, the build fails too, as
+    these would stand alone on a page ([P-05](specs/print.md#decisions)). A further test reads from the texts' positions how the options are divided
     among the columns. The look of the boxes is checked by hand.
+
+    Matching and word banks are tested in the same way. With other pairs, other gap answers or another order of the
+    listed words, the student IR and PDFs stay byte-identical. The solution and key are the positive control.
 
 ## Test contract
 
@@ -394,15 +464,24 @@ What users rely on, and what costs rights or data when wrong:
 | No answer in a student variant (text, alt text, PDF bytes); no solution in `key` | Render (Vitest + pinned Typst): leak test with sentinels; mutation probe |
 | The PDF shows the document's text in order | Render: tree-equals-PDF |
 | Same input, same bytes | Render: two builds |
-| Nothing silently lost: oversize units, warnings, unknown placeholders, missing fonts fail | Render: fixtures |
+| Nothing silently lost: oversize units, pieces wider than their room, warnings, unknown placeholders, missing fonts and glyphs fail | Render: fixtures; Logic: font files and Typst's messages |
 | Page counts, page budgets and paper size match the PDF | Render: PDF pages |
+| The height in the hint for a one-page budget is enough, and there is no number where none is sure | Render: rebuilt sheets |
+| No divider opens or closes a page, no heading is left alone before a part, a short table stays whole | Render: drawn lines and page position |
 | A part's prompt never splits from its first field | Render: page position |
 | A part's result stays with the end of its solution | Render: page position |
 | Gap sizes and the gap line pitch | Render: layout markers |
 | Theme switch restyles text and figures | Render: staged SVG and font checks |
+| Each gap is named in the tags of a student PDF, never with its answer | Render: tagged reading order; mutation probe |
+| No private metadata of a photo reaches a PDF | Logic: cleaned bytes; Render: PDF bytes |
+| `check --require-key` reports exactly the parts missing from the printed key | Render: the key's text |
 | `sheetsmith new` creates a worksheet that builds, or changes nothing | Logic: temporary folders; Render: both samples |
+| `new --from` copies the text and named images unchanged, or creates nothing | Logic: temporary folders |
+| An unfinished draft stops the whole root and its own slug, never another worksheet | Logic: `check`; Render: `handout` |
+| `list` prints metadata only, names what it skipped and writes nothing | Logic: a temporary root with a held lock |
+| `watch` ends with a build of the latest sources and leaves no lock | Render: a real `watch` process, and a simulated interruption |
 | `<command> --help` prints help and does nothing else; a value is never taken for it | Logic: every command in an empty folder |
-| A handout is a new folder with student PDFs only, or nothing is created | Render: the command on the leak fixture |
+| A handout is a new folder with student PDFs only, also with `--png`, or nothing is created | Render: the command on the leak fixture |
 | `pnpm inspect:pdf` shows what a PDF holds and names what it could not read | Logic: hand-written PDFs, one without tags and one with nested marked content; Render: a teacher PDF and a handout of the leak fixture |
 | `build --format json` names exactly the files its own run wrote, and every error | Render: a budget failure and a killed Typst |
 | The pinned runner never uses another Typst | Logic |

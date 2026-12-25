@@ -25,7 +25,15 @@ prompt. Typst prints these fields as they are, so a reference matches its target
 in every variant.
 
 `check` also loads the theme and compares its fonts with those the documents need,
-as `build` does. It only reads files and never runs Typst.
+as `build` does. For a formula, it repeats Typst's choice of font file, which can
+differ [in bold or italic text](../specs/print.md#decisions). It never runs Typst,
+so page counts, words that are too wide and [missing characters](../user/commands.md#characters-the-theme-cannot-print)
+only show in a build. The `check` command writes in `build/` only. It writes the IR
+after a clean check and removes that of the checked documents after an error.
+
+With a slug, discovery problems of other worksheets become notes, so a draft does not
+block a finished one. A slug used twice or an error in the config always stops the run.
+See [working beside unfinished drafts](../specs/authoring.md#working-beside-unfinished-drafts).
 
 `build` stages inputs beneath the content root's `build/`: the local Typst package,
 `theme.json`, each document's full and student IR, expanded footer and processed
@@ -36,6 +44,19 @@ of the IR: the document loader hands it to the build beside the IR. See
 [the render pipeline](../specs/core.md#render-pipeline) and
 [layout diagnostics](../user/commands.md#layout-errors-and-limits).
 
+If a variant with a limit of one page fails only for its page count, a second evaluation
+on a very tall page [measures the height to lose](../user/commands.md#how-much-is-too-much).
+For any limit, `--png` then also draws [the pages at the limit](../user/commands.md#see-what-does-not-fit)
+into `build/<slug>/overflow/`. They are for review and never count as output.
+
+[diagnostics.ts](../../src/render/diagnostics.ts) turns each line that Typst prints into
+a diagnostic. A missing glyph or theme font is for the author or theme to fix, and the
+hint says so. Any other `typst/error` or `typst/warning` is treated as a bug in Sheetsmith.
+A missing glyph has no source position, as Typst gives none.
+
+`build` reports the files of its own run, never what it finds in `build/`. The
+[JSON report](../user/commands.md#machine-readable-build-report) and `handout` rely on that.
+
 The runner uses only the release in [toolchain.json](../../toolchain.json).
 `setup` verifies its SHA-256 before extraction and caches it in `.cache/`.
 Typst runs without network access and uses packages in `vendor/`.
@@ -44,6 +65,10 @@ Typst runs without network access and uses packages in `vendor/`.
 document check on it before [create.ts](../../src/new/create.ts) writes the first file.
 With `--from`, [source.ts](../../src/new/source.ts) reads another worksheet and its images instead.
 The reasons are in the [authoring specification](../specs/authoring.md).
+
+`list` loads each worksheet as `check` does, but without the theme. It prints
+[only the metadata](../specs/list.md) and writes nothing.
+`<command> --help` is answered in [main.ts](../../src/cli/main.ts) and runs no command.
 
 ## Schemas and field reference
 
@@ -63,6 +88,11 @@ slots, plus gap widths. Equation alt text uses this blank LaTeX in student PDFs,
 with each slot [replaced by the gap label](../specs/blanks.md), and answer-bearing LaTeX
 in solution and key.
 
+An order can give answers away too. The candidates of a matching field and the entries of
+a [word bank](../specs/wordbank.md) are sorted by a digest of their own texts while the IR
+is built. The pairs, the gap answers and the author's order play no part. For matching, the
+author can choose a `seed`.
+
 The document's `params` and free `meta` stay out as well. No template reads them, and a
 named value can be the answer to a part. The student schema is closed and rejects both.
 They remain in the full IR. If a student variant ever has to print a named value, resolve
@@ -70,7 +100,8 @@ it into the text before the projection instead of passing `params` on.
 
 Full IR and teacher PDFs still contain answers. A build directory is not a student
 distribution folder; [`handout`](../user/handout.md) creates one from the student PDFs
-its own build reports. Follow the [leak rules](../specs/core.md#rules-of-the-arc) and
+its own build reports. With `--png`, its [review images](../user/handout.md#review-images)
+stay in `build/<slug>/`. Follow the [leak rules](../specs/core.md#rules-of-the-arc) and
 [mutation-probe guidance](../../test/AGENTS.md#leak-probe) when changing variant or
 gap logic. Keep answer material out of plain strings, metadata and figure alt text.
 
@@ -113,7 +144,8 @@ try {
 
 The lock is not reentrant: call `buildContent` inside it, not the CLI's `build`.
 [`watch`](../specs/watch.md) runs the text mode of `build` for each round, holds no lock in
-between and tries again after `build/busy`.
+between and tries again after `build/busy`. `new` and `list` do not use `build/` and take
+no lock.
 
 Two limits remain. If only the CLI process is killed, a Typst process it started can
 run on for a moment without the lock. The lock also relies on the file system to rename
