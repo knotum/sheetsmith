@@ -32,7 +32,7 @@ problems:
       - part:
           id: arrows
           prompt: |
-            Mark where the cart is fastest.
+            Mark where the cart is fastest. Use your sketch from [@draw] and explain your choice.
           work: { lines: 6 }
           solution: |
             Its speed grows all the way down, so it is fastest where the ramp ends.
