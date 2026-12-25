@@ -55,7 +55,7 @@ student IR has the same keys, copied by name, and no listing of a solution.
 | C-06 | **The caption has no number.** | A numbered “Listing 1” suggests that `[@id]` works, which core excludes. Tasks refer to a listing by its caption or place. Numbering could come together with references. |
 | C-07 | **A thin frame** in `stroke.hairline` and `color.line`. | It survives copying and differs from a note's grey box. No token was added. |
 | C-08 | **A listing does not hold on to the next item,** as a figure or a table does not. A heading or short text before it stays with it. | A question can land on the page after its program. `break` and `page_break` help. Keeping a tall listing with what follows would leave much of a page empty; short ones could later follow the rule of a word bank. |
-| C-09 | **A folded `body` is refused.** | YAML joins the lines of a `>` or quoted value, which would print another program without a word. One line may have any form. `starter` does not check this yet. |
+| C-09 | **A listing `body` or work field `starter` with several non-empty source lines requires a literal block scalar.** | YAML can join statements and silently change the program. Other styles give `text/folded-scalar` at the second non-empty line. One line may have any form. |
 
 The negative fixture that expected `schema/not-in-this-slice` for a listing is gone, as its input is now valid. Its
 example lives on as `schema-listing-blank.yaml`, the first rule that listing now has to meet. The error remains for

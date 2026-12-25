@@ -649,6 +649,7 @@ class IrBuilder {
       const canvas = this.canvas(field.canvas, [...at, "canvas"], gaps);
       return { type: "canvas", canvas, ...label };
     }
+    if (field.starter !== undefined) this.refuseFoldedCode(at, "starter");
     return {
       type: "code",
       code: field.code,
@@ -932,7 +933,7 @@ class IrBuilder {
     at: Path,
     gaps: GapPolicy,
   ): Extract<IrSolutionItem, { type: "code" }> {
-    this.refuseFoldedCode([...at, "body"]);
+    this.refuseFoldedCode(at, "body");
     return {
       type: "code",
       ...optional("language", listing.language),
@@ -946,9 +947,9 @@ class IrBuilder {
     };
   }
 
-  /** Reports the second line of the code at `at` unless its YAML style keeps line breaks (C-09): the code would change. */
-  private refuseFoldedCode(at: Path): void {
-    const node = scalarAt(this.yaml, at);
+  /** Reports the second non-empty line when YAML can fold the code (C-09). */
+  private refuseFoldedCode(at: Path, key: "body" | "starter"): void {
+    const node = scalarAt(this.yaml, [...at, key]);
     const [, second] = (
       (node && foldedLines(node, this.yaml.source)) ??
       []
@@ -957,8 +958,8 @@ class IrBuilder {
     this.diagnostics.push({
       code: "text/folded-scalar",
       message:
-        "outside a literal block scalar, YAML joins this line of code to the one before",
-      hint: "Write the code in a literal block scalar: body: | and the code on the following lines, indented. Only there do line breaks and indentation stay.",
+        "outside a literal block scalar, YAML can change line breaks in code",
+      hint: `Write ${key}: | and indent the code on the following lines to keep line breaks and indentation.`,
       location: this.yaml.locate(second.start + second.text.search(/\S/)),
     });
   }

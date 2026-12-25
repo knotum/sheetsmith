@@ -135,6 +135,10 @@ work:
     def y(x):
 ```
 
+For several lines, use `starter: |` and indent the code as shown. With `starter: >`,
+YAML can join two statements on one line. `check` reports `text/folded-scalar`
+at the second non-empty line. A single line can use any YAML string style.
+
 `compact` prints the starter too, as plain lines. `solution` and `key` leave it out, so
 repeat in the solution any code its reader needs. The starter may not have more lines than the
 field has rows (`schema/starter-too-long`). Lines are never wrapped: one that is too wide
@@ -426,7 +430,7 @@ program as a listing in the solution:
 an entry in the key.
 
 - Write `body: |` and the code below it, indented. Indentation and blank lines are printed as written;
-  blank lines at the end are dropped. Other forms join the lines (`text/folded-scalar`). If the
+  blank lines at the end are dropped. Other forms can join lines (`text/folded-scalar`). If the
   first line of the code is itself indented, write `body: |2` and start every line
   two spaces further in than `body`: YAML removes these two and keeps the rest.
 - `numbers: true` numbers the lines from 1. Use it when a task says “line 3”.

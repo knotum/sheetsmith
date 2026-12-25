@@ -239,7 +239,8 @@ Documents stay at `schema: 1`, and no key was renamed or removed. Some worksheet
 - **The build now refuses** some figure files (L-29), text too wide for its room (L-48), an introduction that would
   stand alone on a page (L-49), some theme fonts with bold or italic formulas (L-52), a prompt that does not fit
   on one page with a label kept after it (L-54), a footer that cannot fit clear of the edge (L-59),
-  gap openers in inline code (L-60) and suffixes that differ only by case (L-63).
+  gap openers in inline code (L-60), suffixes that differ only by case (L-63) and folded code
+  starters (L-65).
 - **More pages** can come from the longer key (L-35), short tables that move whole (L-51) and kept labels in `compact`
   and `solution` (L-54). A tight `max_pages` can then fail.
 
@@ -288,6 +289,7 @@ Documents stay at `schema: 1`, and no key was renamed or removed. Some worksheet
 | L-62 | **A missing source clears identifiable output.** A watch notices an empty folder with the same slug, including its removal. See [W-09](watch.md#decisions). | The last PDF could survive a file rename, and the watch could miss the end of a naming conflict. | A cold lookup cannot infer ownership from a name alone. Damaged staging can leave old files. | Drop the watch history and the missing-folder cleanup. |
 | L-63 | **Output suffixes must differ even ignoring case.** See the [config fields](../user/fields.md#suffixes). | On some systems a student's file could share a name with a solution. | This also refuses such a pair on a case-sensitive disk. Change one suffix. | Restore exact comparison and limit the content root to case-sensitive disks. |
 | L-64 | **A renamed variant loses its old files** when the next build reaches that worksheet, even with another variant selected. See [R-12](build-report.md#decisions). | An old teacher PDF could keep a name reassigned to a student variant. | This needs one private file per built worksheet. A missing record cannot identify old names. | Remove the record and rebuild in a fresh output folder on each change of suffixes. |
+| L-65 | **A multiline code starter follows the same rule as a listing.** Use a literal block for several non-empty lines. See [C-09](listings.md#contract). | Two assignments in a folded starter printed as one invalid statement in both student variants. | The check also refuses folded blocks where a particular line break would have survived. Change the marker to `starter: \|`. | Drop the starter call to `refuseFoldedCode` and check these lines manually again. |
 
 **Not part of this branch.** These parts of core stay unbuilt: publishing with its manifest and thumbnails, the
 template repository, `migrate`, the `figures` command and the Python figure library. So do theme functions, the header
