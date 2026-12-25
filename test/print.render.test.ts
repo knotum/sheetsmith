@@ -2,7 +2,7 @@
  * Contract (docs/specs/print.md): the hairline between problems never opens or closes a page (P-01), and a result
  * with formulas has one rule below all of it (P-02). Read from the lines each PDF draws, on A4 and Letter. A heading
  * that cannot stay with its part's first unit fails the build, and one that is parted from it on purpose does not
- * (P-05).
+ * (P-05). A short table stays on one page with its caption (P-07).
  *
  * The sheet for P-01 and P-02 is pairs of problems, each pair on a new page. The first problem of each pair is one line (7 mm) longer
  * than in the pair before, so its end moves past the foot of the page in steps smaller than the 10 mm above a
@@ -117,6 +117,58 @@ it.each([
     expect(report.outputs).toHaveLength(5);
   },
 );
+
+// The tables end at every distance from the foot of a page, in steps of a line, about as high as a row.
+it("a short table keeps to its caption and heading on one page, a long one splits and repeats its head", async () => {
+  const content = mkdtempSync(path.join(root, "tables-"));
+  cpSync(
+    path.join(toolPaths.themes, "../fixtures/content/sheetsmith.config.yaml"),
+    path.join(content, "sheetsmith.config.yaml"),
+  );
+  const folder = path.join(content, "documents", "physics", "tables");
+  mkdirSync(folder, { recursive: true });
+  const table = (id: string, rows: number, more = "") =>
+    `table: { caption: ${id}-caption, head: [${id}-head, B], rows: [${Array.from({ length: rows }, (_, row) => `[${id}-${row}, x]`).join(", ")}]${more} }`;
+  const steps = 14;
+  const problems = Array.from({ length: steps }, (_, step) => {
+    const lines = "text: Step., ".repeat(20 + step);
+    return `
+  - id: item${step}
+    items:
+      - part: { id: item${step}-part, prompt: Read., solution: [${lines}] }
+      - heading: i${step}-heading
+      - ${table(`i${step}`, 4)}
+      - break: [solution]
+  - id: solved${step}
+    items:
+      - part: { id: solved${step}-part, prompt: Read., solution: [${lines}heading: s${step}-heading, ${table(`s${step}`, 4, ", transpose: true")}] }
+      - break: [solution]`;
+  });
+  writeFileSync(
+    path.join(folder, "document.yaml"),
+    `schema: 1\nkind: worksheet\ntitle: Tables\nsubject: physics\nlevel: { from: 8 }\ntopic: Tables\nproblems:${problems.join("")}
+  - id: long
+    items: [${table("long", 40)}]\n`,
+  );
+  const report = await buildContent({
+    cwd: content,
+    variants: ["solution"],
+    paper: "a4",
+    png: false,
+  });
+  expect(report.diagnostics).toEqual([]);
+  const runs = await textRuns(report.outputs[0]?.pdf ?? "");
+  const pages = (id: string) =>
+    runs.flatMap(({ str, page }) => (str.startsWith(`${id}-`) ? [page] : []));
+  for (let step = 0; step < steps; step++) {
+    for (const id of [`i${step}`, `s${step}`]) {
+      expect(pages(id), id).toHaveLength(7);
+      expect(new Set(pages(id)), id).toHaveLength(1);
+    }
+  }
+  expect(new Set(pages("long"))).toHaveLength(2);
+  expect(runs.filter(({ str }) => str === "long-head")).toHaveLength(2);
+});
 
 it.each(["a4", "letter"] as const)(
   "%s: no hairline opens or closes a page, and one rule underlines a whole result with formulas",

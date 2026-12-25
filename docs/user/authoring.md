@@ -525,6 +525,10 @@ Decimal alignment uses the first `.` or `,`. Numbers in decimal columns do not
 wrap, so leave enough room. A transposed table has a column per original row;
 split long series into smaller tables.
 
+A table up to a quarter of the page's text area high stays on one page with its caption. This can
+leave blank space on the page before. A taller table splits between rows, and a normal one repeats
+its header on each page.
+
 A cell such as `'{{2.0 s}}'` becomes blank in student PDFs. Headers cannot contain
 gaps (`lint/gap-in-table-head`), because they repeat across pages.
 

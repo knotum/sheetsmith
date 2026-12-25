@@ -21,6 +21,7 @@ column in a figure row, ran over the margin or the next caption while the build 
 | P-04 | **A character without a glyph is the author's to fix, not a bug.** The message names it with its code point and font. The code stays `typst/error`, and there is no source position. | The old hint blamed Sheetsmith and asked for the whole worksheet, which holds answers. The hint for real bugs now asks for a minimal made-up example. | Typst gives no position in the worksheet (verified), and the character can also come from a figure, the config or the theme. So the author has to search. The message no longer names the place in Sheetsmith's package. | `MISSING_GLYPH` in `src/render/diagnostics.ts` |
 | P-05 | **An introduction never takes a page by accident.** The headings, given values and short texts that move with a part fail as `layout/oversize` at the part when they do not fit on one page with its first unit, although that unit fits alone. The message names the page and the height to lose, rounded up to 0.1 mm. | No page break can help, and the page with only a heading costs a sheet per copy. The author can shorten a field or split a list, which the tool cannot decide. | A document that built with such a page now fails, also where the introduction stayed behind a prompt and its statements under [L-21](lab.md#decisions). A `page_break` on the part keeps the page on purpose. | `introductionDiagnostics` in `src/render/layout.ts` |
 | P-06 | **`check` finds a math file that only bold or italic formulas need.** A file without a MATH table that hides the inherited math font fails with `render/missing-font` at `font.math`, once per file, and only worksheets with such a formula are refused. | `check` passed, then the build stopped with a Typst warning that named no file. | The check repeats Typst's choice of a file, which a new Typst version may change. A formula only in a solution also stops a build of the student variants, as for plain formulas. | `formulaFace` in `src/theme/fonts.ts` |
+| P-07 | **A short table block stays on one page with its caption.** Short means at most a quarter of the text area high, measured with the caption at the width of its column. This holds for normal and transposed tables, also in solutions. | Paired values are read against each other. Split over two pages, a table of four measurements makes students turn the sheet. | The page before can end with blank space, and a sheet can need one more page. The table takes its headings and short introduction along. | `short-share` in `typst/src/table.typ` |
 
 No token, schema, IR or text changes. Results without a formula, gaps and the key look as before.
 
@@ -51,6 +52,10 @@ No token, schema, IR or text changes. Results without a formula, gaps and the ke
   emphasis around the formula, so such a formula needs the file for plain formulas too.
   The weight of a heading or label and `\mathbf`, `\textbf`, `\textit` or `\emph` in a formula change nothing
   (verified).
+- **P-07.** The table is measured in its column and set in a block that does not break when it is short. A taller
+  table breaks between its rows and repeats its head as before. The quarter holds the example with four measurements
+  and leaves room for headings above it. Cells keep their layout markers, and a row, head or caption too tall for a
+  page is never short, so it still fails as `layout/oversize`.
 
 ## Limits
 
@@ -72,6 +77,9 @@ No token, schema, IR or text changes. Results without a formula, gaps and the ke
 - Within one directory the font check breaks ties in file name order. Typst can take the files in a different
   order. The two can also disagree on a slant when the font's name and style flags disagree. Either can leave
   a buildable worksheet failing `check`, or a worksheet that passed `check` failing to build on a Typst warning.
+- P-07 does not cover a table just above a quarter of the text area, which can still leave a single row on a page.
+  Answers can make a table taller in `solution`, so it can split there and not in `write`. A prompt before a separate
+  table block does not move with it. Tables to fill in under a part never split, as before.
 
 ## Test
 
@@ -89,3 +97,6 @@ named font.
 
 For P-05 it builds a list, and a graph before a `fill` field, that just fit with their introduction, and the same one
 step taller, on both papers. Only the taller ones fail. A `page_break`, a long text and a field that may split build.
+
+For P-07 it moves short tables past the foot of an A4 page line by line, normal ones as items and transposed ones in
+solutions. Each stands on one page with its heading and caption. A table of forty rows splits and repeats its head.

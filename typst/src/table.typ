@@ -13,7 +13,8 @@
 // a part's work is drawn here too (`work-table`), with a grid around its cells and columns of equal width; one whose
 // `rows` is a number, an open table, has as many blank rows. part.typ keeps it on one page.
 //
-// Page breaking (spec): a table breaks between rows, never inside one. Every cell is an unbreakable unit with the
+// Page breaking (spec): a table breaks between rows, never inside one, and a short table block not at all
+// (docs/specs/print.md, P-07). Every cell is an unbreakable unit with the
 // layout markers of its printed row (markers.typ), so the CLI fails a row taller than the text area with
 // layout/oversize at that row (src/render/layout.ts); Typst would let it run off the page without a warning. The
 // repeated head carries its markers on every page; the CLI pairs a unit's markers in order. A cell's markers also
@@ -34,7 +35,7 @@
 // emphasis is no number to align and is centred as a whole (decided in slice B4: a slot of a math gap would otherwise
 // count as the integer part of every number in its column).
 
-#import "tokens.typ": paint, rule, size
+#import "tokens.typ": paint, rule, size, text-area
 #import "text.typ": inline-text
 #import "gaps.typ": gap-area, gap-width, highlighted, marked
 #import "markers.typ": piece-marker, unit
@@ -185,11 +186,19 @@
   block(below: size(theme.space.paragraph), sticky: true, line)
 }
 
-/// The table `item` with its caption, `above` the space before it; `at` names it in the layout markers.
-#let table-with-caption(item, theme, at, above) = block(above: above, width: 100%, {
-  table-caption(item, theme)
-  table-block(item, theme, (block: at))
-})
+/// A table block with its caption stays on one page while it is at most this share of the text area high.
+#let short-share = 1 / 4
+
+/// The table `item` with its caption, `above` the space before it; `at` names it in the layout markers. A short one
+/// (`short-share`) moves to the next page as a whole, a taller one breaks between rows (docs/specs/print.md, P-07).
+#let table-with-caption(item, theme, at, above) = block(above: above, width: 100%, layout(region => {
+  let body = {
+    table-caption(item, theme)
+    table-block(item, theme, (block: at))
+  }
+  let short = measure(width: region.width, body).height <= text-area(theme).height * short-share
+  block(width: 100%, breakable: not short, body)
+}))
 
 /// The table of the work field `field`, without its label; `key` names the field, `(part: id, field: n)`.
 #let work-table(field, theme, key) = table-block(
