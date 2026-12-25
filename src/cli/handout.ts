@@ -1,8 +1,10 @@
 /**
  * `sheetsmith handout <slug> [--variant write|compact]… [--root <dir>] [--paper a4|letter] [--out <new-directory>]
- * [--format text|json]`: builds the student variants of one document afresh and puts their PDFs, and nothing else,
- * into a new folder, `handout/<slug>/` in the content root or the one `--out` names (`docs/user/handout.md`).
+ * [--png] [--format text|json]`: builds the student variants of one document afresh and puts their PDFs, and nothing
+ * else, into a new folder, `handout/<slug>/` in the content root or the one `--out` names (`docs/user/handout.md`).
  *
+ * - With `--png` the same build also writes its review pages. They stay in `build/<slug>/` and are listed apart from
+ *   the handout's files, and only when there is a handout.
  * - Only `write` and `compact` can be asked for, and only they are built. The files are those this build reports, by
  *   variant: no folder is searched and no name is guessed. Their names in the handout are fixed here and ignore the
  *   config's `suffixes`, so a config that gives `write` the suffix `-solution` cannot mislead anyone.
@@ -56,6 +58,8 @@ interface HandoutFile {
   readonly name: string;
   readonly pages: number;
   readonly content: Buffer;
+  /** Its review pages in `build/`, as the build reports them; empty without `--png`. Never part of the handout. */
+  readonly pngs: readonly string[];
 }
 
 interface Handout {
@@ -96,6 +100,18 @@ export async function handout(
               file: displayPath(cwd, path.join(folder, name)),
               pages,
             })),
+      // Left out without --png, so the report keeps its shape.
+      ...(options.png
+        ? {
+            previews:
+              folder === undefined
+                ? []
+                : files.map(({ variant, pngs }) => ({
+                    variant,
+                    pngs: pngs.map((png) => displayPath(cwd, png)),
+                  })),
+          }
+        : {}),
     };
     printJson(json, diagnostics, notes, cwd);
   } else {
@@ -116,6 +132,14 @@ export async function handout(
         ),
         `Created ${count(files.length, "student PDF")}. Read the pages before you share the folder.\n`,
       );
+      if (options.png) {
+        lines.push(
+          "Private review images, not in the handout. Do not share them or their folder:\n",
+          ...files.flatMap(({ variant, pngs }) =>
+            pngs.map((png) => `  ${displayPath(cwd, png)} (${variant})\n`),
+          ),
+        );
+      }
     }
     process.stdout.write(lines.join(""));
   }
@@ -128,7 +152,7 @@ type Options = ReturnType<typeof parseHandoutArgs>;
 async function createHandout(
   root: string,
   cwd: string,
-  { slug, variants, paper, out }: Options,
+  { slug, variants, paper, out, png }: Options,
 ): Promise<Handout> {
   const target = out === undefined ? undefined : path.resolve(cwd, out);
   const release = lockBuild(root);
@@ -141,7 +165,7 @@ async function createHandout(
       slug,
       variants,
       paper,
-      png: false,
+      png,
       pdfStandard: "ua-1",
     });
     if (diagnostics.length > 0) return { files: [], diagnostics, notes };
@@ -158,7 +182,8 @@ async function createHandout(
         throw new Error(`the ${variant} output is no PDF`);
       }
       const name = `${slug}${ENDINGS[variant]}`;
-      return { variant, name, pages: output.layout.pages, content };
+      const { layout, pngs } = output;
+      return { variant, name, pages: layout.pages, content, pngs };
     });
     const folder =
       target === undefined
@@ -361,6 +386,7 @@ function parseHandoutArgs(args: readonly string[]) {
     variant: { type: "string", multiple: true },
     paper: { type: "string" },
     out: { type: "string" },
+    png: { type: "boolean", default: false },
     format: { type: "string", default: "text" },
   });
   const [slug, extra] = positionals;
@@ -394,6 +420,7 @@ function parseHandoutArgs(args: readonly string[]) {
     variants: STUDENT_VARIANTS.filter((name) => chosen.includes(name)),
     paper,
     out: values.out,
+    png: values.png,
     format,
   };
 }

@@ -374,7 +374,9 @@ pnpm sheetsmith handout pendulum --root fixtures/content
 
 `handout <slug>` builds the student PDFs of one worksheet afresh and puts them, and nothing
 else, in a new folder, by default `handout/<slug>/` in the content root. Share that folder,
-never `build/`. [Hand out student copies](handout.md) has the options, the folder names, the
+never `build/`. With `--png` the same build also writes
+[private review images](handout.md#review-images), which stay in `build/<slug>/`.
+[Hand out student copies](handout.md) has the options, the folder names, the
 errors and what to check before you share.
 
 ## Page budgets and the page report

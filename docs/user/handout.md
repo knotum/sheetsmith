@@ -26,11 +26,35 @@ Open the PDF in the folder it names and read every page. Then send or print it.
 | `--root <dir>` | Selects the content root |
 | `--paper a4\|letter` | Overrides the config's paper size |
 | `--out <new-directory>` | Creates this folder instead, relative to the working directory |
+| `--png` | Also writes [private review images](#review-images), never into the handout |
 | `--format text\|json` | Prints text (the default) or JSON |
 
 One slug is required. `solution` and `key` are refused, and `publish` in the config or
 the document has no effect here. Typst holds the PDFs to PDF/UA-1, as in
 [`build`](commands.md#build-pdfs).
+
+## Review images
+
+Add `--png` to look at the pages as images without a second build:
+
+```sh
+pnpm sheetsmith handout pendulum --root fixtures/content --png
+```
+
+As the first handout of the worksheet, this prints:
+
+```text
+Handout: fixtures/content/handout/pendulum
+  pendulum.pdf (write, 1 page)
+Created 1 student PDF. Read the pages before you share the folder.
+Private review images, not in the handout. Do not share them or their folder:
+  fixtures/content/build/pendulum/pendulum-1.png (write)
+```
+
+The images come from the same build as the PDFs, one per page of each variant you selected. They stay
+in `build/<slug>/`, beside files with answers, and take their names from the config's `suffixes`. The
+next build or handout of the worksheet can replace or remove them. They do not show alt texts or
+metadata, so also [read what is inside the PDF](#read-what-is-inside-the-pdf).
 
 ## Folder and file names
 
@@ -96,6 +120,17 @@ pnpm --silent sheetsmith handout pendulum --root fixtures/content --variant writ
 }
 ```
 
+With `--png` the report also has `previews`, one entry per variant:
+
+```json
+"previews": [
+  { "variant": "write", "pngs": ["fixtures/content/build/pendulum/pendulum-1.png"] }
+]
+```
+
+These are the private review images in page order. Share only what `files` lists. Without `--png` the
+field is missing. On an error it is empty, even if some images were written.
+
 Paths are relative to the working directory. On an error, `handout` is `null`, `files`
 is empty and `errors` lists the diagnostics in the form `check` uses. `notes` can name
 [unfinished worksheets](commands.md#unfinished-worksheets-beside-it); nothing of them is in the handout. Exit status is 0
@@ -114,9 +149,10 @@ out. Fix the error at the place it names and run the command again.
 | `handout/folder` | Create the folder above the one in `--out`, or choose a place outside `build/`, `documents/` and earlier handouts |
 | `handout/write` | Check permissions and free space where the handout goes |
 
-The command builds in `build/<slug>/` like `build` with the same variants and without `--png`.
-It replaces those PDFs and `pages.json` there and removes the variants' earlier PNGs. PDFs and
-PNGs of other variants stay. A failed check removes all of the document's PDFs and PNGs from
+The command builds in `build/<slug>/` like `build` with the same variants. It replaces those PDFs
+and `pages.json` there and removes the variants' earlier PNGs. With `--png` it writes new ones, or the
+[pages at the limit](commands.md#see-what-does-not-fit) if only the page budget failed. PDFs and PNGs
+of other variants stay. A failed check removes all of the document's PDFs and PNGs from
 `build/`, including solutions. Build them again when you need them.
 
 If the command is killed while it copies, an empty folder or a hidden

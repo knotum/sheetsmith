@@ -241,14 +241,15 @@ Create the handout when a person has approved the pages, or when the brief allow
 without asking and you have inspected every page:
 
 ```sh
-pnpm sheetsmith handout spring --root ../my-sheets
+pnpm sheetsmith handout spring --root ../my-sheets --png
 ```
 
 The command only writes a local folder. Sharing it is up to the tutor, not the agent. Share only the
 new folder that the command names. **Never share `build/` or `document.yaml`.** Both hold the answers,
 also after a build of student copies only.
 
-Look at the PDF in the new folder once more. Then print what it holds, with the path the command named:
+`--png` also writes the pages of this build as private images to `build/spring/` and lists them apart from
+the handout. Look at each one, or at the PDF in the new folder. Then print what it holds, with the path the command named:
 
 ```sh
 pnpm inspect:pdf ../my-sheets/handout/spring/spring.pdf
@@ -259,8 +260,8 @@ no answers by itself, and [some places it cannot read](handout.md#read-what-is-i
 locally and sends nothing. Tell the tutor what you read and what you could not check. The tutor should
 look at the PDF too before sharing it.
 
-`handout` rebuilds the student copy without images, so its PNGs in `build/` are gone. Run `build`
-with `--png` again if you need them. After any change, create a new handout.
+Without `--png`, `handout` removes the student copy's earlier PNGs from `build/`. After any change,
+create a new handout.
 
 ## Look up a field
 
