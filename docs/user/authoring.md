@@ -108,7 +108,8 @@ Boxes to tick, pairs to match and tables also appear in `compact` and `solution`
 A label of writing space with a gap is a question, such as `label: '0.5 H in mH: {{500}}'`. `compact` prints
 it with a blank and `solution` with the answer, both without the writing space. Other labels, such as
 “Calculation:”, stay in `write` only. In `solution`, the worked solution follows the first writing space's
-label, and later labels with a gap come after it.
+label, and later labels with a gap come after it. Put instructions such as “Explain why” in the
+`prompt` so students see them on both copies.
 
 Squares, dots and graphs consist of whole cells of the theme's grid (5 mm by default),
 so a height is rounded down: `dots: 62mm` gives 12 rows. The limit is `2000mm`.
@@ -513,7 +514,10 @@ For measurements, `rows` is the number of empty rows, from 1 to 20:
       The readings differ. Twice the time gives about twice the distance.
 ```
 
-`compact` prints one empty row. The solution prints only the head, or nothing of this table
+`compact` prints one empty row as a model for the student's notebook. Say how many readings to take
+in the prompt. Choose `write` for students who will record all readings on the sheet itself.
+
+The solution prints only the head, or nothing of this table
 if your `solution` has a `table` block, for example with typical readings. The key lists
 nothing. Such a part still needs a `solution` (`lint/missing-solution`): say what to expect.
 For an entry in the key, add a `result` too, such as the expected readings.

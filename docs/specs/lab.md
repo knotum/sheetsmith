@@ -313,3 +313,7 @@ test name `QXGAPTEXT` in both student PDFs and their IR (3 failed, 26 passed). A
 Leak probe for L-64. In the sentinel fixture only, copying the solution over the writing PDF after rendering
 exposed `QXSOLTEXT` in the text layer and `QXSOLFIGALT` in the bytes. The sentinel and canvas tests failed
 (2 failed, 27 passed). The original renderer was restored byte for byte and all 29 passed.
+
+Leak probe for the revised gap examples. Appending the answer of the sized text gap after its blank in
+`src/ir/student.ts` made `test/leak.render.test.ts` report `QXGAPSIZED` in the student IR and in the text
+of both student PDFs (3 failed, 26 passed). After restoring the file byte for byte, all 29 passed.

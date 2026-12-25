@@ -4,7 +4,7 @@ Start with the [fractions lesson](user/first-lesson.md), change one task and pri
 For a new topic, [give an agent the brief](user/agent-guide.md#copy-this-brief). An agent needs a checkout,
 an editor and a way to run the CLI and view pages. Sheetsmith itself runs locally and calls no AI service.
 
-This report covers the second lab run through `e12eae9`, starting after `2e3041a`. The
+This report covers the second lab run through `4482049`, starting after `2e3041a`. The
 [first report](lab-report.md) records the earlier work. The [lab amendment](specs/lab.md#second-lab-run)
 explains each change to [core](specs/core.md) and how to undo it.
 The branch is experimental. The maintainer has not signed off the printed pages.
@@ -58,9 +58,10 @@ copy when making a correction.
 
 ## What the trials showed
 
-All content was synthetic. Separate agents wrote and reviewed the lessons. The two new German briefs
-tested whether authors could write a lesson with just the user guides, README and CLI help. The discount
-and triangle sheets stayed in a local practice folder. The other five lessons are in the checkout.
+All content was synthetic. Separate agents wrote and reviewed the lessons. Authors from two model
+families worked from briefs using the user guides, README and CLI help. The five lessons in the README
+are in the checkout. The four new lessons on discounts, original prices, triangle area and telling the
+time stayed in a local practice folder.
 
 - **Fractions, year 6.** Replacing d) in the guide changed five lines in one task. The result became
   1 hour and 35 minutes (1 7/12 hours). The old handout kept its original 3/4-hour task. With a name
@@ -71,10 +72,22 @@ and triangle sheets stayed in a local practice folder. The other five lessons ar
   Another agent changed only c) from a 20% discount on 30 euros to 25% on 36 euros. Only that part changed
   in the worksheet. The updated worked solution distinguishes the 9 euros saved from the price of 27 euros.
   A separate theme changed accent and line colours. The previous handout remained byte for byte the same.
+  In a fresh copy, we used `watch` to change the same task to 20% off 40 euros.
+  The new handout matched the updated preview PDF and the original source stayed unchanged.
+- **Finding the original price, year 7.** Each variant of the first draft fit on one A4 page. A follow-up
+  changed the last exercise alone. At a final price of 54 euros, changing the discount from 25%
+  to 10% changed the original price from 72 euros to 60 euros. A separate print edit kept the euro
+  sign beside the amount in b) with a non-breaking space.
 - **Triangle area, year 7.** The author drew a labelled SVG, including the altitude and right angle.
   The first writing copy exceeded A4 by 43.3 mm. Moving the first task beside the drawing and trimming
   the image margins left 3.9 mm to lose. One fewer 5 mm row in b) was enough. The drawing and source
   copied together. All four variants fit on one page each.
+- **Telling the time in English, year 6.** An agent started with an empty folder and a brief in German.
+  It wrote a rule, four pairs to match, an error to explain and a final question about 07:40. A second
+  agent changed the time to 12:35. Three lines changed in c), covering the question, explanation and
+  short answer. The answer became “twenty-five to one”. The five writing lines and the ID stayed.
+  All four PDFs kept the same text up to c), including the matching order. Both handout PDFs matched
+  their builds. A later edit to the rule in the practice copy also explains “half past”.
 - **The agent guide's spring example.** This was a worked example with the input in the guide.
   Replaying it caught an outdated description of the printed key. Changing only c) to ask for the force
   at 7 cm gave 3.5 N. Requesting 120 mm for the calculation exceeded the limit by 23.4 mm.
@@ -82,48 +95,77 @@ and triangle sheets stayed in a local practice folder. The other five lessons ar
 - **Editing while watching.** A misspelt `liens` in place of `lines` cleared the stale student PDF and
   image. Correcting it restored them. The diagnostic now suggests the intended key in unambiguous cases.
   Restoring the original line colour restored the earlier output.
+- **Moving and renaming.** Swapping two English sentences moved the reference to the house from d)
+  to c). The follow-up question no longer names the tense. A copied lens drawing still worked with
+  its original folder moved away. After exchanging the file names of the writing copy and the solution,
+  even a compact-only build removed obsolete names. The old handout stayed unchanged. Before changing
+  [suffixes](user/fields.md#suffixes) on an existing installation, rebuild all four variants with the
+  current version so it can remember their names.
+- **Starter code.** Two lines of Python under `starter: >` printed as one broken line in both student
+  variants. Now the diagnostic points to the second statement. Changing just the marker to
+  `starter: |` restored both assignments on separate lines. The `write` copy leaves a third line
+  for the student's code.
 
 The quickstart now gives students a rule for estimating the pendulum period, room for the second
 explanation and a key entry for the first task. The fractions worksheet carries its MIT licence into a
 fresh folder. Reviews corrected the spring energy model, removed a clue from the English instructions,
-made room for a German answer and caught internal math commands in the reading order. A false claim
-for students to challenge and the choices in a word bank still belong on the student sheet.
+made room for a German answer and caught internal math commands in the reading order. The resistance
+lesson now checks all five measurements, handling 0 V separately. The coil exercise gives each field
+its own answer line. We put instructions in the prompt so students still see them on a copy
+without writing lines. A false claim for students to challenge and the choices in a word bank still
+belong on the student sheet.
 
 ## Evidence and limits
 
 - `VITEST_MAX_WORKERS=2 mise exec node@22 -- just check` passed. The run covered formatting,
-  lint, types, generated files, 27 documents, 634 logic tests and 170 render tests. No tests failed
+  lint, types, generated files, 27 documents, 649 logic tests and 172 render tests. No tests failed
   or were skipped in that run. The build used the pinned Typst 0.15.1. Some local runs also emitted
   Node's experimental proxy warning. Typst warnings still fail the build.
 - The [leak checks](testing.md#test-contract) cover dedicated examples. Adding a field label's answer
   to a student label caused three failures. Adding answers to the blank form of equations caused ten.
-  With each probe removed, all 29 leak cases passed. The [amendment](specs/lab.md#second-lab-run)
-  records the probes. The seven trial lessons also passed the stricter key check. Running the same optional
+  Putting a gap answer inside inline code caused three. Substituting a worked solution for a student
+  PDF in the test fixture caused two, including a check for teacher-only alt text. Adding an answer
+  after a sized blank caused three. With the code restored, all 29 leak cases passed. The
+  [amendment](specs/lab.md#second-lab-run) records the probes.
+- The nine trial lessons passed the stricter key check. Running the same optional
   check over all 27 fixtures reported 13 parts in six other files. `slopes` illustrates the
   [missing entry diagnostic](user/commands.md#require-a-complete-answer-key). `rest`, `walk`, `slit`,
   `ramp` and `sketches` also have parts without a short answer. Review those before teaching from them.
-- A separate local trial used the five German lessons above plus the discount and triangle sheets.
-  Seven calls to `handout` produced 14 student PDFs. Each matched its build, and the 14 teacher PDFs
-  stayed separate. Reviewers checked 34 pages and read all 28 inspection reports. No unintended
+- The final local trial used all nine lessons and a theme with a different accent and line colour.
+  Nine calls to `handout` produced 18 student PDFs. Each matched its build, and the 18 teacher PDFs
+  stayed separate. Reviewers checked 42 pages and read all 36 inspection reports. No unintended
   answers were found in student text, reading order, alt text, properties or XMP. There were no
   attachments or annotations. This is evidence for these files alone. New sheets still need inspection.
-- In another checkout at the same revision, the exported YAML, SVG, theme and config reproduced all
-  28 PDFs byte for byte. All seven documents and the config used local copies of the schemas for
+- For the **27 examples in the checkout**, we also read the two A4 student variants with the default
+  theme. The 54 inspection reports cover 87 pages. They include four example links and no attachments.
+  Comparing them with the questions caught a unit symbol given away above a blank and figures that
+  could only be read by sight. The coil now asks for a conversion. The light patterns have countable
+  bands or comparable brightness values in their alt texts. In the loop exercise, the text reader lost
+  the program's indentation. A new sentence describes it on both student copies.
+- In another checkout at `4482049`, the exported YAML, SVG, theme and config reproduced all 36 lesson
+  PDFs built at that revision byte for byte. All nine documents and the config used local schemas for
   [editor completion](user/authoring.md#editor-completion). Moving to a different commit can change the
-  revision in the footer.
+  revision in the footer. On Letter, the writing copies for discounts, original prices, triangles and
+  telling the time needed a second page. Trimming writing space in those four and removing the name
+  line from the triangle sheet let all 36 variants fit their limits. The triangle solution still split
+  just before the last calculation. A shorter explanation and an inline check kept it on one page.
+  The nine lessons took 42 pages on A4 and 43 on Letter, counting all four variants.
 - The render tests for page breaks and credits are longer than their fixes. They check text and positions
   on actual pages, including transposed rows, repeated headings, a ten-page document and a refused footer.
   The CLI cases also have to check which files a failed command leaves behind.
-- Independent review agents inspected 625 of the 652 PNG pages. The coordinator inspected the
-  remaining 27 pages for `slit`, `spring` and `stretch` on A4 with the `_test` theme. The normal build
-  refused five PDFs. To see the affected pages, we raised only their page limits in a disposable copy.
-  The checked-in limits stayed in place.
+- At `e12eae9`, independent review agents inspected 625 of the 652 PNG pages. The coordinator inspected
+  the remaining 27 pages for `slit`, `spring` and `stretch` on A4 with the `_test` theme. We rebuilt all
+  27 documents and inspected the 11 changed examples again on both papers and in both themes. For
+  the other 16, the text and its position, tagged reading order, alt texts and replacements matched
+  the earlier review aside from revision stamps. The table covers the latest 653 pages.
+- The normal build refused five PDFs. To see the affected pages, we raised only their page limits in
+  a disposable copy. The checked-in limits stayed in place.
 
 | Theme | Paper | PDFs within budget | Pages inspected including overflows |
 | --- | --- | ---: | ---: |
 | Default | A4 | 108 of 108 | 159 |
 | Default | Letter | 108 of 108 | 162 |
-| `_test` | A4 | 106 of 108 | 163 |
+| `_test` | A4 | 106 of 108 | 164 |
 | `_test` | Letter | 105 of 108 | 168 |
 
 The wider monospaced test font pushed `lineare-funktionen` in `write` from its two-page limit to three
@@ -141,8 +183,13 @@ A separate table can still move away from its instruction. In both themes on the
 [`stretch`](../fixtures/content/documents/physics/stretch/document.yaml), task 2 a) ends page 2 and its
 table starts page 3. The caption repeats the instruction. I kept this long-table test intact. For a lesson, use
 [a table inside the task](user/authoring.md#tables-to-fill-in) or try a page break on that part and check
-the new layout. In the wide test font, the label “Modell” touches its line on the third solution page of
-`slopes`. It remains legible. Check labels again if you change the fonts.
+the new layout. In `slopes`, a shorter label now keeps clear of the line in the wide test font. Check
+labels again if you change the fonts.
+
+Use `write` for recording measurements on paper. In [`walk`](../fixtures/content/documents/physics/walk/document.yaml),
+the compact tables in problem 2 show one row each. The task now tells students to copy both into a
+notebook for the three readings and two counts. In [`ramp`](../fixtures/content/documents/physics/ramp/document.yaml),
+the question refers back to the sketch and asks students to explain their choice.
 
 The one-page limit is a promise to fail if the result is too long. The tool will not silently shorten an
 exercise to make it fit. The same applies to text the [layout checks](specs/print.md#limits) can identify
@@ -154,8 +201,8 @@ as too wide. Look closely at titles, long running headers and keys, which the ch
    session. Start with `lineare-funktionen` and `widerstand`. Check handwriting space, whether the
    axes and labels survive a grey copy and whether finding a value in the key saves time.
 2. **Listen to a tagged worksheet.** Allow one to two hours for a first screen reader and PDF/UA review.
-   Check the reading order of a table, a fraction with a blank and a diagram beside a task. The inspection
-   report alone cannot tell how the formula sounds.
+   Check a table, a fraction with a blank, a diagram beside a task and the loop example. The inspection
+   report alone cannot tell how a formula or an indented block of code sounds.
 3. **Use that evidence to pick the next change.** If the same print issue recurs, keep a small synthetic
    example. A focused layout fix and checks on both papers may take half a day or more. These are planning
    estimates. No physical print, screen reader, external PDF/UA validation or classroom trial took place here.

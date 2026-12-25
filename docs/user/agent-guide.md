@@ -156,7 +156,9 @@ Exit status 0 does not mean that the worksheet is good. Open each PNG and check:
 
 - **`write`:** the page is easy to read, the tasks are in order, and the space suits the answer. Here,
   the graph needs at least 8 squares upwards. No answer is visible.
-- **`compact`:** every task makes sense without its writing space.
+- **`compact`:** every task makes sense without its writing space. Put instructions such as
+  “Give a reason” in the `prompt`. A [writing space label](authoring.md#writing-space-and-page-breaks)
+  without a gap disappears with the lines.
 - **`solution`:** work through each task from the student copy, then compare method, numbers, units
   and graph.
 - **`key`:** every entry matches the solution and answers the whole task.

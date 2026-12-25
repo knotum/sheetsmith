@@ -55,8 +55,10 @@ pnpm sheetsmith handout pendulum --root fixtures/content
 
 ## Adapt a finished lesson
 
-These German lessons are synthetic and complete with solutions and key. The last column names an exercise
-you can change without touching the others.
+These five German lessons are synthetic. Each has worked solutions and a complete key. The last column
+suggests a first edit and points out what else uses the same information. Other examples in
+[`fixtures/content`](fixtures/content) also test layout or diagnostics and can have
+[missing key entries](docs/user/commands.md#require-a-complete-answer-key).
 
 | Lesson | For | Shows | Change first |
 | --- | --- | --- | --- |

@@ -21,7 +21,7 @@ Goal: from a blank folder to a printable worksheet with one command and no file 
 | N-08 | The document always has `lang`. It is the config's tag if that has the language asked for (`de-CH` for `de`). | A later change of the config's language cannot put English labels on a German text. | Drop the line. |
 | N-09 | No author, licence, `max_pages` or editor schema path is written. | The first two are the user's to grant. A budget could fail under another theme. A schema path would depend on where the tool lies. | Add them by hand. |
 | N-10 | Common subject keys get an English and a German name. Any other key gets its own words as the name, in one language. | `maths` prints “Mathematik” on a German sheet. A key such as `franzoesisch` prints without its umlaut until the config is edited. | Edit the config. |
-| N-11 | No `.gitignore` is written. The tutorial says to ignore `build/` and to keep students out of the repository. | All output lies in `build/`, but every `document.yaml` holds the answers too, so ignoring `build/` would not make a repository safe to share. A folder given with `--root` can also belong to a repository with its own rules. Users of Git add one line. | Write `/build/` to a new root that has no `.gitignore`. |
+| N-11 | No `.gitignore` is written. The [tutorial](../user/index.md#hand-it-out) gives the two lines to ignore `/build/` and `/handout/`. | An existing folder can belong to a repository with its own rules. The worksheet sources still hold answers, so keep the repository private. | Write both lines to a new root that has no `.gitignore`. |
 
 ## Copying a worksheet
 

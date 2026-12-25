@@ -29,6 +29,10 @@ Open the PDF in the folder it names and read every page. Then send or print it.
 | `--png` | Also writes [private review images](#review-images), never into the handout |
 | `--format text\|json` | Prints text (the default) or JSON |
 
+Choose `write` for work on the page. With `compact`, give students separate paper. For example, an
+[open table for measurements](authoring.md#tables-to-fill-in) shows one row for them to copy,
+even when the task asks for several readings.
+
 One slug is required. `solution` and `key` are refused, and `publish` in the config or
 the document has no effect here. Typst holds the PDFs to PDF/UA-1, as in
 [`build`](commands.md#build-pdfs).
@@ -181,6 +185,10 @@ The report starts with the file and its page count, then lists:
 | Links and annotations, Attachments | Targets, notes and file names. Attachments are not opened |
 | Limits | What this report could not read, such as a PDF without tags |
 
+The creation date follows the [worksheet revision](../dev/architecture.md#revision-and-reproducibility).
+Without a revision, you can see 1 January 1970 in the PDF properties. Use the folder name printed
+by the latest successful `handout` command to pick the new copy.
+
 Use the tagged reading order to locate blanks. For a table with three gaps you may see
 three `[[Lücke]]` entries there and **six** copies of `[Lücke]` under **Alt texts**.
 The PDF can store the same label in its structure and in the page content. The report
@@ -206,9 +214,9 @@ such as a URL or two files. Both errors print to standard error only.
 
 ## What it cannot check
 
-The command leaves out what the format marks as an answer: `solution`, `result`,
-`answer`, `hints`, `mistakes`, gap answers, correct choices and which pairs match. It does not understand
-your text. Check these yourself, as they reach students exactly as written:
+When building a student PDF, Sheetsmith leaves out `solution`, `result`, `answer`, `hints`,
+`mistakes`, gap answers, the marks that identify correct choices and which pairs match. It cannot tell when your own text
+gives an answer away. Check the following before you share the file.
 
 - **Answers in the wrong place:** in a prompt, title, caption, table, given value,
   starter code, field label, or a [code listing](authoring.md#code-listings) outside a solution,
