@@ -1303,7 +1303,7 @@ const gapSizes: {
   { gap: "10 V in display math, 30mm", kind: "math", width: 30, height: 8 },
   { gap: "2 in an exponent, 5mm", kind: "math", width: 12, height: 8 },
   { gap: "in its magnetic field, line", kind: "text", width: "line" },
-  { gap: "not in a charge, line", kind: "text", width: "line" },
+  { gap: "in its electric field, line", kind: "text", width: "line" },
 ];
 
 const gapsInWrite = (slug: string) => {
@@ -1331,8 +1331,8 @@ it.each(gapSizes.map((row, index) => ({ ...row, index })))(
   },
 );
 
-// The last two gaps of coil each end their line; the second starts the next line, one gap line pitch (8 mm, token
-// space.gap-line-pitch) below the first. The third gap of sketches ends a paragraph beside a figure, the fourth is in the
+// The last two gaps of coil each end their line. They sit one gap line pitch apart (8 mm, token
+// space.gap-line-pitch). The third gap of sketches ends a paragraph beside a figure, the fourth is in the
 // first item of the list right after it: a layout marker between the two would move the list (#34).
 it.each([
   { slug: "coil", what: "a paragraph with gaps", from: 8 },

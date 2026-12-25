@@ -32,7 +32,7 @@ problems:
       - part:
           id: compare
           prompt: |
-            Say for each speed how far Mia gets in 10 s. Then write down when you walk like that yourself.
+            How far does Mia get in 10 s at each speed? Give your rule and say when you walk that fast.
           work:
             - table:
                 head: [Speed in m/s, Distance in m, When I walk like that]

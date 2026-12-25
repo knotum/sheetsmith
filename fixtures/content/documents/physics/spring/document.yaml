@@ -56,8 +56,8 @@ problems:
       - part:
           id: columns
           prompt: |
-            Save the lengths as `spring-data.csv` and name its columns. An example
-            is on [the example page](https://example.org/spring).
+            Save the readings from the [spring experiment](https://example.org/spring)
+            as `spring-data.csv`. Give each column a heading.
           work: { lines: 3 }
           solution: |
             Two columns: the number of weights and the length in cm.

@@ -111,7 +111,7 @@ it.each([
   [String.raw`10\unit{V}`, "voltage"],
   ["2", "store"],
   ["in its magnetic field", "store"],
-  ["not in a charge", "store"],
+  ["in its electric field", "store"],
   ["up and down", "motion", "sketches"],
   ["highest point", "motion", "sketches"],
   ["brightest", "bands", "sketches"],

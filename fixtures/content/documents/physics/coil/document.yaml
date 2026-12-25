@@ -31,18 +31,19 @@ problems:
       - part:
           id: voltage
           prompt: |
-            In $\Delta t = \num{0.1}\unit{s}$ the current falls from $2\unit{A}$ to zero. Find the
+            In $\Delta t = \num{0.1}\unit{s}$ the current falls uniformly from $2\unit{A}$ to zero. Find the
             induced voltage.
 
-            $$ U = -L \frac{\Delta I}{\Delta t} = \gap[30mm]{10\unit{V}} $$
+            $$ U = \gap[30mm]{10\unit{V}} $$
           work: { lines: 2 }
           solution: |
-            $U = -\num{0.5}\unit{H} \cdot \frac{-2\unit{A}}{\num{0.1}\unit{s}} = 10\unit{V}$
-          result: $U = 10\unit{V}$
+            $U = -L \frac{\Delta I}{\Delta t} = -\num{0.5}\unit{H} \cdot \frac{-2\unit{A}}{\num{0.1}\unit{s}} = 10\unit{V}$
       - part:
           id: store
           prompt: |
-            Read on and fill in the gaps.
+            Complete the formula. In what kind of field does each device store energy?
       - text: |
-          For a moment the coil drives the current on. Its energy is $E = \frac{1}{2} L I^{\gap[5mm]{2}}$,
-          and it is stored {{in its magnetic field | width=line}} {{not in a charge | width=line}}
+          A coil carrying a current $I$ stores energy $E = \frac{1}{2} L I^{\gap[5mm]{2}}$.
+
+          Coil — {{in its magnetic field | width=line}}
+          Charged capacitor — {{in its electric field | width=line}}

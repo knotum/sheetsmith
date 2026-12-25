@@ -49,7 +49,7 @@ problems:
       - part:
           id: times
           prompt: |
-            Write down your three times and their mean.
+            Record your three times and find their mean. Without a cart, use 1.4 s, 1.6 s and 1.5 s.
           work:
             - lines: 2
               label: 'Times:'
@@ -59,7 +59,7 @@ problems:
             - heading: Taking the mean
             - text: |
                 Add the three times and divide the sum by three.
-          result: The mean is about 1.5 s.
+          result: The sample times give a mean of 1.5 s.
           answer: { value: '1.5', unit: s, tolerance: 10% }
           hints:
             - |

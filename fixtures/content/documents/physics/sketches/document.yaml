@@ -91,13 +91,14 @@ problems:
             - part:
                 id: motion
                 prompt: |
-                  The block moves {{up and down}} about its rest position.
-                work: { lines: 2, label: 'Why:' }
+                  The block moves {{up and down}} about its rest position. Why does it come back?
+                work: { lines: 2 }
                 solution: |
-                  The spring pulls it back towards the rest position, and it overshoots.
-                result: up and down
+                  Below the rest position the spring pulls harder than the weight of the block.
+                  Above it the weight wins.
+                result: The net force points back towards the rest position.
       - text: |
-          Let go, the block rises past its rest position and turns back at its {{highest point | width=s}}.
+          The block rises past its rest position and turns back at its {{highest point}}.
       - side:
           position: left
           ratio: 0.3
