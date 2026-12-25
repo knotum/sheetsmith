@@ -45,8 +45,9 @@ hyphen, and `build` does not report a single word wider than the page. Shorten s
 write a hyphen where it may break. A title or source taller than a page continues on the next
 one, or fails as `layout/oversize` when a part follows it. Shorten it in both cases.
 
-In the default theme, `authors` share the left part of the footer with the license. A long
-list wraps down into the bottom margin, so keep the names short and look at the printed page.
+In the default theme, `authors` share the left part of the footer with the license. A longer
+list takes a second line and can move the revision stamp to the right. One that still does not fit
+fails with `layout/oversize`. Shorten the names then, or name a group instead.
 
 A part has `id` and `prompt`, and may have `work`, `solution` and `result`.
 Each part needs a solution unless it owns a gap or has [boxes to tick](#choices-and-truefalse-statements)

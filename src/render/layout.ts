@@ -37,8 +37,9 @@
  * any other text gets a marker with its place in the IR. `widePieceDiagnostics` fails each with `layout/oversize` at
  * its cell or field, and so each line of a code listing (docs/specs/listings.md) wider than its frame leaves room for,
  * at that line of the file. Not checked (docs/specs/print.md, P-03) are the title block, a problem's header and the
- * running header and footer, and in the key everything but the results: a piece wider than its room there still runs
- * over without an error.
+ * running header, and in the key everything but the results: a piece wider than its room there still runs over without
+ * an error. The package checks the footer's width and height itself and marks a page where it does not fit
+ * (`footerDiagnostics`).
  *
  * In a work field (docs/specs/lab.md, slice C1a) a line of a code field's starter, a graph's axis label and the cells
  * of a grid never break either: the package measures each and marks only one larger than its room, which
@@ -232,6 +233,8 @@ const layoutReportSchema = z.strictObject({
     bottom: z.number(),
     right: z.number(),
   }),
+  /** The pages whose footer has no arrangement that fits (docs/specs/print.md, P-09). */
+  footers: z.array(z.int().min(1)),
   units: z.array(marker),
   /** The page on which the headings, given values and short texts that move with a part start. */
   introductions: z.array(
@@ -437,6 +440,27 @@ export function oversizeDiagnostics(
   return reported
     .filter(({ path }) => !reported.some((outer) => isInside(path, outer.path)))
     .map(({ diagnostic }) => diagnostic);
+}
+
+/**
+ * `layout/oversize` once for a variant with a footer that fits in no arrangement (docs/specs/print.md, P-09), at the
+ * document's authors, usually its longest text.
+ */
+export function footerDiagnostics(
+  { footers: [page] }: LayoutReport,
+  ir: Ir,
+  variant: Variant,
+  locate: (path: Path) => SourceLocation,
+): Diagnostic[] {
+  if (page === undefined) return [];
+  return [
+    {
+      code: "layout/oversize",
+      message: `the footer does not fit in ${variant}, first on page ${page}: its text would overlap or end less than 3 mm above the paper's edge`,
+      hint: "Shorten the names in `authors`, for example to initials and surnames, or name a group instead. In the theme, a larger `page.margin.bottom` or shorter `footer` templates make room.",
+      location: locate(ir.meta.authors === undefined ? [] : ["authors"]),
+    },
+  ];
 }
 
 /**

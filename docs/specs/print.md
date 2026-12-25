@@ -23,6 +23,7 @@ column in a figure row, ran over the margin or the next caption while the build 
 | P-06 | **`check` finds a math file that only bold or italic formulas need.** A file without a MATH table that hides the inherited math font fails with `render/missing-font` at `font.math`, once per file, and only worksheets with such a formula are refused. | `check` passed, then the build stopped with a Typst warning that named no file. | The check repeats Typst's choice of a file, which a new Typst version may change. A formula only in a solution also stops a build of the student variants, as for plain formulas. | `formulaFace` in `src/theme/fonts.ts` |
 | P-07 | **A short table block stays on one page with its caption.** Short means at most a quarter of the text area high, measured with the caption at the width of its column. This holds for normal and transposed tables, also in solutions. | Paired values are read against each other. Split over two pages, a table of four measurements makes students turn the sheet. | The page before can end with blank space, and a sheet can need one more page. The table takes its headings and short introduction along. | `short-share` in `typst/src/table.typ` |
 | P-08 | **A problem's source never runs into its title.** It stays at the right, beside the title, when the title fits there on one line, or when at least half of the text area is left for the title and each of its words fits. Else it goes below the title, still at the right. | A one-line source of ordinary length left a German compound no room. The two were printed over each other, and the build succeeded. | A long source beside a title of several lines now takes a line of its own, also where the two did not touch. That is often shorter in total, but page breaks can move. | `problem-header` in `typst/src/body.typ` |
+| P-09 | **The footer prints whole or fails the build.** The variant's name and the revision stay centred while everything fits. Else they move aside and the longer text gets the spare width. When no arrangement fits, the variant fails with `layout/oversize` at `authors`. Fitting means that no word leaves its column and that the text ends at least 3 mm above the paper's edge. | Three or four ordinary German credits lost their last names in `solution` and `key`, and the build succeeded. Many printers cannot print closer to the edge. | The stamp is not centred on every sheet. A sheet whose footer printed closer than 3 mm to the edge no longer builds. | `page-footer` in `typst/src/frame.typ` |
 
 No token, schema, IR or text changes. Results without a formula, gaps and the key look as before.
 
@@ -63,6 +64,10 @@ No token, schema, IR or text changes. Results without a formula, gaps and the ke
   The header is one sticky block that does not break. So a source below stays on its title's page, and P-05 measures
   the header as it is drawn. Only a header taller than the text area breaks, as Typst would cut off the rest without a
   warning. Before a part it still fails as `layout/oversize` under P-05, unless the part has a `page_break`.
+- **P-09.** Typst cuts off footer lines below the paper's edge without a warning (verified). The footer therefore
+  measures its three texts and takes the first arrangement that fits. It tries the centred one, then the right text on
+  one line, then the left text on one line, then widths by the length of both texts. The last can set “Page 1 / 1” on two
+  lines. Text size, spacing and the footer's place never change. A marker on the page reports a footer that fits in none.
 
 ## Limits
 
@@ -70,7 +75,7 @@ No token, schema, IR or text changes. Results without a formula, gaps and the ke
   and white printing should keep the underline.
 - The rule's distance is that of the deepest formula in the result, also when that formula is not in the last line.
 - A math gap's answer keeps its own underline below each formula.
-- P-03 does not check the title block, a problem's title and source, the running header and footer, or in the key gap
+- P-03 does not check the title block, a problem's title and source, the running header, or in the key gap
   answers, table labels and correct options. The key's column is narrower than the solution's, so an answer can fit in
   `solution` and still run over in `key`.
 - The message of P-03 says "a word, formula, inline code or gap", as Typst does not say which piece it was. A label is
@@ -89,6 +94,8 @@ No token, schema, IR or text changes. Results without a formula, gaps and the ke
   table block does not move with it. Tables to fill in under a part never split, as before.
 - P-08 cannot help a single word wider than the text area, in a title or a source. It still runs over the margin
   without an error.
+- P-09 chooses for each page, so the stamp can move slightly when the page number gets another digit. The error names
+  `authors` also when a theme's own footer text is the long one.
 
 ## Test
 
@@ -114,3 +121,7 @@ and repeats its head.
 For P-08 it prints one title with a long and with a short source on both papers. The long one stands below the title,
 the short one beside it, and both end at the right margin. A source and a title of 1200 numbered words each, both
 taller than a page, print every word once and in order above the bottom margin.
+
+For P-09 it prints one, four and eight German credits in every variant on both papers, over ten pages. Each page holds
+the whole footer clear of the edge and without overlaps, with a centred stamp for one credit and a moved one for four.
+Eight fail, and so do four above a bottom margin of 12 mm.

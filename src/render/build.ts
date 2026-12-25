@@ -42,6 +42,7 @@ import type { Variant } from "../schema/shared.ts";
 import type { Theme } from "../theme/load.ts";
 import { typstDiagnostics } from "./diagnostics.ts";
 import {
+  footerDiagnostics,
   introductionDiagnostics,
   LAYOUT_EXPRESSION,
   misfitDiagnostics,
@@ -390,6 +391,7 @@ async function renderDocument(
             ...widePieceDiagnostics(layout, ir, variant, locate, gaps),
             ...misfitDiagnostics(layout, ir, variant, locate),
             ...plotDiagnostics(layout, ir, variant, locate),
+            ...footerDiagnostics(layout, ir, variant, locate),
           );
           overBudget = budgetDiagnostics(counted, variant, paper, locate);
         }

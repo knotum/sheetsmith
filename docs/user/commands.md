@@ -512,8 +512,8 @@ axis label, a grid cell or a word of an option or statement without enough room.
 once. In text, notes, captions, table cells and word banks, across the page or in a column,
 they catch every
 [word, formula or inline code wider than its room](authoring.md#words-wider-than-their-column).
-They do not check the sheet's title, a problem's title and `source`, or the running header and
-footer. In `key` they check results only, not gap answers or correct options.
+A [footer](themes.md#footer) that does not fit fails too.
+They do not check the sheet's title, a problem's title and `source`, or the running header. In `key` they check results only, not gap answers or correct options.
 
 Typst warnings fail the build as `typst/warning`; missing theme fonts are reported
 at their font tokens. Failed variants leave no PDF.

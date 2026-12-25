@@ -86,6 +86,13 @@ with that character into the theme's `fonts/`. No token has to change: Typst tak
 lacks from any other font there. To use the new font for all text of a kind, name its family in `font.body`,
 `font.heading` or `font.mono`. Only fonts in `fonts/` count, not those installed on your computer.
 
+## Footer
+
+`footer.left` and `footer.right` are text templates. The variant's name and the revision stamp stand centred between
+them, and move aside when one side needs more room. The text must end at least 3 mm above the paper's edge, or the build
+fails with `layout/oversize`. The default bottom margin of 18 mm holds two lines. For more, raise
+`page.margin.bottom` or shorten the templates. A larger margin leaves less room for the exercises.
+
 ## Print safety
 
 Pale lines vanish on a copier. `check` and `build` therefore refuse a theme with

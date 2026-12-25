@@ -3,6 +3,7 @@
  * with formulas has one rule below all of it (P-02). Read from the lines each PDF draws, on A4 and Letter. A heading
  * that cannot stay with its part's first unit fails the build, and one that is parted from it on purpose does not
  * (P-05). A short table stays on one page with its caption (P-07). A problem's source never runs into its title (P-08).
+ * The footer prints every credit, name, stamp and page number or fails the build (P-09).
  *
  * The sheet for P-01 and P-02 is pairs of problems, each pair on a new page. The first problem of each pair is one line (7 mm) longer
  * than in the pair before, so its end moves past the foot of the page in steps smaller than the 10 mm above a
@@ -16,7 +17,7 @@
 import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { afterAll, expect, it } from "vitest";
+import { afterAll, afterEach, expect, it, vi } from "vitest";
 
 import { toolPaths } from "../src/paths.ts";
 import { buildContent } from "../src/render/build.ts";
@@ -25,6 +26,9 @@ import { horizontalRules, textRuns } from "./pdf.ts";
 const root = mkdtempSync(path.join(tmpdir(), "sheetsmith-print-"));
 afterAll(() => {
   rmSync(root, { recursive: true, force: true });
+});
+afterEach(() => {
+  vi.unstubAllEnvs();
 });
 
 const PAIRS = 12;
@@ -227,6 +231,95 @@ it.each(["a4", "letter"] as const)(
       .filter(({ y }) => y > 51)
       .flatMap(({ str }) => str.match(/\b[st]\d+\b/g) ?? []);
     expect(words).toEqual(`${tall("s")} ${tall("t")}`.split(" "));
+  },
+);
+
+// Two lines of the default footer fit above a margin of 18 mm, one above 12 mm.
+it.each([
+  { paper: "a4", bottom: 18, refused: ["many"] },
+  { paper: "letter", bottom: 18, refused: ["many"] },
+  { paper: "a4", bottom: 12, refused: ["many", "some"] },
+] as const)(
+  "$paper, bottom margin $bottom mm: a footer prints whole and clear of the edge, or fails the build",
+  async ({ paper, bottom, refused }) => {
+    vi.stubEnv("SHEETSMITH_REVISION", "1a2b3c4");
+    vi.stubEnv("SHEETSMITH_DATE", "2026-01-31");
+    const content = mkdtempSync(path.join(root, "footers-"));
+    mkdirSync(path.join(content, "_test"));
+    writeFileSync(
+      path.join(content, "_test", "tokens.json"),
+      `{ "extends": "default", "page": { "margin": { "bottom": "${bottom}mm" } } }`,
+    );
+    writeFileSync(
+      path.join(content, "sheetsmith.config.yaml"),
+      "tool: 0.0.0\ntheme: ./_test\nlang: de\nlicense: CC-BY-SA-4.0\nsubjects:\n  physics: { en: Physics, de: Physik }\n",
+    );
+    const some =
+      "Fachgruppe Naturwissenschaft, Redaktion Unterricht, Fachschaft Physik, Arbeitsgruppe Physik der Beispielschule Musterstadt";
+    const credits = {
+      one: "Fachschaft Physik",
+      some,
+      many: `${some}, ${some}`,
+    };
+    for (const [slug, authors] of Object.entries(credits)) {
+      const folder = path.join(content, "documents", "physics", slug);
+      mkdirSync(folder, { recursive: true });
+      // Ten pages, so the page number grows by a digit.
+      writeFileSync(
+        path.join(folder, "document.yaml"),
+        `schema: 1\nkind: worksheet\ntitle: Footers\nsubject: physics\nlevel: { from: 8 }\ntopic: Footers\nauthors: [${authors}]\nitems: [${"text: Read., break: [write, compact, solution], ".repeat(9)}part: { id: a, prompt: Read., solution: Done., result: Done. }]\n`,
+      );
+    }
+    const names = {
+      write: "",
+      compact: "",
+      solution: "Lösung · ",
+      key: "Lösungsschlüssel · ",
+    };
+    const variants = ["write", "compact", "solution", "key"] as const;
+    const report = await buildContent({
+      cwd: content,
+      variants: [...variants],
+      paper,
+      png: false,
+    });
+    expect(
+      report.diagnostics.map(({ code, message, location }) => [
+        code,
+        /^the footer does not fit in (\w+)/.exec(message)?.[1],
+        path.basename(path.dirname(location?.file ?? "")),
+        location?.line,
+      ]),
+    ).toEqual(
+      refused.flatMap((slug) =>
+        variants.map((variant) => ["layout/oversize", variant, slug, 7]),
+      ),
+    );
+    expect(report.outputs).toHaveLength(4 * (3 - refused.length));
+    const middle = ((paper === "a4" ? 595.28 : 612) + (4 * 72) / 25.4) / 2;
+    for (const { slug, variant, pdf } of report.outputs) {
+      const footers = (await textRuns(pdf)).filter(
+        ({ y }) => y < (bottom * 72) / 25.4,
+      );
+      const pages = variant === "key" ? 1 : 10;
+      for (let page = 1; page <= pages; page++) {
+        const runs = footers.filter((run) => run.page === page);
+        const text = `CC-BY-SA-4.0 · ${credits[slug as keyof typeof credits]}${names[variant]}1a2b3c4 · 2026-01-31Seite ${page} / ${pages}`;
+        const printed = runs.map(({ str }) => str).join("");
+        expect(printed.replace(/\s/g, "")).toBe(text.replace(/\s/g, ""));
+        for (const run of runs) {
+          // The baseline of a line of 9 pt that ends 3 mm above the edge.
+          expect(run.y).toBeGreaterThan((3 * 72) / 25.4 + 1.8);
+          const next = runs.filter(({ x, y }) => y === run.y && x > run.x);
+          for (const { x } of next) expect(run.x + run.width).toBeLessThan(x);
+        }
+        const from = runs.find(({ str }) => /^(Lösung|1a2b)/.test(str));
+        const to = runs.find(({ str }) => str.includes("2026-01-31"));
+        const center = ((from?.x ?? 0) + (to?.x ?? 0) + (to?.width ?? 0)) / 2;
+        if (slug === "one") expect(center).toBeCloseTo(middle, 0);
+        else expect(center).toBeGreaterThan(middle + 50);
+      }
+    }
   },
 );
 
