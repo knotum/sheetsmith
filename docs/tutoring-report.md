@@ -4,7 +4,7 @@ Start with the [fractions lesson](user/first-lesson.md), change one task and pri
 For a new topic, [give an agent the brief](user/agent-guide.md#copy-this-brief). An agent needs a checkout,
 an editor and a way to run the CLI and view pages. Sheetsmith itself runs locally and calls no AI service.
 
-This report covers the second lab run through `4482049`, starting after `2e3041a`. The
+This report covers the second lab run through `602a623`, starting after `2e3041a`. The
 [first report](lab-report.md) records the earlier work. The [lab amendment](specs/lab.md#second-lab-run)
 explains each change to [core](specs/core.md) and how to undo it.
 The branch is experimental. The maintainer has not signed off the printed pages.
@@ -149,7 +149,9 @@ belong on the student sheet.
   telling the time needed a second page. Trimming writing space in those four and removing the name
   line from the triangle sheet let all 36 variants fit their limits. The triangle solution still split
   just before the last calculation. A shorter explanation and an inline check kept it on one page.
-  The nine lessons took 42 pages on A4 and 43 on Letter, counting all four variants.
+  The nine lessons took 42 pages on A4 and 43 on Letter, counting all four variants. On each
+  paper we checked the page sizes and found references to embedded fonts and Unicode maps for all 133 font
+  descriptors across the 36 PDFs.
 - The render tests for page breaks and credits are longer than their fixes. They check text and positions
   on actual pages, including transposed rows, repeated headings, a ten-page document and a refused footer.
   The CLI cases also have to check which files a failed command leaves behind.
@@ -188,7 +190,9 @@ labels again if you change the fonts.
 
 Use `write` for recording measurements on paper. In [`walk`](../fixtures/content/documents/physics/walk/document.yaml),
 the compact tables in problem 2 show one row each. The task now tells students to copy both into a
-notebook for the three readings and two counts. In [`ramp`](../fixtures/content/documents/physics/ramp/document.yaml),
+notebook for the three readings and two counts. It also asks for the resting count before the walk.
+Students following the earlier version in order could miss that measurement.
+In [`ramp`](../fixtures/content/documents/physics/ramp/document.yaml),
 the question refers back to the sketch and asks students to explain their choice.
 
 The one-page limit is a promise to fail if the result is too long. The tool will not silently shorten an
