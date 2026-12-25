@@ -113,6 +113,9 @@ export const isEscapable = (char: string | undefined): char is string =>
 export const isWhitespace = (char: string | undefined): boolean =>
   char !== undefined && /\s/.test(char);
 
+/** Gap openers that would expose answers in literal strings and inline code. */
+export const GAP_LIKE = /\{\{|\\gap\s*[[{]/;
+
 /** Author text quoted in a message, its whitespace folded, so the message stays on its one line. */
 export const quote = (text: string): string =>
   `"${text.trim().replace(/\s+/g, " ")}"`;

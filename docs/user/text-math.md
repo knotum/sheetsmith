@@ -18,9 +18,15 @@ Supported text constructs are:
 - Inline `$math$` and display math on a line `$$ … $$`, or between two lines `$$`.
 - Text gaps, references such as `[@period]`, and links such as `[text](https://…)`.
 
-Backslash escapes ASCII punctuation: `\$`, `\*`, `\{` and `\\` are literal
-characters. Every unescaped `$` delimits math. Markdown headings, HTML, tables,
-images, Typst code and `_emphasis_` produce `text/*` errors with a line and column.
+Outside inline code, a backslash escapes ASCII punctuation. For example, `\$`,
+`\*`, `\{` and `\\` are literal characters. An unescaped `$` delimits math.
+Markdown headings, HTML, tables, images, Typst code and `_emphasis_` produce
+`text/*` errors with a line and column.
+
+Inline code prints literally. Keep gaps outside the backticks so students see a blank.
+In a prompt, write `` `total` = {{6}} `` or use math such as `$x = \gap{6}$`.
+Inside backticks, `{{`, `\gap{` and `\gap[` produce `text/gap-in-code`, even with
+whitespace after `\gap`. For two opening braces, write `{ {` if the language allows a space.
 
 `result`, headings, captions, field labels and given values allow inline text only:
 one paragraph, without lists or display math. Folded (`>`), plain and quoted

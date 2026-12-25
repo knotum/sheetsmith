@@ -26,6 +26,8 @@ How to write it is in the [user guide](../user/authoring.md#code-listings).
 - [x] Nothing in `body` is parsed, evaluated or run. Indentation and blank lines are printed as written. Blank lines and
   spaces at the end are dropped, and a tab becomes spaces up to the next multiple of four columns.
 - [x] `{{`, `\gap{` and `\gap[` in `body` or `language` are `lint/gap-in-string`, in a solution too.
+- [x] Inline code refuses the same openers at their first character (`text/gap-in-code`), including in solutions.
+  The check for all literal code skips whitespace between `\gap` and the opening brace or bracket.
 - [x] `caption` is inline text above the code, without a number. In a problem it may hold gaps, as a table's may.
 - [x] `id` is unique in the document (`lint/duplicate-id`) but no target: `[@laps]` is `lint/unknown-reference`.
 - [x] A listing is one unit with its caption. One taller than a page is `layout/oversize` at the listing. A line wider

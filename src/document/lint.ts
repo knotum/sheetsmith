@@ -55,6 +55,7 @@ import { locateInValue, locatePath, type Path } from "../schema/validate.ts";
 import { embeddedFindings } from "../svg/embedded.ts";
 import { referenceFindings } from "../svg/references.ts";
 import { sentinelFindings } from "../svg/sentinels.ts";
+import { GAP_LIKE } from "../text/syntax.ts";
 import { locator, type YamlFile } from "../yaml/load.ts";
 import { MAIN_PROBLEM_ID } from "./normalise.ts";
 
@@ -537,9 +538,6 @@ function* listingStrings(
   }
   yield { value: body, path: [...at, "code", "body"] };
 }
-
-/** A text gap's `{{`, or a math gap's `\gap` followed by its width or answer. */
-const GAP_LIKE = /\{\{|\\gap\s*[[{]/;
 
 function gapsInStrings(
   document: DocumentInput,

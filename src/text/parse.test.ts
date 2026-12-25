@@ -81,8 +81,8 @@ describe("the text grammar parses", () => {
     ["an asterisk between spaces as text", "2 * 3", [p(t("2 * 3"))]],
     [
       "inline code, literal inside",
-      "`a $b$ *c*`",
-      [p({ type: "code", value: "a $b$ *c*" })],
+      "`a $b$ *c* {x} C:\\gap\\data`",
+      [p({ type: "code", value: "a $b$ *c* {x} C:\\gap\\data" })],
     ],
     [
       "inline math, a backslash kept in it",
@@ -225,6 +225,9 @@ describe("the text grammar rejects", () => {
     ["text/gap-option", "{{a | width=s | width=l}}", 16, "text"],
     ["text/gap-width", "{{a | width=xl}}", 12, "text"],
     ["text/gap-answer", "{{$x$}}", 2, "text"],
+    ["text/gap-in-code", "`{{6}}`", 1, "inline"],
+    ["text/gap-in-code", "Run `x = \\gap{6}`", 9, "text"],
+    ["text/gap-in-code", "Run `x =\n  \\gap [s]{6}`", 11, "text"],
     ["text/gap-in-math", "$v = {{s}}$", 5, "text"],
     ["text/gap-in-math", "$$\n\\{ {{a}}\n$$", 6, "text"],
     ["text/line-in-math", "For $x\n> 0$", 7, "text"],
