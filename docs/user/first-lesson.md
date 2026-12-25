@@ -26,9 +26,8 @@ your folder, which it creates if needed. The original stays as it is. If you alr
 of this name, the command stops with an error and changes nothing. If your folder does not have the
 subject `maths` yet, the error gives the line to add to its config.
 
-A `note:` line says that the licence `MIT` is not carried over, as it stands in the config beside the
-original. You can go on with the lesson. [Check the licence](commands.md#copy-a-worksheet) before you publish
-the copy or pass it on.
+The lesson sets its own licence, `MIT`. Your copy keeps it and prints it in the footer. Other worksheets may
+leave the licence to their config, so [check it](commands.md#copy-a-worksheet) when you copy one of those.
 
 Then check the copy and build its PDFs:
 
