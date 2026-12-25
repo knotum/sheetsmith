@@ -105,20 +105,28 @@ fields. [`plot`](fixtures/content/documents/maths/plot/document.yaml) has writin
 ## Write your own worksheet
 
 In the [pendulum worksheet](fixtures/content/documents/physics/pendulum/document.yaml),
-one question looks like this:
+the introduction and first question look like this:
 
 ```yaml
-- part:
-    id: period
-    prompt: |
-      The string is 1.0 m long. Estimate the time of one full swing.
-    work: { lines: 3 }
-    solution: |
-      One full swing takes about 2.0 s.
+items:
+  - text: |
+      A small weight hangs on a light string and swings back and forth. One full swing is there and back.
+
+      For small swings on Earth, the time of one full swing in seconds is about twice the square root of the
+      string length in metres.
+  - part:
+      id: period
+      prompt: |
+        The string is 1.0 m long. Estimate the time of one full swing.
+      work: { lines: 3 }
+      solution: |
+        The square root of 1.0 is 1.0, and twice 1.0 is 2.0. One full swing takes about 2.0 s.
+      result: about 2.0 s
 ```
 
-The student gets three lines to write on in `pendulum.pdf`. The worked answer
-appears in `pendulum-solution.pdf`. Choose your next step:
+The introduction gives students the rule they need. They get three lines to write on in `pendulum.pdf`.
+The worked `solution` appears in `pendulum-solution.pdf`, and the short `result` there and in
+`pendulum-key.pdf`. Choose your next step:
 
 - [Build your first worksheet](docs/user/index.md) in a separate folder.
 - [Rebuild after every save](docs/user/commands.md#rebuild-while-you-edit) while you edit.

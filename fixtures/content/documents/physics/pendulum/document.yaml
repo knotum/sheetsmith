@@ -7,18 +7,24 @@ level: { from: 9 }
 topic: Oscillations
 items:
   - text: |
-      A small weight hangs on a light string and swings back and forth.
+      A small weight hangs on a light string and swings back and forth. One full swing is there and back.
+
+      For small swings on Earth, the time of one full swing in seconds is about twice the square root of the
+      string length in metres.
   - part:
       id: period
       prompt: |
         The string is 1.0 m long. Estimate the time of one full swing.
       work: { lines: 3 }
       solution: |
-        One full swing takes about 2.0 s.
+        The square root of 1.0 is 1.0, and twice 1.0 is 2.0. One full swing takes about 2.0 s.
+      result: about 2.0 s
   - part:
       id: longer
       prompt: |
-        The string is made four times as long. How does the time from [@period] change?
+        The string is made four times as long. How does the time from [@period] change? Give a reason.
+      work: { lines: 4 }
       solution: |
-        The time grows with the square root of the length, so it doubles.
-      result: twice the time of [@period]
+        The string is now 4.0 m long. The square root of 4.0 is 2.0, and twice 2.0 is 4.0. One full swing takes
+        about 4.0 s instead of 2.0 s, so the time doubles.
+      result: twice the time of [@period], about 4.0 s
