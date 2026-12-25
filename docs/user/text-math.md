@@ -77,6 +77,7 @@ contain gaps either (`lint/gap-in-solution`), nor can the caption of a figure in
 
 A tagged student PDF holds the alt text `[blank]`, or `[Lücke]` in a German document, at the place of each gap:
 `$A(t) = \gap{2t + 4}$` has the alt text `A(t) = [blank]`. You write nothing for it, and it is not printed.
+In `solution` the same formula has the alt text `A(t) = {2t + 4}`, with the answer in plain braces.
 This was checked in the PDF's tags, not with a screen reader.
 Space without a set answer, such as a table cell `''` or writing lines, has no such label. See the
 [specification](../specs/blanks.md) for its limits.

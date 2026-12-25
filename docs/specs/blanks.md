@@ -18,6 +18,8 @@ in. What a screen reader says for it was not tested.
 - [x] Space without a set answer has no label: a cell written `''`, the rows of an open table, writing lines, boxes and
   the fill-in line of the header.
 - [x] `solution` and `key` have no label. The IR keeps its form; only its `labels` have one word more.
+- [x] In a formula of `solution` the alt text has each answer in plain braces, `A(t) = {2t + 4}`, without the internal
+  `\gapanswer` (B-07). Letters after a line break, such as `\\gapanswer{1}`, stay.
 - [x] The `label` of writing space that holds a text or math gap is printed in `compact` with its blank and in
   `solution` with its answer, without the field (B-06). `write`, `key` and labels without a gap stay as they are.
 
@@ -31,6 +33,7 @@ in. What a screen reader says for it was not tested.
 | B-04 | **One word for every gap**, without a number, width or hint. | The width is a size to write in and says nothing about the answer. | Gaps in one formula are told apart by their place alone. | Add a number to the label |
 | B-05 | **A cell left empty on purpose stays without a label.** | A label would promise an answer that the key does not list. It stays a table cell without content in the tags. | On paper it looks like a gap; the tags hold no label for it. | A second locale key |
 | B-06 | **A field label with a gap is a question** and stays in `compact` and `solution` without its field. **Departure from core:** the [variant matrix](core.md#output-variants) drops every label of writing space there. | The matrix also asks for every gap in both. The question was lost while the key listed its answer. | These variants get longer. A prompt and such a label right after it are one unit, so a pair taller than a page now fails with `layout/oversize`, as in `write`. | Remove `keeps-label` in `typst/src/part.typ` and `widths.typ`, and leave these gaps out of `blankPaths` in `src/render/layout.ts` again |
+| B-07 | **The teacher's alt text has answers in plain braces.** **Departure from core:** [Gaps](core.md#gaps), _Alt text_, makes it `tex` as it is. | `\gapanswer` is an internal command. The braces keep an exponent or the argument of a fraction whole. | The alt text no longer marks which part is the answer. The highlight on the page and `tex` in the IR still do. | Pass `node.tex` as `alt` again, in `typst/src/math.typ` |
 
 For B-06, fields keep their source order. In `compact` a label stands above the starter of its code field. In
 `solution` the worked solution still stands once, at the first removed field, below that field's label if it stays.
@@ -50,5 +53,7 @@ Kept fields and labels after that field follow the solution. Lines of a kept lab
 `test/blanks.render.test.ts` compares the tagged reading order of a document in English and German, in `write`, `compact`
 and `solution`, with labels that stay and one that does not (B-06). Its header lists the mutation probes. `test/leak.render.test.ts` searches the alt texts of its own
 documents for answers. Adding `+` and the answer after each slot in `tex_blank` (`src/math/gaps.ts`) makes it fail for
-both languages of example 1 and for the sentinels (9 failed, 16 passed), with the answers found in the bytes. The coil
+both languages of example 1 and for the sentinels (9 failed, 16 passed), with the answers found in the bytes. Repeated
+for B-07 with the answer in braces, it fails 10 and passes 19, and both blanks tests fail. With the code restored, all
+31 pass. The coil
 fixture in `test/build.render.test.ts` measures the gaps.

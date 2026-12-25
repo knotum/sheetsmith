@@ -12,8 +12,8 @@
 // Which form is drawn follows from the data (E-07): the full IR (solution, key) has `tex`, with each gap's answer in
 // \gapanswer; the student IR (write, compact) has only `tex_blank` for a formula with gaps, with each gap as
 // \gapslot{n}, and the gaps' widths. The form drawn is also the equation's alt text (PDF/UA-1 wants one on every
-// equation; spec: Gaps, Alt text), so a student PDF holds no answer there either. Its slots are named there in the
-// document's language, "[blank]" (docs/specs/blanks.md).
+// equation; spec: Gaps, Alt text), so a student PDF holds no answer there either. Neither gap macro is named there: a
+// slot is "[blank]" in the document's language, an answer stands in plain braces (docs/specs/blanks.md, B-01, B-07).
 
 #import "gaps.typ": math-answer, math-slot
 
@@ -46,10 +46,17 @@
   found => if found.text.starts-with("\\gapslot") { theme.gap-label } else { found.text },
 )
 
+/// `tex` with every resolved answer as its group alone, `{…}` for `\gapanswer{…}`: the braces keep a script or an argument
+/// whole. Control symbols are read as in `blank-alt`, so the letters in `\\gapanswer{1}` stay.
+#let answer-alt(tex) = tex.replace(
+  regex("\\\\[^A-Za-z]|\\\\gapanswer\\{"),
+  found => if found.text.starts-with("\\gapanswer") { "{" } else { found.text },
+)
+
 /// One formula from the fields of its node (or a key's answer, `(tex: …)`); `block` for display math.
 #let formula(node, theme, block: false) = {
   if "tex" in node {
-    equation(node.tex, node.at("gaps", default: ()), theme, block, node.tex)
+    equation(node.tex, node.at("gaps", default: ()), theme, block, answer-alt(node.tex))
   } else {
     equation(node.tex_blank, node.gaps, theme, block, blank-alt(node.tex_blank, theme))
   }

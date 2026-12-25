@@ -1407,7 +1407,7 @@
                   "tex": {
                     "type": "string",
                     "pattern": "^(?:[^\\\\]|\\\\[^A-Za-z]|\\\\(?!(?:gap)(?![A-Za-z]))[A-Za-z]+(?![A-Za-z]))+$",
-                    "description": "The formula's LaTeX, normalised and linted: µ as \\mu, \\num{…} resolved, each gap's answer as \\gapanswer{…}; the equation's alt text in the solution and key variants."
+                    "description": "The formula's LaTeX, normalised and linted: µ as \\mu, \\num{…} resolved, each gap's answer as \\gapanswer{…}. In the solution and key variants the equation's alt text is this LaTeX with each \\gapanswer{…} written as {…}."
                   },
                   "tex_blank": {
                     "type": "string",
@@ -1570,7 +1570,7 @@
             "tex": {
               "type": "string",
               "pattern": "^(?:[^\\\\]|\\\\[^A-Za-z]|\\\\(?!(?:gap)(?![A-Za-z]))[A-Za-z]+(?![A-Za-z]))+$",
-              "description": "The formula's LaTeX, normalised and linted: µ as \\mu, \\num{…} resolved, each gap's answer as \\gapanswer{…}; the equation's alt text in the solution and key variants."
+              "description": "The formula's LaTeX, normalised and linted: µ as \\mu, \\num{…} resolved, each gap's answer as \\gapanswer{…}. In the solution and key variants the equation's alt text is this LaTeX with each \\gapanswer{…} written as {…}."
             },
             "tex_blank": {
               "type": "string",
