@@ -51,6 +51,8 @@ The original is only read. The target goes through the same checks, exclusive wr
 | --- | --- | --- | --- |
 | N-21 | With a slug, `check`, `build`, `watch` and `handout` turn a `config/missing-document` of another name into a note with its hint. It stays an error for its own name, and for the whole root. The name is that of the folder or the misplaced file. For `documents/<name>/document.yaml` it is `<name>`. Names must match exactly, including case. | An empty draft folder blocked the handout of a finished worksheet. A document that would silently never build is still named every time. A misplaced file with an unexpected name is only a note. So is a draft `Ramp` beside `ramp`, because a single slug is looked up with the same exact match. The lower-case comparison in `handout` is separate. It keeps a numbered folder from colliding with the name of another worksheet. | Drop `isNote` in `src/check.ts`. |
 | N-22 | `config/duplicate-slug` stays an error for every slug. | Two worksheets would share one output folder. An unrelated pair still blocks, which is the safe side. | Compare the slug as in N-21. |
+| N-23 | `new` refuses the name of an unfinished draft under N-21 before writing. | The new worksheet would fail its first check. The author must fix that draft or choose another name. | Remove the draft check in `refuseTaken`. |
+| N-24 | `new --from` refuses a path that leaves the worksheet folder and returns through its name. The diagnostic suggests a local `src`. | Otherwise editing the copied image could have no effect. Even a copy under the same name must be portable. A path such as `figures/../figures/a.svg` still works. | Rewrite affected paths in the copy instead, revising N-14. |
 
 ## Rules
 
@@ -67,7 +69,7 @@ The original is only read. The target goes through the same checks, exclusive wr
   started: `pnpm sheetsmith`, `node <path>` or `sheetsmith`.
 
 New error codes: `new/exists`, `new/from-figure`, `new/from-file`, `new/from-language`, `new/from-subject`, `new/nested-root`, `new/no-starter`, `new/not-a-folder`, `new/not-empty`,
-`new/title`, `new/tool-folder` and `new/write-failed`. They have no place in a file. `config/duplicate-slug`,
+`new/title`, `new/tool-folder` and `new/write-failed`. Only `new/from-figure` points into a file. `config/missing-document`, `config/duplicate-slug`,
 `lint/unknown-subject` and `lint/subject-name` keep their meaning.
 
 ## Left open

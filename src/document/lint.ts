@@ -69,6 +69,8 @@ export interface LintContext {
   readonly subjectFolder?: string | undefined;
   /** Whether every part must have an entry in the key (`check --require-key`). */
   readonly requireKey?: boolean | undefined;
+  /** Whether image paths must work under a new folder name (`new --from`). */
+  readonly forCopy?: boolean | undefined;
 }
 
 /** Lints a validated document; `yaml` is its loaded file, for the positions. */
@@ -368,6 +370,23 @@ function figureFindings(
         ),
       );
       continue;
+    }
+    // The IR remembers only the resolved image. Here we can still tell whether its path
+    // goes up and back through the original slug, which would tie a copy to the original.
+    if (
+      context.forCopy &&
+      path.posix.normalize(figure.src).startsWith("../") &&
+      !liesOutside(folder, target)
+    ) {
+      const local = path.relative(folder, target).split(path.sep).join("/");
+      findings.push(
+        at(
+          srcPath,
+          "new/from-figure",
+          `the image path "${figure.src}" depends on the original worksheet's folder name`,
+          `Use "${local}" for src so the copy reads its own image. Then run the command again.`,
+        ),
+      );
     }
     if (!sources.has(target)) {
       const content = readFileSync(target);

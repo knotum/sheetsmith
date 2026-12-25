@@ -347,14 +347,23 @@ function refuseTaken(root: string, subject: string, slug: string): void {
       "Nothing was changed. Choose another slug, or edit the worksheet that is there.",
     );
   }
-  const taken = discoverDocuments(root).documents.find(
-    (entry) => entry.slug === slug,
-  );
+  const { documents, diagnostics } = discoverDocuments(root);
+  const taken = documents.find((entry) => entry.slug === slug);
   if (taken !== undefined) {
     throw new SheetsmithError(
       "config/duplicate-slug",
       `the slug "${slug}" is already used in the subject folder "${taken.subject}"`,
       "Nothing was created. The slug names the PDFs, so it must be unique in the content root: choose another.",
+    );
+  }
+  // A draft of this name would fail the check of the new worksheet even across subjects.
+  const draft = diagnostics.find((entry) => entry.missingSlug === slug);
+  if (draft !== undefined) {
+    throw new SheetsmithError(
+      draft.code,
+      draft.message,
+      `Nothing was created. Choose another slug or fix the draft first. ${draft.hint}`,
+      draft.location,
     );
   }
   for (const folder of ["documents", path.join("documents", subject)]) {
