@@ -65,7 +65,7 @@ The file `sheetsmith.config.yaml` at the content root. `publish` is reserved for
 | `publish` | default `[]` | list of `write`, `compact`, `solution` or `key` | Variants copied to the publish directory unless a document says otherwise: write, compact, solution, key. [] publishes nothing. |
 | `header_fields` | optional | list of `name`, `date` or `class` | The fill-in line on page 1 of write and compact: a list of name, date, class, printed in this order; [] hides the line. Without the key the theme token header.fields applies. |
 | `subjects` | required | map from your keys to map from your keys to string | The subjects of this repository. Each key is a folder under documents/ (lower case, digits and hyphens) and maps to its name per language, such as physics: `{ en: Physics, de: Physik }`. |
-| `suffixes` | optional | [Suffixes](#suffixes) | File name suffix per variant: write, compact, solution, key, each different. Omitted variants keep '', -compact, -solution and -key. |
+| `suffixes` | optional | [Suffixes](#suffixes) | Choose file name suffixes that differ even when case is ignored. The defaults for write, compact, solution and key are '', -compact, -solution and -key. |
 
 More in the [guide](authoring.md#content-root-and-config).
 

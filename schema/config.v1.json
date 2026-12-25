@@ -86,7 +86,7 @@
         "solution": "-solution",
         "key": "-key"
       },
-      "description": "File name suffix per variant: write, compact, solution, key, each different. Omitted variants keep '', -compact, -solution and -key.",
+      "description": "Choose file name suffixes that differ even when case is ignored. The defaults for write, compact, solution and key are '', -compact, -solution and -key.",
       "type": "object",
       "properties": {
         "write": {
