@@ -69,10 +69,15 @@ For editor completion, add a comment with the relative path to the schema:
 | `matching` | [Pairs to match by letter](#matching) |
 
 The [work field reference](fields.md#work-field) shows which option belongs to which
-field. Every field can have a `label`; multiple fields use a list. Lengths use `mm` or `cm`.
-Labels are bold, above the area or on the first writing line; a label wider than half
-the column moves above the lines. Only `write` prints writing space and its labels;
-boxes to tick, pairs to match and tables are also in `compact` and `solution`.
+field. Every field can have a `label`. Use a list for multiple fields and `mm` or `cm` for lengths.
+Labels are bold, above the area or on the first writing line. A label wider than half
+the column moves above the lines. Only `write` prints the writing space.
+Boxes to tick, pairs to match and tables also appear in `compact` and `solution`.
+
+A label of writing space with a gap is a question, such as `label: 'Its symbol: {{H}}'`. `compact` prints
+it with a blank and `solution` with the answer, both without the writing space. Other labels, such as
+“Calculation:”, stay in `write` only. In `solution`, the worked solution follows the first writing space's
+label, and later labels with a gap come after it.
 
 Squares, dots and graphs consist of whole cells of the theme's grid (5 mm by default),
 so a height is rounded down: `dots: 62mm` gives 12 rows. The limit is `2000mm`.

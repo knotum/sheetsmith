@@ -12,7 +12,7 @@
 #import "text.typ": block-pieces, heading-pieces, inline-text, measurable
 #import "gaps.typ": highlighted-result
 #import "figure.typ": figure-caption
-#import "part.typ": is-kept, stays-in-solution
+#import "part.typ": is-kept, keeps-label, stays-in-solution
 #import "markers.typ": placed, wide-piece
 
 /// The markers of the texts of `ir` that hold a piece wider than their room in the variant `mode`.
@@ -53,7 +53,7 @@
     blocks(item.prompt, width)
     for field in item.work {
       let printed = if mode == "solution" { stays-in-solution(item, field) } else { mode == "write" or is-kept(field) }
-      if printed and "label" in field {
+      if "label" in field and (printed or keeps-label(field)) {
         wide-piece(field.label, text(weight: "bold", measurable(field.label.children, theme)), width)
       }
     }

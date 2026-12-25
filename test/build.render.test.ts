@@ -239,6 +239,13 @@ const item = (
   for (const field of entry.work) {
     const open = field.type === "table" && typeof field.rows === "number";
     // compact keeps the starter of a code field, without the numbers of its rows.
+    // Both keep the label of a removed field when it holds a gap (docs/specs/blanks.md, B-06).
+    if (
+      variant !== "write" &&
+      field.type !== "table" &&
+      field.label?.children.some(({ type }) => type === "gap")
+    )
+      lines.push(inlineText(field.label, variant));
     if (variant === "compact" && field.type === "code")
       lines.push(...(field.starter ?? []));
     if (variant !== "write" && field.type !== "table") continue;
@@ -1073,11 +1080,12 @@ it("an oversize part or gap fails with layout/oversize at its place", async () =
       ) as string,
       at: `documents/physics/widecode/document.yaml:${at ?? ""}`,
     })),
-    // The text gap in the prompt, then the math gap in the field's label, which compact does not print.
+    // The text gap in the prompt, then the math gap in the field's label, which compact keeps without the field.
     ...[
       ["write", "12:15"],
       ["write", "14:13"],
       ["compact", "12:15"],
+      ["compact", "14:13"],
     ].map(([variant, at]) => ({
       code: "layout/oversize",
       message: `a gap 300 mm wide runs off the right edge of the page in ${variant ?? ""}`,

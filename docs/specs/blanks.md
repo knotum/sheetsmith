@@ -18,6 +18,8 @@ in. What a screen reader says for it was not tested.
 - [x] Space without a set answer has no label: a cell written `''`, the rows of an open table, writing lines, boxes and
   the fill-in line of the header.
 - [x] `solution` and `key` have no label. The IR keeps its form; only its `labels` have one word more.
+- [x] The `label` of writing space that holds a text or math gap is printed in `compact` with its blank and in
+  `solution` with its answer, without the field (B-06). `write`, `key` and labels without a gap stay as they are.
 
 ## Decisions
 
@@ -28,6 +30,11 @@ in. What a screen reader says for it was not tested.
 | B-03 | **The same image in a slot of a formula.** It gets no tag of its own there (verified). | Without a letter or sign a formula, such as one gap or a fraction of two, was a tag without content. | The file holds the label once more per slot, beside the formula's alt text. | As B-02 |
 | B-04 | **One word for every gap**, without a number, width or hint. | The width is a size to write in and says nothing about the answer. | Gaps in one formula are told apart by their place alone. | Add a number to the label |
 | B-05 | **A cell left empty on purpose stays without a label.** | A label would promise an answer that the key does not list. It stays a table cell without content in the tags. | On paper it looks like a gap; the tags hold no label for it. | A second locale key |
+| B-06 | **A field label with a gap is a question** and stays in `compact` and `solution` without its field. **Departure from core:** the [variant matrix](core.md#output-variants) drops every label of writing space there. | The matrix also asks for every gap in both. The question was lost while the key listed its answer. | These variants get longer. A prompt and such a label right after it are one unit, so a pair taller than a page now fails with `layout/oversize`, as in `write`. | Remove `keeps-label` in `typst/src/part.typ` and `widths.typ`, and leave these gaps out of `blankPaths` in `src/render/layout.ts` again |
+
+For B-06, fields keep their source order. In `compact` a label stands above the starter of its code field. In
+`solution` the worked solution still stands once, at the first removed field, below that field's label if it stays.
+Kept fields and labels after that field follow the solution. Lines of a kept label have the gap line pitch.
 
 ## Limits
 
@@ -35,11 +42,13 @@ in. What a screen reader says for it was not tested.
   validator was run.
 - How a screen reader speaks a label, or the LaTeX around it in a formula, was not tested.
 - A formula has one alt text for all its gaps. A gap within it has no tag of its own.
+- B-06 looks for a gap only. A question without one in a label, such as "Why?", still disappears with its field. A kept
+  label that refers to its writing space, such as "on the lines below", reads wrongly without it.
 
 ## Tests
 
 `test/blanks.render.test.ts` compares the tagged reading order of a document in English and German, in `write`, `compact`
-and `solution`. Its header lists the mutation probes. `test/leak.render.test.ts` searches the alt texts of its own
+and `solution`, with labels that stay and one that does not (B-06). Its header lists the mutation probes. `test/leak.render.test.ts` searches the alt texts of its own
 documents for answers. Adding `+` and the answer after each slot in `tex_blank` (`src/math/gaps.ts`) makes it fail for
 both languages of example 1 and for the sentinels (9 failed, 16 passed), with the answers found in the bytes. The coil
 fixture in `test/build.render.test.ts` measures the gaps.

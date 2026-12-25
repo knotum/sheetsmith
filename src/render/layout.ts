@@ -1306,21 +1306,14 @@ const inCell = (path: Path): boolean =>
 
 /**
  * The path in the file of the field that holds each gap `variant` draws as a blank or slot, in document order: every
- * gap in `write`; in `compact`, all but those in the label of a field it does not draw, which is every field whose label
- * may hold one; none in `solution` and `key`, which print the answers. The parts' answer fields hold no gap (`lint/gap-in-solution`), the document's lead
+ * gap in `write` and `compact`, which keeps the label of a field it does not draw when it holds a gap
+ * (docs/specs/blanks.md, B-06); none in `solution` and `key`, which print the answers. The parts' answer fields hold no gap (`lint/gap-in-solution`), the document's lead
  * and given values neither (`lint/gap-outside-problem`).
  */
 function blankPaths(ir: Ir, variant: Variant): Path[] {
   if (variant !== "write" && variant !== "compact") return [];
   return [...walkIr(ir)].flatMap((visit) => {
     if (visit.kind !== "node") return [];
-    if (
-      variant === "compact" &&
-      visit.path.includes("work") &&
-      !inCell(visit.path)
-    ) {
-      return [];
-    }
     const { node } = visit;
     const count =
       node.type === "gap"
