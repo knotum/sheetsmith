@@ -68,10 +68,11 @@ problems:
             Woran erkennst du die Proportionalität in der Tabelle, woran am Graphen?
           work: { lines: 3 }
           solution: |
-            Tabelle: Wird $U$ verdoppelt, verdoppelt sich auch $I$. Zu 3 V gehören $60\unit{mA}$, zu 6 V gehören
-            $120\unit{mA}$. Graph: Die Punkte liegen auf einer Geraden durch den Ursprung.
+            Bei $0\unit{V}$ fließt kein Strom. Für alle anderen Werte der Tabelle ist $I/U$ gleich.
+            Auch bei $9\unit{V}$ ergeben $180\unit{mA}$ genau $20\unit{mA}$ pro Volt.
+            Alle Punkte liegen auf einer Geraden durch den Ursprung.
           result: |
-            Tabelle: doppeltes $U$, doppeltes $I$; Graph: Gerade durch den Ursprung
+            Bei 0 V fließen 0 mA, sonst stets 20 mA pro Volt. Der Graph ist eine Ursprungsgerade.
   # Aufgabe 2: eigene Widerstände, damit sie nichts über Aufgabe 1 verrät. Sie heißen nicht A und B, weil A
   # auch die Einheit Ampere ist.
   - id: vergleich

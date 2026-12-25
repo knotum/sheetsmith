@@ -43,8 +43,8 @@ items:
   - part:
       id: reason
       prompt: |
-        Welches Signalwort in Satz [@house] weist auf das *present perfect* hin? Begründe auf Deutsch.
+        Welches Signalwort in Satz [@house] hilft dir bei der Wahl der Zeitform? Begründe auf Deutsch.
       work: { lines: 2 }
       solution: |
-        Das Signalwort ist *since*. Es nennt den Anfang eines Zustands, der bis heute andauert.
-      result: '*since*, denn sie wohnen noch immer dort'
+        *Since* nennt den Beginn eines Zustands, der bis heute andauert. Deshalb steht hier das *present perfect*.
+      result: '*since* und *present perfect*, denn sie wohnen noch immer dort'
