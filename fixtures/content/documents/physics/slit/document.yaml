@@ -22,7 +22,7 @@ problems:
       - figure:
           id: slit-sketch
           src: figures/slit.svg
-          alt: A wall with a narrow slit, a screen behind it and a ray of light coming from the left.
+          alt: A wall with a narrow slit and a screen behind it. A line from the left through the slit to the screen marks the direction of the light.
           caption: A slit in front of a screen.
           width: 0.5
           source: Drawn for the Sheetsmith fixtures
@@ -61,30 +61,32 @@ problems:
           solution:
             - heading: A narrower slit
             - text: |
-                The middle band gets wider and its edges move apart.
+                The middle band gets wider and its edges move apart. For comparison, the sketch shows the
+                slit at its original width.
             - figure:
                 src: figures/slit.svg
-                alt: A narrower slit with a wider band of light on the screen.
+                alt: The wall, the slit at its original width and the screen.
                 source: Drawn for the Sheetsmith fixtures
                 license: MIT
           page_break: [compact]
-      - heading: Going further
       - break: [write]
+      - heading: Going further
       # Figure 3 (slice B3): the figure without an id above counts, the one in the solution of narrower does not.
       - figure:
           id: narrow-slit
           src: figures/slit.svg
-          alt: A wall with a narrower slit and a screen behind it.
-          caption: A narrower slit.
+          alt: The wall, the slit at its original width and the screen, with a line marking the direction of the light.
+          caption: The set-up before the slit is changed.
           source: Drawn for the Sheetsmith fixtures
           license: MIT
       - part:
           id: explain
           prompt: |
-            Explain the change in your own words, using [@narrow-slit].
+            Compare a narrower slit with the one in [@narrow-slit]. Explain the change in the middle band in your
+            own words.
           work: { box: 4cm }
           solution: |
-            A narrower slit spreads the light over a wider angle.
+            A narrower slit spreads the light over a wider angle, so the middle band covers more of the screen.
   # Slice B5: a figure row and two side blocks, one with its figure on the right (the default), one on the left. The
   # SVGs hold no text, so every variant's PDF is compared word by word, in the order the columns are read.
   - id: beside

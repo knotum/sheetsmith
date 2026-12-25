@@ -28,32 +28,35 @@ problems:
           figure:
             id: sketch
             src: figures/pendulum.svg
-            alt: Ein Körper hängt an einer Feder an einem Stativ. Eine gestrichelte Linie zeigt die Ruhelage, ein Pfeil die Auslenkung s darunter.
-            caption: Ein Körper an einer Feder, um $s$ nach unten gezogen.
+            alt: Ein Körper hängt an einer Feder an einem Stativ. Eine gestrichelte Linie zeigt die Ruhelage seiner Oberkante. Ein Pfeil s zeigt von dort nach unten bis zur Oberkante des ausgelenkten Körpers.
+            caption: Ein Körper an einer Feder, um $s$ aus der Ruhelage nach unten gezogen.
             width: 0.8
             source: Gezeichnet für die Referenzbeispiele von Sheetsmith
             license: MIT
           items:
             - text: |
-                [@sketch] zeigt das Federpendel. Der Körper wird um $s$ nach unten gezogen und losgelassen.
+                In der Ruhelage ist die Feder schon gedehnt, und ihr Zug gleicht die Gewichtskraft des Körpers
+                aus. In [@sketch] ist der Körper von dort um $s$ nach unten gezogen. Dann wird er losgelassen.
             - part:
                 id: force
                 prompt: |
-                  Die Feder zieht den Körper mit der {{Rückstellkraft}} zur Ruhelage zurück. Je weiter
-                  die Feder gedehnt ist, desto {{stärker | width=s}} zieht sie.
+                  Federkraft und Gewichtskraft treiben den Körper gemeinsam zur Ruhelage zurück. Ihre
+                  Resultierende ist die {{Rückstellkraft}}. Je weiter der Körper von der Ruhelage entfernt
+                  ist, desto {{stärker | width=s}} ist diese Kraft.
             - part:
                 id: constant
                 prompt: |
-                  Eine Kraft von $F = \num{0.5}\unit{N}$ dehnt die Feder um $s = 5\unit{cm}$. Ihre
-                  Federkonstante ist $D = \gap{\frac{F}{s}} = \gap[s]{10}\unit{N/m}$.
+                  Eine zusätzliche Kraft von $F = \num{0.5}\unit{N}$ hält den Körper $s = 5\unit{cm}$ unter
+                  der Ruhelage. Die Federkonstante ist $D = \gap{\frac{F}{s}} = \gap[s]{10}\unit{N/m}$.
       - part:
           id: direction
           prompt: |
             Erkläre, warum der Körper nicht in der Ruhelage stehen bleibt, sondern weiterschwingt.
           work: { lines: 3, label: 'Weil:' }
           solution: |
-            In der Ruhelage ist der Körper am schnellsten. Dort wirkt keine Kraft auf ihn, also bewegt er
-            sich weiter und wird erst langsamer, wenn die Feder gegen ihn drückt oder zieht.
+            In der Ruhelage ist der Körper am schnellsten. Dort gleichen sich Federkraft und Gewichtskraft
+            aus, die resultierende Kraft ist null. Wegen seiner Trägheit bewegt er sich weiter und wird erst
+            langsamer, wenn die resultierende Kraft jenseits der Ruhelage gegen seine Bewegung wirkt.
           result: Er behält seine Geschwindigkeit in der Ruhelage.
   - id: timing
     title: Die Schwingung messen
@@ -64,7 +67,7 @@ problems:
     items:
       - text: |
           Für vier Körper wird die Zeit für zehn Perioden gemessen. [@series] enthält die Messwerte. Eine
-          Periode ist die Zeit für eine ganze Schwingung, „nach unten und zurück“.
+          Periode ist die Zeit für eine ganze Schwingung, vom tiefsten Punkt „nach oben und zurück“.
       - table:
           id: series
           caption: Zehn Perioden für vier Massen
@@ -114,22 +117,24 @@ problems:
           mistakes:
             - |
               Die Wurzel über dem Bruch vergessen.
+      - break: [write]
   - id: energy
     title: Energie
     items:
       - text: |
           Während der Körper schwingt, wechselt seine Energie die Form:
 
-          - in der gedehnten Feder ist sie Spannenergie,
+          - abseits der Ruhelage gibt es potentielle Energie von Feder und Schwerkraft zusammen,
           - im bewegten Körper ist sie Bewegungsenergie.
       - part:
           id: elastic
           prompt: |
-            Die Spannenergie einer um $s$ gedehnten Feder ist
+            Die potentielle Energie $E$ von Feder und Schwerkraft zusammen ist in der Ruhelage null. Gib $E$
+            für die Auslenkung $s$ aus der Ruhelage mit $D$ und $s$ an.
 
             $$ E = \gap[30mm]{\tfrac{1}{2} D s^2} $$
 
-            und in der Ruhelage ist sie ganz umgewandelt in {{kinetische Energie | width=line}}
+            Beim Durchgang durch die Ruhelage ist sie ganz umgewandelt in {{kinetische Energie | width=line}}
           answer: { expr: 'D*s^2/2' }
       - part:
           id: fastest
@@ -137,8 +142,9 @@ problems:
             Wo ist der Körper am schnellsten? Nutze deine Antworten zu [@direction] und [@elastic].
           work: { lines: 3 }
           solution: |
-            Der Körper ist in der Ruhelage am schnellsten: Dort ist die Feder entspannt, also ist die ganze
-            Energie Bewegungsenergie.
+            Der Körper ist in der Ruhelage am schnellsten: Dort ist die potentielle Energie von Feder und
+            Schwerkraft zusammen am kleinsten, also ist die Bewegungsenergie am größten. Die Feder selbst ist
+            dort weiterhin gedehnt.
 
             - Am tiefsten und am höchsten Punkt steht er kurz still.
             - Auf dem Weg dazwischen wird er zur Mitte hin schneller.
