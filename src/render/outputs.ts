@@ -31,12 +31,13 @@ export function updateOutputFiles(slug: string, update: () => void): void {
   try {
     update();
   } catch (error) {
-    const { code } = error as NodeJS.ErrnoException;
+    const { code, path: file } = error as NodeJS.ErrnoException;
     if (typeof code !== "string") throw error;
+    const blocked = file === undefined ? "" : ` at ${path.basename(file)}`;
     throw new SheetsmithError(
       "build/output-names",
-      `cannot update the output files in build/${slug}/ (${code})`,
-      "Check that the folder and suffixes.json are readable and writable. Close any open PDFs and rebuild all variants. Earlier files may be out of date.",
+      `cannot update the output files in build/${slug}/ (${code}${blocked})`,
+      "Check permissions and whether a folder is in the way. Close any open PDFs and rebuild all variants. Earlier files may be out of date.",
     );
   }
 }

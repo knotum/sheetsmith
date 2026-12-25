@@ -212,29 +212,26 @@ export async function buildContent(
       notes,
     };
   };
-  // A build that renders nothing for a document leaves nothing of an earlier build for it either.
-  if (
-    report.diagnostics.length > 0 ||
-    config === undefined ||
-    theme === undefined
-  ) {
-    for (const slug of cleanupSlugs(report, "full")) removeIr(root, slug);
-    for (const slug of cleanupSlugs(report, "student")) {
-      removeRendered(root, slug);
-    }
-    return finish(report.diagnostics);
-  }
-  for (const ir of report.irs) writeIr(root, ir);
-
-  if (!theme.ok) {
-    for (const { slug } of report.documents) removeRendered(root, slug);
-    return finish(theme.diagnostics);
-  }
-  stageShared(root, theme.value);
-  const fonts = fontCheck(root, theme.value);
-
-  const diagnostics: Diagnostic[] = [];
+  // Keep the content errors and the selection even if cleanup itself fails.
+  const diagnostics = [...report.diagnostics];
   try {
+    if (diagnostics.length > 0 || config === undefined || theme === undefined) {
+      for (const slug of cleanupSlugs(report, "full")) removeIr(root, slug);
+      for (const slug of cleanupSlugs(report, "student")) {
+        removeRendered(root, slug);
+      }
+      return finish(diagnostics);
+    }
+    for (const ir of report.irs) writeIr(root, ir);
+
+    if (!theme.ok) {
+      diagnostics.push(...theme.diagnostics);
+      for (const { slug } of report.documents) removeRendered(root, slug);
+      return finish(diagnostics);
+    }
+    stageShared(root, theme.value);
+    const fonts = fontCheck(root, theme.value);
+
     for (const [index, ir] of report.irs.entries()) {
       const entry = report.documents[index];
       if (entry === undefined) throw new Error("an IR without its document");

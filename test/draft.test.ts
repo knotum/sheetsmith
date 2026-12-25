@@ -56,6 +56,22 @@ function run(...args: string[]) {
 
 const draft = "config/missing-document documents/mathe/fit-probe";
 
+it("a failed cleanup keeps the worksheet and its original diagnostic in the build report", async () => {
+  const file = path.join(root, "documents/physics/ramp/document.yaml");
+  writeFileSync(file, "title: [\n");
+  mkdirSync(path.join(root, "build/ramp/pages.json"), { recursive: true });
+  stdout = "";
+  const args = ["ramp", "--variant", "compact", "--format", "json"];
+  expect(await build(args, root)).toBe(1);
+  expect(JSON.parse(stdout)).toMatchObject({
+    root: ".",
+    documents: [
+      { slug: "ramp", variants: [{ variant: "compact", pdf: null }] },
+    ],
+    errors: [{ code: "yaml/syntax" }, { code: "build/output-names" }],
+  });
+});
+
 it("a missing document clears its IR on check and its old outputs on build", async () => {
   expect(run("ramp").status).toBe(0);
   const built = path.join(root, "build/ramp");
