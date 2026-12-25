@@ -1,7 +1,8 @@
 /**
- * Contract (docs/specs/print.md): the hairline between problems never opens a page (P-01), and a result with formulas
- * has one rule below all of it (P-02). Read from the lines each PDF draws, on A4 and Letter. A heading that cannot
- * stay with its part's first unit fails the build, and one that is parted from it on purpose does not (P-05).
+ * Contract (docs/specs/print.md): the hairline between problems never opens or closes a page (P-01), and a result
+ * with formulas has one rule below all of it (P-02). Read from the lines each PDF draws, on A4 and Letter. A heading
+ * that cannot stay with its part's first unit fails the build, and one that is parted from it on purpose does not
+ * (P-05).
  *
  * The sheet for P-01 and P-02 is pairs of problems, each pair on a new page. The first problem of each pair is one line (7 mm) longer
  * than in the pair before, so its end moves past the foot of the page in steps smaller than the 10 mm above a
@@ -9,7 +10,8 @@
  * warning if the layout did not settle.
  *
  * Mutation probe: drawing the hairline in the flow, as a block 10 mm below the problem, fails both papers at the
- * line above a header; setting a result as `par(highlighted(…))` fails both at the result's rule.
+ * line above a header; drawing it whenever the page has room fails both at the line below a problem;
+ * setting a result as `par(highlighted(…))` fails both at the result's rule.
  */
 import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -117,7 +119,7 @@ it.each([
 );
 
 it.each(["a4", "letter"] as const)(
-  "%s: no hairline opens a page, and one rule underlines a whole result with formulas",
+  "%s: no hairline opens or closes a page, and one rule underlines a whole result with formulas",
   async (paper) => {
     const folder = path.join(root, "documents", "physics", "rules");
     mkdirSync(folder, { recursive: true });
@@ -156,6 +158,14 @@ it.each(["a4", "letter"] as const)(
       expect(long(marks[index - 1])).toBe(true);
       expect(long(marks[index - 2])).toBe(false);
     }
+    // Every long line but the running header's has a problem's header right below it, so none closes a page.
+    marks.forEach((mark, index) => {
+      const opens = marks.findIndex(({ page }) => page === mark.page);
+      if (!long(mark) || marks.slice(opens, index).every((m) => !long(m)))
+        return;
+      const next = marks[index + 1];
+      expect(next?.page === mark.page && next.str).toMatch(/^Problem/);
+    });
 
     const ends = indices("Done.");
     expect(ends).toHaveLength(2 * PAIRS);

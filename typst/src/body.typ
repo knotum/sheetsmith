@@ -201,11 +201,11 @@
   last.type == "break" or (mode == "write" and fills)
 }
 
-/// The space and the hairline between two problems (docs/specs/print.md, P-01). The hairline belongs to the problem
-/// before it: it is placed below that problem's end, on the same page, and left out when the page has no room for it.
-/// So it can close a page but never open one, where it would be a second rule below the running header's. The space
-/// is that of a block, which Typst drops at the end of a page. The hairline takes no room of its own, so whether it
-/// is drawn moves nothing and the layout settles at once, however many problems a sheet has.
+/// The space and the hairline between two problems (docs/specs/print.md, P-01). The hairline is placed below the end of
+/// the problem before it, and only when the next problem's header, the next heading of level 2, is on the same page.
+/// So it neither opens a page, as a second rule below the running header's, nor closes one, where it would look like
+/// one more writing line. The space is that of a block, which Typst drops at the end of a page. The hairline takes no
+/// room of its own, so whether it is drawn moves nothing and the layout settles, however many problems a sheet has.
 #let divider(theme) = {
   let space = size(theme.space.problem)
   // The space the problem's last block wants below it would push the anchor away from the problem's end.
@@ -213,8 +213,12 @@
   block(width: 100%, height: 0pt, above: 0pt, below: space + size(theme.space.block), place(
     top + left,
     dy: space,
-    context if here().position().y <= page.height - size(theme.page.margin.bottom) {
-      line(length: 100%, stroke: rule(theme.stroke.hairline, theme.color.line))
+    context {
+      // Empty in Typst's first pass, before any heading has its place.
+      let next = query(selector(heading.where(level: 2)).after(here())).at(0, default: none)
+      if next != none and next.location().page() == here().page() {
+        line(length: 100%, stroke: rule(theme.stroke.hairline, theme.color.line))
+      }
     },
   ))
 }

@@ -15,7 +15,7 @@ column in a figure row, ran over the margin or the next caption while the build 
 
 | # | Decision | Reason | Tradeoff | Way back |
 | --- | --- | --- | --- | --- |
-| P-01 | **The hairline belongs to the problem before it.** It is drawn `space.problem` below that problem's end, on the same page, and left out when that place is below the text area. | A hairline can close a page but never open one, for any content, theme or paper size. | A problem that ends within `space.problem` of the page's foot has no hairline after it; the page break separates the two. A hairline still closes a page when the next problem moves on its own, as before. | `divider` in `typst/src/body.typ` |
+| P-01 | **A hairline stands only between two problems on one page.** It is drawn `space.problem` below a problem's end when the next problem's header is on the same page. | A hairline never opens or closes a page, for any content, theme or paper size. At the foot of a page, reviewers took it for one more writing line. | At a page break only the break and the next header separate two problems. Nothing marks that a problem ends above blank space. | `divider` in `typst/src/body.typ` |
 | P-02 | **A result with a formula gets one rule below all of it** when `highlight.underline` is set: `stroke.rule` in `highlight.color`, as wide as the result, clear of fractions. Its words have the weight of its formulas, except where the author writes `**bold**`. | The whole answer is marked without colour. Typst's underline skips formulas, and maths has no bold here, as bold letters are vectors. | `highlight.weight` does not apply to the words of such a result. A result of several lines has one rule below the last, not one per line. | `highlighted-result` in `typst/src/gaps.typ` |
 | P-03 | **A piece wider than the page's column fails the build** with `layout/oversize` at its field, as in table cells and side blocks. It covers the lead, given values, texts, headings, prompts, field labels, solutions, results, notes and the captions of figures, figure rows, tables and code listings, and in the key the results. | Cut-off text is noticed only on paper. | A sheet that used to print with such a piece no longer builds. The check repeats the insets of the body's templates. | The call of `text-widths` in `typst/src/sheet.typ` |
 | P-04 | **A character without a glyph is the author's to fix, not a bug.** The message names it with its code point and font. The code stays `typst/error`, and there is no source position. | The old hint blamed Sheetsmith and asked for the whole worksheet, which holds answers. The hint for real bugs now asks for a minimal made-up example. | Typst gives no position in the worksheet (verified), and the character can also come from a figure, the config or the theme. So the author has to search. The message no longer names the place in Sheetsmith's package. | `MISSING_GLYPH` in `src/render/diagnostics.ts` |
@@ -26,7 +26,8 @@ No token, schema, IR or text changes. Results without a formula, gaps and the ke
 
 ## How it is drawn
 
-- **P-01.** The hairline takes no room in the flow, so whether it is drawn moves nothing. Asking for a position and
+- **P-01.** Each divider compares its page with that of the next level 2 heading, which is the next problem's header.
+  The hairline takes no room in the flow, so whether it is drawn moves nothing. Asking for a position and
   then removing space would let each hairline move the next one, and Typst fails a layout that does not settle within
   a few passes. The space between problems is block spacing, which Typst drops at a page's end (verified). So a
   problem that opens a page starts at the top of the text area, 5 mm higher than below the old second rule in the
@@ -76,8 +77,8 @@ No token, schema, IR or text changes. Results without a formula, gaps and the ke
 
 `test/print.render.test.ts` reads the lines that the `solution` PDF draws, on A4 and Letter. Problems end at every
 distance from the foot of a page, in steps smaller than `space.problem`. Right above each problem's header is one
-long line, never two, and each result, a fraction in it, stands whole above one rule of its own width. The look, also
-in greys, is checked by hand.
+long line, never two. Below every long line but the running header's is a problem's header on the same page. Each
+result, a fraction in it, stands whole above one rule of its own width. The look, also in greys, is checked by hand.
 
 `fixtures/render/refused/documents/physics/widetext` has a piece too wide in each kind of field, and a first problem
 whose long text, formula, list and `line` gaps fit. `test/build.render.test.ts` expects each error at its field in the
