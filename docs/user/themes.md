@@ -24,8 +24,21 @@ theme: ./themes/school
 Squared, dotted and graph grids now have 10 mm cells. `field.grid` also sizes the
 [boxes to tick](authoring.md#choices-and-truefalse-statements), so these grow to
 10 mm too. Grid and writing lines are blue-grey, and the accent colour is teal.
-Everything else still comes from [default](../../themes/default/tokens.json), which
-lists every token.
+
+To keep the default grid and box sizes with these colours, use this shorter `tokens.json`
+in the same folder.
+
+```json
+{
+  "extends": "default",
+  "color": { "accent": "#0f766e", "field-line": "#6b7a90" }
+}
+```
+
+`color.field-line` colours the writing lines, grid, borders of tables to fill in and the
+lines for name, date and class together. Everything else still comes from
+[default](../../themes/default/tokens.json), which lists every token.
+
 The [token schema](../../schema/tokens.v1.json) describes the allowed values and can
 be assigned to `tokens.json` in your editor's settings. Do not add a `$schema` key:
 unknown keys are errors.

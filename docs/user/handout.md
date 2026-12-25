@@ -180,6 +180,11 @@ The report starts with the file and its page count, then lists:
 | Links and annotations, Attachments | Targets, notes and file names. Attachments are not opened |
 | Limits | What this report could not read, such as a PDF without tags |
 
+Use the tagged reading order to locate blanks. For a table with three gaps you may see
+three `[[Lücke]]` entries there and **six** copies of `[Lücke]` under **Alt texts**.
+The PDF can store the same label in its structure and in the page content. The report
+lists both copies so you can check each one.
+
 Compare the report with your answers. The command does not search for answers and does
 not approve a file. It cannot read text inside images or text drawn as shapes, so look at
 the pages too. The report of a teacher PDF contains the answers, so do not share it.

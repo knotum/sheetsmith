@@ -122,7 +122,7 @@ pnpm sheetsmith list 'fahrräder mathematik' --root fixtures/content
 lineare-funktionen  Fahrräder mieten: Welcher Tarif passt?
   Mathematik · years 8-9 · de · 45 min · Lineare Funktionen
   fixtures/content/documents/maths/lineare-funktionen/document.yaml
-1 of 25 worksheets matched "fahrräder mathematik".
+1 of 27 worksheets matched "fahrräder mathematik".
 ```
 
 The last line of each entry is the path for [`new --from`](#copy-a-worksheet), ready to paste into a POSIX
@@ -423,6 +423,10 @@ The number holds for this variant, paper size and theme only. Before you use it,
 - **`fill`:** a `fill` field at the end counts at its least height, so shorten what comes before it.
 - **Side blocks:** only the taller column counts.
 - **Other variants:** less writing space does not shorten `compact`, `solution` or `key`.
+
+Before taking space away from students, look for a `label` on a line of its own.
+If the prompt already says what to write, removing a repeated instruction can save a line.
+Keep labels that contain questions or gaps.
 
 The hint has no number if a page break, or content after a `fill` field, starts a new page: then
 shortening alone does not help, and it says so. It also stays general with a limit of two or more pages,
