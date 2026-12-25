@@ -39,6 +39,15 @@ Use `problems` for numbered problems. Each has an `id` and `items`, with optiona
 a problem header. Items appear in order; each has one block key: `text`, `heading`,
 `break`, `part`, `figure`, `figures`, `side`, `table`, `note`, `wordbank` or `code`.
 
+A short `source` is printed at the right of the problem's title. One that would leave the
+title too little room goes below it. Titles and sources break only between words and after a
+hyphen, and `build` does not report a single word wider than the page. Shorten such a word or
+write a hyphen where it may break. A title or source taller than a page continues on the next
+one, or fails as `layout/oversize` when a part follows it. Shorten it in both cases.
+
+In the default theme, `authors` share the left part of the footer with the license. A long
+list wraps down into the bottom margin, so keep the names short and look at the printed page.
+
 A part has `id` and `prompt`, and may have `work`, `solution` and `result`.
 Each part needs a solution unless it owns a gap or has [boxes to tick](#choices-and-truefalse-statements)
 or [pairs to match](#matching). A solution is text or a list of

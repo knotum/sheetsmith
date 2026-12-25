@@ -2,7 +2,7 @@
  * Contract (docs/specs/print.md): the hairline between problems never opens or closes a page (P-01), and a result
  * with formulas has one rule below all of it (P-02). Read from the lines each PDF draws, on A4 and Letter. A heading
  * that cannot stay with its part's first unit fails the build, and one that is parted from it on purpose does not
- * (P-05). A short table stays on one page with its caption (P-07).
+ * (P-05). A short table stays on one page with its caption (P-07). A problem's source never runs into its title (P-08).
  *
  * The sheet for P-01 and P-02 is pairs of problems, each pair on a new page. The first problem of each pair is one line (7 mm) longer
  * than in the pair before, so its end moves past the foot of the page in steps smaller than the 10 mm above a
@@ -171,6 +171,64 @@ it("a short table keeps to its caption and heading on one page, a long one split
   expect(new Set(pages("long"))).toHaveLength(2);
   expect(runs.filter(({ str }) => str === "long-head")).toHaveLength(2);
 });
+
+it.each(["a4", "letter"] as const)(
+  "%s: a long source stands below the problem's title, a short one beside it",
+  async (paper) => {
+    const content = mkdtempSync(path.join(root, "sources-"));
+    cpSync(
+      path.join(toolPaths.themes, "../fixtures/content/sheetsmith.config.yaml"),
+      path.join(content, "sheetsmith.config.yaml"),
+    );
+    const folder = path.join(content, "documents", "physics", "sources");
+    mkdirSync(folder, { recursive: true });
+    const title = "Bremsweg und Geschwindigkeitsbegrenzung";
+    const sources = [
+      "Eigene Aufgabe nach einem Versuch aus dem Unterricht, Messwerte ausgedacht und gerundet",
+      "Messwerte ausgedacht",
+    ];
+    const tall = (id: string) =>
+      Array.from({ length: 1200 }, (_, word) => `${id}${word}`).join(" ");
+    writeFileSync(
+      path.join(folder, "document.yaml"),
+      `schema: 1\nkind: worksheet\ntitle: Sources\nsubject: physics\nlevel: { from: 8 }\ntopic: Sources\nproblems:${sources
+        .map(
+          (source, index) =>
+            `\n  - { id: p${index}, title: ${title}, source: "${source}", items: [text: Read.] }`,
+        )
+        .join("")}
+  - { id: tall-source, title: Short, source: "${tall("s")}", items: [text: Read.] }
+  - { id: tall-title, title: "${tall("t")}", source: Short, items: [text: Read.] }\n`,
+    );
+    const report = await buildContent({
+      cwd: content,
+      variants: ["write"],
+      paper,
+      png: false,
+    });
+    expect(report.diagnostics).toEqual([]);
+    const runs = await textRuns(report.outputs[0]?.pdf ?? "");
+    const titles = runs.filter(({ str }) => str.endsWith(title));
+    const [long, short] = sources.map((source) =>
+      runs.find(({ str }) => str === source),
+    );
+    // Both titles stay on one line. A line of the title is 21 pt high.
+    expect(titles).toHaveLength(2);
+    const drop = (index: number, source = long) =>
+      (titles[index]?.y ?? 0) - (source?.y ?? 0);
+    expect(drop(0)).toBeGreaterThan(12);
+    expect(drop(0)).toBeLessThan(30);
+    expect(Math.abs(drop(1, short))).toBeLessThan(5);
+    const end = (run = short) => (run?.x ?? 0) + (run?.width ?? 0);
+    expect(short?.x).toBeGreaterThan(end(titles[1]));
+    expect(end(long)).toBeCloseTo(end(short), 0);
+    // A header taller than a page breaks: each of its words is printed once, above the bottom margin (18 mm).
+    const words = runs
+      .filter(({ y }) => y > 51)
+      .flatMap(({ str }) => str.match(/\b[st]\d+\b/g) ?? []);
+    expect(words).toEqual(`${tall("s")} ${tall("t")}`.split(" "));
+  },
+);
 
 it.each(["a4", "letter"] as const)(
   "%s: no hairline opens or closes a page, and one rule underlines a whole result with formulas",

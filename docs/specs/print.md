@@ -22,6 +22,7 @@ column in a figure row, ran over the margin or the next caption while the build 
 | P-05 | **An introduction never takes a page by accident.** The headings, given values and short texts that move with a part fail as `layout/oversize` at the part when they do not fit on one page with its first unit, although that unit fits alone. The message names the page and the height to lose, rounded up to 0.1 mm. | No page break can help, and the page with only a heading costs a sheet per copy. The author can shorten a field or split a list, which the tool cannot decide. | A document that built with such a page now fails, also where the introduction stayed behind a prompt and its statements under [L-21](lab.md#decisions). A `page_break` on the part keeps the page on purpose. | `introductionDiagnostics` in `src/render/layout.ts` |
 | P-06 | **`check` finds a math file that only bold or italic formulas need.** A file without a MATH table that hides the inherited math font fails with `render/missing-font` at `font.math`, once per file, and only worksheets with such a formula are refused. | `check` passed, then the build stopped with a Typst warning that named no file. | The check repeats Typst's choice of a file, which a new Typst version may change. A formula only in a solution also stops a build of the student variants, as for plain formulas. | `formulaFace` in `src/theme/fonts.ts` |
 | P-07 | **A short table block stays on one page with its caption.** Short means at most a quarter of the text area high, measured with the caption at the width of its column. This holds for normal and transposed tables, also in solutions. | Paired values are read against each other. Split over two pages, a table of four measurements makes students turn the sheet. | The page before can end with blank space, and a sheet can need one more page. The table takes its headings and short introduction along. | `short-share` in `typst/src/table.typ` |
+| P-08 | **A problem's source never runs into its title.** It stays at the right, beside the title, when the title fits there on one line, or when at least half of the text area is left for the title and each of its words fits. Else it goes below the title, still at the right. | A one-line source of ordinary length left a German compound no room. The two were printed over each other, and the build succeeded. | A long source beside a title of several lines now takes a line of its own, also where the two did not touch. That is often shorter in total, but page breaks can move. | `problem-header` in `typst/src/body.typ` |
 
 No token, schema, IR or text changes. Results without a formula, gaps and the key look as before.
 
@@ -57,6 +58,11 @@ No token, schema, IR or text changes. Results without a formula, gaps and the ke
   each row instead. The quarter holds the example with four measurements and leaves room for headings above it. Cells
   keep their layout markers, so a row or head too tall for a page still fails as `layout/oversize`. A caption has no
   such marker. One taller than a page wraps onto the next page without a report.
+- **P-08.** Title and source are measured in the theme's fonts and sizes, and Typst's line breaker decides what a word
+  is, as in P-03. The choice depends only on these sizes and the paper, never on a position, so the layout settles.
+  The header is one sticky block that does not break. So a source below stays on its title's page, and P-05 measures
+  the header as it is drawn. Only a header taller than the text area breaks, as Typst would cut off the rest without a
+  warning. Before a part it still fails as `layout/oversize` under P-05, unless the part has a `page_break`.
 
 ## Limits
 
@@ -81,6 +87,8 @@ No token, schema, IR or text changes. Results without a formula, gaps and the ke
 - P-07 does not cover a table just above a quarter of the text area, which can still leave a single row on a page.
   Answers can make a table taller in `solution`, so it can split there and not in `write`. A prompt before a separate
   table block does not move with it. Tables to fill in under a part never split, as before.
+- P-08 cannot help a single word wider than the text area, in a title or a source. It still runs over the margin
+  without an error.
 
 ## Test
 
@@ -102,3 +110,7 @@ step taller, on both papers. Only the taller ones fail. A `page_break`, a long t
 For P-07 it moves short tables past the foot of an A4 page line by line, normal ones as items and transposed ones in
 solutions. Each stands on one page with its heading, its caption and all its cells. A normal table of forty rows splits
 and repeats its head.
+
+For P-08 it prints one title with a long and with a short source on both papers. The long one stands below the title,
+the short one beside it, and both end at the right margin. A source and a title of 1200 numbered words each, both
+taller than a page, print every word once and in order above the bottom margin.

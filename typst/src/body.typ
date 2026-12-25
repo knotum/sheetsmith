@@ -16,7 +16,7 @@
 #import "figure.typ": figure-block, figure-row, side-block
 #import "wordbank.typ": wordbank-block, wordbank-body
 #import "listing.typ": listing-block
-#import "markers.typ": introduction-marker
+#import "markers.typ": introduction-marker, too-wide
 
 /// "Given  Wavelength: 600 nm   Slit width: 0.1 mm": the given values of the document or of a problem, indented by
 /// `indent`. Like every block that introduces what follows, it is sticky: it moves to the next page with the next
@@ -159,19 +159,35 @@
 /// "Problem 1 · Title" with the source right-aligned in muted text: the problem's `printed` form from the IR
 /// (composed in src/ir/references.ts, as a reference to the problem prints it), then its title; no header in a
 /// document written with items, whose problem carries no printed form.
+/// The source stands beside the title when the title fits on one line there, or when at least half of the text area is
+/// left for it and each of its words fits; else it goes below the title (docs/specs/print.md, P-08).
 /// The heading's own stickiness ends at the grid around it, so the header is a sticky block: it moves to the next
-/// page with the problem's first unit instead of staying alone at the foot of a page.
-#let problem-header(problem, theme) = block(sticky: true, grid(
-  columns: (1fr, auto),
-  column-gutter: size(theme.space.block),
-  align: (left + bottom, right + bottom),
-  heading(level: 2)[
+/// page with the problem's first unit instead of staying alone at the foot of a page. It does not break, so a source
+/// below stays with its title, unless it is taller than a page: Typst would cut off the rest without a warning.
+#let problem-header(problem, theme) = context {
+  let title = heading(level: 2)[
     #problem.printed#if "title" in problem [ · #text(weight: "regular", problem.title)]
-  ],
-  if "source" in problem {
+  ]
+  let source = if "source" in problem {
     text(size: size(theme.size.small), fill: paint(theme.color.text-muted), problem.source)
-  },
-))
+  }
+  let gutter = size(theme.space.block)
+  let (width, height) = text-area(theme)
+  let room = width - gutter - measure(source).width
+  let beside = source == none or measure(title).width <= room or (room >= width / 2 and too-wide(title, room) == none)
+  let header = grid(
+    columns: if beside { (1fr, auto) } else { 1fr },
+    column-gutter: gutter,
+    row-gutter: size(theme.space.paragraph) / 2,
+    align: if beside { (left + bottom, right + bottom) } else { (_, row) => if row == 0 { left } else { right } },
+    title,
+    source,
+  )
+  let tall = measure(width: width, header).height > height
+  // Typst cuts off a sticky block that breaks in a grid cell, so a tall title must not be one.
+  show heading: set block(sticky: not tall)
+  block(sticky: true, breakable: tall, header)
+}
 
 /// What moves to the next page with the item at `index` of `items` because it is sticky (`sticky`, from
 /// `sticky-items`): the headings and short texts right before it, drawn by `draw(item, index)`, and `opening`, what
