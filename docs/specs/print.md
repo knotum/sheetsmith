@@ -94,8 +94,10 @@ No token, schema, IR or text changes. Results without a formula, gaps and the ke
   table block does not move with it. Tables to fill in under a part never split, as before.
 - P-08 cannot help a single word wider than the text area, in a title or a source. It still runs over the margin
   without an error.
-- P-09 chooses for each page, so the stamp can move slightly when the page number gets another digit. The error names
-  `authors` also when a theme's own footer text is the long one.
+- P-09 chooses for each page. The stamp can move when the page number gains a digit. Its width also depends on
+  the revision and the `+` of uncommitted changes. A footer with little room to spare can fail after a new commit.
+  The four arrangements do not try every possible width. The error points to `authors` when present, even if a
+  theme's own template caused the overflow.
 
 ## Test
 
@@ -122,6 +124,6 @@ For P-08 it prints one title with a long and with a short source on both papers.
 the short one beside it, and both end at the right margin. A source and a title of 1200 numbered words each, both
 taller than a page, print every word once and in order above the bottom margin.
 
-For P-09 it prints one, four and eight German credits in every variant on both papers, over ten pages. Each page holds
-the whole footer clear of the edge and without overlaps, with a centred stamp for one credit and a moved one for four.
-Eight fail, and so do four above a bottom margin of 12 mm.
+For P-09 it tries one, four and eight German credits in every variant on both papers. The key has one page, the
+others ten. Each accepted page holds the whole footer clear of the edge and without overlaps. One credit leaves the
+stamp centred and four move it. Eight fail, as do four with a bottom margin of 12 mm on A4.

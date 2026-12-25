@@ -237,8 +237,8 @@ Where a later decision changes an earlier one, the later row says so.
 Documents stay at `schema: 1`, and no key was renamed or removed. Some worksheets that used to build now need a change:
 
 - **The build now refuses** some figure files (L-29), text too wide for its room (L-48), an introduction that would
-  stand alone on a page (L-49), some theme fonts with bold or italic formulas (L-52), and a prompt that does not fit
-  on one page with a label kept after it (L-54).
+  stand alone on a page (L-49), some theme fonts with bold or italic formulas (L-52), a prompt that does not fit
+  on one page with a label kept after it (L-54) and a footer that cannot fit clear of the edge (L-59).
 - **More pages** can come from the longer key (L-35), short tables that move whole (L-51) and kept labels in `compact`
   and `solution` (L-54). A tight `max_pages` can then fail.
 
@@ -281,6 +281,7 @@ Documents stay at `schema: 1`, and no key was renamed or removed. Some worksheet
 | L-56 | **The hint for an unknown key suggests the likely spelling,** such as `lines` for `liens`, before the list of allowed keys. It does so only if exactly one allowed key is a single edit away, is not in the map yet and suits the field's type. See the [guide](../user/commands.md#check-content). | An author sees the fix without searching a long list. | It stays silent for keys under four characters, for two mistakes in one key and when several keys are close. A suggestion can still be wrong, so the file is never changed. | Remove `likelyKey` and its use in `src/schema/validate.ts`. Error code, place and list of keys stay. |
 | L-57 | **A problem's source never runs into its title.** A source that leaves the title too little room goes below it. Both wrap between words. See the [guide](../user/authoring.md#documents-problems-and-parts) and [P-08](print.md#decisions). | An ordinary source and a German compound were printed over each other, and the build succeeded. | Page breaks can move, also where the two did not touch. As in L-48, a single word wider than the text area still runs over the margin without an error. | Restore the fixed two columns of `problem-header` in `typst/src/body.typ`. The overlap then returns. |
 | L-58 | **Alt texts in teacher PDFs show a gap's answer in plain braces,** `A(t) = {2t + 4}`. **Departure from core:** the [alt text](core.md#gaps) of a formula with a gap is no longer `tex` as it is. See [B-07](blanks.md#decisions). | It held the internal command `\gapanswer`, which says nothing to a person. | The alt text no longer marks the answer. It is still LaTeX, and how a screen reader speaks it was not tested. | Pass `node.tex` as the alt text again in `typst/src/math.typ`. The IR did not change. |
+| L-59 | **A footer must fit with at least 3 mm to the paper's edge.** The variant and revision move to the side when that makes room for the credits. A footer that still cannot fit fails with `layout/oversize`. See [P-09](print.md#decisions). | The end of an ordinary list of credits disappeared from a key even though the build succeeded. | The revision can move between pages. Even a single line can fail with a small bottom margin. The four arrangements can miss a fit. | Restore the centred grid in `typst/src/frame.typ` and remove the footer marker and diagnostic together. Check the last line by hand again. |
 
 **Not part of this branch.** These parts of core stay unbuilt: publishing with its manifest and thumbnails, the
 template repository, `migrate`, the `figures` command and the Python figure library. So do theme functions, the header

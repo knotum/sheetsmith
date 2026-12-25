@@ -208,9 +208,11 @@ identical PDF bytes; the render suite checks this.
 Only `worksheet` documents and the seven CLI commands `setup`, `new`, `list`, `check`, `build`,
 `watch` and `handout` are implemented. Theme functions and publishing remain planned work. Layout
 checks find words and formulas wider than their room in the body's text, captions included, and
-lines of code listings that are too wide. They skip the title block, problem headers and the running
-header and footer, and in `key` everything but the results
-([print details](../specs/print.md#limits)).
+lines of code listings that are too wide. The footer has its own check. On each page the template
+measures up to four column arrangements. If none fits, the layout report records the page number
+and `footerDiagnostics` reports the first affected page of that variant. The width checks skip
+the title block, problem headers, the running header and, in the body of `key`, everything but
+the results ([print details](../specs/print.md#limits)).
 A problem's title and source are measured only to place them. They wrap between words, and a long
 source goes below the title instead of running into it. A single word wider than the text area still
 runs over the margin without an error. A title and source taller than a page continue on the next one,

@@ -370,12 +370,16 @@ below are in the experimental [`specs/lab.md`](specs/lab.md).
     In `write` on both papers, a long source stands below its problem's title and a short one beside it. A title or
     source taller than a page prints every word once and in order. Not covered are a title of several lines beside its
     source, and a single word wider than the text area, which `build` does not report.
+  - **Footers** (same file, P-09): read the text and positions on each accepted page, including the tenth page
+    of the longer copies. The credits, revision, variant where printed and page numbers fit or the build reports
+    `layout/oversize`. The trials cover both papers and a smaller bottom margin on A4.
   - **Plots and listings** (`test/build.render.test.ts`): in `slopes`, the numbers at the axes stand one square cell apart.
     At five widths, each line's name is nearest to its own line. In `schleifen`, a listing keeps its indentation and
     blank lines. The empty rows of `walk`'s open tables are counted from the layout markers.
   - **Labels of blanks** (`test/blanks.render.test.ts`, [spec](specs/blanks.md)): in English and German, the tags of
     `write` and `compact` name each gap once at its place in the reading order, in text, cells, labels and formulas.
-    `solution` has the answers there. The page itself shows no such label. No screen reader was tried.
+    `solution` has the answers there, with grouping braces in formulas and no internal answer command. The page
+    itself shows no such label. No screen reader was tried.
   - **Answer key** (`test/key-coverage.render.test.ts`): `check --require-key` reports exactly the parts that the printed key
     leaves out. The answers of a table are listed by row and column, or in a flat list when a label cannot name them.
     Whether an answer is right is not checked.
@@ -474,6 +478,7 @@ What users rely on, and what costs rights or data when wrong:
 | The height in the hint for a one-page budget is enough, and there is no number where none is sure | Render: rebuilt sheets |
 | No divider opens or closes a page, no heading is left alone before a part, a short table stays whole | Render: drawn lines and page position |
 | A problem's source and title are not printed over each other | Render: text positions |
+| The whole footer fits clear of the edge or the build reports the first affected page | Render: footer text and positions, layout diagnostic |
 | A part's prompt never splits from its first field | Render: page position |
 | A part's result stays with the end of its solution | Render: page position |
 | Gap sizes and the gap line pitch | Render: layout markers |

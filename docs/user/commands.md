@@ -513,7 +513,8 @@ once. In text, notes, captions, table cells and word banks, across the page or i
 they catch every
 [word, formula or inline code wider than its room](authoring.md#words-wider-than-their-column).
 A [footer](themes.md#footer) that does not fit fails too.
-They do not check the sheet's title, a problem's title and `source`, or the running header. In `key` they check results only, not gap answers or correct options.
+The width checks skip the sheet's title, a problem's title and `source`, and the running header.
+In the body of `key` they cover results only. Look for overflow in gap answers and correct options.
 
 Typst warnings fail the build as `typst/warning`; missing theme fonts are reported
 at their font tokens. Failed variants leave no PDF.
