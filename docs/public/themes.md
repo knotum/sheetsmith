@@ -93,6 +93,33 @@ them, and move aside when one side needs more room. The text must end at least 3
 fails with `layout/oversize`. The default bottom margin of 18 mm holds two lines. For more, raise
 `page.margin.bottom` or shorten the templates. A larger margin leaves less room for the exercises.
 
+## Tables to fill in
+
+Use this `tokens.json` for [tables in a part's work](authoring.md#tables-to-fill-in)
+with lines between cells and no outer frame.
+
+```json
+{
+  "extends": "default",
+  "color": { "surface": "#dcebf7" },
+  "field": { "table-style": "inner", "table-row": "10mm", "table-head-width": 0.45 }
+}
+```
+
+With `"inner"`, cells are centred unless the table sets `align`. Every row is at
+least `field.table-row` high. The header uses bold text in `size.small` on
+`color.surface`. Its two outside corners use `radius.box`, up to the cell padding
+(`space.paragraph`). Both this style and the default `"grid"` use `stroke.field`
+and `color.field-line` for the rules. The full grid keeps its frame and defaults
+to left alignment.
+
+With `transpose: true`, the headers form a left-aligned column. Here it uses 45%
+of the table width, leaving 55% for the values to share equally. Choose any
+fraction greater than 0 and less than 1 for `field.table-head-width`, or use the
+default `"auto"` to fit the labels. This works with both styles. A narrow value
+column can cause [`layout/oversize`](authoring.md#words-wider-than-their-column).
+Try a smaller header share or fewer columns.
+
 ## Print safety
 
 Pale lines vanish on a copier. `check` and `build` therefore refuse a theme with
