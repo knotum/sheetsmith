@@ -229,7 +229,8 @@
     box: (x / 1pt, y / 1pt, (x + item.width) / 1pt, (y + item.height) / 1pt),
     body: box(fill: white, outset: gap / 3, radius: gap / 2, body),
   )
-  let offset = calc.max(2.5 * gap, radius + gap)
+  // Keep the halo strictly outside a point on the tick, even after converting lengths to points.
+  let offset = calc.max(2.5 * gap, radius + gap + 0.1pt)
   let muted(tick) = text(fill: paint(theme.color.text-muted), tick.number)
   for below in (true, false) {
     let horizontal = across.map(tick => badge(
@@ -413,6 +414,17 @@
         put(x0 * 1pt, y0 * 1pt, rect(width: (x1 - x0) * 1pt, height: (y1 - y0) * 1pt, fill: white))
       }
       backing(labels.filter(label => not label.straight))
+      // Clear grid dots beside the digits without hiding any more of the plotted curves.
+      if on-axes and theme.figure.at("grid-style", default: "lines") == "dots" {
+        // A rectangle can end in the middle of a dot. Move that edge just past the dot.
+        let pitch = cell / 1pt
+        let dot = (1.5 * size(theme.stroke.hairline) + 0.1pt) / 1pt
+        let low(v) = calc.min(v, calc.ceil((v - dot) / pitch) * pitch - dot)
+        backing(scales.labels.map(label => {
+          let (l, t, r, b) = grown(label.box, gap / 1pt)
+          (box: (low(l), low(t), -low(-r), -low(-b)))
+        }))
+      }
 
       if on-axes {
         for tick in scales.across {
