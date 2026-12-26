@@ -157,15 +157,16 @@ topic: ${topic}
 ${content}`;
 }
 
-/** The source of a new `sheetsmith.config.yaml` with the one subject `subject`. */
+/** The source of a new `sheetsmith.config.yaml` in the language `lang`, with the one subject `subject` of `subjects`. */
 export const configSource = (
   subject: string,
-  language: StarterLanguage,
+  lang: string,
+  subjects: Readonly<Record<string, Readonly<Record<string, string>>>>,
 ): string => `# The settings of every worksheet in this folder. A new subject gets a line under subjects.
 tool: ${toolVersion}
-lang: ${language}
+lang: ${lang}
 subjects:
-  ${subjectEntry(subject, subjectNames(subject, language))}
+  ${subjectEntry(subject, subjects[subject] ?? {})}
 `;
 
 /** The names of common subject keys, so that a sheet in the other language has its subject's name too. */

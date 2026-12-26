@@ -50,13 +50,13 @@
                       "description": "The first school year, such as 9."
                     },
                     "to": {
-                      "description": "The last school year, if more than one, such as 10.",
+                      "description": "The last school year, if more than one, such as 10; not less than from.",
                       "type": "integer",
                       "minimum": 1,
                       "maximum": 9007199254740991
                     },
                     "school": {
-                      "description": "The kind of school, if it matters, as printed.",
+                      "description": "The kind of school, if it matters. It is not printed.",
                       "type": "string",
                       "minLength": 1
                     }
@@ -139,7 +139,7 @@
               ]
             },
             "header_fields": {
-              "description": "The fill-in line on page 1: a list of name, date, class. Default: the config's, else the theme's.",
+              "description": "The fill-in line on page 1 of write and compact: a list of name, date, class, printed in this order; [] hides the line. Default: the config's, else the theme's.",
               "type": "array",
               "items": {
                 "type": "string",
@@ -233,7 +233,7 @@
           "additionalProperties": {
             "type": "string"
           },
-          "description": "The fixed strings the document prints, by dotted locale key (page, variant.solution, note.rule, …) from locales/<lang>.yaml, and subject: the subject's name in the document's language."
+          "description": "The fixed strings of the document's language, by dotted locale key (page, variant.solution, note.rule, …) from locales/<lang>.yaml, and subject: the subject's name in that language. Not every string is printed: some, such as gap, are only used in alt text."
         },
         "problems": {
           "minItems": 1,
@@ -484,20 +484,6 @@
                             "$ref": "#/$defs/inline_text"
                           }
                         },
-                        "rows": {
-                          "minItems": 1,
-                          "type": "array",
-                          "items": {
-                            "minItems": 1,
-                            "type": "array",
-                            "items": {
-                              "$ref": "#/$defs/inline_text"
-                            }
-                          }
-                        },
-                        "caption": {
-                          "$ref": "#/$defs/inline_text"
-                        },
                         "align": {
                           "minItems": 1,
                           "type": "array",
@@ -534,6 +520,28 @@
                           "description": "true prints each head entry as a row label with its values across, for a measurement series. Default false.",
                           "type": "boolean"
                         },
+                        "rows": {
+                          "minItems": 1,
+                          "type": "array",
+                          "items": {
+                            "minItems": 1,
+                            "type": "array",
+                            "items": {
+                              "anyOf": [
+                                {
+                                  "$ref": "#/$defs/inline_text"
+                                },
+                                {
+                                  "description": "A cell that stays empty in every variant.",
+                                  "$ref": "#/$defs/blank"
+                                }
+                              ]
+                            }
+                          }
+                        },
+                        "caption": {
+                          "$ref": "#/$defs/inline_text"
+                        },
                         "id": {
                           "$ref": "#/$defs/id"
                         },
@@ -552,9 +560,9 @@
                       "required": [
                         "type",
                         "head",
-                        "rows",
                         "align",
                         "transpose",
+                        "rows",
                         "number",
                         "printed"
                       ],
@@ -592,6 +600,67 @@
                         "type",
                         "kind",
                         "text"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "type": {
+                          "type": "string",
+                          "const": "wordbank"
+                        },
+                        "words": {
+                          "minItems": 2,
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/$defs/inline_text"
+                          },
+                          "description": "The entries as printed: in an order that follows from their texts alone, not the author's."
+                        }
+                      },
+                      "required": [
+                        "type",
+                        "words"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "type": {
+                          "type": "string",
+                          "const": "code"
+                        },
+                        "language": {
+                          "description": "The programming language, such as python: kept for other tools, not printed.",
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "body": {
+                          "minItems": 1,
+                          "maxItems": 40,
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "description": "The printed code, one entry per line."
+                        },
+                        "caption": {
+                          "description": "The caption above the code.",
+                          "$ref": "#/$defs/inline_text"
+                        },
+                        "numbers": {
+                          "type": "boolean"
+                        },
+                        "id": {
+                          "$ref": "#/$defs/id"
+                        }
+                      },
+                      "required": [
+                        "type",
+                        "body",
+                        "numbers"
                       ],
                       "additionalProperties": false
                     }
@@ -668,13 +737,13 @@
                       "description": "The first school year, such as 9."
                     },
                     "to": {
-                      "description": "The last school year, if more than one, such as 10.",
+                      "description": "The last school year, if more than one, such as 10; not less than from.",
                       "type": "integer",
                       "minimum": 1,
                       "maximum": 9007199254740991
                     },
                     "school": {
-                      "description": "The kind of school, if it matters, as printed.",
+                      "description": "The kind of school, if it matters. It is not printed.",
                       "type": "string",
                       "minLength": 1
                     }
@@ -757,7 +826,7 @@
               ]
             },
             "header_fields": {
-              "description": "The fill-in line on page 1: a list of name, date, class. Default: the config's, else the theme's.",
+              "description": "The fill-in line on page 1 of write and compact: a list of name, date, class, printed in this order; [] hides the line. Default: the config's, else the theme's.",
               "type": "array",
               "items": {
                 "type": "string",
@@ -816,7 +885,7 @@
           "additionalProperties": {
             "type": "string"
           },
-          "description": "The fixed strings the document prints, by dotted locale key (page, variant.solution, note.rule, …) from locales/<lang>.yaml, and subject: the subject's name in the document's language."
+          "description": "The fixed strings of the document's language, by dotted locale key (page, variant.solution, note.rule, …) from locales/<lang>.yaml, and subject: the subject's name in that language. Not every string is printed: some, such as gap, are only used in alt text."
         },
         "problems": {
           "minItems": 1,
@@ -1067,20 +1136,6 @@
                             "$ref": "#/$defs/student_inline_text"
                           }
                         },
-                        "rows": {
-                          "minItems": 1,
-                          "type": "array",
-                          "items": {
-                            "minItems": 1,
-                            "type": "array",
-                            "items": {
-                              "$ref": "#/$defs/student_inline_text"
-                            }
-                          }
-                        },
-                        "caption": {
-                          "$ref": "#/$defs/student_inline_text"
-                        },
                         "align": {
                           "minItems": 1,
                           "type": "array",
@@ -1117,6 +1172,28 @@
                           "description": "true prints each head entry as a row label with its values across, for a measurement series. Default false.",
                           "type": "boolean"
                         },
+                        "rows": {
+                          "minItems": 1,
+                          "type": "array",
+                          "items": {
+                            "minItems": 1,
+                            "type": "array",
+                            "items": {
+                              "anyOf": [
+                                {
+                                  "$ref": "#/$defs/student_inline_text"
+                                },
+                                {
+                                  "description": "A cell that stays empty in every variant.",
+                                  "$ref": "#/$defs/blank"
+                                }
+                              ]
+                            }
+                          }
+                        },
+                        "caption": {
+                          "$ref": "#/$defs/student_inline_text"
+                        },
                         "id": {
                           "$ref": "#/$defs/id"
                         },
@@ -1135,9 +1212,9 @@
                       "required": [
                         "type",
                         "head",
-                        "rows",
                         "align",
                         "transpose",
+                        "rows",
                         "number",
                         "printed"
                       ],
@@ -1175,6 +1252,67 @@
                         "type",
                         "kind",
                         "text"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "type": {
+                          "type": "string",
+                          "const": "wordbank"
+                        },
+                        "words": {
+                          "minItems": 2,
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/$defs/student_inline_text"
+                          },
+                          "description": "The entries as printed: in an order that follows from their texts alone, not the author's."
+                        }
+                      },
+                      "required": [
+                        "type",
+                        "words"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "type": {
+                          "type": "string",
+                          "const": "code"
+                        },
+                        "language": {
+                          "description": "The programming language, such as python: kept for other tools, not printed.",
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "body": {
+                          "minItems": 1,
+                          "maxItems": 40,
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "description": "The printed code, one entry per line."
+                        },
+                        "caption": {
+                          "description": "The caption above the code.",
+                          "$ref": "#/$defs/student_inline_text"
+                        },
+                        "numbers": {
+                          "type": "boolean"
+                        },
+                        "id": {
+                          "$ref": "#/$defs/id"
+                        }
+                      },
+                      "required": [
+                        "type",
+                        "body",
+                        "numbers"
                       ],
                       "additionalProperties": false
                     }
@@ -1274,7 +1412,7 @@
                   "tex_blank": {
                     "type": "string",
                     "pattern": "^(?:[^\\\\]|\\\\[^A-Za-z]|\\\\(?!(?:gap(?:answer)?)(?![A-Za-z]))[A-Za-z]+(?![A-Za-z]))+$",
-                    "description": "The formula with each gap replaced by \\gapslot{n}, n counting the gaps from 1; the equation's alt text in the write and compact variants."
+                    "description": "The formula with each gap replaced by \\gapslot{n}, n counting the gaps from 1. In the write and compact variants the equation's alt text is this LaTeX with each slot replaced by the gap label of the document's language, such as [blank]."
                   },
                   "gaps": {
                     "minItems": 1,
@@ -1437,7 +1575,7 @@
             "tex_blank": {
               "type": "string",
               "pattern": "^(?:[^\\\\]|\\\\[^A-Za-z]|\\\\(?!(?:gap(?:answer)?)(?![A-Za-z]))[A-Za-z]+(?![A-Za-z]))+$",
-              "description": "The formula with each gap replaced by \\gapslot{n}, n counting the gaps from 1; the equation's alt text in the write and compact variants."
+              "description": "The formula with each gap replaced by \\gapslot{n}, n counting the gaps from 1. In the write and compact variants the equation's alt text is this LaTeX with each slot replaced by the gap label of the document's language, such as [blank]."
             },
             "gaps": {
               "minItems": 1,
@@ -1736,7 +1874,7 @@
                         "const": "fill"
                       }
                     ],
-                    "description": "A dotted area: its height as a length such as 40mm, rounded down to whole cells of the theme's grid (at least one), or fill to reach the bottom margin."
+                    "description": "A dotted area: its height as a length such as 40mm, at most 2000mm, rounded down to whole cells of the theme's grid (at least one), or fill to reach the bottom margin."
                   },
                   "label": {
                     "description": "A bold lead-in such as \"Observation:\", at the start of the first writing line or above the area.",
@@ -1767,7 +1905,7 @@
                         "const": "fill"
                       }
                     ],
-                    "description": "A squared area: its height as a length such as 40mm, rounded down to whole cells of the theme's grid (at least one), or fill to reach the bottom margin."
+                    "description": "A squared area: its height as a length such as 40mm, at most 2000mm, rounded down to whole cells of the theme's grid (at least one), or fill to reach the bottom margin."
                   },
                   "label": {
                     "description": "A bold lead-in such as \"Observation:\", at the start of the first writing line or above the area.",
@@ -1790,7 +1928,7 @@
                   "graph": {
                     "type": "string",
                     "pattern": "^(\\d+(?:\\.\\d+)?)(mm|cm)$",
-                    "description": "A squared grid with two axes to plot on: its height as a length such as 80mm, rounded down to whole cells of the theme's grid (at least two). It is never split across pages and cannot be fill."
+                    "description": "A squared grid with two axes to plot on: its height as a length such as 80mm, at most 2000mm, rounded down to whole cells of the theme's grid (at least two). It is never split across pages and cannot be fill."
                   },
                   "x": {
                     "description": "The label at the arrow of the horizontal axis (inline text without a gap), such as $t$ in s.",
@@ -1833,6 +1971,238 @@
                 "properties": {
                   "type": {
                     "type": "string",
+                    "const": "canvas"
+                  },
+                  "canvas": {
+                    "oneOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "type": {
+                            "type": "string",
+                            "const": "figure"
+                          },
+                          "src": {
+                            "type": "string",
+                            "pattern": "^(?!\\/)[^\\\\:]+\\.(?:svg|png|jpg)$",
+                            "description": "The image file, relative to the content root (for a document checked on its own: to its folder)."
+                          },
+                          "alt": {
+                            "type": "string",
+                            "minLength": 1,
+                            "description": "What the figure shows, for screen readers and the PDF's text layer. It is printed into student sheets, so it must not state an answer."
+                          },
+                          "styled": {
+                            "type": "boolean",
+                            "description": "Whether the file takes the theme's colours and fonts."
+                          },
+                          "source": {
+                            "description": "Where the figure comes from (attribution). Required unless a script with the same name and .py lies beside src.",
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "license": {
+                            "description": "The figure's licence: an SPDX id such as CC-BY-4.0, or proprietary. Required unless a script with the same name and .py lies beside src.",
+                            "type": "string",
+                            "pattern": "^[A-Za-z0-9][A-Za-z0-9.+-]*$"
+                          },
+                          "height": {
+                            "type": "string",
+                            "pattern": "^(\\d+(?:\\.\\d+)?)(mm|cm)$",
+                            "description": "The height of the image, as a length such as 70mm: the space to draw in. Required with src; the image keeps its proportions."
+                          }
+                        },
+                        "required": [
+                          "type",
+                          "src",
+                          "alt",
+                          "styled",
+                          "height"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "type": {
+                            "type": "string",
+                            "const": "plot"
+                          },
+                          "alt": {
+                            "type": "string",
+                            "minLength": 1,
+                            "description": "What the figure shows, for screen readers and the PDF's text layer. It is printed into student sheets, so it must not state an answer."
+                          },
+                          "width": {
+                            "anyOf": [
+                              {
+                                "type": "number",
+                                "exclusiveMinimum": 0,
+                                "maximum": 1
+                              },
+                              {
+                                "type": "string",
+                                "pattern": "^(\\d+(?:\\.\\d+)?)(mm|cm)$"
+                              }
+                            ],
+                            "description": "A share of the column the figure stands in (its own in a figure row or a side block), or a length; the document's default is applied."
+                          },
+                          "x": {
+                            "type": "object",
+                            "properties": {
+                              "first": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991,
+                                "description": "The first grid line, counted in steps from 0: negative left of or below it."
+                              },
+                              "cells": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 9007199254740991,
+                                "description": "The cells of the grid along the axis."
+                              },
+                              "numbers": {
+                                "minItems": 2,
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "minLength": 1
+                                },
+                                "description": "The number at every grid line, as printed in the document's language."
+                              },
+                              "label": {
+                                "description": "What the horizontal axis shows, such as $x$ or $t$ in s (inline text without a gap).",
+                                "$ref": "#/$defs/inline_text"
+                              }
+                            },
+                            "required": [
+                              "first",
+                              "cells",
+                              "numbers"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "y": {
+                            "type": "object",
+                            "properties": {
+                              "first": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991,
+                                "description": "The first grid line, counted in steps from 0: negative left of or below it."
+                              },
+                              "cells": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 9007199254740991,
+                                "description": "The cells of the grid along the axis."
+                              },
+                              "numbers": {
+                                "minItems": 2,
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "minLength": 1
+                                },
+                                "description": "The number at every grid line, as printed in the document's language."
+                              },
+                              "label": {
+                                "description": "What the vertical axis shows, such as $y$ or $v$ in m/s (inline text without a gap).",
+                                "$ref": "#/$defs/inline_text"
+                              }
+                            },
+                            "required": [
+                              "first",
+                              "cells",
+                              "numbers"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "lines": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "path": {
+                                  "minItems": 2,
+                                  "type": "array",
+                                  "items": {
+                                    "minItems": 2,
+                                    "maxItems": 2,
+                                    "type": "array",
+                                    "items": {
+                                      "type": "number"
+                                    },
+                                    "description": "[x, y] in cells from the lower left corner of the grid."
+                                  }
+                                },
+                                "label": {
+                                  "description": "The line's name, such as $g$, printed beside it (inline text without a gap).",
+                                  "$ref": "#/$defs/inline_text"
+                                }
+                              },
+                              "required": [
+                                "path"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          "points": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "at": {
+                                  "minItems": 2,
+                                  "maxItems": 2,
+                                  "type": "array",
+                                  "items": {
+                                    "type": "number"
+                                  },
+                                  "description": "[x, y] in cells from the lower left corner of the grid."
+                                },
+                                "label": {
+                                  "description": "The point's name, such as N or $S$, printed beside it (inline text without a gap).",
+                                  "$ref": "#/$defs/inline_text"
+                                }
+                              },
+                              "required": [
+                                "at"
+                              ],
+                              "additionalProperties": false
+                            }
+                          }
+                        },
+                        "required": [
+                          "type",
+                          "alt",
+                          "width",
+                          "x",
+                          "y",
+                          "lines",
+                          "points"
+                        ],
+                        "additionalProperties": false
+                      }
+                    ]
+                  },
+                  "label": {
+                    "description": "A bold lead-in such as \"Observation:\", at the start of the first writing line or above the area.",
+                    "$ref": "#/$defs/inline_text"
+                  }
+                },
+                "required": [
+                  "type",
+                  "canvas"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": "string",
                     "const": "code"
                   },
                   "code": {
@@ -1862,6 +2232,100 @@
                 "required": [
                   "type",
                   "code"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "const": "table"
+                  },
+                  "head": {
+                    "minItems": 1,
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/$defs/inline_text"
+                    }
+                  },
+                  "align": {
+                    "minItems": 1,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "left",
+                        "center",
+                        "right",
+                        "decimal"
+                      ]
+                    },
+                    "description": "Per head entry; left where the author gave none."
+                  },
+                  "widths": {
+                    "description": "Per column: a share of the text column above 0 up to 1, or auto (as wide as its widest cell, the default). The shares add up to at most 1. Not with transpose.",
+                    "type": "array",
+                    "items": {
+                      "anyOf": [
+                        {
+                          "type": "number",
+                          "exclusiveMinimum": 0,
+                          "maximum": 1
+                        },
+                        {
+                          "type": "string",
+                          "const": "auto"
+                        }
+                      ]
+                    }
+                  },
+                  "transpose": {
+                    "default": false,
+                    "description": "true prints each head entry as a row label with its values across, for a measurement series. Default false.",
+                    "type": "boolean"
+                  },
+                  "rows": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 20,
+                        "description": "How many empty rows to write in, a whole number from 1 to 20; with transpose, how many empty columns."
+                      },
+                      {
+                        "minItems": 1,
+                        "type": "array",
+                        "items": {
+                          "minItems": 1,
+                          "type": "array",
+                          "items": {
+                            "anyOf": [
+                              {
+                                "$ref": "#/$defs/inline_text"
+                              },
+                              {
+                                "description": "A cell that stays empty in every variant.",
+                                "$ref": "#/$defs/blank"
+                              }
+                            ]
+                          }
+                        }
+                      }
+                    ],
+                    "description": "The rows of a table to fill in: their cells, or how many empty ones an open table has."
+                  },
+                  "label": {
+                    "description": "A bold lead-in such as \"Observation:\", at the start of the first writing line or above the area.",
+                    "$ref": "#/$defs/inline_text"
+                  }
+                },
+                "required": [
+                  "type",
+                  "head",
+                  "align",
+                  "transpose",
+                  "rows"
                 ],
                 "additionalProperties": false
               },
@@ -1948,6 +2412,96 @@
                 "required": [
                   "type",
                   "truefalse"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "const": "matching"
+                  },
+                  "prompts": {
+                    "minItems": 3,
+                    "maxItems": 8,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "number": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 8
+                        },
+                        "text": {
+                          "$ref": "#/$defs/inline_text"
+                        },
+                        "match": {
+                          "type": "string",
+                          "enum": [
+                            "A",
+                            "B",
+                            "C",
+                            "D",
+                            "E",
+                            "F",
+                            "G",
+                            "H"
+                          ],
+                          "description": "The label of the candidate that belongs to the prompt."
+                        }
+                      },
+                      "required": [
+                        "number",
+                        "text",
+                        "match"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "description": "The numbered prompts, in the author's order."
+                  },
+                  "candidates": {
+                    "minItems": 3,
+                    "maxItems": 8,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "label": {
+                          "type": "string",
+                          "enum": [
+                            "A",
+                            "B",
+                            "C",
+                            "D",
+                            "E",
+                            "F",
+                            "G",
+                            "H"
+                          ]
+                        },
+                        "text": {
+                          "$ref": "#/$defs/inline_text"
+                        }
+                      },
+                      "required": [
+                        "label",
+                        "text"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "description": "The lettered candidates as printed: in an order that follows from their texts and the seed alone."
+                  },
+                  "label": {
+                    "description": "A bold lead-in such as \"Observation:\", at the start of the first writing line or above the area.",
+                    "$ref": "#/$defs/inline_text"
+                  }
+                },
+                "required": [
+                  "type",
+                  "prompts",
+                  "candidates"
                 ],
                 "additionalProperties": false
               }
@@ -2497,20 +3051,6 @@
                       "$ref": "#/$defs/inline_text"
                     }
                   },
-                  "rows": {
-                    "minItems": 1,
-                    "type": "array",
-                    "items": {
-                      "minItems": 1,
-                      "type": "array",
-                      "items": {
-                        "$ref": "#/$defs/inline_text"
-                      }
-                    }
-                  },
-                  "caption": {
-                    "$ref": "#/$defs/inline_text"
-                  },
                   "align": {
                     "minItems": 1,
                     "type": "array",
@@ -2546,14 +3086,36 @@
                     "default": false,
                     "description": "true prints each head entry as a row label with its values across, for a measurement series. Default false.",
                     "type": "boolean"
+                  },
+                  "rows": {
+                    "minItems": 1,
+                    "type": "array",
+                    "items": {
+                      "minItems": 1,
+                      "type": "array",
+                      "items": {
+                        "anyOf": [
+                          {
+                            "$ref": "#/$defs/inline_text"
+                          },
+                          {
+                            "description": "A cell that stays empty in every variant.",
+                            "$ref": "#/$defs/blank"
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  "caption": {
+                    "$ref": "#/$defs/inline_text"
                   }
                 },
                 "required": [
                   "type",
                   "head",
-                  "rows",
                   "align",
-                  "transpose"
+                  "transpose",
+                  "rows"
                 ],
                 "additionalProperties": false
               },
@@ -2588,6 +3150,42 @@
                   "text"
                 ],
                 "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "const": "code"
+                  },
+                  "language": {
+                    "description": "The programming language, such as python: kept for other tools, not printed.",
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "body": {
+                    "minItems": 1,
+                    "maxItems": 40,
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "The printed code, one entry per line."
+                  },
+                  "caption": {
+                    "description": "The caption above the code.",
+                    "$ref": "#/$defs/inline_text"
+                  },
+                  "numbers": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "type",
+                  "body",
+                  "numbers"
+                ],
+                "additionalProperties": false
               }
             ]
           }
@@ -2620,6 +3218,19 @@
         "prompt",
         "work",
         "page_break"
+      ],
+      "additionalProperties": false
+    },
+    "blank": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "blank"
+        }
+      },
+      "required": [
+        "type"
       ],
       "additionalProperties": false
     },
@@ -3014,7 +3625,7 @@
                   "tex_blank": {
                     "type": "string",
                     "pattern": "^(?:[^\\\\]|\\\\[^A-Za-z]|\\\\(?!(?:gap(?:answer)?)(?![A-Za-z]))[A-Za-z]+(?![A-Za-z]))+$",
-                    "description": "The formula with each gap replaced by \\gapslot{n}, n counting the gaps from 1; the equation's alt text in the write and compact variants."
+                    "description": "The formula with each gap replaced by \\gapslot{n}, n counting the gaps from 1. In the write and compact variants the equation's alt text is this LaTeX with each slot replaced by the gap label of the document's language, such as [blank]."
                   },
                   "gaps": {
                     "minItems": 1,
@@ -3177,7 +3788,7 @@
             "tex_blank": {
               "type": "string",
               "pattern": "^(?:[^\\\\]|\\\\[^A-Za-z]|\\\\(?!(?:gap(?:answer)?)(?![A-Za-z]))[A-Za-z]+(?![A-Za-z]))+$",
-              "description": "The formula with each gap replaced by \\gapslot{n}, n counting the gaps from 1; the equation's alt text in the write and compact variants."
+              "description": "The formula with each gap replaced by \\gapslot{n}, n counting the gaps from 1. In the write and compact variants the equation's alt text is this LaTeX with each slot replaced by the gap label of the document's language, such as [blank]."
             },
             "gaps": {
               "minItems": 1,
@@ -3425,7 +4036,7 @@
                         "const": "fill"
                       }
                     ],
-                    "description": "A dotted area: its height as a length such as 40mm, rounded down to whole cells of the theme's grid (at least one), or fill to reach the bottom margin."
+                    "description": "A dotted area: its height as a length such as 40mm, at most 2000mm, rounded down to whole cells of the theme's grid (at least one), or fill to reach the bottom margin."
                   },
                   "label": {
                     "description": "A bold lead-in such as \"Observation:\", at the start of the first writing line or above the area.",
@@ -3456,7 +4067,7 @@
                         "const": "fill"
                       }
                     ],
-                    "description": "A squared area: its height as a length such as 40mm, rounded down to whole cells of the theme's grid (at least one), or fill to reach the bottom margin."
+                    "description": "A squared area: its height as a length such as 40mm, at most 2000mm, rounded down to whole cells of the theme's grid (at least one), or fill to reach the bottom margin."
                   },
                   "label": {
                     "description": "A bold lead-in such as \"Observation:\", at the start of the first writing line or above the area.",
@@ -3479,7 +4090,7 @@
                   "graph": {
                     "type": "string",
                     "pattern": "^(\\d+(?:\\.\\d+)?)(mm|cm)$",
-                    "description": "A squared grid with two axes to plot on: its height as a length such as 80mm, rounded down to whole cells of the theme's grid (at least two). It is never split across pages and cannot be fill."
+                    "description": "A squared grid with two axes to plot on: its height as a length such as 80mm, at most 2000mm, rounded down to whole cells of the theme's grid (at least two). It is never split across pages and cannot be fill."
                   },
                   "x": {
                     "description": "The label at the arrow of the horizontal axis (inline text without a gap), such as $t$ in s.",
@@ -3522,6 +4133,238 @@
                 "properties": {
                   "type": {
                     "type": "string",
+                    "const": "canvas"
+                  },
+                  "canvas": {
+                    "oneOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "type": {
+                            "type": "string",
+                            "const": "figure"
+                          },
+                          "src": {
+                            "type": "string",
+                            "pattern": "^(?!\\/)[^\\\\:]+\\.(?:svg|png|jpg)$",
+                            "description": "The image file, relative to the content root (for a document checked on its own: to its folder)."
+                          },
+                          "alt": {
+                            "type": "string",
+                            "minLength": 1,
+                            "description": "What the figure shows, for screen readers and the PDF's text layer. It is printed into student sheets, so it must not state an answer."
+                          },
+                          "styled": {
+                            "type": "boolean",
+                            "description": "Whether the file takes the theme's colours and fonts."
+                          },
+                          "source": {
+                            "description": "Where the figure comes from (attribution). Required unless a script with the same name and .py lies beside src.",
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "license": {
+                            "description": "The figure's licence: an SPDX id such as CC-BY-4.0, or proprietary. Required unless a script with the same name and .py lies beside src.",
+                            "type": "string",
+                            "pattern": "^[A-Za-z0-9][A-Za-z0-9.+-]*$"
+                          },
+                          "height": {
+                            "type": "string",
+                            "pattern": "^(\\d+(?:\\.\\d+)?)(mm|cm)$",
+                            "description": "The height of the image, as a length such as 70mm: the space to draw in. Required with src; the image keeps its proportions."
+                          }
+                        },
+                        "required": [
+                          "type",
+                          "src",
+                          "alt",
+                          "styled",
+                          "height"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "type": {
+                            "type": "string",
+                            "const": "plot"
+                          },
+                          "alt": {
+                            "type": "string",
+                            "minLength": 1,
+                            "description": "What the figure shows, for screen readers and the PDF's text layer. It is printed into student sheets, so it must not state an answer."
+                          },
+                          "width": {
+                            "anyOf": [
+                              {
+                                "type": "number",
+                                "exclusiveMinimum": 0,
+                                "maximum": 1
+                              },
+                              {
+                                "type": "string",
+                                "pattern": "^(\\d+(?:\\.\\d+)?)(mm|cm)$"
+                              }
+                            ],
+                            "description": "A share of the column the figure stands in (its own in a figure row or a side block), or a length; the document's default is applied."
+                          },
+                          "x": {
+                            "type": "object",
+                            "properties": {
+                              "first": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991,
+                                "description": "The first grid line, counted in steps from 0: negative left of or below it."
+                              },
+                              "cells": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 9007199254740991,
+                                "description": "The cells of the grid along the axis."
+                              },
+                              "numbers": {
+                                "minItems": 2,
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "minLength": 1
+                                },
+                                "description": "The number at every grid line, as printed in the document's language."
+                              },
+                              "label": {
+                                "description": "What the horizontal axis shows, such as $x$ or $t$ in s (inline text without a gap).",
+                                "$ref": "#/$defs/student_inline_text"
+                              }
+                            },
+                            "required": [
+                              "first",
+                              "cells",
+                              "numbers"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "y": {
+                            "type": "object",
+                            "properties": {
+                              "first": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991,
+                                "description": "The first grid line, counted in steps from 0: negative left of or below it."
+                              },
+                              "cells": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 9007199254740991,
+                                "description": "The cells of the grid along the axis."
+                              },
+                              "numbers": {
+                                "minItems": 2,
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "minLength": 1
+                                },
+                                "description": "The number at every grid line, as printed in the document's language."
+                              },
+                              "label": {
+                                "description": "What the vertical axis shows, such as $y$ or $v$ in m/s (inline text without a gap).",
+                                "$ref": "#/$defs/student_inline_text"
+                              }
+                            },
+                            "required": [
+                              "first",
+                              "cells",
+                              "numbers"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "lines": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "path": {
+                                  "minItems": 2,
+                                  "type": "array",
+                                  "items": {
+                                    "minItems": 2,
+                                    "maxItems": 2,
+                                    "type": "array",
+                                    "items": {
+                                      "type": "number"
+                                    },
+                                    "description": "[x, y] in cells from the lower left corner of the grid."
+                                  }
+                                },
+                                "label": {
+                                  "description": "The line's name, such as $g$, printed beside it (inline text without a gap).",
+                                  "$ref": "#/$defs/student_inline_text"
+                                }
+                              },
+                              "required": [
+                                "path"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          "points": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "at": {
+                                  "minItems": 2,
+                                  "maxItems": 2,
+                                  "type": "array",
+                                  "items": {
+                                    "type": "number"
+                                  },
+                                  "description": "[x, y] in cells from the lower left corner of the grid."
+                                },
+                                "label": {
+                                  "description": "The point's name, such as N or $S$, printed beside it (inline text without a gap).",
+                                  "$ref": "#/$defs/student_inline_text"
+                                }
+                              },
+                              "required": [
+                                "at"
+                              ],
+                              "additionalProperties": false
+                            }
+                          }
+                        },
+                        "required": [
+                          "type",
+                          "alt",
+                          "width",
+                          "x",
+                          "y",
+                          "lines",
+                          "points"
+                        ],
+                        "additionalProperties": false
+                      }
+                    ]
+                  },
+                  "label": {
+                    "description": "A bold lead-in such as \"Observation:\", at the start of the first writing line or above the area.",
+                    "$ref": "#/$defs/student_inline_text"
+                  }
+                },
+                "required": [
+                  "type",
+                  "canvas"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": "string",
                     "const": "code"
                   },
                   "code": {
@@ -3551,6 +4394,100 @@
                 "required": [
                   "type",
                   "code"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "const": "table"
+                  },
+                  "head": {
+                    "minItems": 1,
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/$defs/student_inline_text"
+                    }
+                  },
+                  "align": {
+                    "minItems": 1,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "left",
+                        "center",
+                        "right",
+                        "decimal"
+                      ]
+                    },
+                    "description": "Per head entry; left where the author gave none."
+                  },
+                  "widths": {
+                    "description": "Per column: a share of the text column above 0 up to 1, or auto (as wide as its widest cell, the default). The shares add up to at most 1. Not with transpose.",
+                    "type": "array",
+                    "items": {
+                      "anyOf": [
+                        {
+                          "type": "number",
+                          "exclusiveMinimum": 0,
+                          "maximum": 1
+                        },
+                        {
+                          "type": "string",
+                          "const": "auto"
+                        }
+                      ]
+                    }
+                  },
+                  "transpose": {
+                    "default": false,
+                    "description": "true prints each head entry as a row label with its values across, for a measurement series. Default false.",
+                    "type": "boolean"
+                  },
+                  "rows": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 20,
+                        "description": "How many empty rows to write in, a whole number from 1 to 20; with transpose, how many empty columns."
+                      },
+                      {
+                        "minItems": 1,
+                        "type": "array",
+                        "items": {
+                          "minItems": 1,
+                          "type": "array",
+                          "items": {
+                            "anyOf": [
+                              {
+                                "$ref": "#/$defs/student_inline_text"
+                              },
+                              {
+                                "description": "A cell that stays empty in every variant.",
+                                "$ref": "#/$defs/blank"
+                              }
+                            ]
+                          }
+                        }
+                      }
+                    ],
+                    "description": "The rows of a table to fill in: their cells, or how many empty ones an open table has."
+                  },
+                  "label": {
+                    "description": "A bold lead-in such as \"Observation:\", at the start of the first writing line or above the area.",
+                    "$ref": "#/$defs/student_inline_text"
+                  }
+                },
+                "required": [
+                  "type",
+                  "head",
+                  "align",
+                  "transpose",
+                  "rows"
                 ],
                 "additionalProperties": false
               },
@@ -3627,6 +4564,81 @@
                 "required": [
                   "type",
                   "truefalse"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "const": "matching"
+                  },
+                  "prompts": {
+                    "minItems": 3,
+                    "maxItems": 8,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "number": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 8
+                        },
+                        "text": {
+                          "$ref": "#/$defs/student_inline_text"
+                        }
+                      },
+                      "required": [
+                        "number",
+                        "text"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "description": "The numbered prompts, in the author's order."
+                  },
+                  "candidates": {
+                    "minItems": 3,
+                    "maxItems": 8,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "label": {
+                          "type": "string",
+                          "enum": [
+                            "A",
+                            "B",
+                            "C",
+                            "D",
+                            "E",
+                            "F",
+                            "G",
+                            "H"
+                          ]
+                        },
+                        "text": {
+                          "$ref": "#/$defs/student_inline_text"
+                        }
+                      },
+                      "required": [
+                        "label",
+                        "text"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "description": "The lettered candidates as printed: in an order that follows from their texts and the seed alone."
+                  },
+                  "label": {
+                    "description": "A bold lead-in such as \"Observation:\", at the start of the first writing line or above the area.",
+                    "$ref": "#/$defs/student_inline_text"
+                  }
+                },
+                "required": [
+                  "type",
+                  "prompts",
+                  "candidates"
                 ],
                 "additionalProperties": false
               }

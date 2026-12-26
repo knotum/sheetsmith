@@ -1,7 +1,8 @@
 /**
  * `sheetsmith new` without the printing (docs/specs/authoring.md): finds or plans the content root, checks everything
- * that can be checked, then creates the document folder and, in a new root, the config. It never replaces a file, and
- * a failure on the way removes exactly what this run created.
+ * that can be checked, then creates the document folder and, in a new root, the config. The worksheet is a starter or,
+ * with `--from`, a copy of another one (`source.ts`). It never replaces a file, and a failure on the way removes exactly
+ * what this run created.
  */
 import {
   closeSync,
@@ -31,6 +32,7 @@ import { localeFor, nameIn } from "../locale/tag.ts";
 import { toolDir } from "../paths.ts";
 import { placeIn } from "../schema/validate.ts";
 import { toolVersion } from "../version.ts";
+import { readWorksheet, type Worksheet } from "./source.ts";
 import {
   configSource,
   documentSource,
@@ -49,6 +51,8 @@ export interface NewOptions {
   readonly slug: string;
   readonly language?: StarterLanguage | undefined;
   readonly title?: string | undefined;
+  /** `--from`, relative to `cwd`: the worksheet to copy. It keeps its language and title, so neither is given then. */
+  readonly from?: string | undefined;
 }
 
 export type NewReport =
@@ -58,6 +62,11 @@ export type NewReport =
       readonly config: Config;
       /** The files written, the config first if there was none. */
       readonly files: readonly string[];
+      /** The licence of the original and of the copy, if they differ because the worksheet has none of its own. */
+      readonly licenseChange?: {
+        readonly from: string | undefined;
+        readonly to: string | undefined;
+      };
     }
   | { readonly ok: false; readonly diagnostics: readonly Diagnostic[] };
 
@@ -85,18 +94,38 @@ export function createDocument(options: NewOptions): NewReport {
 
 function create(options: NewOptions): NewReport {
   const { subject, slug } = options;
+  let original: Worksheet | undefined;
+  if (options.from !== undefined) {
+    const read = readWorksheet(
+      path.resolve(options.cwd, options.from),
+      subject,
+    );
+    if (!read.ok) return read;
+    original = read.value;
+  }
   const { root, isNew } = targetRoot(options);
   const configFile = path.join(root, CONFIG_FILE);
 
   let config: Config;
   if (isNew) {
-    const lang = options.language ?? "en";
-    const subjects = { [subject]: { ...subjectNames(subject, lang) } };
+    const starter = options.language ?? "en";
+    const lang = original?.lang ?? starter;
+    const names = original?.names ?? subjectNames(subject, starter);
+    const subjects = { [subject]: { ...names } };
     config = configSchema.parse({ tool: toolVersion, lang, subjects });
   } else {
     const loaded = loadConfig(root);
     if (!loaded.ok) return loaded;
     config = loaded.value;
+  }
+  // Before the subject: nobody should add a name to the config for a copy that cannot go there.
+  if (original?.inheritsLang === true && original.lang !== config.lang) {
+    const { lang } = original;
+    throw new SheetsmithError(
+      "new/from-language",
+      `the worksheet to copy has no lang of its own: it is in "${lang}", but the copy would be in "${config.lang}"`,
+      `Nothing was created. Give --root a new folder, such as --root ../my-sheets-${lang}: it takes over the language. To have the worksheet in ${root} after all, add the line "lang: ${lang}" to that copy and copy it from there. The original can stay as it is.`,
+    );
   }
 
   // The config's tag stays when it is of the language asked for: de-CH for --lang de.
@@ -104,14 +133,18 @@ function create(options: NewOptions): NewReport {
     (language) => language === localeFor(config.lang),
   );
   const language = options.language ?? configLanguage;
-  if (language === undefined) {
+  if (language === undefined && original === undefined) {
     throw new SheetsmithError(
       "new/no-starter",
       `there is no starter in the config's language "${config.lang}"`,
       `Choose one with --lang ${starterLanguages.join(" or --lang ")}.`,
     );
   }
-  const lang = language === configLanguage ? config.lang : language;
+  const lang =
+    original?.lang ??
+    (language === undefined || language === configLanguage
+      ? config.lang
+      : language);
 
   const names = Object.hasOwn(config.subjects, subject)
     ? config.subjects[subject]
@@ -119,9 +152,11 @@ function create(options: NewOptions): NewReport {
   if (names === undefined || nameIn(names, lang) === undefined) {
     const known = Object.keys(config.subjects);
     const entry = subjectEntry(subject, {
-      ...subjectNames(subject, language),
+      ...(original?.names ?? subjectNames(subject, language ?? "en")),
       ...names,
     });
+    // A copy has its language and its subject from the original.
+    const orElse = (choice: string) => (original === undefined ? choice : "");
     return {
       ok: false,
       diagnostics: [
@@ -131,8 +166,8 @@ function create(options: NewOptions): NewReport {
             ? `the subject "${subject}" has no name in the language "${lang}"`
             : `the subject "${subject}" is not one of the config's subjects`,
           hint: names
-            ? `Nothing was created. Change its line under subjects to "${entry}", or choose another --lang.`
-            : `Nothing was created. Add the line "${entry}" under subjects and run the command again${known.length === 0 ? "" : `, or use one of: ${known.join(", ")}`}.`,
+            ? `Nothing was created. Change its line under subjects to "${entry}"${orElse(", or choose another --lang")}.`
+            : `Nothing was created. Add the line "${entry}" under subjects and run the command again${known.length === 0 ? "" : orElse(`, or use one of: ${known.join(", ")}`)}.`,
           location: placeIn(configFile)(
             names ? ["subjects", subject] : ["subjects"],
           ),
@@ -145,36 +180,61 @@ function create(options: NewOptions): NewReport {
   const documentFile = path.join(documentDir, DOCUMENT_FILE);
   if (!isNew) refuseTaken(root, subject, slug);
 
-  const source = documentSource({
-    subject,
-    language,
-    lang,
-    title: options.title,
-  });
-  // The starter itself is valid, so whatever the check finds is about the title.
-  const checked = loadDocumentSource(documentFile, source, {
-    root,
-    config,
-    subjectFolder: subject,
-    slug,
-  });
-  if (!checked.ok) {
-    const [first] = checked.diagnostics;
-    throw new SheetsmithError(
-      "new/title",
-      `the title cannot be used: ${first?.message ?? "it is not valid"}`,
-      `Nothing was created. ${first?.hint ?? "Choose another --title."}`,
-    );
+  let content: readonly NewFile[];
+  let licenseChange: Extract<NewReport, { ok: true }>["licenseChange"];
+  if (original === undefined) {
+    const source = documentSource({
+      subject,
+      language: language ?? "en",
+      lang,
+      title: options.title,
+    });
+    // The starter itself is valid, so whatever the check finds is about the title.
+    const checked = loadDocumentSource(documentFile, source, {
+      root,
+      config,
+      subjectFolder: subject,
+      slug,
+    });
+    if (!checked.ok) {
+      const [first] = checked.diagnostics;
+      throw new SheetsmithError(
+        "new/title",
+        `the title cannot be used: ${first?.message ?? "it is not valid"}`,
+        `Nothing was created. ${first?.hint ?? "Choose another --title."}`,
+      );
+    }
+    content = [{ file: documentFile, source }];
+  } else {
+    const checked = original.checkWith(config);
+    if (!checked.ok) return checked;
+    const [from, to] = [original.license, checked.value.license];
+    if (from !== to) licenseChange = { from, to };
+    content = original.files.map(({ name, bytes }) => ({
+      file: path.join(documentDir, name),
+      source: bytes,
+    }));
   }
 
   const files = [
     ...(isNew
-      ? [{ file: configFile, source: configSource(subject, language) }]
+      ? [
+          {
+            file: configFile,
+            source: configSource(subject, config.lang, config.subjects),
+          },
+        ]
       : []),
-    { file: documentFile, source },
+    ...content,
   ];
   write(root, documentDir, files);
-  return { ok: true, root, config, files: files.map(({ file }) => file) };
+  return {
+    ok: true,
+    root,
+    config,
+    files: files.map(({ file }) => file),
+    ...(licenseChange && { licenseChange }),
+  };
 }
 
 /** The content root to write to: an existing one, found as every command finds it, or a new one. */
@@ -308,11 +368,19 @@ function refuseTaken(root: string, subject: string, slug: string): void {
   }
 }
 
-/** Creates `documentDir` and `files`, each only if it does not exist; on any failure removes what it created. */
+interface NewFile {
+  readonly file: string;
+  readonly source: string | Uint8Array;
+}
+
+/**
+ * Creates `documentDir` and `files`, with the folders they need, each only if it does not exist; on any failure removes
+ * what it created.
+ */
 function write(
   root: string,
   documentDir: string,
-  files: readonly { readonly file: string; readonly source: string }[],
+  files: readonly NewFile[],
 ): void {
   const undo: (() => void)[] = [];
   const createDir = (dir: string) => {
@@ -332,6 +400,7 @@ function write(
     ensureDir(path.dirname(documentDir));
     createDir(documentDir);
     for (const { file, source } of files) {
+      ensureDir(path.dirname(file));
       const handle = openSync(file, "wx");
       undo.unshift(() => {
         unlinkSync(file);

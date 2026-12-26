@@ -1,0 +1,10 @@
+# expect: lint/gap-in-wordbank 10:24
+schema: 1
+kind: worksheet
+title: A pendulum
+subject: physics
+level: { from: 9 }
+topic: Oscillations
+items:
+  - wordbank:
+      words: [period, '{{amplitude}}']

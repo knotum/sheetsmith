@@ -10,7 +10,8 @@
 // Widths come from tokens: field.gap-s, -m, -l for the size classes, the rest of the line for `line`, the length as
 // written otherwise; a math slot is at least field.gap-math-min wide and high, in exponents and fractions too (its
 // lengths are absolute). Every blank and slot carries layout markers at its corners, which the CLI reads back after
-// layout (src/render/layout.ts), so a test can measure it.
+// layout (src/render/layout.ts), so a test can measure it. A gap to fill in also has a label in the tagged PDF,
+// `gap-area`.
 //
 // Visual details no token covers (decided in slice B2, settled in the phase C page review): a text blank is a line in
 // the field stroke at the bottom edge of the text line, so handwriting rests on it as on a writing line; a math slot
@@ -30,6 +31,19 @@
 #let start-marker(kind) = place(top + left, [#metadata((edge: "start", kind: kind))<sheetsmith-gap>])
 #let end-marker(kind) = place(bottom + right, [#metadata((edge: "end", kind: kind))<sheetsmith-gap>])
 #let marked(kind) = start-marker(kind) + end-marker(kind)
+
+/// The area of a gap to fill in for the tagged PDF (docs/specs/blanks.md): an image as large as the box it is placed in,
+/// with the gap's label as alt text, that paints nothing and takes no room. Typst tags strokes and empty boxes as
+/// artifacts, and a `figure` around them stays a tag without content (verified with Typst 0.15.1). In a formula the
+/// image gets no tag of its own, but gives the tag of a formula made of slots alone some content.
+#let gap-area(theme) = place(top + left, image(
+  bytes("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1 1'/>"),
+  format: "svg",
+  alt: theme.gap-label,
+  width: 100%,
+  height: 100%,
+  fit: "stretch",
+))
 
 /// The highlight of an answer (tokens highlight.weight, highlight.color and highlight.underline), as a result has it.
 #let highlighted(theme, body) = {
@@ -99,9 +113,11 @@
   let shown = if "answer" in node {
     highlighted(theme, node.answer)
   } else if line {
-    blank(gap-width("s", theme), theme, start-marker("text")) + sym.wj + blank(1fr, theme, end-marker("text"))
+    // One gap in two boxes: only the first has the label.
+    let least = blank(gap-width("s", theme), theme, start-marker("text") + gap-area(theme))
+    least + sym.wj + blank(1fr, theme, end-marker("text"))
   } else {
-    blank(gap-width(width, theme), theme, marked("text"))
+    blank(gap-width(width, theme), theme, marked("text") + gap-area(theme))
   }
   if line { shown + linebreak() } else { shown }
 }
@@ -117,7 +133,7 @@
     baseline: height / 2 - 0.25em,
     stroke: rule(theme.stroke.field, theme.color.field-line),
     radius: size(theme.radius.box) / 4,
-    marked("math"),
+    marked("math") + gap-area(theme),
   )
 }
 

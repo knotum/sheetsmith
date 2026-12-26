@@ -1,7 +1,7 @@
 /**
  * The student form of the IR (E-07, _Rules of the arc_: no answer in a student variant): what `write` and
  * `compact` receive in place of the full IR. It drops every part's `solution`, `result`, `answer`, `hints` and
- * `mistakes`, the `correct` of every option and statement, every text gap's answer (`{{…}}`) and owner, wherever a gap may sit, and of a formula with gaps its
+ * `mistakes`, the `correct` of every option and statement, the `match` of every prompt to match, every text gap's answer (`{{…}}`) and owner, wherever a gap may sit, and of a formula with gaps its
  * `tex`, which holds the answers: such a formula keeps only `tex_blank` and its gaps' widths (spec: _Gaps_, "Student
  * variants receive only `tex_blank`"). Typst therefore never holds an answer while it renders a student variant, and
  * no template code decides whether one is printed.
@@ -22,6 +22,8 @@ import type {
 import {
   studentIrSchema,
   type Ir,
+  type IrCanvas,
+  type IrCell,
   type IrFigure,
   type IrItem,
   type IrMeta,
@@ -37,8 +39,11 @@ type StudentItem = StudentProblem["items"][number];
 type StudentFigure = StudentItem & { type: "figure" | "plot" };
 type StudentSideItem = (StudentItem & { type: "side" })["items"][number];
 type StudentField = (StudentItem & { type: "part" })["work"][number];
+type StudentCanvas = (StudentField & { type: "canvas" })["canvas"];
+type PlotDrawing = Pick<IrPlot, "x" | "y" | "lines" | "points">;
 type StudentText = StudentProblem["items"][number] & { type: "text" };
 type StudentInlineRoot = (StudentItem & { type: "heading" })["content"];
+type StudentCell = (StudentItem & { type: "table" })["rows"][number][number];
 type StudentInline = StudentInlineRoot["children"][number];
 type StudentTextRoot = StudentText["content"];
 
@@ -136,7 +141,7 @@ function item(entry: IrItem): StudentItem {
       return {
         ...table,
         head: head.map(inline),
-        rows: rows.map((row) => row.map(inline)),
+        rows: rows.map((row) => row.map(cell)),
         ...(caption === undefined ? {} : { caption: inline(caption) }),
       };
     }
@@ -146,6 +151,17 @@ function item(entry: IrItem): StudentItem {
         ...note,
         ...(title === undefined ? {} : { title: inline(title) }),
         text: text(content),
+      };
+    }
+    case "wordbank":
+      // Its entries are the worksheet's own, in an order that says nothing about the answers.
+      return { type: "wordbank", words: entry.words.map(inline) };
+    case "code": {
+      // A listing of the worksheet itself, its keys by name: one in a solution stays behind with its part's.
+      const { caption } = entry;
+      return {
+        ...pick(entry, ["type", "id", "language", "body", "numbers"]),
+        ...(caption === undefined ? {} : { caption: inline(caption) }),
       };
     }
   }
@@ -174,16 +190,33 @@ function figure(entry: IrFigure): StudentFigure {
 
 /** A plot of the worksheet itself: its keys by name, so one that a later change adds stays out until listed here. */
 function plot(entry: IrPlot): StudentFigure {
+  const { caption } = entry;
+  return {
+    ...pick(entry, ["type", "alt", "width", "id", "number", "printed"]),
+    ...(caption === undefined ? {} : { caption: inline(caption) }),
+    ...drawing(entry),
+  };
+}
+
+/** What a canvas shows, its keys by name too: the solution's drawing is no part of the field. */
+function canvas(entry: IrCanvas): StudentCanvas {
+  return entry.type === "plot"
+    ? { ...pick(entry, ["type", "alt", "width"]), ...drawing(entry) }
+    : pick(entry, [
+        ...(["type", "src", "alt", "height"] as const),
+        ...(["styled", "source", "license"] as const),
+      ]);
+}
+
+/** The axes, lines and points of a plot. */
+function drawing({ x, y, lines, points }: PlotDrawing) {
   const labelled = ({ label }: { label?: InlineRoot | undefined }) =>
     label === undefined ? {} : { label: inline(label) };
   const axis = (from: IrPlot["x"]) => ({
     ...pick(from, ["first", "cells", "numbers"]),
     ...labelled(from),
   });
-  const { caption, x, y, lines, points } = entry;
   return {
-    ...pick(entry, ["type", "alt", "width", "id", "number", "printed"]),
-    ...(caption === undefined ? {} : { caption: inline(caption) }),
     x: axis(x),
     y: axis(y),
     lines: lines.map((line) => ({ path: line.path, ...labelled(line) })),
@@ -232,11 +265,23 @@ function workField(field: IrWorkField): StudentField {
         ...label,
       };
     }
+    case "canvas":
+      return { type: "canvas", canvas: canvas(field.canvas), ...label };
     case "code":
       return {
         ...pick(field, ["type", "code", "language", "starter"]),
         ...label,
       };
+    case "table": {
+      const { head, rows } = field;
+      return {
+        ...pick(field, ["type", "align", "widths", "transpose"]),
+        head: head.map(inline),
+        rows:
+          typeof rows === "number" ? rows : rows.map((row) => row.map(cell)),
+        ...label,
+      };
+    }
     case "choices": {
       const { type, choices, columns } = field;
       return { type, choices: choices.map(entry), columns, ...label };
@@ -247,8 +292,26 @@ function workField(field: IrWorkField): StudentField {
         truefalse: field.truefalse.map(entry),
         ...label,
       };
+    case "matching":
+      // A prompt without its `match`, the letter of the candidate that belongs to it.
+      return {
+        type: "matching",
+        prompts: field.prompts.map(({ number, text }) => ({
+          number,
+          text: inline(text),
+        })),
+        candidates: field.candidates.map(({ label, text }) => ({
+          label,
+          text: inline(text),
+        })),
+        ...label,
+      };
   }
 }
+
+/** A table cell: one that stays empty holds nothing, any other is projected like any inline text. */
+const cell = (value: IrCell): StudentCell =>
+  value.type === "blank" ? { type: "blank" } : inline(value);
 
 /** An option or a statement without its answer (`correct`). */
 const entry = ({

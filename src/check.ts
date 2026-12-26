@@ -29,6 +29,8 @@ export interface CheckOptions {
   readonly root?: string | undefined;
   /** Check only the document with this slug. */
   readonly slug?: string | undefined;
+  /** `--require-key`: report every part without an entry in the key. `sheetsmith build` never sets it. */
+  readonly requireKey?: boolean | undefined;
 }
 
 export interface CheckReport {
@@ -111,6 +113,7 @@ export function normaliseContent(options: CheckOptions): CheckReport {
       config: config.ok ? config.value : undefined,
       subjectFolder: entry.subject,
       slug: entry.slug,
+      requireKey: options.requireKey,
     }),
   );
   return {

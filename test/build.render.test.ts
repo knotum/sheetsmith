@@ -65,6 +65,7 @@ import type {
   IrSide,
   IrSideItem,
   IrSolutionItem,
+  IrWorkTable,
 } from "../src/ir/schema.ts";
 import { toolPaths } from "../src/paths.ts";
 import { buildContent, type BuildReport } from "../src/render/build.ts";
@@ -143,8 +144,27 @@ const given = (
             `${inlineText(label, variant)}: ${inlineText(value, variant)}`,
         ),
       ];
+/** A table's head and rows, transposed each head entry with its values; an empty cell and an open table's rows are no text. */
+const tableText = (
+  { head, rows, transpose }: IrWorkTable,
+  variant: Variant,
+): string[] => {
+  const cells = typeof rows === "number" ? [] : rows;
+  const printed = transpose
+    ? head.map((entry, index) => [
+        entry,
+        ...cells.flatMap((row) => row[index] ?? []),
+      ])
+    : [head, ...cells];
+  return printed.map((row) =>
+    row
+      .map((cell) => (cell.type === "blank" ? "" : inlineText(cell, variant)))
+      .join(" "),
+  );
+};
 /**
- * A text item, a heading, a note (its kind's label, " · " and its title, then its text), a table ("Table n" and its
+ * A text item, a heading, a note (its kind's label, " · " and its title, then its text), a word bank (its label and its
+ * entries, row by row), a code listing (its caption, then its lines, each after its number if it has them), a table ("Table n" and its
  * caption above it, then its head and its rows; transposed, each head entry with its values across) or a figure:
  * "Figure n" and its caption below it, a row's captions after its figures.
  */
@@ -162,22 +182,23 @@ const block = (
       ...text(entry.text, variant),
     ];
   }
+  if (entry.type === "wordbank") {
+    const entries = entry.words.map((word) => inlineText(word, variant));
+    return [labels.wordbank ?? "", ...entries];
+  }
+  if (entry.type === "code") {
+    return [
+      entry.caption === undefined ? "" : inlineText(entry.caption, variant),
+      ...entry.body.map((line, index) =>
+        entry.numbers ? `${index + 1} ${line}` : line,
+      ),
+    ];
+  }
   if (entry.type === "table") {
-    const caption = [
+    return [
       "number" in entry ? `${labels.table ?? ""} ${entry.number}` : "",
       entry.caption === undefined ? "" : inlineText(entry.caption, variant),
-    ];
-    const printed = entry.transpose
-      ? entry.head.map((head, index) => [
-          head,
-          ...entry.rows.flatMap((row) => row[index] ?? []),
-        ])
-      : [entry.head, ...entry.rows];
-    return [
-      ...caption,
-      ...printed.map((row) =>
-        row.map((cell) => inlineText(cell, variant)).join(" "),
-      ),
+      ...tableText(entry, variant),
     ];
   }
   if (entry.type === "figure") {
@@ -212,10 +233,21 @@ const item = (
   }
   if (entry.type !== "part") return block(entry, variant, labels);
   const lines = [`${entry.label})`, ...text(entry.prompt, variant)];
-  if (variant === "write") {
-    for (const { label } of entry.work) {
-      if (label !== undefined) lines.push(inlineText(label, variant));
-    }
+  // docs/specs/tables.md: compact and solution print a table to fill in too, but an open one gives way to a table in
+  // the solution. In the fixtures no removed field stands before one, so the solution follows them all.
+  const modelled = entry.solution?.some(({ type }) => type === "table");
+  for (const field of entry.work) {
+    const open = field.type === "table" && typeof field.rows === "number";
+    // compact keeps the starter of a code field, without the numbers of its rows.
+    if (variant === "compact" && field.type === "code")
+      lines.push(...(field.starter ?? []));
+    if (variant !== "write" && field.type !== "table") continue;
+    if (variant === "solution" && open && modelled === true) continue;
+    if (field.label !== undefined) lines.push(inlineText(field.label, variant));
+    if (field.type === "table") lines.push(...tableText(field, variant));
+    if (field.type === "code")
+      for (let row = 0; row < field.code; row++)
+        lines.push(`${row + 1} ${field.starter?.[row] ?? ""}`);
   }
   if (variant === "solution") {
     lines.push(
@@ -263,6 +295,26 @@ function keyLines(ir: Ir): string[] {
   return lines;
 }
 
+/** The keys whose work tables name their answers (docs/specs/key-coverage.md, K-06), whole and written by hand. */
+const namedKeys: Partial<Record<string, string[]>> = {
+  walk: [
+    "ANSWER KEY",
+    "Walking at a steady speed",
+    "1 a) Distance in m: 1 → 1.5; 3 → 4.5; 4 → 6",
+    "1 b) ten times the speed",
+    "Speed in m/s → Distance in m: 0.8 → 8; 2.0 → 20",
+  ],
+  schleifen: [
+    "LÖSUNGSSCHLÜSSEL",
+    "Eine Schleife lesen und ändern",
+    "a) Tag 2: Runden nach Zeile 4 → 6; Ausgabe in Zeile 6 → –",
+    "Tag 3: Runden nach Zeile 4 → 12; Ausgabe in Zeile 6 → Tag 3 - Ziel erreicht",
+    "Tag 4: Runden nach Zeile 4 → 20; Ausgabe in Zeile 6 → Tag 4 - Ziel erreicht",
+    "b) Drei Zeilen: Tag 3 - Ziel erreicht, Tag 4 - Ziel erreicht, Summe: 20",
+    "c) break nach dem print im if-Block; Ausgabe: Tag 3 - Ziel erreicht, Summe: 12",
+  ],
+};
+
 function expected(ir: Ir, variant: Variant): string {
   const { meta, labels } = ir;
   const student = variant === "write" || variant === "compact";
@@ -302,6 +354,9 @@ const rendered = [
   "lever",
   "swing",
   "slit",
+  "walk",
+  "tenses",
+  "schleifen",
 ];
 
 it.each([
@@ -317,11 +372,55 @@ it.each([
     const ir = JSON.parse(
       readFileSync(path.join(root, "build", slug, "ir.json"), "utf8"),
     ) as Ir;
+    const named = variant === "key" ? namedKeys[slug] : undefined;
+    const wanted = named?.join("\n") ?? expected(ir, variant);
     expect(words(await bodyText(output?.pdf ?? "", margin))).toEqual(
-      words(expected(ir, variant)),
+      words(wanted),
     );
   },
 );
+
+// docs/specs/listings.md: words alone show neither indentation nor blank lines, so the places of the code do. In the
+// worksheet's listing, line 4 is indented by four spaces, line 6 by eight; lines 2 and 7 are blank.
+it("schleifen, write: a listing keeps its indentation and its blank lines", async () => {
+  const output = report.outputs.find(
+    ({ slug, variant }) => slug === "schleifen" && variant === "write",
+  );
+  const runs = (await textRuns(output?.pdf ?? "")).filter(
+    ({ page }) => page === 1,
+  );
+  const line = (start: string) => {
+    const run = runs.find(({ str }) => str.trimStart().startsWith(start));
+    if (run === undefined) throw new Error(`no line ${start}`);
+    const { str, x, y, width } = run;
+    const character = width / str.length;
+    const indent = str.length - str.trimStart().length;
+    return { x: x + indent * character, y, character };
+  };
+  const first = line("runden = 0");
+  const pitch = first.y - line("for tag").y;
+  const placed = [
+    "for tag",
+    "runden = runden",
+    "if runden",
+    'print("Tag"',
+    'print("Summe:"',
+  ].map((start) => {
+    const { x, y } = line(start);
+    return [
+      Number(((x - first.x) / first.character).toFixed(1)),
+      Number(((2 * (first.y - y)) / pitch).toFixed(1)),
+    ];
+  });
+  // Characters from the left edge, lines below the first.
+  expect(placed).toEqual([
+    [0, 2],
+    [4, 3],
+    [4, 4],
+    [8, 5],
+    [0, 7],
+  ]);
+});
 
 // The footer of spring on every page: the credits line "{license} · {authors}" with the config's licence and the
 // document's authors, the variant's name only in solution and key (spec: _Output variants_), the stamp
@@ -371,7 +470,8 @@ it("every document of the fixture content root builds, figures too (slice B5)", 
       ...rendered,
       ...["fall", "coil", "line", "stretch", "sketches"],
       ...["example-1", "example-1-de", "glyphs", "plot", "rest", "quick-check"],
-      "slopes",
+      ...["slopes", "brueche-addieren", "drawing"],
+      ...["lineare-funktionen", "match", "widerstand"],
     ].sort(),
   );
 });
@@ -686,6 +786,36 @@ it("stretch, write: a transposed table prints each head entry as a row", async (
   );
 });
 
+// docs/specs/tables.md: the empty rows of an open table are no text, so they are read from the layout markers. The row
+// to write in is the default theme's field.table-row, 8 mm; the table with a model in its solution is not printed there.
+it.each([
+  { variant: "write", walk: [0, 1, 2, 3], pulse: [0, 1, 2] },
+  { variant: "compact", walk: [0, 1], pulse: [0, 1] },
+  { variant: "solution", walk: [0], pulse: [] },
+] as const)(
+  "walk, $variant: an open table has its empty rows",
+  ({ variant, walk, pulse }) => {
+    const units =
+      report.outputs.find(
+        (output) => output.slug === "walk" && output.variant === variant,
+      )?.layout.units ?? [];
+    const rowsOf = (part: string) =>
+      units.filter(
+        (unit) =>
+          "part" in unit &&
+          unit.part === part &&
+          unit.edge === "start" &&
+          unit.column === 0,
+      );
+    expect(rowsOf("walk").map(({ row }) => row)).toEqual(walk);
+    expect(rowsOf("pulse").map(({ row }) => row)).toEqual(pulse);
+    const tops = rowsOf("walk").map(({ y }) => (y * 25.4) / 72);
+    tops.slice(2).forEach((top, index) => {
+      expect(top - (tops[index + 1] ?? 0)).toBeCloseTo(8, 2);
+    });
+  },
+);
+
 it("two builds of ramp give the same bytes in every variant", async () => {
   const first = report.outputs
     .filter((output) => output.slug === "ramp")
@@ -884,6 +1014,38 @@ it("an oversize part or gap fails with layout/oversize at its place", async () =
         at: `documents/physics/tall/document.yaml:${at ?? ""}`,
       })),
     ),
+    // Word banks (docs/specs/wordbank.md): the tall one at its map, the wide entry, by its text, at the list.
+    ...["write", "compact", "solution"].flatMap((variant) =>
+      [
+        ["16:7", "^the word bank is taller than a page"],
+        ["12:9", 'in the entry "The Schwingungs.*" of the word bank is'],
+      ].map(([at, message]) => ({
+        code: "layout/oversize",
+        message: expect.stringMatching(
+          new RegExp(`${message ?? ""}.* in ${variant}$`),
+        ) as string,
+        at: `documents/physics/widebank/document.yaml:${at ?? ""}`,
+      })),
+    ),
+    // Canvases (docs/specs/canvas.md), which only write draws: one with its prompt at the part, an image at its field, a
+    // plot at its own key.
+    ...[
+      [
+        "37:7",
+        '^part "tower" does not fit in write: its prompt with its first',
+      ],
+      ["15:9", '^the image in part "strip" is 320.0 mm wide, .* in write$'],
+      ["59:18", '^the coordinate system in part "long" is 300.0 mm wide, .*'],
+      ["67:9", '^the image in part "thread" is 400.0 mm wide, .* in write$'],
+      [
+        "31:43",
+        '^the cells of the grid in the canvas in part "cells" .* write$',
+      ],
+    ].map(([at, message]) => ({
+      code: "layout/oversize",
+      message: expect.stringMatching(new RegExp(message ?? "")) as string,
+      at: `documents/physics/widecanvas/document.yaml:${at ?? ""}`,
+    })),
     // Fields to tick (lab slice C1b), in every variant that draws them; the prompt is part of the unit (L-21).
     ...["write", "compact", "solution"].flatMap((variant) =>
       [
@@ -921,6 +1083,38 @@ it("an oversize part or gap fails with layout/oversize at its place", async () =
       message: `a gap 300 mm wide runs off the right edge of the page in ${variant ?? ""}`,
       at: `documents/physics/widegap/document.yaml:${at ?? ""}`,
     })),
+    // Code listings (docs/specs/listings.md): the tall one at its map, a wide line at that line of the file.
+    ...["write", "compact", "solution"].flatMap((variant) =>
+      [
+        ["20:7", "^the code listing is taller than a page"],
+        ["17:9", '^line 3 of the code listing "sum" is'],
+        ...(variant === "solution"
+          ? [
+              ["30:15", "^line 1 of the code listing is"],
+              ["46:21", "^line 1 of the code listing is"],
+            ]
+          : []),
+      ].map(([at, message]) => ({
+        code: "layout/oversize",
+        message: expect.stringMatching(
+          new RegExp(`${message ?? ""}.* in ${variant}$`),
+        ) as string,
+        at: `documents/physics/widelisting/document.yaml:${at ?? ""}`,
+      })),
+    ),
+    // Pairs to match (docs/specs/matching.md), in every variant that draws them; the candidate by its printed letter,
+    // at its text in the third pair.
+    ...["write", "compact", "solution"].flatMap((variant) =>
+      [
+        ["21:7", `^part "tall" .* in ${variant}: its prompt with its first`],
+        ["18:16", `in prompt 2 in part "words" is .* in ${variant}$`],
+        ["19:25", `in candidate A in part "words" is .* in ${variant}$`],
+      ].map(([at, message]) => ({
+        code: "layout/oversize",
+        message: expect.stringMatching(new RegExp(message ?? "")) as string,
+        at: `documents/physics/widematch/document.yaml:${at ?? ""}`,
+      })),
+    ),
     // In plots (docs/specs/plots.md): cells too small, a point's label wider than the grid, an axis label of one word
     // wider than the figure, and an axis with room for one number; in a figure row at the plot's own keys. Then a line
     // between two others too close for its label, whose neighbours' labels stand on their free sides. Last a vertical
@@ -972,6 +1166,23 @@ it("an oversize part or gap fails with layout/oversize at its place", async () =
         at: `documents/physics/wideword/document.yaml:${at ?? ""}`,
       })),
     ),
+    // Tables in a part's work (docs/specs/tables.md), the first written as a single field, not a list.
+    ...["write", "compact", "solution"].flatMap((variant) =>
+      [
+        ...(variant === "write"
+          ? [["31:7", '^part "tall" .*: its prompt with its first work field']]
+          : []),
+        ...(variant === "solution"
+          ? []
+          : [["20:21", 'cell 2 of row 1 of the table in part "narrow" is']]),
+        ["27:33", 'head entry 3 of the table in part "squeezed" is left no'],
+        ["17:24", 'head entry 2 of the table in part "narrow" is'],
+      ].map(([at, message]) => ({
+        code: "layout/oversize",
+        message: expect.stringMatching(new RegExp(message ?? "")) as string,
+        at: `documents/physics/worktable/document.yaml:${at ?? ""}`,
+      })),
+    ),
   ]);
   expect(
     built.outputs.map(({ slug, variant }) => `${slug}, ${variant}`),
@@ -981,14 +1192,25 @@ it("an oversize part or gap fails with layout/oversize at its place", async () =
     "oversize, solution",
     "oversize, key",
     "tall, key",
+    "widebank, key",
+    "widecanvas, compact",
+    "widecanvas, solution",
+    "widecanvas, key",
     "widechoice, key",
     "widecode, solution",
     "widecode, key",
     "widegap, solution",
     "widegap, key",
+    "widelisting, key",
+    "widematch, key",
     "wideplot, key",
     "wideword, key",
+    "worktable, key",
   ]);
+  // No height fits the thread: a hint of 0mm would lead to the next error.
+  expect(built.diagnostics.map(({ hint }) => hint).join("\n")).not.toMatch(
+    /\b0mm/,
+  );
   expect(
     readdirSync(path.join(fixture, "build", "oversize")).filter((file) =>
       file.endsWith(".pdf"),

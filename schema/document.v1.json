@@ -39,13 +39,13 @@
               "description": "The first school year, such as 9."
             },
             "to": {
-              "description": "The last school year, if more than one, such as 10.",
+              "description": "The last school year, if more than one, such as 10; not less than from.",
               "type": "integer",
               "minimum": 1,
               "maximum": 9007199254740991
             },
             "school": {
-              "description": "The kind of school, if it matters, as printed.",
+              "description": "The kind of school, if it matters. It is not printed.",
               "type": "string",
               "minLength": 1
             }
@@ -130,7 +130,7 @@
       ]
     },
     "header_fields": {
-      "description": "The fill-in line on page 1: a list of name, date, class. Default: the config's, else the theme's.",
+      "description": "The fill-in line on page 1 of write and compact: a list of name, date, class, printed in this order; [] hides the line. Default: the config's, else the theme's.",
       "type": "array",
       "items": {
         "type": "string",
@@ -283,7 +283,7 @@
             "items": {
               "$ref": "#/$defs/item"
             },
-            "description": "Blocks and parts in reading order: text, heading, break, part, figure, figures, side, table, note. Context between two parts is a text item between them."
+            "description": "Blocks and parts in reading order: text, heading, break, part, figure, figures, side, table, note, wordbank, code. Context between two parts is a text item between them."
           }
         },
         "required": [
@@ -385,7 +385,7 @@
               "description": "Writing space of the part: one field such as { lines: 4 } or { squares: 40mm }, or a list of them. Only the last may be fill."
             },
             "solution": {
-              "description": "The worked solution, shown only in the solution variant: text (solution: |) or a list of text, heading, figure, figures, table and note blocks. Required unless the part has a gap or a choices or truefalse field.",
+              "description": "The worked solution, shown only in the solution variant: text (solution: |) or a list of text, heading, figure, figures, table, note and code blocks. Required unless the part has a gap or a choices, truefalse or matching field.",
               "anyOf": [
                 {
                   "type": "string",
@@ -589,7 +589,7 @@
                         "description": "Writing space of the part: one field such as { lines: 4 } or { squares: 40mm }, or a list of them. Only the last may be fill."
                       },
                       "solution": {
-                        "description": "The worked solution, shown only in the solution variant: text (solution: |) or a list of text, heading, figure, figures, table and note blocks. Required unless the part has a gap or a choices or truefalse field.",
+                        "description": "The worked solution, shown only in the solution variant: text (solution: |) or a list of text, heading, figure, figures, table, note and code blocks. Required unless the part has a gap or a choices, truefalse or matching field.",
                         "anyOf": [
                           {
                             "type": "string",
@@ -708,8 +708,7 @@
                 "type": "array",
                 "items": {
                   "type": "string",
-                  "minLength": 1,
-                  "description": "A cell: inline text, written as a string ('1.0', not 1.0, which loses its zero). A cell is never empty: write a dash, '–', for a value that was not measured, or a gap, {{answer}}, for a value to fill in, which prints as an empty cell."
+                  "description": "A cell: inline text, written as a string ('1.0', not 1.0, which loses its zero). For a cell without a value write a gap, {{answer}}, to be filled in, with the answer in the solution and the key; two quotes, '', for a cell that stays empty in every variant; or a dash, '–', for a value that was not measured."
                 },
                 "description": "One row: a cell per head entry, in the head's order."
               },
@@ -797,6 +796,58 @@
           ],
           "additionalProperties": false,
           "description": "A highlighted box: { id, kind, title, text }; kind and text are required. A note cannot be referred to."
+        },
+        "wordbank": {
+          "type": "object",
+          "properties": {
+            "words": {
+              "minItems": 2,
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "description": "The entries, at least two: words, phrases or formulas (inline text, no gaps). Students see all of them, in an order that follows from the entries alone."
+            }
+          },
+          "required": [
+            "words"
+          ],
+          "additionalProperties": false,
+          "description": "A box of words to choose from: { words }. Everything in it is printed for students; it takes nothing from the gaps."
+        },
+        "code": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "$ref": "#/$defs/id"
+            },
+            "language": {
+              "description": "The programming language, such as python: kept for other tools, not printed.",
+              "type": "string",
+              "minLength": 1
+            },
+            "numbers": {
+              "default": false,
+              "description": "true prints a number before each line, from 1. Default false.",
+              "type": "boolean"
+            },
+            "body": {
+              "type": "string",
+              "minLength": 1,
+              "description": "The code, printed as written with its indentation and blank lines: 1 to 40 lines, never wrapped. Write it as a block scalar (body: |). It cannot hold gaps."
+            },
+            "caption": {
+              "description": "The caption above the code (inline text).",
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "body"
+          ],
+          "additionalProperties": false,
+          "description": "Printed code to read: { id, language, body, caption, numbers }; body is required. A listing cannot be referred to."
         }
       },
       "additionalProperties": false,
@@ -845,9 +896,19 @@
           "required": [
             "note"
           ]
+        },
+        {
+          "required": [
+            "wordbank"
+          ]
+        },
+        {
+          "required": [
+            "code"
+          ]
         }
       ],
-      "description": "A block or part in reading order: text, heading, break, part, figure, figures, side, table or note, each as a map with that one key."
+      "description": "A block or part in reading order: text, heading, break, part, figure, figures, side, table, note, wordbank or code, each as a map with that one key."
     },
     "work_field": {
       "type": "object",
@@ -890,7 +951,7 @@
               "const": "fill"
             }
           ],
-          "description": "A dotted area: its height as a length such as 40mm, rounded down to whole cells of the theme's grid (at least one), or fill to reach the bottom margin."
+          "description": "A dotted area: its height as a length such as 40mm, at most 2000mm, rounded down to whole cells of the theme's grid (at least one), or fill to reach the bottom margin."
         },
         "squares": {
           "anyOf": [
@@ -903,18 +964,102 @@
               "const": "fill"
             }
           ],
-          "description": "A squared area: its height as a length such as 40mm, rounded down to whole cells of the theme's grid (at least one), or fill to reach the bottom margin."
+          "description": "A squared area: its height as a length such as 40mm, at most 2000mm, rounded down to whole cells of the theme's grid (at least one), or fill to reach the bottom margin."
         },
         "graph": {
           "type": "string",
           "pattern": "^(\\d+(?:\\.\\d+)?)(mm|cm)$",
-          "description": "A squared grid with two axes to plot on: its height as a length such as 80mm, rounded down to whole cells of the theme's grid (at least two). It is never split across pages and cannot be fill."
+          "description": "A squared grid with two axes to plot on: its height as a length such as 80mm, at most 2000mm, rounded down to whole cells of the theme's grid (at least two). It is never split across pages and cannot be fill."
+        },
+        "canvas": {
+          "$ref": "#/$defs/canvas"
         },
         "code": {
           "type": "integer",
           "minimum": 1,
           "maximum": 200,
           "description": "Numbered rows for handwritten code: how many, a whole number from 1 to 200. The pitch comes from the theme."
+        },
+        "table": {
+          "type": "object",
+          "properties": {
+            "head": {
+              "minItems": 1,
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "description": "A column's head (inline text); with transpose, a row's label. A head holds no gap."
+              },
+              "description": "The column heads, one per column (inline text each); with transpose, the label of each row."
+            },
+            "rows": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 20,
+                  "description": "How many empty rows to write in, a whole number from 1 to 20; with transpose, how many empty columns."
+                },
+                {
+                  "minItems": 1,
+                  "type": "array",
+                  "items": {
+                    "minItems": 1,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "description": "A cell: inline text, written as a string ('1.0', not 1.0, which loses its zero). For a cell without a value write a gap, {{answer}}, to be filled in, with the answer in the solution and the key; two quotes, '', for a cell that stays empty in every variant; or a dash, '–', for a value that was not measured."
+                    },
+                    "description": "One row: a cell per head entry, in the head's order."
+                  },
+                  "description": "The rows: lists of cells, each as long as head. With transpose, each row is printed as a column."
+                }
+              ],
+              "description": "The rows: a whole number from 1 to 20 for that many empty rows (rows: 3; with transpose, empty columns), or a list of rows with one cell per head entry. A row may mix given values, written as strings ('1.0'), gaps to fill in, {{answer}}, and '', a cell that stays empty in every variant, for an observation without a fixed answer."
+            },
+            "align": {
+              "description": "Per head entry: left (the default), center, right, or decimal (the cells align on their first . or ,). With transpose it still refers to head entries, which are then rows.",
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "left",
+                  "center",
+                  "right",
+                  "decimal"
+                ]
+              }
+            },
+            "widths": {
+              "description": "Per column: a share of the text column above 0 up to 1, or auto (as wide as its widest cell). The shares add up to at most 1. Without widths, the columns are equal and as wide as the text column together. Not with transpose.",
+              "type": "array",
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "number",
+                    "exclusiveMinimum": 0,
+                    "maximum": 1
+                  },
+                  {
+                    "type": "string",
+                    "const": "auto"
+                  }
+                ]
+              }
+            },
+            "transpose": {
+              "default": false,
+              "description": "true prints each head entry as a row label with its values across, for a measurement series. Default false.",
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "head",
+            "rows"
+          ],
+          "additionalProperties": false,
+          "description": "A table to fill in: { head, rows, align, widths, transpose }; head and rows are required. rows: 3 prints three empty rows; a list of rows gives some of the cells. It has no id, number or caption: use the label beside it."
         },
         "choices": {
           "minItems": 2,
@@ -965,6 +1110,22 @@
           },
           "description": "Statements to mark as true or false: a list of entries { text, correct }, printed in this order."
         },
+        "matching": {
+          "minItems": 3,
+          "maxItems": 8,
+          "type": "array",
+          "items": {
+            "minItems": 2,
+            "maxItems": 2,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "One pair: [prompt, candidate], two inline texts without a gap. In […], put a text with a comma, or a formula with braces or brackets, in single quotes: ['x = 0, y = 2', '$\\frac{1}{2}$']."
+          },
+          "description": "Pairs to match: 3 to 8 entries [prompt, candidate], such as [Slope, $m$]. The prompts are numbered in this order; the candidates are lettered and printed in an order of their own. No two prompts and no two candidates may read the same."
+        },
         "x": {
           "description": "The label at the arrow of the horizontal axis (inline text without a gap), such as $t$ in s.",
           "type": "string",
@@ -1014,6 +1175,12 @@
           "maximum": 4,
           "description": "How many columns the options are printed in, from 1 (the default) to 4; they run down each column."
         },
+        "seed": {
+          "description": "Another order of the candidates, the same in every build: a whole number of at least 0. Default 0.",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
         "label": {
           "description": "A bold lead-in such as \"Observation:\", at the start of the first writing line or above the area.",
           "type": "string",
@@ -1049,7 +1216,17 @@
         },
         {
           "required": [
+            "canvas"
+          ]
+        },
+        {
+          "required": [
             "code"
+          ]
+        },
+        {
+          "required": [
+            "table"
           ]
         },
         {
@@ -1060,6 +1237,11 @@
         {
           "required": [
             "truefalse"
+          ]
+        },
+        {
+          "required": [
+            "matching"
           ]
         }
       ],
@@ -1090,332 +1272,100 @@
         ],
         "columns": [
           "choices"
+        ],
+        "seed": [
+          "matching"
         ]
       },
-      "description": "A writing space: { lines: 4 }, { box: 40mm }, { dots: 40mm }, { squares: 40mm }, { graph: 80mm } or { code: 6 }, or boxes to tick: choices or truefalse with a list of { text, correct }. Optionally with a label. Only the last field of a part may be fill."
+      "description": "A writing space: { lines: 4 }, { box: 40mm }, { dots: 40mm }, { squares: 40mm }, { graph: 80mm } or { code: 6 }, a coordinate system or an image to draw on: { canvas: { plot, alt } } or { canvas: { src, height, alt } }, a table to fill in: { table: { head: [Time, Distance], rows: 3 } }, boxes to tick: choices or truefalse with a list of { text, correct }, or pairs to match: { matching: [[Slope, $m$], …] }. Optionally with a label. Only the last field of a part may be fill."
     },
-    "solution_item": {
+    "canvas": {
       "type": "object",
       "properties": {
-        "text": {
+        "src": {
           "type": "string",
-          "minLength": 1,
-          "description": "A text block: paragraphs, lists and display math. Write it as a block scalar (text: |)."
+          "pattern": "^(?!\\/)[^\\\\:]+\\.(?:svg|png|jpg)$",
+          "description": "The image file, relative to the document folder with forward slashes: an .svg, .png or .jpg such as figures/pendulum.svg."
         },
-        "heading": {
+        "plot": {
+          "$ref": "#/$defs/plot"
+        },
+        "styled": {
+          "description": "Whether the figure takes the theme's colours and fonts (true, the default). false allows other colours; sentinel colours are still replaced.",
+          "type": "boolean"
+        },
+        "source": {
+          "description": "Where the figure comes from (attribution). Required unless a script with the same name and .py lies beside src.",
           "type": "string",
-          "minLength": 1,
-          "description": "A sub-heading inside the problem (inline text)."
+          "minLength": 1
         },
-        "figure": {
-          "type": "object",
-          "properties": {
-            "src": {
-              "type": "string",
-              "pattern": "^(?!\\/)[^\\\\:]+\\.(?:svg|png|jpg)$",
-              "description": "The image file, relative to the document folder with forward slashes: an .svg, .png or .jpg such as figures/pendulum.svg."
-            },
-            "plot": {
-              "$ref": "#/$defs/plot"
-            },
-            "styled": {
-              "description": "Whether the figure takes the theme's colours and fonts (true, the default). false allows other colours; sentinel colours are still replaced.",
-              "type": "boolean"
-            },
-            "source": {
-              "description": "Where the figure comes from (attribution). Required unless a script with the same name and .py lies beside src.",
-              "type": "string",
-              "minLength": 1
-            },
-            "license": {
-              "description": "The figure's licence: an SPDX id such as CC-BY-4.0, or proprietary. Required unless a script with the same name and .py lies beside src.",
-              "type": "string",
-              "pattern": "^[A-Za-z0-9][A-Za-z0-9.+-]*$"
-            },
-            "alt": {
-              "type": "string",
-              "minLength": 1,
-              "description": "What the figure shows, for screen readers and the PDF's text layer. It is printed into student sheets, so it must not state an answer."
-            },
-            "caption": {
-              "description": "The caption below the figure (inline text).",
-              "type": "string",
-              "minLength": 1
-            },
-            "width": {
-              "default": 0.6,
-              "description": "The figure's width: a fraction of the column above 0 up to 1, or a length such as 60mm. Default 0.6.",
-              "anyOf": [
-                {
-                  "type": "number",
-                  "exclusiveMinimum": 0,
-                  "maximum": 1
-                },
-                {
-                  "type": "string",
-                  "pattern": "^(\\d+(?:\\.\\d+)?)(mm|cm)$"
-                }
-              ]
-            }
-          },
-          "required": [
-            "alt"
-          ],
-          "additionalProperties": false,
-          "oneOf": [
+        "license": {
+          "description": "The figure's licence: an SPDX id such as CC-BY-4.0, or proprietary. Required unless a script with the same name and .py lies beside src.",
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9.+-]*$"
+        },
+        "height": {
+          "type": "string",
+          "pattern": "^(\\d+(?:\\.\\d+)?)(mm|cm)$",
+          "description": "The height of the image, as a length such as 70mm: the space to draw in. Required with src; the image keeps its proportions."
+        },
+        "width": {
+          "description": "The width of the coordinate system with its numbers: a fraction of the column above 0 up to 1, or a length such as 90mm. Default 0.6. Its cells are square, so this sets its height too.",
+          "anyOf": [
             {
-              "required": [
-                "src"
-              ]
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "maximum": 1
             },
             {
-              "required": [
-                "plot"
-              ]
+              "type": "string",
+              "pattern": "^(\\d+(?:\\.\\d+)?)(mm|cm)$"
             }
-          ],
-          "dependentRequired": {
-            "styled": [
-              "src"
-            ],
-            "source": [
-              "src"
-            ],
-            "license": [
-              "src"
-            ]
-          },
-          "description": "A figure in a solution: src and alt for an image file, with source and license, or plot and alt for a coordinate system drawn from numbers; optionally caption and width, and styled for a file, without an id."
+          ]
         },
-        "figures": {
-          "minItems": 2,
-          "maxItems": 3,
-          "type": "array",
-          "items": {
-            "type": "object",
-            "properties": {
-              "src": {
-                "type": "string",
-                "pattern": "^(?!\\/)[^\\\\:]+\\.(?:svg|png|jpg)$",
-                "description": "The image file, relative to the document folder with forward slashes: an .svg, .png or .jpg such as figures/pendulum.svg."
-              },
-              "plot": {
-                "$ref": "#/$defs/plot"
-              },
-              "styled": {
-                "description": "Whether the figure takes the theme's colours and fonts (true, the default). false allows other colours; sentinel colours are still replaced.",
-                "type": "boolean"
-              },
-              "source": {
-                "description": "Where the figure comes from (attribution). Required unless a script with the same name and .py lies beside src.",
-                "type": "string",
-                "minLength": 1
-              },
-              "license": {
-                "description": "The figure's licence: an SPDX id such as CC-BY-4.0, or proprietary. Required unless a script with the same name and .py lies beside src.",
-                "type": "string",
-                "pattern": "^[A-Za-z0-9][A-Za-z0-9.+-]*$"
-              },
-              "alt": {
-                "type": "string",
-                "minLength": 1,
-                "description": "What the figure shows, for screen readers and the PDF's text layer. It is printed into student sheets, so it must not state an answer."
-              },
-              "caption": {
-                "description": "The caption below the figure (inline text).",
-                "type": "string",
-                "minLength": 1
-              },
-              "width": {
-                "default": 1,
-                "description": "The figure's width: a fraction of its own column in the row or side block above 0 up to 1, or a length such as 60mm. Default 1, the whole column.",
-                "anyOf": [
-                  {
-                    "type": "number",
-                    "exclusiveMinimum": 0,
-                    "maximum": 1
-                  },
-                  {
-                    "type": "string",
-                    "pattern": "^(\\d+(?:\\.\\d+)?)(mm|cm)$"
-                  }
-                ]
-              }
-            },
-            "required": [
-              "alt"
-            ],
-            "additionalProperties": false,
-            "oneOf": [
-              {
-                "required": [
-                  "src"
-                ]
-              },
-              {
-                "required": [
-                  "plot"
-                ]
-              }
-            ],
-            "dependentRequired": {
-              "styled": [
-                "src"
-              ],
-              "source": [
-                "src"
-              ],
-              "license": [
-                "src"
-              ]
-            },
-            "description": "A figure of a row in a solution: src and alt for an image file, with source and license, or plot and alt for a coordinate system drawn from numbers; optionally caption and width, and styled for a file, without an id."
-          },
-          "description": "Two or three figures side by side in a solution, without ids: a list of figures (src or plot, alt, …)."
-        },
-        "table": {
-          "type": "object",
-          "properties": {
-            "head": {
-              "minItems": 1,
-              "type": "array",
-              "items": {
-                "type": "string",
-                "minLength": 1,
-                "description": "A column's head (inline text); with transpose, a row's label. A head holds no gap."
-              },
-              "description": "The column heads, one per column (inline text each); with transpose, the label of each row."
-            },
-            "rows": {
-              "minItems": 1,
-              "type": "array",
-              "items": {
-                "minItems": 1,
-                "type": "array",
-                "items": {
-                  "type": "string",
-                  "minLength": 1,
-                  "description": "A cell: inline text, written as a string ('1.0', not 1.0, which loses its zero). A cell is never empty: write a dash, '–', for a value that was not measured, or a gap, {{answer}}, for a value to fill in, which prints as an empty cell."
-                },
-                "description": "One row: a cell per head entry, in the head's order."
-              },
-              "description": "The rows: lists of cells, each as long as head. With transpose, each row is printed as a column."
-            },
-            "caption": {
-              "description": "The caption, printed after \"Table n\" above the table (inline text).",
-              "type": "string",
-              "minLength": 1
-            },
-            "align": {
-              "description": "Per head entry: left (the default), center, right, or decimal (the cells align on their first . or ,). With transpose it still refers to head entries, which are then rows.",
-              "type": "array",
-              "items": {
-                "type": "string",
-                "enum": [
-                  "left",
-                  "center",
-                  "right",
-                  "decimal"
-                ]
-              }
-            },
-            "widths": {
-              "description": "Per column: a share of the text column above 0 up to 1, or auto (as wide as its widest cell, the default). The shares add up to at most 1. Not with transpose.",
-              "type": "array",
-              "items": {
-                "anyOf": [
-                  {
-                    "type": "number",
-                    "exclusiveMinimum": 0,
-                    "maximum": 1
-                  },
-                  {
-                    "type": "string",
-                    "const": "auto"
-                  }
-                ]
-              }
-            },
-            "transpose": {
-              "default": false,
-              "description": "true prints each head entry as a row label with its values across, for a measurement series. Default false.",
-              "type": "boolean"
-            }
-          },
-          "required": [
-            "head",
-            "rows"
-          ],
-          "additionalProperties": false,
-          "description": "A table in a solution: { head, rows, caption, align, widths, transpose }, without an id and without a number."
-        },
-        "note": {
-          "type": "object",
-          "properties": {
-            "kind": {
-              "type": "string",
-              "enum": [
-                "definition",
-                "rule",
-                "formula",
-                "example",
-                "warning"
-              ],
-              "description": "What the note holds, printed as its label: definition, rule, formula, example or warning."
-            },
-            "title": {
-              "description": "A title after the kind's label (inline text).",
-              "type": "string",
-              "minLength": 1
-            },
-            "text": {
-              "type": "string",
-              "minLength": 1,
-              "description": "The note's content: paragraphs, lists and display math. Write it as a block scalar (text: |)."
-            }
-          },
-          "required": [
-            "kind",
-            "text"
-          ],
-          "additionalProperties": false,
-          "description": "A note in a solution: { kind, title, text }, without an id."
+        "alt": {
+          "type": "string",
+          "minLength": 1,
+          "description": "What is printed to draw on, for screen readers and the PDF's text layer. It is in the student sheet, so it must not state what to draw."
         }
       },
+      "required": [
+        "alt"
+      ],
       "additionalProperties": false,
       "oneOf": [
         {
           "required": [
-            "text"
+            "src"
           ]
         },
         {
           "required": [
-            "heading"
-          ]
-        },
-        {
-          "required": [
-            "figure"
-          ]
-        },
-        {
-          "required": [
-            "figures"
-          ]
-        },
-        {
-          "required": [
-            "table"
-          ]
-        },
-        {
-          "required": [
-            "note"
+            "plot"
           ]
         }
       ],
-      "description": "A block of a worked solution: text, heading, figure, figures, table or note. Blocks in a solution take no id and no number."
+      "dependentRequired": {
+        "src": [
+          "height"
+        ],
+        "styled": [
+          "src"
+        ],
+        "source": [
+          "src"
+        ],
+        "license": [
+          "src"
+        ],
+        "height": [
+          "src"
+        ],
+        "width": [
+          "plot"
+        ]
+      },
+      "description": "What students draw on, all of it printed for them: { plot, alt, width } for a coordinate system with numbered axes, or { src, height, alt, source, license, styled } for an image. The worked drawing is a figure in the part's solution."
     },
     "plot": {
       "type": "object",
@@ -1621,6 +1571,363 @@
         ]
       },
       "description": "A line: { slope, intercept }, { through: [[x, y], [x, y]] } or { connect: [[x, y], …] }, optionally with a label."
+    },
+    "solution_item": {
+      "type": "object",
+      "properties": {
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "description": "A text block: paragraphs, lists and display math. Write it as a block scalar (text: |)."
+        },
+        "heading": {
+          "type": "string",
+          "minLength": 1,
+          "description": "A sub-heading inside the problem (inline text)."
+        },
+        "figure": {
+          "type": "object",
+          "properties": {
+            "src": {
+              "type": "string",
+              "pattern": "^(?!\\/)[^\\\\:]+\\.(?:svg|png|jpg)$",
+              "description": "The image file, relative to the document folder with forward slashes: an .svg, .png or .jpg such as figures/pendulum.svg."
+            },
+            "plot": {
+              "$ref": "#/$defs/plot"
+            },
+            "styled": {
+              "description": "Whether the figure takes the theme's colours and fonts (true, the default). false allows other colours; sentinel colours are still replaced.",
+              "type": "boolean"
+            },
+            "source": {
+              "description": "Where the figure comes from (attribution). Required unless a script with the same name and .py lies beside src.",
+              "type": "string",
+              "minLength": 1
+            },
+            "license": {
+              "description": "The figure's licence: an SPDX id such as CC-BY-4.0, or proprietary. Required unless a script with the same name and .py lies beside src.",
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9.+-]*$"
+            },
+            "alt": {
+              "type": "string",
+              "minLength": 1,
+              "description": "What the figure shows, for screen readers and the PDF's text layer. It is printed into student sheets, so it must not state an answer."
+            },
+            "caption": {
+              "description": "The caption below the figure (inline text).",
+              "type": "string",
+              "minLength": 1
+            },
+            "width": {
+              "default": 0.6,
+              "description": "The figure's width: a fraction of the column above 0 up to 1, or a length such as 60mm. Default 0.6.",
+              "anyOf": [
+                {
+                  "type": "number",
+                  "exclusiveMinimum": 0,
+                  "maximum": 1
+                },
+                {
+                  "type": "string",
+                  "pattern": "^(\\d+(?:\\.\\d+)?)(mm|cm)$"
+                }
+              ]
+            }
+          },
+          "required": [
+            "alt"
+          ],
+          "additionalProperties": false,
+          "oneOf": [
+            {
+              "required": [
+                "src"
+              ]
+            },
+            {
+              "required": [
+                "plot"
+              ]
+            }
+          ],
+          "dependentRequired": {
+            "styled": [
+              "src"
+            ],
+            "source": [
+              "src"
+            ],
+            "license": [
+              "src"
+            ]
+          },
+          "description": "A figure in a solution: src and alt for an image file, with source and license, or plot and alt for a coordinate system drawn from numbers; optionally caption and width, and styled for a file, without an id."
+        },
+        "figures": {
+          "minItems": 2,
+          "maxItems": 3,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "src": {
+                "type": "string",
+                "pattern": "^(?!\\/)[^\\\\:]+\\.(?:svg|png|jpg)$",
+                "description": "The image file, relative to the document folder with forward slashes: an .svg, .png or .jpg such as figures/pendulum.svg."
+              },
+              "plot": {
+                "$ref": "#/$defs/plot"
+              },
+              "styled": {
+                "description": "Whether the figure takes the theme's colours and fonts (true, the default). false allows other colours; sentinel colours are still replaced.",
+                "type": "boolean"
+              },
+              "source": {
+                "description": "Where the figure comes from (attribution). Required unless a script with the same name and .py lies beside src.",
+                "type": "string",
+                "minLength": 1
+              },
+              "license": {
+                "description": "The figure's licence: an SPDX id such as CC-BY-4.0, or proprietary. Required unless a script with the same name and .py lies beside src.",
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9.+-]*$"
+              },
+              "alt": {
+                "type": "string",
+                "minLength": 1,
+                "description": "What the figure shows, for screen readers and the PDF's text layer. It is printed into student sheets, so it must not state an answer."
+              },
+              "caption": {
+                "description": "The caption below the figure (inline text).",
+                "type": "string",
+                "minLength": 1
+              },
+              "width": {
+                "default": 1,
+                "description": "The figure's width: a fraction of its own column in the row or side block above 0 up to 1, or a length such as 60mm. Default 1, the whole column.",
+                "anyOf": [
+                  {
+                    "type": "number",
+                    "exclusiveMinimum": 0,
+                    "maximum": 1
+                  },
+                  {
+                    "type": "string",
+                    "pattern": "^(\\d+(?:\\.\\d+)?)(mm|cm)$"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "alt"
+            ],
+            "additionalProperties": false,
+            "oneOf": [
+              {
+                "required": [
+                  "src"
+                ]
+              },
+              {
+                "required": [
+                  "plot"
+                ]
+              }
+            ],
+            "dependentRequired": {
+              "styled": [
+                "src"
+              ],
+              "source": [
+                "src"
+              ],
+              "license": [
+                "src"
+              ]
+            },
+            "description": "A figure of a row in a solution: src and alt for an image file, with source and license, or plot and alt for a coordinate system drawn from numbers; optionally caption and width, and styled for a file, without an id."
+          },
+          "description": "Two or three figures side by side in a solution, without ids: a list of figures (src or plot, alt, …)."
+        },
+        "table": {
+          "type": "object",
+          "properties": {
+            "head": {
+              "minItems": 1,
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "description": "A column's head (inline text); with transpose, a row's label. A head holds no gap."
+              },
+              "description": "The column heads, one per column (inline text each); with transpose, the label of each row."
+            },
+            "rows": {
+              "minItems": 1,
+              "type": "array",
+              "items": {
+                "minItems": 1,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "description": "A cell: inline text, written as a string ('1.0', not 1.0, which loses its zero). For a cell without a value write a gap, {{answer}}, to be filled in, with the answer in the solution and the key; two quotes, '', for a cell that stays empty in every variant; or a dash, '–', for a value that was not measured."
+                },
+                "description": "One row: a cell per head entry, in the head's order."
+              },
+              "description": "The rows: lists of cells, each as long as head. With transpose, each row is printed as a column."
+            },
+            "caption": {
+              "description": "The caption, printed after \"Table n\" above the table (inline text).",
+              "type": "string",
+              "minLength": 1
+            },
+            "align": {
+              "description": "Per head entry: left (the default), center, right, or decimal (the cells align on their first . or ,). With transpose it still refers to head entries, which are then rows.",
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "left",
+                  "center",
+                  "right",
+                  "decimal"
+                ]
+              }
+            },
+            "widths": {
+              "description": "Per column: a share of the text column above 0 up to 1, or auto (as wide as its widest cell, the default). The shares add up to at most 1. Not with transpose.",
+              "type": "array",
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "number",
+                    "exclusiveMinimum": 0,
+                    "maximum": 1
+                  },
+                  {
+                    "type": "string",
+                    "const": "auto"
+                  }
+                ]
+              }
+            },
+            "transpose": {
+              "default": false,
+              "description": "true prints each head entry as a row label with its values across, for a measurement series. Default false.",
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "head",
+            "rows"
+          ],
+          "additionalProperties": false,
+          "description": "A table in a solution: { head, rows, caption, align, widths, transpose }, without an id and without a number."
+        },
+        "note": {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "enum": [
+                "definition",
+                "rule",
+                "formula",
+                "example",
+                "warning"
+              ],
+              "description": "What the note holds, printed as its label: definition, rule, formula, example or warning."
+            },
+            "title": {
+              "description": "A title after the kind's label (inline text).",
+              "type": "string",
+              "minLength": 1
+            },
+            "text": {
+              "type": "string",
+              "minLength": 1,
+              "description": "The note's content: paragraphs, lists and display math. Write it as a block scalar (text: |)."
+            }
+          },
+          "required": [
+            "kind",
+            "text"
+          ],
+          "additionalProperties": false,
+          "description": "A note in a solution: { kind, title, text }, without an id."
+        },
+        "code": {
+          "type": "object",
+          "properties": {
+            "language": {
+              "description": "The programming language, such as python: kept for other tools, not printed.",
+              "type": "string",
+              "minLength": 1
+            },
+            "numbers": {
+              "default": false,
+              "description": "true prints a number before each line, from 1. Default false.",
+              "type": "boolean"
+            },
+            "body": {
+              "type": "string",
+              "minLength": 1,
+              "description": "The code, printed as written with its indentation and blank lines: 1 to 40 lines, never wrapped. Write it as a block scalar (body: |). It cannot hold gaps."
+            },
+            "caption": {
+              "description": "The caption above the code (inline text).",
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "body"
+          ],
+          "additionalProperties": false,
+          "description": "Printed code in a solution: { language, body, caption, numbers }, without an id."
+        }
+      },
+      "additionalProperties": false,
+      "oneOf": [
+        {
+          "required": [
+            "text"
+          ]
+        },
+        {
+          "required": [
+            "heading"
+          ]
+        },
+        {
+          "required": [
+            "figure"
+          ]
+        },
+        {
+          "required": [
+            "figures"
+          ]
+        },
+        {
+          "required": [
+            "table"
+          ]
+        },
+        {
+          "required": [
+            "note"
+          ]
+        },
+        {
+          "required": [
+            "code"
+          ]
+        }
+      ],
+      "description": "A block of a worked solution: text, heading, figure, figures, table, note or code. Blocks in a solution take no id and no number."
     },
     "answer": {
       "type": "object",

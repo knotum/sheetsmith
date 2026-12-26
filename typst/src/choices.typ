@@ -1,22 +1,21 @@
-// Fields to tick (docs/specs/lab.md, slice C1b, L-14 to L-16): the options of a choice and true/false statements.
+// Fields to select in: the options of a choice and true/false statements to tick (docs/specs/lab.md, slice C1b, L-14 to
+// L-16), and prompts to match with candidates (docs/specs/matching.md).
 //
 // Whether a box is crossed follows from the data alone: write and compact read the student IR, whose entries hold only
 // their text; in solution an entry's `correct` crosses its box. Every box is an image with alt text ("Empty box"), so
 // the tagged PDF announces it: beside an option as the label of a list item, beside a statement as a table cell under
-// the word it stands for.
+// the word it stands for. A prompt to match has an empty box too, and in solution its `match`, a letter, in the box.
 
 #import "tokens.typ": paint, rule, size
 #import "text.typ": inline-text, measurable
-#import "gaps.typ": highlighted
+#import "gaps.typ": highlighted, overhang as formula-overhang
 #import "markers.typ": misfit-marker, too-wide
 
 /// Whether `field` is one of the fields drawn here, which every variant but the key prints.
-#let is-ticked(field) = field.type in ("choices", "truefalse")
+#let is-ticked(field) = field.type in ("choices", "truefalse", "matching")
 
-/// A box of field.grid, crossed or empty, centred on the first line of the text beside it. It takes the height of that
-/// line (1em, sheet.typ) only; `overhang` is what it needs above and below.
-#let tick-box(crossed, labels, theme) = {
-  let side = size(theme.field.grid)
+/// A box `side` wide and high, crossed or empty, as an image with alt text.
+#let box-image(crossed, side, labels, theme) = {
   let edge = size(theme.stroke.field)
   let line(width, colour) = "stroke='" + paint(colour).to-hex() + "' stroke-width='" + str(width / side) + "'"
   let square = {
@@ -29,25 +28,33 @@
     "<path d='M.22 .22L.78 .78M.78 .22L.22 .78' " + line(size(theme.stroke.rule), theme.highlight.color) + "/>"
   }
   let svg = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1 1'>" + square + cross + "</svg>"
-  pad(y: (1em - side) / 2, image(
+  image(
     bytes(svg),
     format: "svg",
     alt: labels.at(if crossed { "choice.crossed" } else { "choice.empty" }),
     width: side,
     height: side,
-  ))
+  )
+}
+
+/// A box of field.grid, crossed or empty, centred on the first line of the text beside it. It takes the height of that
+/// line (1em, sheet.typ) only; `overhang` is what it needs above and below.
+#let tick-box(crossed, labels, theme) = {
+  let side = size(theme.field.grid)
+  pad(y: (1em - side) / 2, box-image(crossed, side, labels, theme))
 }
 
 /// How far a box reaches above and below its line. Needs a context.
 #let overhang(theme) = calc.max(0pt, (size(theme.field.grid) - text.size) / 2)
 
-/// The markers of the entries that hold a piece wider than `room`; `bodies` are the entries' texts as `(body, measured)`.
-#let entry-misfits(bodies, room, key) = {
+/// The markers of the entries that hold a piece wider than `room`; `bodies` are the entries' texts as `(body, measured)`,
+/// `what` names them (markers.typ, `misfit-marker`).
+#let entry-misfits(bodies, room, key, what: "entry") = {
   // Boxes may leave no room at all in a narrow column; `too-wide` measures only in some.
   let room = calc.max(room, 1pt)
   for (index, (_, measured)) in bodies.enumerate() {
     let piece = too-wide(measured, room)
-    if piece != none { misfit-marker(key, "entry", piece, room, nth: index + 1) }
+    if piece != none { misfit-marker(key, what, piece, room, nth: index + 1) }
   }
 }
 
@@ -120,15 +127,71 @@
   )
 })
 
-/// The options or the statements of `field`, without its label. `key` names the field in its layout markers.
+/// The box for the letter of a prompt: empty in write and compact, whose IR holds no `match`; in solution the letter in
+/// a box of the same size, as text, so the text layer and a screen reader have it.
+#let letter-box(prompt, side, labels, theme) = if "match" in prompt {
+  let edge = size(theme.stroke.field)
+  box(width: side, height: side, inset: edge / 2, box(
+    width: 100%,
+    height: 100%,
+    stroke: rule(theme.stroke.field, theme.color.text),
+    align(center + horizon, highlighted(theme, prompt.match)),
+  ))
+} else { box-image(false, side, labels, theme) }
+
+/// The prompts and the candidates as two lists side by side, each in half of the width whatever its texts are
+/// (docs/specs/matching.md, M-04). An entry is at least as high as a box, so both columns have the same rhythm, but each
+/// list has its own heights: nothing lines a prompt up with its candidate.
+#let matching-area(field, key, labels, theme) = layout(region => {
+  let side = size(theme.field.table-row)
+  let (gutter, indent) = (2 * size(theme.space.block), size(theme.space.paragraph))
+  let width = (region.width - gutter) / 2
+  let bold = text.with(weight: "semibold")
+  let numbers = field.prompts.map(prompt => bold(str(prompt.number)))
+  let letters = field.candidates.map(candidate => bold(candidate.label))
+  let column(entries, marks, what, lead: none) = {
+    let mark-width = calc.max(..marks.map(mark => measure(mark).width))
+    let taken = mark-width + indent + if lead != none { side + indent } else { 0pt }
+    let room = calc.max(width - taken, 1pt)
+    let bodies = entries.map(entry => (inline-text(entry.text, theme), measurable(entry.text.children, theme)))
+    let entry-body(index, body) = {
+      // A tall formula, such as a column vector, reaches out of its line: without its overhang two would touch.
+      let height = calc.max(side, measure(width: room, body).height + 2 * formula-overhang(body))
+      let shown = block(width: room, height: height, align(start + horizon, body))
+      if lead == none { shown } else {
+        grid(columns: (side, room), column-gutter: indent, align: horizon, lead(entries.at(index)), shown)
+      }
+    }
+    entry-misfits(bodies, width - taken, key, what: what)
+    enum(
+      numbering: number => box(width: mark-width, marks.at(number - 1)),
+      number-align: start + horizon,
+      indent: 0pt,
+      body-indent: indent,
+      spacing: indent,
+      ..bodies.enumerate().map(((index, (body, _))) => entry-body(index, body)),
+    )
+  }
+  grid(
+    columns: (width, width),
+    column-gutter: gutter,
+    column(field.prompts, numbers, "prompt", lead: prompt => letter-box(prompt, side, labels, theme)),
+    column(field.candidates, letters, "candidate"),
+  )
+})
+
+/// The options, the statements or the columns of `field`, without its label. `key` names the field in its layout markers.
 #let ticked-area(field, key, labels, theme) = {
-  let area = if field.type == "choices" { choices-area } else { truefalse-area }
-  area(field, key, labels, theme)
+  let areas = (choices: choices-area, truefalse: truefalse-area, matching: matching-area)
+  (areas.at(field.type))(field, key, labels, theme)
 }
 
-/// What the key lists for `field` (L-16): the text of each correct option, or the statements' words as one entry.
+/// What the key lists for `field` (L-16): the text of each correct option, the statements' words as one entry, or each
+/// prompt's number and letter as one entry, "1: C, 2: A" (docs/specs/matching.md, M-05).
 #let correct-entries(field, labels, theme) = if field.type == "choices" {
   field.choices.filter(entry => entry.correct).map(entry => inline-text(entry.text, theme))
+} else if field.type == "matching" {
+  (field.prompts.map(prompt => str(prompt.number) + ":" + sym.space.nobreak + prompt.match).join(", "),)
 } else {
   (field.truefalse.map(entry => labels.at(if entry.correct { "choice.true" } else { "choice.false" })).join(", "),)
 }

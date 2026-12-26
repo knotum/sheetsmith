@@ -57,10 +57,12 @@ const level = z
         from: year.describe("The first school year, such as 9."),
         to: year
           .optional()
-          .describe("The last school year, if more than one, such as 10."),
+          .describe(
+            "The last school year, if more than one, such as 10; not less than from.",
+          ),
         school: plain
           .optional()
-          .describe("The kind of school, if it matters, as printed."),
+          .describe("The kind of school, if it matters. It is not printed."),
       })
       .superRefine(
         (value, context) => {
@@ -165,7 +167,7 @@ export const documentFields = {
     .array(headerField)
     .optional()
     .describe(
-      "The fill-in line on page 1: a list of name, date, class. Default: the config's, else the theme's.",
+      "The fill-in line on page 1 of write and compact: a list of name, date, class, printed in this order; [] hides the line. Default: the config's, else the theme's.",
     ),
   params: z
     .record(

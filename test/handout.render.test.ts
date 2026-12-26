@@ -59,11 +59,11 @@ afterAll(() => {
   rmSync(base, { recursive: true, force: true });
 });
 
-const run = (args: readonly string[], cwd = root) =>
+const run = (args: readonly string[], cwd = root, script = bin) =>
   new Promise<{ code: unknown; stdout: string; stderr: string }>((resolve) => {
     execFile(
       process.execPath,
-      [bin, ...args],
+      [script, ...args],
       { cwd },
       (error, stdout, stderr) => {
         resolve({ code: error === null ? 0 : error.code, stdout, stderr });
@@ -166,6 +166,33 @@ it("holds fresh student PDFs only, beside a build folder whose teacher PDFs have
     const sizes = await pageSizes(pdf);
     expect(sizes).toEqual(Array.from({ length: pages }, () => [612, 792]));
   }
+
+  // `pnpm inspect:pdf` shows a teacher PDF's answers in each of its parts, and none for the handout.
+  const inspect = async (file: string) => {
+    const script = path.join(toolDir, "test", "inspect-pdf.ts");
+    const { code, stdout } = await run(
+      [file, "--format", "json"],
+      root,
+      script,
+    );
+    expect(code).toBe(0);
+    return JSON.parse(stdout) as {
+      altTexts: string[];
+      bookmarks: string[];
+      pages: { text: string; readingOrder: string }[];
+    };
+  };
+  const shown = await inspect("build/sentinels/sentinels.pdf");
+  expect(shown.pages.map(({ text }) => text).join()).toContain("QXSOLTEXT");
+  expect(shown.pages.map((page) => page.readingOrder).join()).toContain(
+    "QXSOLFIGALT",
+  );
+  expect(shown.altTexts.join()).toContain("QXSOLFIGALT");
+  expect(shown.altTexts.join()).toContain("QXSOLMATH");
+  expect(shown.bookmarks.join()).toContain("Step – QXHEADUTF");
+  const student = await inspect("handout/sentinels/sentinels.pdf");
+  expect(student.altTexts).toContain("A bob on a string.");
+  expect(JSON.stringify(student)).not.toMatch(/QX[A-Z]/);
 });
 
 it("gives every handout a new folder and leaves what is there alone", async () => {

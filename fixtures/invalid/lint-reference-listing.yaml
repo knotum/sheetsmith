@@ -1,0 +1,18 @@
+# expect: lint/unknown-reference 16:20
+schema: 1
+kind: worksheet
+title: A falling ball
+subject: physics
+level: { from: 9 }
+topic: Motion
+items:
+  - code:
+      id: speed
+      body: |
+        print(9.81 * 2)
+  - part:
+      id: fall
+      prompt: |
+        Say what [@speed] prints.
+      solution: |
+        The speed after two seconds.

@@ -1,4 +1,4 @@
-# expect: schema/not-in-this-slice 9:5
+# expect: schema/wrong-type 11:13
 schema: 1
 kind: worksheet
 title: A pendulum
@@ -9,4 +9,10 @@ items:
   - code:
       language: python
       body: |
-        print(2 * 3.14)
+
+  - part:
+      id: length
+      prompt: |
+        Say what the program prints.
+      solution: |
+        Nothing.

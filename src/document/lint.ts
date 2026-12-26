@@ -3,8 +3,8 @@
  * them (spec: _Ids and references_, _Part fields_, _Figure keys_, _Config_). It runs on a document that passed the
  * schema, before the shorthand is expanded, so every finding points at what the author wrote.
  *
- * - `lint/duplicate-id`: an id used twice among problems, parts, figures, tables and notes, or the reserved `main`.
- *   Code listings join the id space with their slice (C1).
+ * - `lint/duplicate-id`: an id used twice among problems, parts, figures, tables, notes and code listings, or the
+ *   reserved `main`.
  * - `lint/unknown-subject`: `subject` is not a key of the config's `subjects`.
  * - `lint/subject-name`: the config names the subject in no language the document's `lang` falls back to, so the
  *   title block would have no name to print.
@@ -25,8 +25,9 @@
  *   an author meant as a gap would print its answer there (spec: _Rules of the arc_, "not in alt text").
  * - `lint/missing-solution`: a part without `solution` that owns no gap. It needs the parsed gaps and their owners,
  *   so it runs on the IR (`missingSolutions`), after the builder has assigned them (spec: _Gaps_, "Ownership"). A
- *   `choices` or `truefalse` field, whose correct boxes the solution variant crosses, exempts a part too; so will
- *   `matching` once it exists.
+ *   `choices`, `truefalse` or `matching` field, whose boxes the solution variant fills in, exempts a part too.
+ * - `lint/missing-key-entry` (docs/specs/key-coverage.md): a part the key would not list. Only on request
+ *   (`check --require-key`, `LintContext.requireKey`), and on the IR as well (`missingKeyEntries`).
  */
 import { readFileSync } from "node:fs";
 import path from "node:path";
@@ -38,16 +39,18 @@ import { cleanJpeg, JPEG_SIGNATURE } from "../image/jpeg.ts";
 import { fallbacks, nameIn } from "../locale/tag.ts";
 import type { DocumentInput } from "../schema/document.ts";
 import { workFields } from "../schema/fields.ts";
-import {
-  figureShape,
-  type Item,
-  type SideItem,
-  type SolutionFigure,
-  type SolutionItem,
+import type { Canvas } from "../schema/canvas.ts";
+import { figureShape } from "../schema/figure.ts";
+import type {
+  Item,
+  Part,
+  SideItem,
+  SolutionFigure,
+  SolutionItem,
 } from "../schema/items.ts";
 import { gapOwners } from "../ir/gaps.ts";
 import { partsOf } from "../ir/paths.ts";
-import type { Ir } from "../ir/schema.ts";
+import type { Ir, IrPart } from "../ir/schema.ts";
 import { locateInValue, locatePath, type Path } from "../schema/validate.ts";
 import { embeddedFindings } from "../svg/embedded.ts";
 import { referenceFindings } from "../svg/references.ts";
@@ -63,6 +66,8 @@ export interface LintContext {
   readonly config?: Config | undefined;
   /** The subject folder the document lies in. */
   readonly subjectFolder?: string | undefined;
+  /** Whether every part must have an entry in the key (`check --require-key`). */
+  readonly requireKey?: boolean | undefined;
 }
 
 /** Lints a validated document; `yaml` is its loaded file, for the positions. */
@@ -152,8 +157,8 @@ function* idsOf(
 }
 
 /**
- * The ids of a block item that may have them - a figure, each figure of a row or a side block, a table or a note -
- * with their paths and which of them each is.
+ * The ids of a block item that may have them - a figure, each figure of a row or a side block, a table, a note or a
+ * code listing - with their paths and which of them each is.
  */
 function blockIds(
   item: Item | SideItem,
@@ -180,7 +185,9 @@ function blockIds(
             ? [[item.table.id, [...itemPath, "table", "id"], "table"]]
             : "note" in item
               ? [[item.note.id, [...itemPath, "note", "id"], "note"]]
-              : [];
+              : "code" in item
+                ? [[item.code.id, [...itemPath, "code", "id"], "code listing"]]
+                : [];
   return entries.flatMap(([value, path, what]) =>
     value === undefined ? [] : [{ value, path, what }],
   );
@@ -215,7 +222,7 @@ function duplicateIds(
         where,
         "lint/duplicate-id",
         `the id "${value}" is already used by the ${earlier.what} on line ${locatePath(yaml, earlier.path).line}`,
-        "Ids are unique in a document across problems, parts, figures, tables and notes, so a reference names one thing: rename one of them.",
+        "Ids are unique in a document across problems, parts, figures, tables, notes and code listings, so a reference names one thing: rename one of them.",
       ),
     );
   }
@@ -269,18 +276,32 @@ function subjectFindings(
   return [];
 }
 
+/** Every work field of `part`, the item at `itemPath`, with its path: a single field is written without an index. */
+const fieldsOf = (part: Omit<Part, "page_break">, itemPath: Path) => {
+  const at = [...itemPath, "part", "work"];
+  return workFields(part.work).map((field, index) => ({
+    field,
+    path: Array.isArray(part.work) ? [...at, index] : at,
+  }));
+};
+
 /**
- * Every figure the author wrote, with its path: figure items, the figures of rows and side blocks, and those of
- * solutions, also of the parts in a side block.
+ * Every figure the author wrote, with its path: figure items, the figures of rows and side blocks, the canvases of
+ * parts (docs/specs/canvas.md) and the figures of solutions, also of the parts in a side block.
  */
 function* figuresOf(
   problems: readonly ProblemView[],
-): Generator<{ figure: SolutionFigure; path: Path }> {
+): Generator<{ figure: SolutionFigure | Canvas; path: Path }> {
   for (const { item, path: itemPath } of problems.flatMap((problem) => [
     ...itemsOf(problem),
   ])) {
     yield* blockFigures(item, itemPath);
-    if (!("part" in item) || !Array.isArray(item.part.solution)) continue;
+    if (!("part" in item)) continue;
+    for (const { field, path: fieldPath } of fieldsOf(item.part, itemPath)) {
+      if (!("canvas" in field)) continue;
+      yield { figure: field.canvas, path: [...fieldPath, "canvas"] };
+    }
+    if (!Array.isArray(item.part.solution)) continue;
     for (const [block, entry] of item.part.solution.entries()) {
       yield* blockFigures(entry, [...itemPath, "part", "solution", block]);
     }
@@ -451,8 +472,8 @@ function unreadableAs(extension: string, content: Buffer): string | undefined {
 /**
  * Every field of the text class `string` the author wrote, with its path (spec: _Text classes_): the document's
  * title, topic, unit, tags, authors and school, each problem's title and source, and each figure's `alt` and
- * `source`, wherever it stands, and a code field's `starter` and `language`. Slices that add string fields (code
- * `body`) add them here.
+ * `source`, wherever it stands, a code field's `starter` and `language`, and a listing's `body` and `language`, also in a
+ * solution. Slices that add string fields add them here.
  */
 function* stringFields(
   document: DocumentInput,
@@ -488,18 +509,33 @@ function* stringFields(
   for (const { item, path: itemPath } of problems.flatMap((problem) => [
     ...itemsOf(problem),
   ])) {
+    yield* listingStrings(item, itemPath);
     if (!("part" in item)) continue;
-    const { work } = item.part;
-    const at = [...itemPath, "part", "work"];
-    for (const [index, field] of workFields(work).entries()) {
+    for (const { field, path: fieldAt } of fieldsOf(item.part, itemPath)) {
       if (!("code" in field)) continue;
-      const fieldAt = Array.isArray(work) ? [...at, index] : at;
       for (const key of ["language", "starter"] as const) {
         const value = field[key];
         if (value !== undefined) yield { value, path: [...fieldAt, key] };
       }
     }
+    if (!Array.isArray(item.part.solution)) continue;
+    for (const [block, entry] of item.part.solution.entries()) {
+      yield* listingStrings(entry, [...itemPath, "part", "solution", block]);
+    }
   }
+}
+
+/** The string fields of the item or solution block at `at` if it is a code listing (docs/specs/listings.md). */
+function* listingStrings(
+  item: Item | SideItem | SolutionItem,
+  at: Path,
+): Generator<{ value: string; path: Path }> {
+  if (!("code" in item)) return;
+  const { language, body } = item.code;
+  if (language !== undefined) {
+    yield { value: language, path: [...at, "code", "language"] };
+  }
+  yield { value: body, path: [...at, "code", "body"] };
 }
 
 /** A text gap's `{{`, or a math gap's `\gap` followed by its width or answer. */
@@ -520,9 +556,11 @@ function gapsInStrings(
         code: "lint/gap-in-string",
         message: `${what} in ${field}, a field that is printed as written`,
         hint:
-          field === "starter"
-            ? "A starter is printed as written, also into the student variants, so a gap here would print its answer. Code that needs these characters itself cannot be a starter: use other code, or leave that line for the students to write."
-            : "This field is never parsed, so a gap here would print its answer, also into the student variants (the alt text of a figure is part of every PDF). Rephrase it without the answer, or write { { with a space for two braces.",
+          field === "body"
+            ? "A listing is printed as written, so a gap here would print its answer: show the code without that piece and ask for it in a part, or give the answer in the solution. If the language itself needs two braces, write { { with a space where it allows one, or use other code."
+            : field === "starter"
+              ? "A starter is printed as written, also into the student variants, so a gap here would print its answer. Code that needs these characters itself cannot be a starter: use other code, or leave that line for the students to write."
+              : "This field is never parsed, so a gap here would print its answer, also into the student variants (the alt text of a figure is part of every PDF). Rephrase it without the answer, or write { { with a space for two braces.",
         location: locateInValue(yaml, path, match.index),
       },
     ];
@@ -530,21 +568,61 @@ function gapsInStrings(
 }
 
 /**
+ * Whether a field of `part` holds its answers itself (`correct` marks, or the `match` of each prompt), which the
+ * solution and the key show: the types of `is-ticked` in `typst/src/choices.typ`. Gaps are not looked at: they count
+ * through their owner, in whatever field they sit.
+ */
+const hasTickedField = (part: IrPart): boolean =>
+  part.work.some(({ type }) =>
+    ["choices", "truefalse", "matching"].includes(type),
+  );
+
+/**
  * `lint/missing-solution` for every part of `ir` (built from `yaml`) without a solution that owns no gap and has no
- * `choices` or `truefalse` field: the solution variant would show nothing for it.
+ * `choices`, `truefalse` or `matching` field: the solution variant would show nothing for it.
  */
 export function missingSolutions(ir: Ir, yaml: YamlFile): Diagnostic[] {
   const owners = gapOwners(ir);
   return [...partsOf(ir)].flatMap(({ part, path: where }) => {
-    const ticked = part.work.some(
-      ({ type }) => type === "choices" || type === "truefalse",
-    );
-    if (part.solution !== undefined || owners.has(part.id) || ticked) return [];
+    if (
+      part.solution !== undefined ||
+      owners.has(part.id) ||
+      hasTickedField(part)
+    ) {
+      return [];
+    }
     return [
       {
         code: "lint/missing-solution",
         message: `the part "${part.id}" has no solution`,
-        hint: "Add solution: (text, or a list of blocks) for the solution variant, a gap such as {{answer}} in the prompt, or a choices or truefalse field; without any of them, the solution variant shows nothing for this part.",
+        hint: "Add solution: (text, or a list of blocks) for the solution variant, a gap such as {{answer}} in the prompt, or a choices, truefalse or matching field; without any of them, the solution variant shows no answer for this part. For own measurements in an open table, say what readings to expect.",
+        location: locatePath(yaml, where, { key: true }),
+      },
+    ];
+  });
+}
+
+/**
+ * `lint/missing-key-entry` for every part of `ir` (built from `yaml`) that the key leaves out: no `result`, no gap of
+ * its own and no field that holds its answers itself, the three things `key-lines` in `typst/src/key.typ` lists.
+ */
+export function missingKeyEntries(ir: Ir, yaml: YamlFile): Diagnostic[] {
+  const owners = gapOwners(ir);
+  return [...partsOf(ir)].flatMap(({ part, path: where }) => {
+    if (
+      part.result !== undefined ||
+      owners.has(part.id) ||
+      hasTickedField(part)
+    ) {
+      return [];
+    }
+    // An ordinary space for the label's no-break space, so a search for "1 b)" finds the message.
+    const label = part.printed.replaceAll("\u00a0", " ");
+    return [
+      {
+        code: "lint/missing-key-entry",
+        message: `the part ${label} (id "${part.id}") has no entry in the answer key`,
+        hint: "Add result: with the final answer; the key prints neither solution: nor answer:. For an open task, give the expected points or a sample answer as the result. If the key should leave this part out, check without --require-key.",
         location: locatePath(yaml, where, { key: true }),
       },
     ];

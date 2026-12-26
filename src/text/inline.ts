@@ -274,7 +274,7 @@ class InlineParser {
         "text/code-block",
         at,
         "a run of backticks: inline code is one backtick on each side",
-        "Write inline code as `x`; a literal backtick is \\`. Code listings come with the code block (slice C1 of docs/specs/core.md).",
+        "Write inline code as `x`; a literal backtick is \\`. Code on lines of its own goes in a code item.",
       );
     }
     const close = this.source.indexOf("`", at + 1);

@@ -1,7 +1,7 @@
 /**
  * docs/specs/photos.md, _Acceptance_: a photo's private metadata reaches no PDF, and the photo stays readable and the
  * right way up. A synthetic photo (`jpeg.ts`: a dark square left of a light one, stored lying, to be turned by the Exif
- * orientation 6) is built as a figure of its own and embedded in an SVG.
+ * orientation 6) is built as a figure of its own, embedded in an SVG and as a canvas to draw on.
  *
  * The orientation is read from where the PDF places the two squares, their greys from the decoded image: a sample of
  * two values shows that the picture survived. No page is compared with another.
@@ -51,6 +51,7 @@ beforeAll(async () => {
     path.join(root, "sheetsmith.config.yaml"),
   );
   writeFileSync(path.join(folder, "photo.jpg"), source);
+  writeFileSync(path.join(folder, "canvas.jpg"), source);
   writeFileSync(path.join(folder, "embedded.svg"), svg);
   writeFileSync(
     path.join(folder, "document.yaml"),
@@ -61,7 +62,18 @@ subject: physics
 level: { from: 9 }
 topic: Photos
 items:
-${figure("photo.jpg")}${figure("embedded.svg")}`,
+${figure("photo.jpg")}${figure("embedded.svg")}- part:
+    id: marks
+    prompt: Mark the light square.
+    work:
+      canvas:
+        src: canvas.jpg
+        height: 40mm
+        alt: A dark and a light square.
+        source: Synthetic
+        license: MIT
+    solution: It is the lower one.
+`,
   );
   report = await buildContent({ cwd: root, variants: shown, png: false });
 });
@@ -93,15 +105,19 @@ const square = ({ width, height, data, matrix }: DrawnImage, along: number) => {
 };
 
 it("the photos are readable, the turned one upright, and their files unchanged", async () => {
-  const [direct, embedded, ...more] = await drawnImages(pdfOf("write"));
-  if (direct === undefined || embedded === undefined)
-    throw new Error("no image");
+  const [direct, embedded, canvas, ...more] = await drawnImages(pdfOf("write"));
+  if (!direct || !embedded || !canvas) throw new Error("no image");
   expect(more).toEqual([]);
   const [dark, light] = [square(direct, 0.25), square(direct, 0.75)];
   expect([dark.grey, light.grey]).toEqual([20, 220]);
   // Orientation 6: the stored left edge is the top. 40 mm wide, so 80 mm high, and 40 mm between the centres.
   expect(light.x).toBeCloseTo(dark.x, 1);
   expect(dark.y - light.y).toBeCloseTo((40 * 72) / 25.4, 1);
+
+  // The canvas (docs/specs/canvas.md) is turned too, then 40 mm high.
+  const [upper, lower] = [square(canvas, 0.25), square(canvas, 0.75)];
+  expect([upper.grey, lower.grey]).toEqual([20, 220]);
+  expect(upper.y - lower.y).toBeCloseTo((20 * 72) / 25.4, 1);
 
   // Typst does not turn an image inside an SVG, with or without the metadata.
   const [left, right] = [square(embedded, 0.25), square(embedded, 0.75)];

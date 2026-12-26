@@ -69,6 +69,31 @@
  * `src/ir/student.ts`) and the student schema makes the inversion test name the student IR in both languages (2 failed,
  * 20 passed). Through the projection alone, the closed schema stops the build. Dropping them from the full IR instead
  * (`meta` in `src/ir/build.ts`) fails the positive control of the same test in both languages (2 failed, 20 passed).
+ *
+ * Mutation probe (docs/specs/tables.md): adding the answer of a work table's text gap after the gap in the student form
+ * (`workField` in `src/ir/student.ts`) keeps every gap and leaks QXGAPWORKCELL and QXGAPWORKTEXT into the student IR and
+ * the text layer of write and compact: both rows and the student IR test fail (3 failed, 19 passed).
+ *
+ * Mutation probe (docs/specs/canvas.md): drawing the solution's plot in the canvas of the same part in the student form
+ * (`part` in `src/ir/student.ts`) passes the closed schema and leaks its labels, its number and its alt text into the
+ * student IR and write: the write row, the student IR test and the canvas test fail (3 failed, 20 passed). compact, which
+ * prints no canvas, passes.
+ *
+ * Mutation probes (docs/specs/matching.md): passing `match` through the projection (`workField` in `src/ir/student.ts`)
+ * and the student schema, and printing the candidates in the order of the author's pairs (`candidateOrder` in
+ * `src/ir/matching.ts`), each make both matching tests fail, the first naming the student IR, write and compact (2 failed,
+ * 22 passed).
+ *
+ * Mutation probes (docs/specs/wordbank.md), run on the three word bank tests, each naming the student IR, write and
+ * compact: adding the text gaps' answers to the bank in the student form (`studentIr` in `src/ir/student.ts`) fails the
+ * test with other answers and the positive control (2 failed, 1 passed); printing the entries in the author's order
+ * (`wordbank` in `src/ir/build.ts`) fails the test with another listing (1 failed, 2 passed), and so does leaving only
+ * entries that read the same in that order (1 failed, 2 passed).
+ *
+ * Mutation probe (docs/specs/listings.md): printing the code of the solution's listing in place of the worksheet's in the
+ * student form (`studentIr` in `src/ir/student.ts`) passes the closed schema and leaks QXSOLPROGRAM into the student IR
+ * and the text layer of write and compact: both rows, the student IR test and the listing's positive control fail (4
+ * failed, 25 passed).
  */
 import {
   cpSync,
@@ -107,6 +132,9 @@ const sentinels = {
     "QXSOLPLOTLINE",
     "QXSOLPLOTPOINT",
     "QXSOLPLOTALT",
+    "QXSOLWORKTABLE",
+    "QXSOLPROGRAM",
+    "QXSOLCODECAPTION",
     // A number at the solution plot's axis.
     "864.212",
   ],
@@ -129,6 +157,10 @@ const sentinels = {
     "QXGAPCAPTION",
     "QXGAPSIDE",
     "QXGAPFIGROW",
+    "QXGAPWORKCELL",
+    "QXGAPWORKTEXT",
+    "QXGAPWORKMATH",
+    "QXGAPLISTING",
   ],
 };
 type Kind = keyof typeof sentinels;
@@ -210,7 +242,10 @@ it("the same searches find the sentinels where they belong", async () => {
   );
 
   const shownGaps = sentinels.gaps.filter((text) => text !== "QXGAPLABEL");
-  const mathGaps = ["QXGAPMATH", "QXGAPWIDE", "QXGAPDISPLAY", "QXGAPCELLMATH"];
+  const mathGaps = [
+    ...["QXGAPMATH", "QXGAPWIDE", "QXGAPDISPLAY", "QXGAPCELLMATH"],
+    "QXGAPWORKMATH",
+  ];
   expect(await occurrences(pdfOf("solution"), sentinels.gaps)).toEqual(
     expect.arrayContaining([
       ...shownGaps.map((text) => `${text} in the text layer`),
@@ -221,6 +256,37 @@ it("the same searches find the sentinels where they belong", async () => {
     expect.arrayContaining(
       sentinels.gaps.map((text) => `${text} in the text layer`),
     ),
+  );
+});
+
+// docs/specs/canvas.md: a canvas with its label and alt text is printed in write and in no other variant.
+it("write alone holds the canvases", async () => {
+  const words = ["QZCANVASLABEL", "QZCANVASPLOT", "QZCANVASIMAGE"];
+  const found = await Promise.all(
+    variants.map((variant) => occurrences(pdfOf(variant), words)),
+  );
+  expect(
+    Object.fromEntries(variants.map((name, at) => [name, found[at]])),
+  ).toEqual({
+    write: [
+      "QZCANVASLABEL in the text layer",
+      "QZCANVASPLOT in the bytes as ASCII",
+      "QZCANVASIMAGE in the bytes as ASCII",
+    ],
+    compact: [],
+    solution: [],
+    key: [],
+  });
+});
+
+// docs/specs/listings.md: the worksheet's own listing is no answer; every variant but the key prints it.
+it("every variant but the key holds the worksheet's code listing", async () => {
+  const found = await Promise.all(
+    variants.map((variant) => occurrences(pdfOf(variant), ["QZLISTING"])),
+  );
+  const shown = ["QZLISTING in the text layer"];
+  expect(found).toEqual(
+    variants.map((variant) => (variant === "key" ? [] : shown)),
   );
 });
 
@@ -378,6 +444,207 @@ items:
         (word) => Number(((x(word) - x("SIX")) / quarter).toFixed(2)),
       ),
     ).toEqual([0, 0, 1, 1, 2, 3, 0, 2]);
+  });
+});
+
+/**
+ * docs/specs/matching.md: which candidate belongs to which prompt reaches no student variant. The document is built twice
+ * with the same stamp, the second time with every prompt given another of the same candidates: the student IR and the
+ * PDFs of write and compact must not change by a byte, so neither the order nor a width, an alt text or the metadata
+ * tells anything. The solution and the key are the positive control. Their letters are derived from the candidates as
+ * write prints them, not from the code that sorts them.
+ */
+describe("pairs to match", () => {
+  const prompts = ["QXONE", "QXTWO", "QXTHREE", "QXFOUR"];
+  const candidates = ["QXRED", "QXBLUE with a long text", "QXGREEN", "$QXG$"];
+  const content = mkdtempSync(path.join(tmpdir(), "sheetsmith-matching-"));
+  /** The candidate of the prompt at `index` when every prompt has moved on by `shift`. */
+  const partner = (index: number, shift: number) =>
+    candidates[(index + shift) % candidates.length] ?? "";
+  const built = async (shift: number) => {
+    const root = path.join(content, String(shift));
+    const folder = path.join(root, "documents", "physics", "pairs");
+    mkdirSync(folder, { recursive: true });
+    cpSync(
+      path.join(toolDir, "fixtures/content/sheetsmith.config.yaml"),
+      path.join(root, "sheetsmith.config.yaml"),
+    );
+    const pairs = prompts.map(
+      (prompt, index) => `[${prompt}, ${partner(index, shift)}]`,
+    );
+    writeFileSync(
+      path.join(folder, "document.yaml"),
+      `schema: 1
+kind: worksheet
+title: Pairs
+subject: physics
+level: { from: 9 }
+topic: Pairs
+items:
+- part:
+    id: pairs
+    prompt: Match them.
+    work: { matching: [${pairs.join(", ")}], label: Pairs }
+`,
+    );
+    const { diagnostics, outputs } = await buildContent({
+      cwd: root,
+      variants,
+      png: false,
+    });
+    expect(diagnostics).toEqual([]);
+    const pdf = (variant: Variant) =>
+      outputs.find((output) => output.variant === variant)?.pdf ?? "";
+    return { root, pdf };
+  };
+  let original: Awaited<ReturnType<typeof built>>;
+  let moved: Awaited<ReturnType<typeof built>>;
+  beforeAll(async () => {
+    vi.stubEnv("SHEETSMITH_REVISION", "1a2b3c4");
+    vi.stubEnv("SHEETSMITH_DATE", "2026-01-31");
+    original = await built(0);
+    moved = await built(1);
+  });
+  afterAll(() => {
+    vi.unstubAllEnvs();
+    rmSync(content, { recursive: true, force: true });
+  });
+
+  it("other associations change no file a student gets", () => {
+    const files = ({ root, pdf }: typeof original) => ({
+      ir: path.join(root, "build/pairs/ir.student.json"),
+      write: pdf("write"),
+      compact: pdf("compact"),
+    });
+    const [before, after] = [files(original), files(moved)];
+    expect(
+      (["ir", "write", "compact"] as const).filter(
+        (name) => !readFileSync(after[name]).equals(readFileSync(before[name])),
+      ),
+    ).toEqual([]);
+  });
+
+  it("the solution fills in the letters of the author's pairs, the key lists them", async () => {
+    // In reading order: each prompt with its number and its box, then each candidate with its letter.
+    const fieldOf = async ({ pdf }: typeof original, variant: Variant) =>
+      (await taggedPages(pdf(variant)))
+        .join(" ")
+        .replace(/\s+/g, " ")
+        .replace(/^.*Match them\. Pairs /, "")
+        .trim();
+    const student = await fieldOf(original, "write");
+    expect(student).toMatch(
+      /^1 \[Empty box\] QXONE 2 \[Empty box\] QXTWO 3 \[Empty box\] QXTHREE 4 \[Empty box\] QXFOUR A .+ B .+ C .+ D .+$/,
+    );
+    expect(await fieldOf(original, "compact")).toBe(student);
+    const printed = [...student.matchAll(/ ([A-D]) \[?(QX[A-Z]+)/g)];
+    expect(printed).toHaveLength(4);
+    for (const [shift, sheet] of [original, moved].entries()) {
+      const letters = prompts.map((_, index) => {
+        const word = /QX[A-Z]+/.exec(partner(index, shift))?.[0];
+        return printed.find((entry) => entry[2] === word)?.[1] ?? "none";
+      });
+      const boxes = [...letters];
+      expect(await fieldOf(sheet, "solution")).toBe(
+        student.replace(/\[Empty box\]/g, () => boxes.shift() ?? ""),
+      );
+      const key = (await pdfText(sheet.pdf("key"))).replace(/\s+/g, " ");
+      expect(key).toContain(
+        `a) ${letters.map((letter, index) => `${index + 1}: ${letter}`).join(", ")}`,
+      );
+    }
+  });
+});
+
+/**
+ * docs/specs/wordbank.md: neither the gaps' answers nor the order the author lists the words in reaches a student variant
+ * through the word bank. As above, every build has the same stamp, and the files students get must not change by a byte
+ * when only the answers do, or only the listing. The solution and the key are the positive control.
+ */
+describe("a word bank", () => {
+  // The first two read the same and differ only in print, so their order must not fall back on the author's.
+  const listed = [
+    ...["QXRED", "'*QXRED*'", "QXBLUE"],
+    ...["QXGREEN and more", "$QXG$", "QXPINK"],
+  ];
+  const sheets = {
+    original: { words: listed, answers: ["QXRED", "QXBLUE", "QXONE"] },
+    // The last word is in no bank: a bank that collected the answers would print it.
+    answers: { words: listed, answers: ["QXPINK", "QXRED", "QXTWO"] },
+    listing: {
+      words: listed.toReversed(),
+      answers: ["QXRED", "QXBLUE", "QXONE"],
+    },
+  };
+  const content = mkdtempSync(path.join(tmpdir(), "sheetsmith-wordbank-"));
+  const file = (name: keyof typeof sheets, output: string) =>
+    path.join(content, name, "build/bank", output);
+  beforeAll(async () => {
+    vi.stubEnv("SHEETSMITH_REVISION", "1a2b3c4");
+    vi.stubEnv("SHEETSMITH_DATE", "2026-01-31");
+    for (const [name, { words, answers }] of Object.entries(sheets)) {
+      const folder = path.join(content, name, "documents/physics/bank");
+      mkdirSync(folder, { recursive: true });
+      cpSync(
+        path.join(toolDir, "fixtures/content/sheetsmith.config.yaml"),
+        path.join(content, name, "sheetsmith.config.yaml"),
+      );
+      const [first = "", second = "", third = ""] = answers;
+      writeFileSync(
+        path.join(folder, "document.yaml"),
+        String.raw`schema: 1
+kind: worksheet
+title: Bank
+subject: physics
+level: { from: 9 }
+topic: Bank
+items:
+- wordbank: { words: [${words.join(", ")}] }
+- part:
+    id: gaps
+    prompt: 'First {{${first}}}, then {{${second}}} and $x = \gap{${third}}$.'
+`,
+      );
+      const { diagnostics } = await buildContent({
+        cwd: path.join(content, name),
+        variants,
+        png: false,
+      });
+      expect(diagnostics).toEqual([]);
+    }
+  });
+  afterAll(() => {
+    vi.unstubAllEnvs();
+    rmSync(content, { recursive: true, force: true });
+  });
+
+  it.each(["answers", "listing"] as const)(
+    "other %s change no file a student gets",
+    (name) => {
+      expect(
+        ["ir.student.json", "bank.pdf", "bank-compact.pdf"].filter(
+          (output) =>
+            !readFileSync(file(name, output)).equals(
+              readFileSync(file("original", output)),
+            ),
+        ),
+      ).toEqual([]);
+    },
+  );
+
+  it("the solution shows the same bank and the answers, the key only the answers", async () => {
+    const textOf = async (output: string) =>
+      (await pdfText(file("answers", output))).replace(/\s+/g, " ");
+    const bank = /Word bank .*(?= a\) )/.exec(await textOf("bank.pdf"))?.[0];
+    for (const word of listed) {
+      expect(bank).toContain(/QX[A-Z]{2,}/.exec(word)?.[0] ?? "");
+    }
+    const solution = await textOf("bank-solution.pdf");
+    expect(solution).toContain(bank);
+    expect(solution).toContain("First QXPINK, then QXRED and");
+    const key = await textOf("bank-key.pdf");
+    expect(key).toContain("a) QXPINK; QXRED; ");
+    expect(key).not.toContain("Word bank");
   });
 });
 

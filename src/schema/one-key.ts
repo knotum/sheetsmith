@@ -35,6 +35,21 @@ export const laterKeys = new WeakMap<
   Readonly<Record<string, LaterKey>>
 >();
 
+/** The object schemas that refuse some keys for a reason, with the hint for each (`refuseKeys`). */
+export const refusedKeys = new WeakMap<
+  z.ZodType,
+  Readonly<Record<string, string>>
+>();
+
+/** `schema`, whose unknown keys `reasons` get a hint of their own: why there is no such key, and what to write. */
+export function refuseKeys<Schema extends z.ZodType>(
+  schema: Schema,
+  reasons: Readonly<Record<string, string>>,
+): Schema {
+  refusedKeys.set(schema, reasons);
+  return schema;
+}
+
 /** The options that only one type takes, by its key. */
 type OwnOptions = Readonly<Record<string, z.ZodRawShape>>;
 /** No type has options of its own: no type key is empty. */

@@ -6,7 +6,7 @@ node_modules/
 build/
 /fixtures/content/handout/
 dist/
-coverage/
+/coverage/
 
 # the pinned Typst download (sheetsmith setup)
 .cache/

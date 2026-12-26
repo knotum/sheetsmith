@@ -47,8 +47,9 @@
 
 /// An unbreakable unit with its markers. `key` names it for the CLI: `(part: id, field: n)` for a part's units, the
 /// part's prompt with its first field being field 0 in write and `(part: id, field: n, prompt: true)` in compact and
-/// solution, where n is the field to tick right after it; `(block: at)` for a note, a figure, a figure row and a side block,
-/// and `(block: at, row: n)` for the cells of a table's printed row n (from 0, the head row first unless transposed),
+/// solution, where n is the field to tick right after it; `(block: at)` for a note, a figure, a figure row, a side block,
+/// a word bank and a code listing, and `(block: at, row: n)` for the cells of a table's printed row n (from 0, the head row first unless transposed),
+/// or `(part: id, field: n, row: n)` for those of a part's table to fill in, inside the field's unit,
 /// where `at` is the block's place in the IR: `(problem index, item index)`, with the block's index in its part's
 /// solution after them for a solution block, and for a part beside a side block's figure the part's index among the
 /// block's items before that (src/ir/paths.ts, `blockAt`). A table's head is laid out again on every page, so a key
@@ -103,9 +104,9 @@
   }
 } else { value }
 
-/// For a text `root` in a column of a side block (`placed`; nothing elsewhere), a marker with its place when a piece of
-/// `body`, the root or a block of it as it is drawn, is wider than the room it has here (`too-wide`): Typst would set it
-/// over the next column without a warning. It goes in the same column as the text, before the text's block, but after a
+/// For a text `root` in a column of a side block or an entry of a word bank (`placed`; nothing elsewhere), a marker with
+/// its place when a piece of `body`, the root or a block of it as it is drawn, is wider than the room it has here
+/// (`too-wide`): Typst would set it over the next column without a warning. It goes in the same column as the text, before the text's block, but after a
 /// list: Typst sets a list closer to a paragraph right before it, and even an empty `place` between the two ends that
 /// (verified with Typst 0.15.1). Between other blocks it moves nothing. `beside` is what takes room beside `body` (a
 /// list's markers); `within` names the block of a text: its index among the text's blocks and, in a list, the item's
@@ -126,8 +127,9 @@
 #let grid-marker(key, edge) = [#metadata((..key, edge: edge))<sheetsmith-grid>]
 
 /// Something in the work field `key` that never breaks and is larger than its room, as a marker for the CLI
-/// (layout/oversize at the field); nothing when it fits. `what` names it: "starter" or "entry" (an option or a
-/// statement), with `nth`, the starter's line or the entry from 1, "x", "y" or "grid"; `side` is the dimension compared.
+/// (layout/oversize at the field, or at the text to match); nothing when it fits. `what` names it: "starter", "entry" (an
+/// option or a statement), "prompt" or "candidate" (to match), with `nth`, the starter's line or the entry from 1, "x",
+/// "y", "grid", or "image" or "plot" (of a canvas); `side` is the dimension compared.
 #let misfit-marker(key, what, needed, room, side: "width", nth: none) = if needed > room + width-tolerance {
   let at = if nth != none { (nth: nth) }
   place(top + left, [
@@ -136,7 +138,8 @@
 }
 
 /// Something in a plot (plot.typ) larger than its room, as a marker for the CLI (layout/oversize at the plot). `at` names
-/// the figure: `(block: at)`, with `within`, its index in a figure row or "figure" in a side block. `what` is "cell",
+/// the figure: `(block: at)`, with `within`, its index in a figure row or "figure" in a side block, or for the canvas of
+/// a part's work `(part: id, field: n)`. `what` is "cell",
 /// "x-numbers", "y-numbers", "x", "y" (an axis's label), or "point" or "line" with `nth`, whose label it is; "line-place"
 /// is the label of a line that finds no place `needed` away from every other line.
 #let plot-misfit(at, what, needed, room, side: "width", nth: none) = place(top + left, {
@@ -157,12 +160,14 @@
 /// a weak page break at the end it stays on the page before, so it adds no page (both verified with Typst 0.15.1).
 #let end-marker = [#metadata(none)<sheetsmith-end>]
 
-/// What `typst eval` hands the CLI after layout: the page count, the text area's edges, every unit marker with its page
-/// and its distance from the left and the top of the page, every gap marker (gaps.typ: the top left and bottom right
-/// corner of each blank and slot, in document order), every piece marker, every column marker and every grid marker with
+/// What `typst eval` hands the CLI after layout: the page count, how far down its last page the sheet ends (at the foot
+/// after a page break or a `fill` field), the text area's edges, every unit marker with its page and its distance from
+/// the left and the top of the page, every gap marker (gaps.typ: the top left and bottom right corner of each blank and
+/// slot, in document order), every piece marker (also listing.typ's), every column marker and every grid marker with
 /// its page and position, and every misfit marker of a work field and of a plot, in points.
 #let layout-report() = (
   pages: query(<sheetsmith-end>).first().location().page(),
+  end: query(<sheetsmith-end>).first().location().position().y / 1pt,
   area: query(<sheetsmith-area>).first().value,
   units: query(<sheetsmith-unit>).map(marker => (
     ..marker.value,

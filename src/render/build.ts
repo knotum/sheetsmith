@@ -18,7 +18,8 @@
  * before anything is rendered. A variant whose render failed leaves no PDF behind, and a document that is not rendered
  * at all (a check error, a broken theme, a missing font) keeps no staged file, PDF, PNG or page report of an
  * earlier build. The page report, `build/<slug>/pages.json`, lists every variant this build laid out, also one that
- * failed. `BuildReport.documents` covers every requested variant, from this build's own results and never from the
+ * failed. With `png`, a variant that failed only for its page count leaves two pages for review apart from the output,
+ * in `build/<slug>/overflow/<variant>/` (`pages.ts`). `BuildReport.documents` covers every requested variant, from this build's own results and never from the
  * files in `build/`.
  */
 import { readdirSync, rmSync } from "node:fs";
@@ -57,6 +58,11 @@ import { fontCheck } from "./fonts.ts";
 import { mathPackageDiagnostic } from "./math.ts";
 import {
   budgetDiagnostics,
+  fitAdvice,
+  fitOf,
+  measuringBottom,
+  prepareOverflow,
+  removeOverflow,
   removePageReport,
   variantPages,
   writePageReport,
@@ -104,6 +110,11 @@ export interface VariantResult {
   readonly max?: number | undefined;
   /** Its files, when this build wrote all of them. */
   readonly output?: BuildOutput | undefined;
+  /**
+   * PNGs of the last allowed and the first page over budget, when `png` was asked for and the page count is all that
+   * failed. For review only: never output, so never in `outputs`.
+   */
+  readonly overflow?: readonly string[] | undefined;
 }
 
 /** A selected document with every requested variant, rendered or not. */
@@ -173,6 +184,7 @@ export async function buildContent(
           pages: result?.pages,
           max: report.budgets.get(entry.slug)?.[variant],
           output: result?.output,
+          overflow: result?.overflow,
         };
       }),
     }));
@@ -276,6 +288,7 @@ async function renderDocument(
   options: RenderOptions,
 ): Promise<RenderedVariant[]> {
   removePageReport(root, ir.slug);
+  removeOverflow(root, ir.slug);
   const staged = stageDocument(root, ir, theme);
   const dir = buildDir(root, ir.slug);
   // Exactly the flags of the render pipeline, step 3: root, packages, the theme chain's fonts only, the stamp's
@@ -316,6 +329,7 @@ async function renderDocument(
       const removeOutput = () => {
         for (const png of pngsNow()) rmSync(png);
         rmSync(pdf, { force: true });
+        removeOverflow(root, ir.slug, variant);
       };
       removeOutput();
 
@@ -327,16 +341,35 @@ async function renderDocument(
         `mode=${variant}`,
       ];
       const run = { what: `${ir.slug}, ${variant}`, theme };
+      const compilePngs = async (pattern: string, ...pages: string[]) =>
+        typstDiagnostics(
+          await runTypst([
+            "compile",
+            ...args,
+            "--format",
+            "png",
+            "--ppi",
+            PNG_PPI,
+            ...pages,
+            staged.entry,
+            pattern,
+          ]),
+          run,
+        );
       let counted: VariantPages | undefined;
+      let overBudget: Diagnostic[] = [];
       try {
         // Lay out and check first; compile only what passed.
-        const laidOut = await runTypst([
-          "eval",
-          ...args,
-          "--in",
-          staged.entry,
-          LAYOUT_EXPRESSION,
-        ]);
+        const layOut = (...inputs: string[]) =>
+          runTypst([
+            "eval",
+            ...args,
+            ...inputs,
+            "--in",
+            staged.entry,
+            LAYOUT_EXPRESSION,
+          ]);
+        const laidOut = await layOut();
         const found = typstDiagnostics(laidOut, run);
         const layout =
           found.length === 0 ? parseLayoutReport(laidOut.stdout) : undefined;
@@ -351,9 +384,60 @@ async function renderDocument(
             ...widePieceDiagnostics(layout, ir, variant, locate, gaps),
             ...misfitDiagnostics(layout, ir, variant, locate),
             ...plotDiagnostics(layout, ir, variant, locate),
-            ...budgetDiagnostics(counted, variant, paper, locate),
           );
+          overBudget = budgetDiagnostics(counted, variant, paper, locate);
         }
+        const max = counted?.max;
+        let advice: string | undefined;
+        if (
+          layout !== undefined &&
+          counted !== undefined &&
+          found.length === 0 &&
+          overBudget.length > 0 &&
+          max === 1
+        ) {
+          // Only with one page is the overhang the height to lose: more pages leave space where a block did not fit.
+          const bottom = `bottom=${measuringBottom(layout)}`;
+          const measured = await layOut("--input", bottom);
+          const failed = typstDiagnostics(measured, run);
+          found.push(...failed);
+          const fit =
+            failed.length === 0
+              ? fitOf(layout, parseLayoutReport(measured.stdout))
+              : undefined;
+          if (fit !== undefined) {
+            const { locate, paper } = options;
+            advice = fitAdvice(fit, variant, theme.tokens.field);
+            overBudget = budgetDiagnostics(
+              counted,
+              variant,
+              paper,
+              locate,
+              advice,
+            );
+          }
+        }
+        if (
+          found.length === 0 &&
+          overBudget.length > 0 &&
+          options.png &&
+          max !== undefined
+        ) {
+          // The page count is all that failed: show where the limit falls, with the arguments of any other render.
+          const overflow = prepareOverflow(root, ir.slug, variant, max, advice);
+          const { hint, pngs, pattern, pages } = overflow;
+          const failed = await compilePngs(pattern, "--pages", pages);
+          if (failed.length === 0) {
+            return {
+              variant,
+              ...counted,
+              overflow: pngs,
+              diagnostics: overBudget.map((over) => ({ ...over, hint })),
+            };
+          }
+          found.push(...failed);
+        }
+        found.push(...overBudget);
         if (found.length === 0) {
           found.push(
             ...typstDiagnostics(
@@ -372,19 +456,7 @@ async function renderDocument(
         }
         if (found.length === 0 && options.png) {
           found.push(
-            ...typstDiagnostics(
-              await runTypst([
-                "compile",
-                ...args,
-                "--format",
-                "png",
-                "--ppi",
-                PNG_PPI,
-                staged.entry,
-                path.join(dir, `${name}-{0p}.png`),
-              ]),
-              run,
-            ),
+            ...(await compilePngs(path.join(dir, `${name}-{0p}.png`))),
           );
         }
         if (found.length > 0 || layout === undefined) {
@@ -396,7 +468,8 @@ async function renderDocument(
       } catch (error) {
         if (!(error instanceof SheetsmithError)) throw error;
         removeOutput();
-        return { variant, ...counted, diagnostics: [], stopped: error };
+        // Non-empty only when Typst died while it measured the overhang or drew the overflow pages.
+        return { variant, ...counted, diagnostics: overBudget, stopped: error };
       }
     }),
   );

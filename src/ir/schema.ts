@@ -13,7 +13,7 @@
  * Two forms share this schema (E-07, _Rules of the arc_): the **full** IR that the normaliser writes, which the
  * `solution` and `key` variants receive, and the **student** form that `write` and `compact` receive
  * (`src/ir/student.ts`). The student form has no `solution`, `result`, `answer`, `hints` or `mistakes` in a part, no
- * `correct` in an option or a statement, no answer or owner in a gap, and of a formula with gaps only `tex_blank` and the gaps' widths: its objects are closed
+ * `correct` in an option or a statement, no `match` in a prompt to match (docs/specs/matching.md), no answer or owner in a gap, and of a formula with gaps only `tex_blank` and the gaps' widths: its objects are closed
  * and its math nodes refuse `\gap` and `\gapanswer`, so such a key or formula fails the schema rather than reaching
  * Typst. `form` says which one a file holds, and the renderer refuses a full IR for a student variant.
  *
@@ -26,17 +26,22 @@
  * so every variant prints the same numbers. Tables (slice B4) have their own counter. A table or note in a
  * solution has neither id nor number. A figure row and a side block (slice B5) hold figures of the same shape as a
  * figure item, each with its number; a side block's `items` are text, headings and parts, and its `ratio` and
- * `position` are written out. A figure drawn from numbers (docs/specs/plots.md) is a `plot` wherever a figure stands.
+ * `position` are written out. A figure drawn from numbers (docs/specs/plots.md) is a `plot` wherever a figure stands,
+ * also in the canvas of a part's work (docs/specs/canvas.md).
  * A table's cells are inline roots like any inline field, so a gap in a cell is
- * an ordinary gap node, which the student form strips of its answer like every other. Not a stable public interface
+ * an ordinary gap node, which the student form strips of its answer like every other; a cell written as `''` is a
+ * `blank`. The table of a part's work (docs/specs/tables.md) has the same cells, or as `rows` the number of its empty ones. Not a stable public interface
  * before the web phase.
  */
 import { z } from "zod";
 
-import { answer, figureShape, side } from "../schema/items.ts";
+import { canvasHeight } from "../schema/canvas.ts";
+import { figureShape } from "../schema/figure.ts";
+import { answer, side } from "../schema/items.ts";
+import { listingShape, MAX_LISTING_LINES } from "../schema/listing.ts";
 import { PLOT_LABELS } from "../schema/plot.ts";
 import { noteKind } from "../schema/note.ts";
-import { columnAligns, tableShape } from "../schema/table.ts";
+import { columnAligns, openRows, tableShape } from "../schema/table.ts";
 import { documentFields } from "../schema/document.ts";
 import {
   AXIS_LABELS,
@@ -48,6 +53,8 @@ import {
   graphHeight,
   graphOrigin,
   lineCount,
+  MAX_PAIRS,
+  MIN_PAIRS,
   squaresHeight,
 } from "../schema/fields.ts";
 import { languageTag, variant } from "../schema/shared.ts";
@@ -66,6 +73,25 @@ export const ANSWER_KEYS = [
   "mistakes",
 ] as const;
 
+/** A table cell written as `''` (docs/specs/tables.md): it stays empty in every variant. */
+const blank = z
+  .strictObject({ type: z.literal("blank") })
+  .meta({ id: "blank" })
+  .describe("A cell that stays empty in every variant.");
+
+/** The letters of a matching field's candidates, in printed order. */
+export const CANDIDATE_LABELS = [
+  "A",
+  "B",
+  "C",
+  "D",
+  "E",
+  "F",
+  "G",
+  "H",
+] as const;
+const candidateLabel = z.enum(CANDIDATE_LABELS);
+
 /** The printed form of a target, as `src/ir/references.ts` composes it; `what` says what it is. */
 const printed = (what: string) =>
   z
@@ -78,12 +104,14 @@ const printed = (what: string) =>
 /**
  * The schemas both forms build alike from their text roots. `prefix` keeps the ids of the two forms' definitions
  * apart in the generated JSON Schema, as for the text nodes; `entryAnswer` is what an option or a statement holds
- * besides its text: its answer in the full form, nothing in the student form.
+ * besides its text, and `promptAnswer` what a prompt to match does: its answer in the full form, nothing in the
+ * student form.
  */
 function blocksOf<
   Text extends z.ZodType,
   Inline extends z.ZodType,
   Answer extends z.ZodRawShape,
+  Match extends z.ZodRawShape,
 >(
   {
     textRoot,
@@ -93,54 +121,30 @@ function blocksOf<
     inlineRoot: Inline;
   },
   prefix: string,
-  entryAnswer: Answer,
+  { entryAnswer, promptAnswer }: { entryAnswer: Answer; promptAnswer: Match },
 ) {
   const label = inlineRoot.optional().describe(FIELD_LABEL);
   /** An option or a statement: its text and, in the full form, its answer. */
   const entry = z.strictObject({ text: inlineRoot, ...entryAnswer });
 
-  const workField = z.discriminatedUnion("type", [
-    z.strictObject({ type: z.literal("lines"), lines: lineCount, label }),
-    z.strictObject({ type: z.literal("box"), box: boxHeight, label }),
-    z.strictObject({ type: z.literal("dots"), dots: dotsHeight, label }),
-    z.strictObject({
-      type: z.literal("squares"),
-      squares: squaresHeight,
-      label,
-    }),
-    z.strictObject({
-      type: z.literal("graph"),
-      graph: graphHeight,
-      x: inlineRoot.optional().describe(AXIS_LABELS.x),
-      y: inlineRoot.optional().describe(AXIS_LABELS.y),
-      ruling: z.literal("squares"),
-      origin: graphOrigin,
-      ticks: z.boolean(),
-      label,
-    }),
-    z.strictObject({
-      type: z.literal("code"),
-      code: codeRows,
-      language: plain.optional().describe("Kept for other tools, not printed."),
-      starter: z
-        .array(z.string())
-        .min(1)
-        .optional()
-        .describe("The printed code, one entry per row from row 1."),
-      label,
-    }),
-    z.strictObject({
-      type: z.literal("choices"),
-      choices: z.array(entry).min(2).max(8),
-      columns: choiceColumns,
-      label,
-    }),
-    z.strictObject({
-      type: z.literal("truefalse"),
-      truefalse: z.array(entry).min(1),
-      label,
-    }),
-  ]);
+  /**
+   * A table as the renderer reads it: every head entry and cell parsed, `align` given for every head entry. `widths`
+   * stays absent where the author left it out: every column is then as wide as its widest cell, or in the table of
+   * a part's work as the others.
+   */
+  const tableKeys = {
+    type: z.literal("table"),
+    head: z.array(inlineRoot).min(1),
+    align: z
+      .array(z.enum(columnAligns))
+      .min(1)
+      .describe("Per head entry; left where the author gave none."),
+    widths: tableShape.widths,
+    transpose: tableShape.transpose,
+  };
+  const tableRows = z
+    .array(z.array(z.union([inlineRoot, blank])).min(1))
+    .min(1);
 
   /** A figure as the renderer reads it; `src` is relative to the content root (to the file's folder for a lone file). */
   const figureFields = {
@@ -207,6 +211,89 @@ function blocksOf<
     ),
   };
 
+  /** What a canvas shows (docs/specs/canvas.md): an image or a plot with the keys of a figure, but no caption. */
+  const canvas = z.discriminatedUnion("type", [
+    z
+      .strictObject({ ...figureFields, height: canvasHeight })
+      .omit({ caption: true, width: true }),
+    z.strictObject(plotFields).omit({ caption: true }),
+  ]);
+
+  const workField = z.discriminatedUnion("type", [
+    z.strictObject({ type: z.literal("lines"), lines: lineCount, label }),
+    z.strictObject({ type: z.literal("box"), box: boxHeight, label }),
+    z.strictObject({ type: z.literal("dots"), dots: dotsHeight, label }),
+    z.strictObject({
+      type: z.literal("squares"),
+      squares: squaresHeight,
+      label,
+    }),
+    z.strictObject({
+      type: z.literal("graph"),
+      graph: graphHeight,
+      x: inlineRoot.optional().describe(AXIS_LABELS.x),
+      y: inlineRoot.optional().describe(AXIS_LABELS.y),
+      ruling: z.literal("squares"),
+      origin: graphOrigin,
+      ticks: z.boolean(),
+      label,
+    }),
+    z.strictObject({ type: z.literal("canvas"), canvas, label }),
+    z.strictObject({
+      type: z.literal("code"),
+      code: codeRows,
+      language: plain.optional().describe("Kept for other tools, not printed."),
+      starter: z
+        .array(z.string())
+        .min(1)
+        .optional()
+        .describe("The printed code, one entry per row from row 1."),
+      label,
+    }),
+    z.strictObject({
+      ...tableKeys,
+      rows: z
+        .union([openRows, tableRows])
+        .describe(
+          "The rows of a table to fill in: their cells, or how many empty ones an open table has.",
+        ),
+      label,
+    }),
+    z.strictObject({
+      type: z.literal("choices"),
+      choices: z.array(entry).min(2).max(8),
+      columns: choiceColumns,
+      label,
+    }),
+    z.strictObject({
+      type: z.literal("truefalse"),
+      truefalse: z.array(entry).min(1),
+      label,
+    }),
+    z.strictObject({
+      type: z.literal("matching"),
+      prompts: z
+        .array(
+          z.strictObject({
+            number: z.int().min(1).max(MAX_PAIRS),
+            text: inlineRoot,
+            ...promptAnswer,
+          }),
+        )
+        .min(MIN_PAIRS)
+        .max(MAX_PAIRS)
+        .describe("The numbered prompts, in the author's order."),
+      candidates: z
+        .array(z.strictObject({ label: candidateLabel, text: inlineRoot }))
+        .min(MIN_PAIRS)
+        .max(MAX_PAIRS)
+        .describe(
+          "The lettered candidates as printed: in an order that follows from their texts and the seed alone.",
+        ),
+      label,
+    }),
+  ]);
+
   /** What a numbered figure of either kind has: an item, or one of a row or a side block. */
   const numbered = {
     id: id.optional(),
@@ -230,21 +317,10 @@ function blocksOf<
     z.strictObject({ label: inlineRoot, value: inlineRoot }),
   );
 
-  /**
-   * A table as the renderer reads it: every head entry and cell parsed, `align` given for every head entry. `widths`
-   * stays absent where the author left it out: every column is then as wide as its widest cell.
-   */
   const tableFields = {
-    type: z.literal("table"),
-    head: z.array(inlineRoot).min(1),
-    rows: z.array(z.array(inlineRoot).min(1)).min(1),
+    ...tableKeys,
+    rows: tableRows,
     caption: inlineRoot.optional(),
-    align: z
-      .array(z.enum(columnAligns))
-      .min(1)
-      .describe("Per head entry; left where the author gave none."),
-    widths: tableShape.widths,
-    transpose: tableShape.transpose,
   };
 
   /** A note as the renderer reads it. */
@@ -253,6 +329,19 @@ function blocksOf<
     kind: noteKind,
     title: inlineRoot.optional(),
     text: textRoot,
+  };
+
+  /** A code listing (docs/specs/listings.md): its lines are plain strings, never parsed. */
+  const listingFields = {
+    type: z.literal("code"),
+    language: listingShape.language,
+    body: z
+      .array(z.string())
+      .min(1)
+      .max(MAX_LISTING_LINES)
+      .describe("The printed code, one entry per line."),
+    caption: inlineRoot.optional().describe("The caption above the code."),
+    numbers: listingShape.numbers.unwrap(),
   };
 
   return {
@@ -302,6 +391,18 @@ function blocksOf<
     }),
     noteFields,
     noteItem: z.strictObject({ ...noteFields, id: id.optional() }),
+    listingFields,
+    listingItem: z.strictObject({ ...listingFields, id: id.optional() }),
+    /** A word bank (docs/specs/wordbank.md): it holds no answer, so both forms are alike. */
+    wordbankItem: z.strictObject({
+      type: z.literal("wordbank"),
+      words: z
+        .array(inlineRoot)
+        .min(2)
+        .describe(
+          "The entries as printed: in an order that follows from their texts alone, not the author's.",
+        ),
+    }),
     /** A side block whose parts are `part`: the form's own. */
     sideItem: <Part extends z.core.$ZodTypeDiscriminable>(part: Part) =>
       z.strictObject({
@@ -395,7 +496,7 @@ function documentOf<
       labels: z
         .record(z.string(), z.string())
         .describe(
-          "The fixed strings the document prints, by dotted locale key (page, variant.solution, note.rule, …) from locales/<lang>.yaml, and subject: the subject's name in the document's language.",
+          "The fixed strings of the document's language, by dotted locale key (page, variant.solution, note.rule, …) from locales/<lang>.yaml, and subject: the subject's name in that language. Not every string is printed: some, such as gap, are only used in alt text.",
         ),
       problems: z.array(problem).min(1),
     })
@@ -403,9 +504,16 @@ function documentOf<
 }
 
 const full = blocksOf(fullNodes, "", {
-  correct: z
-    .boolean()
-    .describe("Whether the option is correct, or the statement true."),
+  entryAnswer: {
+    correct: z
+      .boolean()
+      .describe("Whether the option is correct, or the statement true."),
+  },
+  promptAnswer: {
+    match: candidateLabel.describe(
+      "The label of the candidate that belongs to the prompt.",
+    ),
+  },
 });
 
 /** A block of a worked solution: never numbered, never referenced. */
@@ -417,6 +525,7 @@ const solutionItem = z.discriminatedUnion("type", [
   full.solutionFiguresItem,
   z.strictObject(full.tableFields),
   z.strictObject(full.noteFields),
+  z.strictObject(full.listingFields),
 ]);
 
 /** A part: an item, or one beside a side block's figure. */
@@ -450,11 +559,16 @@ export const irSchema = documentOf(
     full.sideItem(part),
     full.tableItem,
     full.noteItem,
+    full.wordbankItem,
+    full.listingItem,
   ]),
   "The intermediate representation of a Sheetsmith document, with every answer (form full): the normaliser's output, and the input of the solution and key variants.",
 );
 
-const student = blocksOf(studentNodes, "student_", {});
+const student = blocksOf(studentNodes, "student_", {
+  entryAnswer: {},
+  promptAnswer: {},
+});
 const studentPart = z
   .strictObject(student.partFields)
   .meta({ id: "student_part" });
@@ -475,6 +589,8 @@ export const studentIrSchema = documentOf(
     student.sideItem(studentPart),
     student.tableItem,
     student.noteItem,
+    student.wordbankItem,
+    student.listingItem,
   ]),
   "The intermediate representation as the write and compact variants receive it (form student): no solution, result, answer, hints or mistakes, gaps without their answer, no \\gap in math, no params and no free meta data.",
 );
@@ -494,10 +610,16 @@ export type IrPart = Extract<IrItem, { type: "part" }>;
 export type IrSolutionItem = z.output<typeof solutionItem>;
 export type IrWorkField = IrPart["work"][number];
 export type IrTable = Extract<IrItem, { type: "table" }>;
+/** What the canvas of a part's work shows. */
+export type IrCanvas = Extract<IrWorkField, { type: "canvas" }>["canvas"];
+/** The table of a part's work. */
+export type IrWorkTable = Extract<IrWorkField, { type: "table" }>;
+export type IrCell = IrTable["rows"][number][number];
 /** A numbered figure of either kind: an image file or a plot. */
 export type IrFigure = Extract<IrItem, { type: "figure" | "plot" }>;
 export type IrPlot = Extract<IrItem, { type: "plot" }>;
 export type IrSide = Extract<IrItem, { type: "side" }>;
 export type IrSideItem = IrSide["items"][number];
 export type IrNote = Extract<IrItem, { type: "note" }>;
+export type IrWordbank = Extract<IrItem, { type: "wordbank" }>;
 export type IrMeta = Ir["meta"];

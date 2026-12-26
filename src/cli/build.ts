@@ -1,7 +1,8 @@
 /**
  * `sheetsmith build [slug] [--root <dir>] [--variant <v>]… [--paper a4|letter] [--png] [--pdf-standard ua-1|none]
  * [--format text|json]`: checks, stages and renders the content root's documents (or one) into `build/<slug>/<slug><suffix>.pdf` (spec: _CLI_).
- * Prints every written PDF and PNG relative to the working directory, a PDF with its page count, then every accepted
+ * Prints every written PDF and PNG relative to the working directory, a PDF with its page count, then with `--png` the
+ * overflow pages of each variant that failed for its page count alone, then every accepted
  * print-safety finding and every error as `sheetsmith check` does. Exit code 1 on any error. Typst holds the PDFs to PDF/UA-1 (slice B6), checked in full with veraPDF, unless
  * `--pdf-standard none` says otherwise.
  *
@@ -10,8 +11,6 @@
  *
  * Holds the content root's lock (`src/lock.ts`) from before staging until the last variant is written.
  */
-import { parseArgs } from "node:util";
-
 import { findRoot } from "../config/discover.ts";
 import { SheetsmithError, type Diagnostic } from "../errors.ts";
 import { lockBuild } from "../lock.ts";
@@ -31,7 +30,7 @@ import {
   parseFormat,
   printJson,
 } from "./report.ts";
-import { UsageError } from "./usage.ts";
+import { parseCommandLine, UsageError } from "./usage.ts";
 
 /**
  * @returns the process exit code
@@ -61,6 +60,15 @@ export async function buildText(
     const pages = count(layout.pages, "page");
     lines.push(`${displayPath(cwd, pdf)} (${pages})\n`);
     for (const png of pngs) lines.push(`  ${displayPath(cwd, png)}\n`);
+  }
+  for (const { slug, variants } of report.documents) {
+    for (const { variant, overflow = [] } of variants) {
+      if (overflow.length === 0) continue;
+      lines.push(
+        `${slug}, ${variant}: over budget, not built. The last allowed and the first extra page, for review only:\n`,
+        ...overflow.map((png) => `  ${displayPath(cwd, png)}\n`),
+      );
+    }
   }
   lines.push(
     ...report.notes.map((note) => formatNote(note, cwd)),
@@ -99,13 +107,19 @@ async function buildJson(
       slug: document.slug,
       subject: document.subject,
       file: displayPath(cwd, document.file),
-      variants: document.variants.map(({ variant, pages, max, output }) => ({
-        variant,
-        pages: pages ?? null,
-        max: max ?? null,
-        pdf: output === undefined ? null : displayPath(cwd, output.pdf),
-        pngs: (output?.pngs ?? []).map((png) => displayPath(cwd, png)),
-      })),
+      variants: document.variants.map(
+        ({ variant, pages, max, output, overflow }) => ({
+          variant,
+          pages: pages ?? null,
+          max: max ?? null,
+          pdf: output === undefined ? null : displayPath(cwd, output.pdf),
+          pngs: (output?.pngs ?? []).map((png) => displayPath(cwd, png)),
+          // Left out otherwise, so every other report keeps its shape (docs/specs/build-report.md, R-09).
+          ...(overflow === undefined
+            ? {}
+            : { overflow: overflow.map((png) => displayPath(cwd, png)) }),
+        }),
+      ),
     })),
   };
   printJson(json, diagnostics, report?.notes ?? [], cwd);
@@ -128,26 +142,14 @@ async function lockedBuild(
 
 /** The options of `build`; `format` and `pdfStandard` are undefined unless given. `watch` takes the others. */
 export function parseBuildArgs(args: readonly string[]) {
-  let parsed;
-  try {
-    parsed = parseArgs({
-      args: [...args],
-      options: {
-        root: { type: "string" },
-        variant: { type: "string", multiple: true },
-        paper: { type: "string" },
-        png: { type: "boolean", default: false },
-        "pdf-standard": { type: "string" },
-        format: { type: "string" },
-      },
-      allowPositionals: true,
-      strict: true,
-    });
-  } catch (error) {
-    // Node's message goes on about `--`; its first sentence names the problem.
-    throw new UsageError((error as Error).message.split(". ", 1)[0] ?? "");
-  }
-  const { positionals, values } = parsed;
+  const { positionals, values } = parseCommandLine(args, {
+    root: { type: "string" },
+    variant: { type: "string", multiple: true },
+    paper: { type: "string" },
+    png: { type: "boolean", default: false },
+    "pdf-standard": { type: "string" },
+    format: { type: "string" },
+  });
   if (positionals.length > 1) {
     throw new UsageError(`unexpected argument "${positionals[1] ?? ""}"`);
   }
