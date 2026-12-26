@@ -154,6 +154,13 @@ const partShape = {
   prompt: text.describe(
     "The task text; it may hold gaps ({{answer}}). Write it as a block scalar (prompt: |).",
   ),
+  marks: z
+    .int()
+    .positive()
+    .optional()
+    .describe(
+      "Marks available for this part. The number appears beside the prompt in write, compact and solution.",
+    ),
   work: work.optional(),
   solution: z
     .union([

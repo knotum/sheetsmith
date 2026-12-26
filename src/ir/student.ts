@@ -234,7 +234,7 @@ function part(entry: IrPart): StudentSideItem & { type: "part" } {
     label,
     printed_label,
     printed,
-    ...pick(entry, ["span"]),
+    ...pick(entry, ["span", "marks"]),
     prompt: text(prompt),
     work: work.map(workField),
     page_break,

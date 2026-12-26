@@ -60,6 +60,9 @@ export const localeSchema = z
       .describe(
         'The form of a part\'s label: {label} once, for its letters, and no other braces; "{label})" prints "a)".',
       ),
+    marks: z
+      .strictObject({ one: phrase, other: phrase })
+      .describe("The unit beside a prompt for one mark and for several marks."),
     problem: phrase.describe(
       '"Problem", before a problem\'s number in its header and in a reference to it.',
     ),

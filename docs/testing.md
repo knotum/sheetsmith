@@ -296,6 +296,7 @@ and [lab amendment](specs/lab.md) describe the behaviour these tests guard.
     page 2, not at the foot of page 1, where it would fit without its first field.
     In `test/print.render.test.ts`, a shorter exercise would fit alone. It moves to the next page
     with the part beside it. Both grids begin level below a fraction and use the label gutter.
+    The marks and their singular or plural units end at each column's right edge.
   - **A part's result stays with the end of its solution** (same file, the same table): in `ramp`'s `solution`, the
     last paragraph of the solution of 2 b) and the first and last sentences of its four-line result are on page 2.
     Only the paragraph and the first two lines of the result would fit at the foot of page 1.

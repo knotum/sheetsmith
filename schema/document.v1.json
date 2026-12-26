@@ -375,6 +375,12 @@
               "minLength": 1,
               "description": "The task text; it may hold gaps ({{answer}}). Write it as a block scalar (prompt: |)."
             },
+            "marks": {
+              "description": "Marks available for this part. The number appears beside the prompt in write, compact and solution.",
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "maximum": 9007199254740991
+            },
             "work": {
               "anyOf": [
                 {
@@ -583,6 +589,12 @@
                         "type": "string",
                         "minLength": 1,
                         "description": "The task text; it may hold gaps ({{answer}}). Write it as a block scalar (prompt: |)."
+                      },
+                      "marks": {
+                        "description": "Marks available for this part. The number appears beside the prompt in write, compact and solution.",
+                        "type": "integer",
+                        "exclusiveMinimum": 0,
+                        "maximum": 9007199254740991
                       },
                       "work": {
                         "anyOf": [

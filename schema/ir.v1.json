@@ -1803,6 +1803,12 @@
           "type": "string",
           "const": "full"
         },
+        "marks": {
+          "description": "Marks available for this part. The number appears beside the prompt in write, compact and solution.",
+          "type": "integer",
+          "exclusiveMinimum": 0,
+          "maximum": 9007199254740991
+        },
         "prompt": {
           "$ref": "#/$defs/text"
         },
@@ -3969,6 +3975,12 @@
           "description": "Give this part the full width in a problem with two columns.",
           "type": "string",
           "const": "full"
+        },
+        "marks": {
+          "description": "Marks available for this part. The number appears beside the prompt in write, compact and solution.",
+          "type": "integer",
+          "exclusiveMinimum": 0,
+          "maximum": 9007199254740991
         },
         "prompt": {
           "$ref": "#/$defs/student_text"

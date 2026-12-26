@@ -9,6 +9,9 @@ variant:
   key: Lösungsschlüssel
 # A part's label: {label} stands for its letters, so "{label})" prints "a)".
 part: "{label})"
+marks:
+  one: BE
+  other: BE
 problem: Aufgabe
 figure: Abbildung
 table: Tabelle

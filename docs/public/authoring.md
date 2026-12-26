@@ -50,7 +50,7 @@ A longer list can take a second line and move the revision stamp to the right. C
 Its variant name takes up space that the student copies leave free. If the footer fails with
 `layout/oversize`, shorten the names or increase the theme's bottom margin.
 
-A part has `id` and `prompt`, and may have `work`, `solution` and `result`.
+A part has `id` and `prompt`, and may have `marks`, `work`, `solution` and `result`.
 Each part needs a solution unless it owns a gap or has [boxes to tick](#choices-and-truefalse-statements)
 or [pairs to match](#matching). A solution is text or a list of
 `text`, `heading`, `figure`, `figures`, `table`, `note` and `code` blocks. Solution blocks
@@ -60,6 +60,10 @@ printed. See [output variants](commands.md#variants).
 
 `lead` introduces the document. Document and problem `given` values are lists of
 `{ label, value }`. Both label and value use inline text.
+
+To show how much a part is worth, add a positive whole number such as `marks: 2`.
+It prints as “2 marks” in English or “2 BE” in German, at the right of the prompt.
+A long prompt wraps before the marks. The writing space keeps its width.
 
 ### Parts in columns
 
@@ -74,12 +78,14 @@ problems:
       - part:
           id: first
           prompt: Add 9 and 6.
+          marks: 1
           work: { dots: 20mm }
           solution: Start at 9 and count on six.
           result: '15'
       - part:
           id: second
           prompt: Add 8 and 7.
+          marks: 1
           work: { dots: 20mm }
           solution: Start at 8 and count on seven.
           result: '15'
@@ -87,6 +93,7 @@ problems:
           id: compare
           span: full
           prompt: Explain why the two sums agree.
+          marks: 2
           work: { lines: 2 }
           solution: Moving one from the first number to the second keeps the total.
           result: One addend loses what the other gains.
