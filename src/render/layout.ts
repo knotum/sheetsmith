@@ -1110,10 +1110,17 @@ export function misfitDiagnostics(
         }
       };
       const [name, hint] = named();
+      const paired =
+        side === "width" &&
+        report.columns.some(
+          ({ column, block }) =>
+            column === "part" &&
+            ir.problems[block[0] ?? 0]?.items[block[1] ?? 0] === found.part,
+        );
       return {
         code: "layout/oversize",
         message: `${name} in part "${part}" is ${wider(needed, room, side === "width" ? undefined : "high, higher")}, in ${variant}`,
-        hint,
+        hint: paired ? `${hint} ${COLUMN_HINTS.part}` : hint,
         location: locate([
           ...found.path,
           "work",

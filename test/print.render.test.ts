@@ -465,4 +465,40 @@ problems:
     "layout/oversize",
     "layout/oversize",
   ]);
+
+  // The compact pair starts with a starter and a gap label. A later label must not shift either one.
+  writeFileSync(path.join(theme, "tokens.json"), '{"extends":"default"}');
+  writeFileSync(
+    path.join(folder, "document.yaml"),
+    `schema: 1
+kind: worksheet
+title: Counting
+subject: maths
+topic: Addition
+level: { from: 6 }
+problems:
+  - id: counts
+    columns: 2
+    items:
+      - part: { id: start, prompt: Begin., work: { code: 2, starter: seed }, solution: Start at zero. }
+      - part:
+          id: total
+          prompt: Count the sides of a triangle and write down what you find.
+          work:
+            - { box: 20mm, label: 'Value = {{3}}' }
+            - { table: { head: [Number], rows: 1 }, label: Record }
+`,
+  );
+  const compact = await buildContent({
+    cwd: content,
+    variants: ["compact"],
+    png: false,
+  });
+  expect(compact.diagnostics).toEqual([]);
+  const [copy] = compact.outputs;
+  if (!copy) throw new Error("Missing compact copy");
+  const text = await textRuns(copy.pdf);
+  const starter = text.find(({ str }) => str === "seed");
+  const gap = text.find(({ str }) => str === "Value");
+  expect(Math.abs((starter?.y ?? 0) - (gap?.y ?? 100))).toBeLessThan(2);
 });

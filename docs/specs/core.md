@@ -466,14 +466,16 @@ with `fill` use the ordinary full-width flow, so a field taking the rest of the 
 
 The two columns have equal width with `space.column` between them (10 mm in the default theme, twice
 `space.block` in older standalone themes). Each contains a complete part, preserving reading order for
-assistive technology and gap markers. The first writing areas align below the taller prompt, allowing for field labels. Each row, even an
+assistive technology and gap markers. The first writing areas align below the taller prompt, allowing for
+field labels. In `compact` the first visible field sets the alignment. A gap label or starter shown on
+its own counts as the field, so a later label cannot shift it. Each row, even an
 unpaired one, is a single unbreakable unit across all its fields and moves with its introduction. A row taller
 than a page fails with `layout/oversize` at its first part. The build checks text and gaps against each column.
 
 `field.align` starts writing areas at the prompt text (`text`, the default) or at the left margin of their
 column (`page`). Using the gutter gives more room to write, at the cost of the original shared edge with the
 prompt. Lines, boxes, dots, squares, graphs, canvases and tables to fill in use this alignment in each variant
-that shows them. Problem text, given values, figures and tables follow it so a printed diagram can share the
+that shows them. Problem text, headings, given values, figures and tables follow it so a printed diagram can share the
 width of the area to draw on. Prompts and worked solutions keep the label gutter.
 The first field clears the prompt by at least the greater of `space.paragraph` and half the body size.
 The final paragraph or list item reserves extra depth for its deepest inline formula, as a fraction can

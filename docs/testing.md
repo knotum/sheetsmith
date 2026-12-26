@@ -294,7 +294,8 @@ and [lab amendment](specs/lab.md) describe the behaviour these tests guard.
     the variant's name in `solution` and `key` only, the revision stamp and "Page n / N".
   - **A part's prompt never splits from its first field** (same file): in `ramp`'s `write`, the prompt of 1 c) is on
     page 2, not at the foot of page 1, where it would fit without its first field.
-    In `test/print.render.test.ts`, a shorter exercise would fit alone. It moves to the next page
+    In `test/print.render.test.ts`, a starter in `compact` lines up with a gap label even when
+    a labelled table follows. In `write`, a shorter exercise would fit alone. It moves to the next page
     with the part beside it. Both grids begin level below a fraction and use the label gutter.
   - **A part's result stays with the end of its solution** (same file, the same table): in `ramp`'s `solution`, the
     last paragraph of the solution of 2 b) and the first and last sentences of its four-line result are on page 2.

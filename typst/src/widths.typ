@@ -83,7 +83,7 @@
       } else if item.type == "part" {
         part(item, if in-row(item, problem, mode) { column-width(area, theme) } else { area })
       } else {
-        let full = item.type in ("text", "table", "figure", "figures", "plot")
+        let full = item.type in ("text", "heading", "table", "figure", "figures", "plot")
         entry(item, area - if full { content-inset(theme) } else { gutter })
       }
     }

@@ -102,7 +102,7 @@ default theme's 10 mm.
 ```
 
 The setting applies to lines, boxes, dots, squares, graphs, canvases and tables to fill in.
-Problem text, given values, figures and tables use the same edge. Prompts and worked
+Problem text, headings, given values, figures and tables use the same edge. Prompts and worked
 solutions stay indented. Use `"align": "text"` (the default) to line up writing areas
 with the prompt instead. The first work field starts at least half the body font size
 below the prompt, even with tighter paragraph spacing.

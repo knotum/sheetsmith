@@ -42,7 +42,7 @@
 /// A text item and a heading item as they are set, without the space above them.
 #let text-body(item, theme) = pad(left: content-inset(theme), text-blocks(item.content, theme))
 #let heading-body(item, level, theme) = pad(
-  left: size(theme.space.label-gutter),
+  left: content-inset(theme),
   sub-heading(level, item.content, theme),
 )
 
