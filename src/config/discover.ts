@@ -20,6 +20,12 @@ export interface DocumentEntry {
   readonly file: string;
 }
 
+/** An error of the search. */
+export interface DiscoveryDiagnostic extends Diagnostic {
+  /** Only for `config/missing-document`: the slug the author most likely meant, by the folder's or the file's name. */
+  readonly missingSlug?: string;
+}
+
 export const DOCUMENT_FILE = "document.yaml";
 
 /**
@@ -59,12 +65,17 @@ export function findRoot(cwd: string, rootOption?: string): string {
  */
 export function discoverDocuments(root: string): {
   readonly documents: readonly DocumentEntry[];
-  readonly diagnostics: readonly Diagnostic[];
+  readonly diagnostics: readonly DiscoveryDiagnostic[];
 } {
   const documentsDir = path.join(root, "documents");
-  const diagnostics: Diagnostic[] = [];
+  const diagnostics: DiscoveryDiagnostic[] = [];
   const documents: DocumentEntry[] = [];
-  const missing = (file: string, message: string): Diagnostic => ({
+  const missing = (
+    missingSlug: string,
+    file: string,
+    message: string,
+  ): DiscoveryDiagnostic => ({
+    missingSlug,
     code: "config/missing-document",
     message,
     hint: `Each document is documents/<subject>/<slug>/${DOCUMENT_FILE}, in a file named exactly ${DOCUMENT_FILE}: rename or move the file, or remove a folder that holds none.`,
@@ -75,6 +86,7 @@ export function discoverDocuments(root: string): {
   for (const name of top.files.filter(isYaml)) {
     diagnostics.push(
       missing(
+        path.parse(name).name,
         path.join(documentsDir, name),
         `${name} lies directly in documents/, outside any document folder`,
       ),
@@ -84,8 +96,11 @@ export function discoverDocuments(root: string): {
     const subjectDir = path.join(documentsDir, subject);
     const inSubject = entries(subjectDir);
     for (const name of inSubject.files.filter(isYaml)) {
+      const stem = path.parse(name).name;
       diagnostics.push(
         missing(
+          // documents/<slug>/document.yaml lacks the subject folder, so the folder it lies in has the slug.
+          stem.toLowerCase() === "document" ? subject : stem,
           path.join(subjectDir, name),
           `${name} lies in the subject folder "${subject}", outside any document folder`,
         ),
@@ -103,6 +118,7 @@ export function discoverDocuments(root: string): {
       const found = files.find(isYaml) ?? files[0];
       diagnostics.push(
         missing(
+          slug,
           found === undefined ? slugDir : path.join(slugDir, found),
           `the document folder "${slug}" holds no ${DOCUMENT_FILE}`,
         ),

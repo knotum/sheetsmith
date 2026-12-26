@@ -114,7 +114,7 @@ const COMMANDS: Readonly<Record<string, Command>> = {
   handout: {
     run: (args) => handout(args),
     usage:
-      "handout <slug> [--variant write|compact]… [--root <dir>] [--paper a4|letter] [--out <new-directory>] [--format text|json]",
+      "handout <slug> [--variant write|compact]… [--root <dir>] [--paper a4|letter] [--out <new-directory>] [--png] [--format text|json]",
     summary:
       "Build a document's student PDFs afresh into a new folder that holds nothing else, handout/<slug>/ by default",
     options: [
@@ -127,6 +127,10 @@ const COMMANDS: Readonly<Record<string, Command>> = {
       [
         "--out <dir>",
         "The folder to create. Default: handout/<slug>/ in the content root, or <slug>_2 and so on",
+      ],
+      [
+        "--png",
+        "Also write each page as a private PNG to look at, in build/<slug>/ and never in the handout",
       ],
       FORMAT,
     ],

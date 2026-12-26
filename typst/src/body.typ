@@ -16,6 +16,7 @@
 #import "figure.typ": figure-block, figure-row, side-block
 #import "wordbank.typ": wordbank-block, wordbank-body
 #import "listing.typ": listing-block
+#import "markers.typ": introduction-marker, too-wide
 
 /// "Given  Wavelength: 600 nm   Slit width: 0.1 mm": the given values of the document or of a problem, indented by
 /// `indent`. Like every block that introduces what follows, it is sticky: it moves to the next page with the next
@@ -158,19 +159,35 @@
 /// "Problem 1 · Title" with the source right-aligned in muted text: the problem's `printed` form from the IR
 /// (composed in src/ir/references.ts, as a reference to the problem prints it), then its title; no header in a
 /// document written with items, whose problem carries no printed form.
+/// The source stands beside the title when the title fits on one line there, or when at least half of the text area is
+/// left for it and each of its words fits; else it goes below the title (docs/specs/print.md, P-08).
 /// The heading's own stickiness ends at the grid around it, so the header is a sticky block: it moves to the next
-/// page with the problem's first unit instead of staying alone at the foot of a page.
-#let problem-header(problem, theme) = block(sticky: true, grid(
-  columns: (1fr, auto),
-  column-gutter: size(theme.space.block),
-  align: (left + bottom, right + bottom),
-  heading(level: 2)[
+/// page with the problem's first unit instead of staying alone at the foot of a page. It does not break, so a source
+/// below stays with its title, unless it is taller than a page: Typst would cut off the rest without a warning.
+#let problem-header(problem, theme) = context {
+  let title = heading(level: 2)[
     #problem.printed#if "title" in problem [ · #text(weight: "regular", problem.title)]
-  ],
-  if "source" in problem {
+  ]
+  let source = if "source" in problem {
     text(size: size(theme.size.small), fill: paint(theme.color.text-muted), problem.source)
-  },
-))
+  }
+  let gutter = size(theme.space.block)
+  let (width, height) = text-area(theme)
+  let room = width - gutter - measure(source).width
+  let beside = source == none or measure(title).width <= room or (room >= width / 2 and too-wide(title, room) == none)
+  let header = grid(
+    columns: if beside { (1fr, auto) } else { 1fr },
+    column-gutter: gutter,
+    row-gutter: size(theme.space.paragraph) / 2,
+    align: if beside { (left + bottom, right + bottom) } else { (_, row) => if row == 0 { left } else { right } },
+    title,
+    source,
+  )
+  let tall = measure(width: width, header).height > height
+  // Typst cuts off a sticky block that breaks in a grid cell, so a tall title must not be one.
+  show heading: set block(sticky: not tall)
+  block(sticky: true, breakable: tall, header)
+}
 
 /// What moves to the next page with the item at `index` of `items` because it is sticky (`sticky`, from
 /// `sticky-items`): the headings and short texts right before it, drawn by `draw(item, index)`, and `opening`, what
@@ -182,6 +199,15 @@
   for at in range(start, index) { draw(items.at(at), at) }
 }
 
+/// The marker of the introduction (`introduction`) that starts at the item `index` of `items`, when a part follows it
+/// and does not start on a new page by its own `page_break` in `mode`. Needs `sticky` as `introduction` does.
+#let introduces(items, index, mode, sticky) = {
+  let next = range(index, items.len()).find(at => not sticky.at(at))
+  if next == none { return }
+  let item = items.at(next)
+  if item.type == "part" and mode not in item.page_break { introduction-marker(item.id) }
+}
+
 /// Whether `problem` ends its last page in `mode`: with a page break, or with a part whose last field takes the rest of
 /// the page (part.typ, `write-part`).
 #let ends-page(problem, mode) = {
@@ -191,11 +217,11 @@
   last.type == "break" or (mode == "write" and fills)
 }
 
-/// The space and the hairline between two problems (docs/specs/print.md, P-01). The hairline belongs to the problem
-/// before it: it is placed below that problem's end, on the same page, and left out when the page has no room for it.
-/// So it can close a page but never open one, where it would be a second rule below the running header's. The space
-/// is that of a block, which Typst drops at the end of a page. The hairline takes no room of its own, so whether it
-/// is drawn moves nothing and the layout settles at once, however many problems a sheet has.
+/// The space and the hairline between two problems (docs/specs/print.md, P-01). The hairline is placed below the end of
+/// the problem before it, and only when the next problem's header, the next heading of level 2, is on the same page.
+/// So it neither opens a page, as a second rule below the running header's, nor closes one, where it would look like
+/// one more writing line. The space is that of a block, which Typst drops at the end of a page. The hairline takes no
+/// room of its own, so whether it is drawn moves nothing and the layout settles, however many problems a sheet has.
 #let divider(theme) = {
   let space = size(theme.space.problem)
   // The space the problem's last block wants below it would push the anchor away from the problem's end.
@@ -203,8 +229,12 @@
   block(width: 100%, height: 0pt, above: 0pt, below: space + size(theme.space.block), place(
     top + left,
     dy: space,
-    context if here().position().y <= page.height - size(theme.page.margin.bottom) {
-      line(length: 100%, stroke: rule(theme.stroke.hairline, theme.color.line))
+    context {
+      // Empty in Typst's first pass, before any heading has its place.
+      let next = query(selector(heading.where(level: 2)).after(here())).at(0, default: none)
+      if next != none and next.location().page() == here().page() {
+        line(length: 100%, stroke: rule(theme.stroke.hairline, theme.color.line))
+      }
     },
   ))
 }
@@ -217,6 +247,8 @@
     block(above: size(theme.space.block), text-blocks(meta.lead, theme))
   }
   let given = if "given" in meta { given-row(meta.given, ir, theme) }
+  // The introduction of the first problem starts with these given values.
+  context introduces(ir.problems.first().items, 0, mode, sticky-items(ir.problems.first().items, ir, mode, theme))
   given
   let first-space = v(size(theme.space.problem), weak: true)
   for (index, problem) in ir.problems.enumerate() {
@@ -231,6 +263,7 @@
       if not meta.shorthand { problem-header(problem, theme) }
       if "given" in problem { given-row(problem.given, ir, theme, indent: size(theme.space.label-gutter)) }
     }
+    if index > 0 { context introduces(problem.items, 0, mode, sticky-items(problem.items, ir, mode, theme)) }
     header
     // The document's given values are sticky too, so they move with the first problem.
     let opening = if index == 0 and given != none { given + first-space + header } else { header }
@@ -245,6 +278,9 @@
       let sticky = sticky-items(problem.items, ir, mode, theme)
       for (item-index, item) in problem.items.enumerate() {
         let before() = introduction(problem.items, item-index, opening, draw, sticky)
+        if item-index > 0 and sticky.at(item-index) and not sticky.at(item-index - 1) {
+          introduces(problem.items, item-index, mode, sticky)
+        }
         draw(item, item-index, sticky: sticky.at(item-index), before: before)
       }
     }

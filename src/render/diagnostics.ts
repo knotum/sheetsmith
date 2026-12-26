@@ -8,6 +8,8 @@
  * Typst never sees author syntax, only the IR (E-02), so its positions point into Sheetsmith's own package. A
  * diagnostic is placed in the author's files where its cause is known: "unknown font family" names a family that a
  * font token of the theme names and its `fonts/` does not hold, so it is reported at that token in `tokens.json`.
+ * A character no font of the theme can print is the author's to fix too. It is named with its code point but has no
+ * place: Typst gives none, and the character can come from the worksheet, a figure, the config or the theme.
  * Anything else is a bug in Sheetsmith: it has no place in an author's file, and its message names the document,
  * the variant and Typst's position in the tool's `typst/` package, for the bug report.
  */
@@ -31,8 +33,15 @@ const LINE =
 
 const UNKNOWN_FONT = /^unknown font family: (?<family>.+)$/;
 
+/** Text without a glyph, as Typst's `repr` quotes it. The family is optional. */
+const MISSING_GLYPH =
+  /^(?:PDF\/\S+ error: )?the text `"(?<text>.+)"` could not be displayed(?: with (?:font `"(?<family>.+)"`|[a-z ]+))?$/;
+
+const GLYPH_HINT =
+  "Replace the character in the worksheet, for example an emoji with a word, or use a theme whose fonts/ holds a font with it. If the worksheet does not contain it, look in its figures, the config and the theme.";
+
 const BUG_HINT =
-  "Typst reports this about Sheetsmith's package, not about the document: it is a bug in Sheetsmith. Please report it with the document, the theme and this message.";
+  "Typst reports this about Sheetsmith's package, not about the document: it is a bug in Sheetsmith. Please report it with a minimal made-up example that shows it, never with your worksheet, and remove anything private from this message.";
 
 /** The diagnostics of one Typst run; none for a clean run. */
 export function typstDiagnostics(
@@ -78,6 +87,18 @@ function fromLine(line: string, run: TypstRun): Diagnostic {
       location: token.location,
     };
   }
+  const glyph = MISSING_GLYPH.exec(message)?.groups;
+  if (glyph?.text !== undefined) {
+    const font =
+      glyph.family === undefined
+        ? "the theme's fonts"
+        : `the font "${glyph.family}"`;
+    return {
+      code,
+      message: `Typst ${severity === "error" ? "fails" : "warns"} for ${run.what}: the character "${glyph.text}" (${codePoints(glyph.text)}) could not be displayed with ${font}`,
+      hint: GLYPH_HINT,
+    };
+  }
   const place =
     groups.file === undefined
       ? ""
@@ -87,6 +108,21 @@ function fromLine(line: string, run: TypstRun): Diagnostic {
     message: `Typst ${severity === "error" ? "fails" : "warns"} for ${run.what}: ${message}${place}`,
     hint: BUG_HINT,
   };
+}
+
+/** The code points of a text in Typst's `repr`, which writes invisible characters as `\u{200d}`: "U+200D". */
+function codePoints(repr: string): string {
+  return repr
+    .replace(/\\u\{([0-9a-f]+)\}|\\(["\\])/g, (_, hex?: string, char = "") =>
+      hex === undefined
+        ? String(char)
+        : String.fromCodePoint(parseInt(hex, 16)),
+    )
+    .replace(/./gsu, (char) => {
+      const hex = (char.codePointAt(0) ?? 0).toString(16).toUpperCase();
+      return `U+${hex.padStart(4, "0")} `;
+    })
+    .trimEnd();
 }
 
 /** The first font token naming `family` (Typst prints families in lower case), with its place in `tokens.json`. */

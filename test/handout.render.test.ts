@@ -73,6 +73,7 @@ const run = (args: readonly string[], cwd = root, script = bin) =>
 interface Json {
   handout: string | null;
   files: { variant: string; file: string; pages: number }[];
+  previews?: { variant: string; pngs: string[] }[];
   errors: { code: string }[];
 }
 const json = async (args: readonly string[], cwd = root) => {
@@ -139,6 +140,7 @@ it("holds fresh student PDFs only, beside a build folder whose teacher PDFs have
     handout: "handout/sentinels",
     errors: [],
   });
+  expect(both).not.toHaveProperty("previews");
   const folder = path.join(root, "handout", "sentinels");
   expect(statSync(folder).mode & 0o777).toBe(0o700);
   expect(readdirSync(folder).sort()).toEqual([
@@ -209,7 +211,7 @@ it("gives every handout a new folder and leaves what is there alone", async () =
   rmSync(other, { recursive: true });
   expect(code).toBe(0);
   expect(stdout).toMatch(
-    /^Handout: handout\/sentinels_4\n {2}sentinels\.pdf \(write, \d+ pages?\)\nCreated 1 student PDF\./,
+    /^Handout: handout\/sentinels_4\n {2}sentinels\.pdf \(write, \d+ pages?\)\nCreated 1 student PDF\. Read the pages before you share the folder\.\n$/,
   );
   expect(handouts()).toEqual(["sentinels", "sentinels_2", "sentinels_4"]);
   expect(readdirSync(path.join(folder, "sentinels_4"))).toEqual([
@@ -219,6 +221,80 @@ it("gives every handout a new folder and leaves what is there alone", async () =
     "mine",
   );
   expect(readlinkSync(path.join(folder, "sentinels_2"))).toBe("nowhere");
+});
+
+it("--png lists the selected variants' fresh review pages in build/ and keeps them out of the handout", async () => {
+  const built = path.join(root, "build", "sentinels");
+  mkdirSync(built, { recursive: true });
+  // The solution's page under this config, and a page an earlier write build could have left.
+  for (const name of ["sentinels-1.png", "sentinels-solution-99.png"]) {
+    writeFileSync(path.join(built, name), "stale");
+  }
+  const suffixes = { write: "-solution", compact: "-key" };
+  for (const chosen of [["write", "compact"], ["write"]] as const) {
+    const out = `reviewed-${chosen.length}`;
+    const variants = chosen.flatMap((name) => ["--variant", name]);
+    const made = await json(["sentinels", ...variants, "--out", out, "--png"]);
+    expect(made.code).toBe(0);
+    expect(made.previews).toEqual(
+      made.files.map(({ pages }, index) => ({
+        variant: chosen[index],
+        pngs: Array.from(
+          { length: pages },
+          (_, page) =>
+            `build/sentinels/sentinels${suffixes[chosen[index] ?? "write"]}-${page + 1}.png`,
+        ),
+      })),
+    );
+    for (const png of made.previews?.flatMap(({ pngs }) => pngs) ?? []) {
+      expect(readFileSync(path.join(root, png)).toString("latin1", 1, 4)).toBe(
+        "PNG",
+      );
+    }
+    expect(readdirSync(path.join(root, out)).sort()).toEqual(
+      made.files.map(({ file }) => path.basename(file)).sort(),
+    );
+  }
+});
+
+it("hands out one worksheet beside an unfinished draft, which it only names in its notes", async () => {
+  const drafts = path.join(root, "documents/mathe");
+  mkdirSync(path.join(drafts, "fit-probe"), { recursive: true });
+  mkdirSync(path.join(drafts, "brueche"));
+  writeFileSync(
+    path.join(drafts, "brueche/document.yml"),
+    "title: Brüche kürzen\nitems:\n  - part: { prompt: Kürze 6/8., result: QXDRAFT }\n",
+  );
+  try {
+    expect((await run(["build", "--variant", "write"])).code).toBe(1);
+    expect(codes(await json(["brueche"]))).toEqual(["config/missing-document"]);
+
+    const { code, stdout } = await run([
+      "handout",
+      "sentinels",
+      "--out",
+      "beside-draft",
+      "--format",
+      "json",
+    ]);
+    expect(code).toBe(0);
+    expect(JSON.parse(stdout)).toMatchObject({
+      handout: "beside-draft",
+      errors: [],
+      notes: [
+        { file: "documents/mathe/brueche/document.yml" },
+        { file: "documents/mathe/fit-probe" },
+      ],
+    });
+    expect(stdout).not.toMatch(/QX[A-Z]/);
+    const folder = path.join(root, "beside-draft");
+    expect(readdirSync(folder)).toEqual(["sentinels.pdf"]);
+    const pdf = path.join(folder, "sentinels.pdf");
+    expect(await sentinels(pdf)).toEqual({ text: [], tags: [], bytes: [] });
+    expect(pdfBytes(pdf)).not.toMatch(/fit-probe|brueche|QXDRAFT/);
+  } finally {
+    rmSync(drafts, { recursive: true });
+  }
 });
 
 it("--out is a new folder from the working directory, never one that exists or lies among the answers or in a handout", async () => {
@@ -313,6 +389,7 @@ it("creates nothing when a variant fails, the root is wrong or another command b
       "write",
       "--variant",
       "compact",
+      "--png",
     ]);
     expect([failed.code, failed.handout, failed.files, codes(failed)]).toEqual([
       1,
@@ -320,6 +397,8 @@ it("creates nothing when a variant fails, the root is wrong or another command b
       [],
       ["layout/page-budget"],
     ]);
+    // The compact pages were drawn, but without a handout none are claimed.
+    expect(failed.previews).toEqual([]);
     expect(
       existsSync(path.join(root, "build/sentinels/sentinels-key.pdf")),
     ).toBe(true);

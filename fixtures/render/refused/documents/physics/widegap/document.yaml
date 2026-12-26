@@ -1,5 +1,5 @@
-# Gaps wider than the text column: write fails with layout/oversize at the prompt and at the field, compact at the
-# prompt (it draws no field); solution and key print the answers and build.
+# Gaps wider than the text column: write and compact fail with layout/oversize at the prompt and at the field, whose
+# label compact keeps; solution and key print the answers and build.
 schema: 1
 kind: worksheet
 title: A wide gap

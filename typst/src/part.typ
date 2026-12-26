@@ -7,6 +7,7 @@
 // - solution: the prompt, the fields to tick with their correct boxes crossed, the tables with their answers, the solution
 //   and the result, highlighted; of an open table only the head, and nothing beside a solution with a table
 //   (docs/specs/tables.md);
+// - compact and solution: the label of a removed field when it holds a gap (docs/specs/blanks.md, B-06);
 // - answer, hints and mistakes: in no variant.
 //
 // write and compact read the student form of the IR (E-07), which holds no solution, result or correct box, so nothing
@@ -17,9 +18,9 @@
 
 #import "tokens.typ": rule, size, text-area
 #import "text.typ": block-node, inline-text, not-implemented, sub-heading, text-blocks
-#import "fields.typ": field-parts, is-fill, starter-block
+#import "fields.typ": field-parts, is-fill, label-above, starter-block
 #import "choices.typ": is-ticked
-#import "gaps.typ": highlighted-result
+#import "gaps.typ": has-gap, highlighted-result, pitched
 #import "markers.typ": piece-marker, unit
 #import "table.typ": table-with-caption
 #import "note.typ": note-block
@@ -47,15 +48,16 @@
 
 /// write: the prompt with the first field is one unbreakable unit (for a field taller than 120 mm only its first
 /// 30 mm), every further field up to 120 mm another (spec: Page breaking). `parts` are the fields as `field-parts`
-/// returns them. Of a last field of size `fill`, `filled`, only the minimum is set here, a unit at any height.
-#let field-units(item, parts, theme, filled: false) = {
+/// returns them. Of a last field of size `fill`, `filled`, only the minimum is set here, a unit at any height. `before`
+/// is what introduces the part (`write-part`).
+#let field-units(item, parts, theme, before, filled: false) = {
   let space = size(theme.space.paragraph)
   for (index, (head, tail)) in parts.enumerate() {
     let key = (part: item.id, field: index)
     let below = if tail == none { auto } else { 0pt }
     let fills = filled and index == parts.len() - 1
     if index == 0 {
-      unit(key, above: size(theme.space.part), below: below, {
+      unit(key, before: before, above: size(theme.space.part), below: below, {
         labelled(item, theme)
         block(above: space, in-column(theme, head))
       })
@@ -102,7 +104,7 @@
       field-parts(field, (part: item.id, field: index), labels, theme, figure-bytes: figure-bytes)
     })
   if not is-fill(fields.last()) {
-    field-units(item, parts, theme)
+    field-units(item, parts, theme, before)
     return
   }
   context {
@@ -112,7 +114,7 @@
     if measure(width: area.width, introduced).height <= area.height {
       unit((part: item.id, field: 0), above: size(theme.space.part), below: 0pt, whole)
     } else {
-      field-units(item, parts, theme, filled: true)
+      field-units(item, parts, theme, before, filled: true)
     }
   }
   let (_, rest) = parts.last()
@@ -129,40 +131,51 @@
   work: item.work.map(field => if field.type == "table" and type(field.rows) == int { (..field, rows: rows) } else { field }),
 )
 
-/// A field that compact and solution keep, with its label, as one unit; `prompted` with the part's prompt before it
-/// (`prompt-with`).
-#let kept-field(item, index, labels, theme, prompted: false) = {
+/// Whether compact and solution print the label of `field` without the field: that of writing space when it holds a gap,
+/// which makes it a question (docs/specs/blanks.md, B-06).
+#let keeps-label(field) = not is-kept(field) and "label" in field and has-gap(field.label.children)
+
+/// A field that compact and solution keep, with its label, or a label they keep alone (`keeps-label`), as one unit;
+/// `prompted` with the part's prompt before it (`prompt-with`), which `before` introduces. It is `sticky` when something
+/// that may break follows it.
+#let kept-field(item, index, labels, theme, prompted: false, before: none, sticky: false) = {
   let key = (part: item.id, field: index)
-  let (head, _) = field-parts(item.work.at(index), key, labels, theme)
+  let field = item.work.at(index)
+  let head = if keeps-label(field) { pitched(theme, label-above(field, theme)) } else {
+    field-parts(field, key, labels, theme).first()
+  }
   let space = size(theme.space.paragraph)
   if prompted {
-    unit((..key, prompt: true), above: size(theme.space.part), {
+    unit((..key, prompt: true), before: before, above: size(theme.space.part), sticky: sticky, {
       labelled(item, theme)
       block(above: space, in-column(theme, head))
     })
   } else {
-    unit(key, above: space, in-column(theme, head))
+    unit(key, above: space, sticky: sticky, in-column(theme, head))
   }
 }
 
 /// The prompt in compact and solution. A kept field right after it, at `index` of the part's work, is one unit with it, as the first field is in write (lab spec, L-21): a sticky prompt alone would stay behind when it fits on no page
-/// with the field and what introduces the part. Without such a field (`none`), the prompt is `sticky` when something
-/// that may break follows it.
-#let prompt-with(item, index, labels, theme, sticky: false) = if index != none {
-  kept-field(item, index, labels, theme, prompted: true)
+/// with the field and what introduces the part. That unit, or without such a field (`none`) the prompt, is `sticky` when
+/// something that may break follows it.
+#let prompt-with(item, index, labels, theme, before, sticky: false) = if index != none {
+  kept-field(item, index, labels, theme, prompted: true, before: before, sticky: sticky)
 } else {
   block(above: size(theme.space.part), sticky: sticky, labelled(item, theme))
 }
 
-/// compact: the prompt, then the starter of each code field and the kept fields; the prompt keeps to the first of them
-/// across a page break.
-#let compact-part(item, labels, theme) = {
+/// compact: the prompt, then the kept fields, the kept labels and the starter of each code field, below its label; the
+/// prompt keeps to the first of them across a page break, and a label to its starter.
+#let compact-part(item, labels, theme, before) = {
   let item = with-open-rows(item, 1)
-  let drawn = item.work.enumerate().filter(((index, field)) => "starter" in field or is-kept(field))
-  let joined = if drawn.len() > 0 and is-kept(drawn.first().last()) { drawn.first().first() }
-  prompt-with(item, joined, labels, theme, sticky: drawn.len() > 0)
-  for (index, field) in drawn.filter(((index, _)) => index != joined) {
-    if is-kept(field) { kept-field(item, index, labels, theme) } else {
+  let is-unit(field) = is-kept(field) or keeps-label(field)
+  let drawn = item.work.enumerate().filter(((index, field)) => "starter" in field or is-unit(field))
+  let joined = if drawn.len() > 0 and is-unit(drawn.first().last()) { drawn.first().first() }
+  let sticky = if joined == none { drawn.len() > 0 } else { "starter" in item.work.at(joined) }
+  prompt-with(item, joined, labels, theme, before, sticky: sticky)
+  for (index, field) in drawn {
+    if is-unit(field) and index != joined { kept-field(item, index, labels, theme, sticky: "starter" in field) }
+    if "starter" in field {
       let key = (part: item.id, field: index)
       block(above: size(theme.space.paragraph), in-column(theme, starter-block(field, key, theme)))
     }
@@ -254,26 +267,35 @@
   )
 }
 
-/// solution: the prompt, the kept fields in their order, and the solution once, where the first removed field was
-/// (spec: Solution placement), or after them all when none is removed (lab spec, L-19). The prompt keeps to what follows
-/// it across a page break. An open table is removed when the solution holds a table block, whatever is in it.
-#let solution-part(item, ir, theme, at, figure-bytes, level) = {
+/// Whether `field` of the part `item` is printed in solution. An open table is removed when the solution holds a table
+/// block, whatever is in it.
+#let stays-in-solution(item, field) = {
+  let open = field.type == "table" and type(field.rows) == int
+  is-kept(field) and not (open and item.at("solution", default: ()).any(entry => entry.type == "table"))
+}
+
+/// solution: the prompt, the kept fields and labels in their order, and the solution once, where the first removed field
+/// was (spec: Solution placement), below the label kept of that field, or after them all when none is removed (lab spec,
+/// L-19). The prompt, or that label, keeps to what follows it across a page break.
+#let solution-part(item, ir, theme, at, figure-bytes, level, before) = {
   let item = with-open-rows(item, 0)
   let answered = "solution" in item or "result" in item
-  let has-table = item.at("solution", default: ()).any(entry => entry.type == "table")
-  let stays(field) = is-kept(field) and not (has-table and field.type == "table" and field.rows == 0)
-  let kept = item.work.enumerate().filter(((_, field)) => stays(field)).map(((index, _)) => index)
+  let stays(field) = stays-in-solution(item, field)
+  let kept = item.work.enumerate().filter(((_, field)) => stays(field) or keeps-label(field)).map(((index, _)) => index)
+  // The first removed field. When `kept` holds its index, its label stays.
   let place = item.work.position(field => not stays(field))
   if place == none { place = item.work.len() }
-  // The kept field right after the prompt: the first one, unless the solution stands between the two.
-  let joined = kept.find(index => index < place or not answered)
+  // What stands right after the prompt: the first one kept, unless the solution stands between the two.
+  let joined = kept.find(index => index <= place or not answered)
+  let keeps-to-answer(index) = answered and index == place
   let draw(indices) = for index in indices.filter(index => index != joined) {
-    kept-field(item, index, ir.labels, theme)
+    kept-field(item, index, ir.labels, theme, sticky: keeps-to-answer(index))
   }
-  prompt-with(item, joined, ir.labels, theme, sticky: answered)
-  draw(kept.filter(index => index < place))
+  let sticky = if joined == none { answered } else { keeps-to-answer(joined) }
+  prompt-with(item, joined, ir.labels, theme, before, sticky: sticky)
+  draw(kept.filter(index => index <= place))
   if answered { answer-block(item, ir, theme, at, figure-bytes, level) }
-  draw(kept.filter(index => index >= place))
+  draw(kept.filter(index => index > place))
 }
 
 /// A part in `mode` (write, compact or solution); it starts on a new page in the variants of its `page_break`. `at` is
@@ -281,11 +303,12 @@
 /// `before` is what introduces it (`write-part`), nothing after such a page break.
 #let part(item, ir, mode, theme, at, figure-bytes, level, before) = {
   if mode in item.page_break { pagebreak(weak: true) }
+  let before = if mode in item.page_break { () => none } else { before }
   if mode == "write" {
-    write-part(item, ir.labels, theme, figure-bytes, if mode in item.page_break { () => none } else { before })
+    write-part(item, ir.labels, theme, figure-bytes, before)
   } else if mode == "solution" {
-    solution-part(item, ir, theme, at, figure-bytes, level)
+    solution-part(item, ir, theme, at, figure-bytes, level, before)
   } else {
-    compact-part(item, ir.labels, theme)
+    compact-part(item, ir.labels, theme, before)
   }
 }

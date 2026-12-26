@@ -9,7 +9,7 @@ lead: |
   A coil opposes every change of the current through it. Fill in the gaps.
 problems:
   - id: coil
-    title: Self-induction
+    title: Voltage in a coil
     given:
       - label: Inductance
         value: $L = \num{0.5}\unit{H}$

@@ -1,27 +1,35 @@
 /**
- * Contract (docs/specs/print.md): the hairline between problems never opens a page (P-01), and a result with formulas
- * has one rule below all of it (P-02). Read from the lines each PDF draws, on A4 and Letter.
+ * Contract (docs/specs/print.md): the hairline between problems never opens or closes a page (P-01), and a result
+ * with formulas has one rule below all of it (P-02). Read from the lines each PDF draws, on A4 and Letter. A heading
+ * that cannot stay with its part's first unit fails the build, and one that is parted from it on purpose does not
+ * (P-05). A short table stays on one page with its caption (P-07). A problem's source never runs into its title (P-08).
+ * The footer prints every credit, name, stamp and page number or fails the build (P-09).
  *
- * The sheet is pairs of problems, each pair on a new page. The first problem of each pair is one line (7 mm) longer
+ * The sheet for P-01 and P-02 is pairs of problems, each pair on a new page. The first problem of each pair is one line (7 mm) longer
  * than in the pair before, so its end moves past the foot of the page in steps smaller than the 10 mm above a
  * hairline: in some pair the hairline has no room although the problem has. The build would also fail on Typst's
  * warning if the layout did not settle.
  *
  * Mutation probe: drawing the hairline in the flow, as a block 10 mm below the problem, fails both papers at the
- * line above a header; setting a result as `par(highlighted(…))` fails both at the result's rule.
+ * line above a header; drawing it whenever the page has room fails both at the line below a problem;
+ * setting a result as `par(highlighted(…))` fails both at the result's rule.
  */
 import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { afterAll, expect, it } from "vitest";
+import { afterAll, afterEach, expect, it, vi } from "vitest";
 
 import { toolPaths } from "../src/paths.ts";
 import { buildContent } from "../src/render/build.ts";
+import { toolVersion } from "../src/version.ts";
 import { horizontalRules, textRuns } from "./pdf.ts";
 
 const root = mkdtempSync(path.join(tmpdir(), "sheetsmith-print-"));
 afterAll(() => {
   rmSync(root, { recursive: true, force: true });
+});
+afterEach(() => {
+  vi.unstubAllEnvs();
 });
 
 const PAIRS = 12;
@@ -40,8 +48,284 @@ const pairs = Array.from(
     problem(`short${pair}`, 0, "\n      - break: [solution]"),
 );
 
+/** A problem whose part `id` is introduced by a heading and `text`; `rest` ends the part. */
+const introduced = (id: string, text: string, rest: string) => `
+  - id: ${id}-problem
+    items:
+      - text: ${text}
+      - part: { id: ${id}, prompt: Decide., solution: Done., ${rest} }`;
+const statements = (count: number) =>
+  `work: { truefalse: [${"{ text: $1 + 1 = 2$, correct: true }, ".repeat(count)}] }`;
+
+// `count` statements and a graph of `graph` mm just fit on a page with their introduction, one row or 5 mm more do not.
+it.each([
+  { paper: "a4", count: 28, graph: 230 },
+  { paper: "letter", count: 25, graph: 210 },
+] as const)(
+  "$paper: a heading left alone before a part that fits on a page fails, unless it is meant",
+  async ({ paper, count, graph }) => {
+    const content = mkdtempSync(path.join(root, "introduced-"));
+    cpSync(
+      path.join(toolPaths.themes, "../fixtures/content/sheetsmith.config.yaml"),
+      path.join(content, "sheetsmith.config.yaml"),
+    );
+    const write = (slug: string, problems: string[]) => {
+      const folder = path.join(content, "documents", "physics", slug);
+      mkdirSync(folder, { recursive: true });
+      writeFileSync(
+        path.join(folder, "document.yaml"),
+        `schema: 1\nkind: worksheet\ntitle: Rules\nsubject: physics\nlevel: { from: 8 }\ntopic: Rules\nproblems:${problems.join("")}\n`,
+      );
+    };
+    const short = "Read this.";
+    const fill = (height: number) =>
+      `work: [{ graph: ${height}mm }, { lines: fill }]`;
+    write("kept", [
+      introduced("list", short, statements(count)),
+      introduced("filled", short, fill(graph)),
+      introduced(
+        "broken",
+        short,
+        `page_break: [write, compact, solution], ${statements(count + 1)}`,
+      ),
+      introduced("long", "Read on. ".repeat(150), statements(count + 1)),
+      introduced("split", short, "work: { lines: 60 }"),
+    ]);
+    write("parted", [
+      introduced("list", short, statements(count + 1)),
+      introduced("filled", short, fill(graph + 5)),
+    ]);
+    const report = await buildContent({
+      cwd: content,
+      variants: ["write", "compact", "solution", "key"],
+      paper,
+      png: false,
+    });
+    expect(
+      report.diagnostics.map(({ code, message, location }) => [
+        code,
+        /part "\w+" does not fit in \w+ with/.exec(message)?.[0] ?? message,
+        path.basename(path.dirname(location?.file ?? "")),
+      ]),
+    ).toEqual(
+      ["list write", "filled write", "list compact", "list solution"].map(
+        (at) => {
+          const [part = "", variant = ""] = at.split(" ");
+          return [
+            "layout/oversize",
+            `part "${part}" does not fit in ${variant} with`,
+            "parted",
+          ];
+        },
+      ),
+    );
+    expect(report.outputs).toHaveLength(5);
+  },
+);
+
+// The tables end at every distance from the foot of a page, in steps of a line, about as high as a row.
+it("a short table keeps to its caption and heading on one page, a long one splits and repeats its head", async () => {
+  const content = mkdtempSync(path.join(root, "tables-"));
+  cpSync(
+    path.join(toolPaths.themes, "../fixtures/content/sheetsmith.config.yaml"),
+    path.join(content, "sheetsmith.config.yaml"),
+  );
+  const folder = path.join(content, "documents", "physics", "tables");
+  mkdirSync(folder, { recursive: true });
+  // Every cell names its table: transposed, the second entry of `head` and of each row is a printed row of its own.
+  const table = (id: string, rows: number, more = "") =>
+    `table: { caption: ${id}-caption, head: [${id}-head, ${id}-b], rows: [${Array.from({ length: rows }, (_, row) => `[${id}-${row}, ${id}-${row}b]`).join(", ")}]${more} }`;
+  const steps = 14;
+  const problems = Array.from({ length: steps }, (_, step) => {
+    const lines = "text: Step., ".repeat(20 + step);
+    return `
+  - id: item${step}
+    items:
+      - part: { id: item${step}-part, prompt: Read., solution: [${lines}] }
+      - heading: i${step}-heading
+      - ${table(`i${step}`, 4)}
+      - break: [solution]
+  - id: solved${step}
+    items:
+      - part: { id: solved${step}-part, prompt: Read., solution: [${lines}heading: s${step}-heading, ${table(`s${step}`, 4, ", transpose: true")}] }
+      - break: [solution]`;
+  });
+  writeFileSync(
+    path.join(folder, "document.yaml"),
+    `schema: 1\nkind: worksheet\ntitle: Tables\nsubject: physics\nlevel: { from: 8 }\ntopic: Tables\nproblems:${problems.join("")}
+  - id: long
+    items: [${table("long", 40)}]\n`,
+  );
+  const report = await buildContent({
+    cwd: content,
+    variants: ["solution"],
+    paper: "a4",
+    png: false,
+  });
+  expect(report.diagnostics).toEqual([]);
+  const runs = await textRuns(report.outputs[0]?.pdf ?? "");
+  const pages = (id: string) =>
+    runs.flatMap(({ str, page }) => (str.startsWith(`${id}-`) ? [page] : []));
+  for (let step = 0; step < steps; step++) {
+    for (const id of [`i${step}`, `s${step}`]) {
+      // The heading, the caption and all ten cells.
+      expect(pages(id), id).toHaveLength(12);
+      expect(new Set(pages(id)), id).toHaveLength(1);
+    }
+  }
+  expect(new Set(pages("long"))).toHaveLength(2);
+  expect(runs.filter(({ str }) => str === "long-head")).toHaveLength(2);
+});
+
 it.each(["a4", "letter"] as const)(
-  "%s: no hairline opens a page, and one rule underlines a whole result with formulas",
+  "%s: a long source stands below the problem's title, a short one beside it",
+  async (paper) => {
+    const content = mkdtempSync(path.join(root, "sources-"));
+    cpSync(
+      path.join(toolPaths.themes, "../fixtures/content/sheetsmith.config.yaml"),
+      path.join(content, "sheetsmith.config.yaml"),
+    );
+    const folder = path.join(content, "documents", "physics", "sources");
+    mkdirSync(folder, { recursive: true });
+    const title = "Bremsweg und Geschwindigkeitsbegrenzung";
+    const sources = [
+      "Eigene Aufgabe nach einem Versuch aus dem Unterricht, Messwerte ausgedacht und gerundet",
+      "Messwerte ausgedacht",
+    ];
+    const tall = (id: string) =>
+      Array.from({ length: 1200 }, (_, word) => `${id}${word}`).join(" ");
+    writeFileSync(
+      path.join(folder, "document.yaml"),
+      `schema: 1\nkind: worksheet\ntitle: Sources\nsubject: physics\nlevel: { from: 8 }\ntopic: Sources\nproblems:${sources
+        .map(
+          (source, index) =>
+            `\n  - { id: p${index}, title: ${title}, source: "${source}", items: [text: Read.] }`,
+        )
+        .join("")}
+  - { id: tall-source, title: Short, source: "${tall("s")}", items: [text: Read.] }
+  - { id: tall-title, title: "${tall("t")}", source: Short, items: [text: Read.] }\n`,
+    );
+    const report = await buildContent({
+      cwd: content,
+      variants: ["write"],
+      paper,
+      png: false,
+    });
+    expect(report.diagnostics).toEqual([]);
+    const runs = await textRuns(report.outputs[0]?.pdf ?? "");
+    const titles = runs.filter(({ str }) => str.endsWith(title));
+    const [long, short] = sources.map((source) =>
+      runs.find(({ str }) => str === source),
+    );
+    // Both titles stay on one line. A line of the title is 21 pt high.
+    expect(titles).toHaveLength(2);
+    const drop = (index: number, source = long) =>
+      (titles[index]?.y ?? 0) - (source?.y ?? 0);
+    expect(drop(0)).toBeGreaterThan(12);
+    expect(drop(0)).toBeLessThan(30);
+    expect(Math.abs(drop(1, short))).toBeLessThan(5);
+    const end = (run = short) => (run?.x ?? 0) + (run?.width ?? 0);
+    expect(short?.x).toBeGreaterThan(end(titles[1]));
+    expect(end(long)).toBeCloseTo(end(short), 0);
+    // A header taller than a page breaks: each of its words is printed once, above the bottom margin (18 mm).
+    const words = runs
+      .filter(({ y }) => y > 51)
+      .flatMap(({ str }) => str.match(/\b[st]\d+\b/g) ?? []);
+    expect(words).toEqual(`${tall("s")} ${tall("t")}`.split(" "));
+  },
+);
+
+// Two lines of the default footer fit above a margin of 18 mm, one above 12 mm.
+it.each([
+  { paper: "a4", bottom: 18, refused: ["many"] },
+  { paper: "letter", bottom: 18, refused: ["many"] },
+  { paper: "a4", bottom: 12, refused: ["many", "some"] },
+] as const)(
+  "$paper, bottom margin $bottom mm: a footer prints whole and clear of the edge, or fails the build",
+  async ({ paper, bottom, refused }) => {
+    vi.stubEnv("SHEETSMITH_REVISION", "1a2b3c4");
+    vi.stubEnv("SHEETSMITH_DATE", "2026-01-31");
+    const content = mkdtempSync(path.join(root, "footers-"));
+    mkdirSync(path.join(content, "_test"));
+    writeFileSync(
+      path.join(content, "_test", "tokens.json"),
+      `{ "extends": "default", "page": { "margin": { "bottom": "${bottom}mm" } } }`,
+    );
+    writeFileSync(
+      path.join(content, "sheetsmith.config.yaml"),
+      `tool: ${toolVersion}\ntheme: ./_test\nlang: de\nlicense: CC-BY-SA-4.0\nsubjects:\n  physics: { en: Physics, de: Physik }\n`,
+    );
+    const some =
+      "Fachgruppe Naturwissenschaft, Redaktion Unterricht, Fachschaft Physik, Arbeitsgruppe Physik der Beispielschule Musterstadt";
+    const credits = {
+      one: "Fachschaft Physik",
+      some,
+      many: `${some}, ${some}`,
+    };
+    for (const [slug, authors] of Object.entries(credits)) {
+      const folder = path.join(content, "documents", "physics", slug);
+      mkdirSync(folder, { recursive: true });
+      // Ten pages, so the page number grows by a digit.
+      writeFileSync(
+        path.join(folder, "document.yaml"),
+        `schema: 1\nkind: worksheet\ntitle: Footers\nsubject: physics\nlevel: { from: 8 }\ntopic: Footers\nauthors: [${authors}]\nitems: [${"text: Read., break: [write, compact, solution], ".repeat(9)}part: { id: a, prompt: Read., solution: Done., result: Done. }]\n`,
+      );
+    }
+    const names = {
+      write: "",
+      compact: "",
+      solution: "Lösung · ",
+      key: "Lösungsschlüssel · ",
+    };
+    const variants = ["write", "compact", "solution", "key"] as const;
+    const report = await buildContent({
+      cwd: content,
+      variants: [...variants],
+      paper,
+      png: false,
+    });
+    expect(
+      report.diagnostics.map(({ code, message, location }) => [
+        code,
+        /^the footer does not fit in (\w+)/.exec(message)?.[1],
+        path.basename(path.dirname(location?.file ?? "")),
+        location?.line,
+      ]),
+    ).toEqual(
+      refused.flatMap((slug) =>
+        variants.map((variant) => ["layout/oversize", variant, slug, 7]),
+      ),
+    );
+    expect(report.outputs).toHaveLength(4 * (3 - refused.length));
+    const middle = ((paper === "a4" ? 595.28 : 612) + (4 * 72) / 25.4) / 2;
+    for (const { slug, variant, pdf } of report.outputs) {
+      const footers = (await textRuns(pdf)).filter(
+        ({ y }) => y < (bottom * 72) / 25.4,
+      );
+      const pages = variant === "key" ? 1 : 10;
+      for (let page = 1; page <= pages; page++) {
+        const runs = footers.filter((run) => run.page === page);
+        const text = `CC-BY-SA-4.0 · ${credits[slug as keyof typeof credits]}${names[variant]}1a2b3c4 · 2026-01-31Seite ${page} / ${pages}`;
+        const printed = runs.map(({ str }) => str).join("");
+        expect(printed.replace(/\s/g, "")).toBe(text.replace(/\s/g, ""));
+        for (const run of runs) {
+          // The baseline of a line of 9 pt that ends 3 mm above the edge.
+          expect(run.y).toBeGreaterThan((3 * 72) / 25.4 + 1.8);
+          const next = runs.filter(({ x, y }) => y === run.y && x > run.x);
+          for (const { x } of next) expect(run.x + run.width).toBeLessThan(x);
+        }
+        const from = runs.find(({ str }) => /^(Lösung|1a2b)/.test(str));
+        const to = runs.find(({ str }) => str.includes("2026-01-31"));
+        const center = ((from?.x ?? 0) + (to?.x ?? 0) + (to?.width ?? 0)) / 2;
+        if (slug === "one") expect(center).toBeCloseTo(middle, 0);
+        else expect(center).toBeGreaterThan(middle + 50);
+      }
+    }
+  },
+);
+
+it.each(["a4", "letter"] as const)(
+  "%s: no hairline opens or closes a page, and one rule underlines a whole result with formulas",
   async (paper) => {
     const folder = path.join(root, "documents", "physics", "rules");
     mkdirSync(folder, { recursive: true });
@@ -80,6 +364,14 @@ it.each(["a4", "letter"] as const)(
       expect(long(marks[index - 1])).toBe(true);
       expect(long(marks[index - 2])).toBe(false);
     }
+    // Every long line but the running header's has a problem's header right below it, so none closes a page.
+    marks.forEach((mark, index) => {
+      const opens = marks.findIndex(({ page }) => page === mark.page);
+      if (!long(mark) || marks.slice(opens, index).every((m) => !long(m)))
+        return;
+      const next = marks[index + 1];
+      expect(next?.page === mark.page && next.str).toMatch(/^Problem/);
+    });
 
     const ends = indices("Done.");
     expect(ends).toHaveLength(2 * PAIRS);

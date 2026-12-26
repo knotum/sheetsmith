@@ -12,7 +12,7 @@
  * belong: the solution's text and result in the solution's text layer, its two headings in its bytes (the outline),
  * one as an ASCII literal and one, with an en dash, as UTF-16BE in hex, its formulas in its bytes as well (the
  * equations' alt text, slice B1); the result in the key. The gaps' answers are found in the solution's text layer
- * (except the field label's, which only write prints), the math gaps' also in its bytes (the alt text of an equation
+ * (the field label's too, docs/specs/blanks.md, B-06), the math gaps' also in its bytes (the alt text of an equation
  * with answers), and every answer in the key's text layer.
  *
  * Slice B4 adds gap cells in a table (a cell that is exactly one gap, which write and compact print as an empty cell,
@@ -94,6 +94,10 @@
  * student form (`studentIr` in `src/ir/student.ts`) passes the closed schema and leaks QXSOLPROGRAM into the student IR
  * and the text layer of write and compact: both rows, the student IR test and the listing's positive control fail (4
  * failed, 25 passed).
+ *
+ * Mutation probe (docs/specs/blanks.md, B-06): adding the answer of a field label's gap to the label in the student form
+ * (`workField` in `src/ir/student.ts`) leaks QXGAPLABEL into the student IR and the text layer of write and compact: both
+ * rows and the student IR test fail (3 failed, 26 passed).
  */
 import {
   cpSync,
@@ -241,14 +245,13 @@ it("the same searches find the sentinels where they belong", async () => {
     "QXRESULT in the text layer",
   );
 
-  const shownGaps = sentinels.gaps.filter((text) => text !== "QXGAPLABEL");
   const mathGaps = [
     ...["QXGAPMATH", "QXGAPWIDE", "QXGAPDISPLAY", "QXGAPCELLMATH"],
     "QXGAPWORKMATH",
   ];
   expect(await occurrences(pdfOf("solution"), sentinels.gaps)).toEqual(
     expect.arrayContaining([
-      ...shownGaps.map((text) => `${text} in the text layer`),
+      ...sentinels.gaps.map((text) => `${text} in the text layer`),
       ...mathGaps.map((text) => `${text} in the bytes as ASCII`),
     ]),
   );

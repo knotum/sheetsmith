@@ -7,6 +7,7 @@ subject: maths
 topic: Bruchrechnung
 level: { from: 6 }
 duration: 20
+license: MIT
 header_fields: []
 max_pages: { write: 1, compact: 1, solution: 2, key: 1 }
 lead: |

@@ -66,7 +66,9 @@
 /// (table.typ), so the marker stays on the block's page. `pieces` is the cell's content whose lines break; the
 /// end marker gives the cell's `column` and the width of its widest piece (`piece`) only when that is wider than the
 /// room (`too-wide`). Further arguments go to the block (its spacing).
-#let unit(key, body, column: none, inset: 0pt, least: none, pieces: none, ..args) = {
+/// `before()` draws what introduces the first unit of a part (body.typ, `introduction`). The start marker then gives the
+/// height of both together (`introduced`), which the CLI compares with the text area (docs/specs/print.md, P-05).
+#let unit(key, body, column: none, inset: 0pt, least: none, pieces: none, before: none, ..args) = {
   if column != none {
     place(top + left, layout(region => {
       let cell = (column: column, inset: inset / 1pt, room: (region.width - 2 * inset) / 1pt)
@@ -76,7 +78,11 @@
   }
   block(breakable: false, ..args, layout(region => {
     let (width, height) = measure(width: region.width, body)
-    if column == none { [#metadata((edge: "start", ..key))<sheetsmith-unit>] }
+    let introduced = if before != none {
+      let above = args.named().at("above", default: auto)
+      (introduced: measure(width: region.width, { before(); block(above: above, body) }).height / 1pt)
+    }
+    if column == none { [#metadata((edge: "start", ..key, ..introduced))<sheetsmith-unit>] }
     // Only content as wide as its cell can hold a piece that is wider: the others need no measuring of their own.
     let full = pieces != none and width > region.width - width-tolerance
     let piece = if full { too-wide(pieces, region.width - 2 * inset) }
@@ -94,8 +100,8 @@
 ]))
 
 /// `value`, a part of the IR, with its place added to every text root in it, `(block: at, path: …)`: the keys and
-/// indices that lead to the root from the block at `at`. So `piece-marker` checks and names the text of a side block,
-/// whatever draws it.
+/// indices that lead to the root from what stands at `at`: an item, `(problem index, item index)`, or for the given
+/// values and the lead a problem, `(problem index,)`, or the document, `()`. So a marker names a text, whatever draws it.
 #let placed(value, at, path: ()) = if type(value) == array {
   value.enumerate().map(((index, entry)) => placed(entry, at, path: path + (index,)))
 } else if type(value) == dictionary {
@@ -104,21 +110,27 @@
   }
 } else { value }
 
-/// For a text `root` in a column of a side block or an entry of a word bank (`placed`; nothing elsewhere), a marker with
-/// its place when a piece of `body`, the root or a block of it as it is drawn, is wider than the room it has here
-/// (`too-wide`): Typst would set it over the next column without a warning. It goes in the same column as the text, before the text's block, but after a
+/// A marker with the place of the text `root` (`placed`) when a piece of `body`, the root or a block of it as it is drawn,
+/// is wider than its room in a column `width` wide (`too-wide`): Typst would set it over the next column or off the page
+/// without a warning. Else nothing. `beside` is what takes room beside `body` (a list's markers); `within` names the
+/// block of a text: its index among the text's blocks and, in a list, the item's index. Needs a context.
+#let wide-piece(root, body, width, beside: none, within: ()) = {
+  let room = width - measure(beside).width
+  let piece = too-wide(body, room)
+  if piece != none [
+    #metadata((..root.place, within: within, piece: piece / 1pt, room: room / 1pt))<sheetsmith-piece>
+  ]
+}
+
+/// `wide-piece` where the text is drawn, for a `root` in a column of a side block or an entry of a word bank (`placed`;
+/// nothing elsewhere). It goes in the same column as the text, before the text's block, but after a
 /// list: Typst sets a list closer to a paragraph right before it, and even an empty `place` between the two ends that
-/// (verified with Typst 0.15.1). Between other blocks it moves nothing. `beside` is what takes room beside `body` (a
-/// list's markers); `within` names the block of a text: its index among the text's blocks and, in a list, the item's
-/// index.
-#let piece-marker(root, body, beside: none, within: ()) = if "place" in root {
-  place(top + left, layout(region => {
-    let room = region.width - measure(beside).width
-    let piece = too-wide(body, room)
-    if piece != none [
-      #metadata((..root.place, within: within, piece: piece / 1pt, room: room / 1pt))<sheetsmith-piece>
-    ]
-  }))
+/// (verified with Typst 0.15.1). Between other blocks it moves nothing inside an unbreakable unit, as those two are.
+/// Never use it in a block that may break: where the text does not fit on the page, the empty `place` alone stays
+/// behind, and with it the sticky header or heading before the block (verified). Such text is measured outside the
+/// flow instead (widths.typ).
+#let piece-marker(root, body, ..args) = if "place" in root {
+  place(top + left, layout(region => wide-piece(root, body, region.width, ..args)))
 }
 
 /// A corner of the ruled area, or of a `fill` area of any type, of the work field `key` (`(part: id, field: n)`, as for
@@ -147,14 +159,22 @@
   [#metadata((..at, what: what, side: side, needed: needed / 1pt, room: room / 1pt, ..entry))<sheetsmith-plot>]
 })
 
-/// The bottom and right edges of the text area in points from the top and the left of the page, once per sheet: the
-/// line no unit may cross, and where a gap of width `line` ends.
+/// Where the introduction of the part `id` starts (body.typ, `introduction`). The marker stands before its first block
+/// and lands on that block's page.
+#let introduction-marker(id) = [#metadata((part: id))<sheetsmith-introduction>]
+
+/// The top, bottom and right edges of the text area in points from the top and the left of the page, once per sheet:
+/// the bottom is the line no unit may cross, the right where a gap of width `line` ends.
 #let area-marker(theme) = context [
   #metadata((
+    top: size(theme.page.margin.top) / 1pt,
     bottom: (page.height - size(theme.page.margin.bottom)) / 1pt,
     right: (page.width - size(theme.page.margin.right)) / 1pt,
   ))<sheetsmith-area>
 ]
+
+/// On a page whose footer has no safe arrangement (frame.typ, `page-footer`), for the CLI (layout/oversize).
+#let footer-marker = place(top + left, [#metadata(none)<sheetsmith-footer>])
 
 /// The end of the sheet: its page is the page count, as `typst eval` has no context for `counter(page).final()`. After
 /// a weak page break at the end it stays on the page before, so it adds no page (both verified with Typst 0.15.1).
@@ -164,8 +184,10 @@
 /// after a page break or a `fill` field), the text area's edges, every unit marker with its page and its distance from
 /// the left and the top of the page, every gap marker (gaps.typ: the top left and bottom right corner of each blank and
 /// slot, in document order), every piece marker (also listing.typ's), every column marker and every grid marker with
-/// its page and position, and every misfit marker of a work field and of a plot, in points.
+/// its page and position, and every misfit marker of a work field and of a plot, in points. `footers` lists the pages
+/// whose footer does not fit.
 #let layout-report() = (
+  footers: query(<sheetsmith-footer>).map(marker => marker.location().page()),
   pages: query(<sheetsmith-end>).first().location().page(),
   end: query(<sheetsmith-end>).first().location().position().y / 1pt,
   area: query(<sheetsmith-area>).first().value,
@@ -174,6 +196,10 @@
     page: marker.location().page(),
     x: marker.location().position().x / 1pt,
     y: marker.location().position().y / 1pt,
+  )),
+  introductions: query(<sheetsmith-introduction>).map(marker => (
+    ..marker.value,
+    page: marker.location().page(),
   )),
   gaps: query(<sheetsmith-gap>).map(marker => (
     ..marker.value,

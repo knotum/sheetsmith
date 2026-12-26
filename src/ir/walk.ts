@@ -54,12 +54,21 @@ type Captioned = (IrFigureFields | IrPlotFields) & {
   readonly caption?: InlineRoot | undefined;
 };
 
+/** How many `strong` and `emph` nodes stand around a node. */
+export interface Emphasis {
+  readonly strong: number;
+  readonly emph: number;
+}
+
+export const NO_EMPHASIS: Emphasis = { strong: 0, emph: 0 };
+
 /** One thing the renderer draws, with the path of the field that holds it in the document file. A `figure` has a file. */
 export type IrVisit =
   | {
       readonly kind: "node";
       readonly node: InlineNode | BlockNode;
       readonly path: Path;
+      readonly emphasis: Emphasis;
     }
   | {
       readonly kind: "figure";
@@ -90,7 +99,7 @@ export function* walkIr(ir: Ir): Generator<IrVisit> {
 
 function* inText(root: TextRoot, path: Path): Generator<IrVisit> {
   for (const block of root.children) {
-    yield { kind: "node", node: block, path };
+    yield { kind: "node", node: block, path, emphasis: NO_EMPHASIS };
     if (block.type === "paragraph") yield* inInlines(block.children, path);
     else if (block.type === "list") {
       for (const entry of block.items) yield* inInlines(entry, path);
@@ -105,10 +114,16 @@ function* inInline(root: InlineRoot, path: Path): Generator<IrVisit> {
 function* inInlines(
   nodes: readonly InlineNode[],
   path: Path,
+  emphasis = NO_EMPHASIS,
 ): Generator<IrVisit> {
   for (const node of nodes) {
-    yield { kind: "node", node, path };
-    if ("children" in node) yield* inInlines(node.children, path);
+    yield { kind: "node", node, path, emphasis };
+    if (!("children" in node)) continue;
+    const inside =
+      node.type === "link"
+        ? emphasis
+        : { ...emphasis, [node.type]: emphasis[node.type] + 1 };
+    yield* inInlines(node.children, path, inside);
   }
 }
 

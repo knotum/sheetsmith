@@ -170,15 +170,16 @@ function describeIssue(
     const reasons = new Map(
       Object.entries((target && refusedKeys.get(target)) ?? {}),
     );
-    return issue.keys.map((key) =>
-      at(
+    return issue.keys.map((key) => {
+      const meant = likelyKey(key, target, map);
+      return at(
         keyNode(map, key),
         "unknown-key",
         `unknown key "${key}"${within(path)}`,
         reasons.get(key) ??
-          `Remove it or correct its spelling; the keys allowed here are: ${allowed.join(", ")}.`,
-      ),
-    );
+          `${meant === undefined ? "" : `Did you mean "${meant}"? `}Remove it or correct its spelling; the keys allowed here are: ${allowed.join(", ")}.`,
+      );
+    });
   }
 
   const parentPath = path.slice(0, -1);
@@ -466,6 +467,63 @@ function objectAt(schema: z.ZodType, path: Path): z.ZodObject | undefined {
 /** The keys a map may hold at this place. */
 function allowedKeys(schema: z.ZodType | undefined): readonly string[] {
   return schema instanceof z.ZodObject ? Object.keys(schema.shape) : [];
+}
+
+/** Shorter keys, such as `x` and `alt`, are too close to each other to guess from. */
+const MIN_GUESS = 4;
+
+/**
+ * The one allowed key that the unknown `key` of `map` most likely misspells: one edit away, not in the map yet, and
+ * not ruled out by the type key beside it (`oneOf` and `dependentRequired` in the schema's metadata, `one-key.ts`).
+ * Nothing when no key or several fit.
+ */
+function likelyKey(
+  key: string,
+  schema: z.ZodObject | undefined,
+  map: Node | undefined,
+): string | undefined {
+  if (key.length < MIN_GUESS || !isMap(map)) return undefined;
+  const { oneOf = [], dependentRequired = {} } = (schema?.meta() ?? {}) as {
+    readonly oneOf?: readonly { readonly required: readonly string[] }[];
+    readonly dependentRequired?: Readonly<Record<string, readonly string[]>>;
+  };
+  const types = oneOf.flatMap(({ required }) => required);
+  const fits = (candidate: string): boolean => {
+    const type = types.includes(candidate)
+      ? candidate
+      : dependentRequired[candidate]?.find((needed) => types.includes(needed));
+    return (
+      type === undefined ||
+      !types.some((other) => other !== type && map.has(other))
+    );
+  };
+  const close = allowedKeys(schema).filter(
+    (candidate) => candidate.length >= MIN_GUESS && isOneEdit(key, candidate),
+  );
+  const [meant] = close;
+  return close.length === 1 &&
+    meant !== undefined &&
+    !map.has(meant) &&
+    fits(meant)
+    ? meant
+    : undefined;
+}
+
+/** Whether one inserted, missing or wrong character, or two swapped neighbours, tell two different words apart. */
+function isOneEdit(a: string, b: string): boolean {
+  if (Math.abs(a.length - b.length) > 1) return false;
+  let start = 0;
+  while (start < a.length && a[start] === b[start]) start++;
+  const restA = a.slice(start);
+  const restB = b.slice(start);
+  return (
+    restA.slice(1) === restB.slice(1) ||
+    restA.slice(1) === restB ||
+    restA === restB.slice(1) ||
+    (a[start] === b[start + 1] &&
+      a[start + 1] === b[start] &&
+      restA.slice(2) === restB.slice(2))
+  );
 }
 
 /** The description of the field at `path`, or of its nearest described ancestor (a list's, for its items). */

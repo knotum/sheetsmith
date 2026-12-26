@@ -2,11 +2,15 @@
  * docs/specs/blanks.md: a student variant names each gap to fill in, in the document's language and at its place in the
  * tagged reading order, and prints nothing more for it. The expected order is written by hand from the document below.
  * It holds every way a gap is drawn: in a line, to the end of a line, as a whole cell, and in formulas, one of them made
- * of a gap alone. The cell without a gap, the lines to write on and the letters "gapslot" after a line break in a formula
- * are no gaps. The solution is the positive control: the answers stand where the student variants have the label.
+ * of a gap alone. The cell without a gap, the lines to write on and the letters "gapslot" and "gapanswer" after a line
+ * break in a formula are no gaps. The solution is the positive control: the answers stand where the student variants have
+ * the label, in a formula each as a group in braces (B-07).
+ * The label of writing space stays in compact and solution only when it holds a gap (B-06): before the starter, and in
+ * the solution the first one before the worked solution, the next after it.
  *
  * Mutation probes, each reverted: leaving `gap-area` out of `gap-cell` (`typst/src/table.typ`) or of `math-slot`
  * (`typst/src/gaps.typ`), or passing `node.tex_blank` as the alt text (`typst/src/math.typ`), fails both languages.
+ * So does passing `node.tex` as the alt text there, in the solution.
  */
 import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -38,10 +42,13 @@ items:
 
       $x^{2} + \gap{QXD}\,t = \frac{\gap[s]{QXE}}{3}$ or $\gap{\frac{1}{2}}$
 
-      $$ \begin{aligned} a &= \gap{QXF} \\gapslot{1} \end{aligned} $$
+      $$ \begin{aligned} a &= b^{\gap{QXF}} \\gapslot{1} \\gapanswer{2} \end{aligned} $$
     work:
     - table: { head: [H, I, J], rows: [[K, '{{QXG}}', ''], [L, 'M {{QXH | width=s}}', N]] }
+    - { lines: 1, label: 'QXFIRST {{QXI}}' }
+    - { code: 1, starter: QXCODE, label: 'QXSECOND $\gap{QXJ}$' }
     - lines: 2
+    - { lines: 1, label: QXPLAIN }
     solution: QXEND
 `;
 
@@ -81,18 +88,21 @@ it.each(languages)(
     const student = [
       `QXSTART [${label}] and [${label}] then [${label}] QXNEXT`,
       String.raw`[x^{2} + ${label}\,t = \frac{${label}}{3}] or [${label}]`,
-      String.raw`[\begin{aligned} a &= ${label} \\gapslot{1} \end{aligned}]`,
+      String.raw`[\begin{aligned} a &= b^{${label}} \\gapslot{1} \\gapanswer{2} \end{aligned}]`,
       `H I J K [${label}] L M [${label}] N`,
+      `QXFIRST [${label}] QXSECOND [${label}]`,
     ].join(" ");
-    expect(await order("write")).toBe(student);
-    expect(await order("compact")).toBe(student);
+    expect(await order("write")).toBe(`${student} 1 QXCODE QXPLAIN`);
+    expect(await order("compact")).toBe(`${student} QXCODE`);
     // Not printed: the page's text has no label.
     expect(await pdfText(pdf("write"))).not.toContain(label.slice(1, -1));
 
-    const solution = await order("solution");
-    expect(solution).not.toContain(label);
-    expect(solution).toMatch(
-      /^QXSTART QXA and QXB then QXC QXNEXT \[.*gapanswer\{QXD\}.*QXE.*\] or \[.*frac.*\] \[.*QXF.*\] H I J K QXG L M QXH N QXEND$/,
-    );
+    const solution = [
+      "QXSTART QXA and QXB then QXC QXNEXT",
+      String.raw`[x^{2} + {QXD}\,t = \frac{{QXE}}{3}] or [{\frac{1}{2}}]`,
+      String.raw`[\begin{aligned} a &= b^{{QXF}} \\gapslot{1} \\gapanswer{2} \end{aligned}]`,
+      "H I J K QXG L M QXH N QXFIRST QXI QXEND QXSECOND [{QXJ}]",
+    ].join(" ");
+    expect(await order("solution")).toBe(solution);
   },
 );

@@ -31,16 +31,17 @@ items:
         - 8 Uhr: $y(0) = \num{0.5} \cdot 0 - 1 = -1$, also $-1$ °C.
         - 12 Uhr: $y(4) = \num{0.5} \cdot 4 - 1 = 1$, also $1$ °C.
       result: |
-        $y(-4) = -3$, $y(0) = -1$, $y(4) = 1$
+        4 Uhr: $y(-4) = -3$; 8 Uhr: $y(0) = -1$; 12 Uhr: $y(4) = 1$ (Temperaturen in °C)
   - part:
       id: draw
       prompt: |
-        Zeichne den Graphen für $-6 \le x \le 6$. Auf beiden Achsen sind 2 Kästchen eine Einheit.
+        Zeichne den Graphen für $-6 \le x \le 6$ in ein Kästchengitter. Auf beiden Achsen sind
+        2 Kästchen eine Einheit.
         Beschrifte die Einheiten und markiere den Punkt, an dem die Temperatur 0 °C ist.
       work: { graph: 80mm, x: $x$, y: $y$, origin: center, ticks: true }
       solution: |
         Die Strecke verläuft vom Punkt $(-6 \mid -4)$ über $(0 \mid -1)$ zum Punkt $(6 \mid 2)$.
-        Bei $(2 \mid 0)$ schneidet sie die $x$-Achse.
+        Bei $(2 \mid 0)$ schneidet sie die $x$-Achse. Dort ist die Temperatur 0 °C.
       result: |
         Strecke von $(-6 \mid -4)$ bis $(6 \mid 2)$; Nullstelle bei $(2 \mid 0)$.
   - break: [write, solution]

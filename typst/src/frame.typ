@@ -3,6 +3,7 @@
 // which variant follows the spec's table Output variants; the visual details that no token covers are listed in
 // the pull request that adds them and settled in the page review of phase C.
 
+#import "markers.typ": footer-marker, too-wide
 #import "tokens.typ": paint, rule, size
 
 /// The subject's name in the document's language, which the CLI puts into the labels.
@@ -30,23 +31,47 @@
   template.map(segment-content).join()
 }
 
+/// The least distance between the footer's last line and the paper's edge (docs/specs/print.md, P-09).
+#let footer-clearance = 3mm
+
 /// The footer: the left and right templates, and between them the variant's name (solution and key only) and the
 /// revision stamp (token footer.revision; absent without a revision).
-#let page-footer(ir, mode, theme, revision, date) = context {
+///
+/// The middle is centred. When a side then has no room, the middle moves: the first arrangement that fits wins. When
+/// none fits, a marker fails the build, as Typst drops the lines below the paper's edge without a warning (P-09).
+#let page-footer(ir, mode, theme, revision, date) = {
   set text(size: size(theme.size.small), fill: paint(theme.color.text-muted))
-  let middle = ()
-  if mode in ("solution", "key") {
-    middle.push(text(weight: "semibold", fill: paint(theme.color.text), ir.labels.at("variant." + mode)))
-  }
-  if theme.footer.revision and revision != "" {
-    middle.push(revision + " · " + date)
-  }
-  grid(
-    columns: (1fr, auto, 1fr),
-    column-gutter: size(theme.space.block),
-    align: (left, center, right),
-    segments(theme.footer.left), middle.join(" · "), segments(theme.footer.right),
-  )
+  layout(region => {
+    let middle = ()
+    if mode in ("solution", "key") {
+      middle.push(text(weight: "semibold", fill: paint(theme.color.text), ir.labels.at("variant." + mode)))
+    }
+    if theme.footer.revision and revision != "" {
+      middle.push(revision + " · " + date)
+    }
+    let gutter = size(theme.space.block)
+    let cells = (segments(theme.footer.left), middle.join(" · "), segments(theme.footer.right)).map(cell => [#cell])
+    let row(widths) = grid(columns: widths, column-gutter: gutter, align: (left, center, right), ..cells)
+
+    let (left-width, middle-width, right-width) = cells.map(cell => measure(cell).width)
+    let middle-width = calc.min(middle-width, region.width - 2 * gutter)
+    let free = region.width - 2 * gutter - middle-width
+    // Centred; then one side on one line and the rest for the other; then both by the length of their text.
+    let shared = free * (left-width / calc.max(left-width + right-width, 1pt))
+    let arrangements = (free / 2, free - right-width, left-width, shared).map(left => (left, middle-width, free - left))
+
+    let fits(widths) = {
+      let columns-fit = cells.zip(widths).all(((cell, width)) => {
+        width >= 0pt and (measure(cell).width == 0pt or (width > 0pt and too-wide(cell, width) == none))
+      })
+      if not columns-fit { return false }
+      let height = measure(width: region.width, row(widths)).height
+      height == 0pt or height <= region.height - footer-clearance
+    }
+    let fitting = arrangements.find(fits)
+    if fitting == none { footer-marker }
+    row(if fitting == none { arrangements.first() } else { fitting })
+  })
 }
 
 /// The fill-in line of page 1: "Name ____ Date ____", in write and compact only. The name gets the remaining width.

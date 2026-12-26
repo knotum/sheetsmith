@@ -24,7 +24,7 @@
 // length that is wider than its column is set to the column's width: a figure is made smaller, never cut off.
 
 #import "tokens.typ": size
-#import "text.typ": inline-text
+#import "text.typ": inlines
 #import "markers.typ": column-marker, misfit-marker, piece-marker, placed, unit
 #import "plot.typ": plot-area
 
@@ -58,10 +58,11 @@
 }))
 
 /// "Figure n" and the caption: a numbered figure's `printed` form from the IR (composed in src/ir/references.ts, as a
-/// reference to the figure prints it), the caption if there is one; none without either.
-#let figure-caption(item, theme) = {
+/// reference to the figure prints it), the caption if there is one; none without either. `drawn` sets
+/// the caption's nodes: `measurable` (text.typ) where the caption is only measured (widths.typ).
+#let figure-caption(item, theme, drawn: inlines) = {
   let label = if "printed" in item { text(weight: "semibold", item.printed) }
-  let caption = if "caption" in item { inline-text(item.caption, theme) }
+  let caption = if "caption" in item { drawn(item.caption.children, theme) }
   if label == none and caption == none { return none }
   text(size: size(theme.size.caption), (label, caption).filter(part => part != none).join(h(0.6em)))
 }

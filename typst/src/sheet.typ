@@ -8,6 +8,7 @@
 #import "body.typ": body
 #import "key.typ": key
 #import "markers.typ": area-marker, end-marker
+#import "widths.typ": text-widths
 
 #let variants = ("write", "compact", "solution", "key")
 #let papers = (a4: "a4", letter: "us-letter")
@@ -84,5 +85,6 @@
   if student { header-fields(ir, theme) }
   title-block(ir, mode, theme)
   if mode == "key" { key(ir, theme) } else { body(ir, mode, theme, figure-bytes) }
+  text-widths(ir, mode, theme)
   end-marker
 }

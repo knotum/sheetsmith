@@ -75,11 +75,12 @@ const without = (command: string, description: string) =>
 /**
  * The LaTeX of a formula without its delimiters, as the normaliser leaves it (`src/math/`): linted with KaTeX
  * strict, `µ` and `μ` written as `\mu`, `\num{…}` resolved for the document's language, and each math gap written
- * as its answer in `\gapanswer{…}`. The renderer sets it with mitex and uses it as the equation's alt text.
+ * as its answer in `\gapanswer{…}`. The renderer sets it with mitex and uses it, with each `\gapanswer{…}` as `{…}`,
+ * as the equation's alt text.
  */
 const tex = without(
   GAP_COMMAND,
-  "The formula's LaTeX, normalised and linted: µ as \\mu, \\num{…} resolved, each gap's answer as \\gapanswer{…}; the equation's alt text in the solution and key variants.",
+  "The formula's LaTeX, normalised and linted: µ as \\mu, \\num{…} resolved, each gap's answer as \\gapanswer{…}. In the solution and key variants the equation's alt text is this LaTeX with each \\gapanswer{…} written as {…}.",
 );
 
 /** The formula with each gap as its slot, `\gapslot{n}` for the gap at index n - 1 of `gaps`. */

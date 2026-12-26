@@ -12,14 +12,15 @@
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 
+import type { Emphasis } from "../ir/walk.ts";
+
 export interface FontFace {
   readonly file: string;
   /** The family names the file states: its family (name id 1) and typographic family (name id 16). */
   readonly families: readonly string[];
   /** Whether the file has a `MATH` table, without which Typst sets no formula. */
   readonly math: boolean;
-  /** Whether it is italic or oblique. */
-  readonly slanted: boolean;
+  readonly style: "normal" | "italic" | "oblique";
   /** Its width class, 1 to 9; 5 is normal. */
   readonly width: number;
   /** Its weight, 100 to 900; 400 is regular. */
@@ -44,24 +45,35 @@ export function fontFaces(dir: string): FontFace[] {
     });
 }
 
-/** The weight Typst looks for in a formula that is not bold: between regular and medium (verified). */
-const FORMULA_WEIGHT = 450;
+/**
+ * The weight Typst looks for in a formula: 450, between regular and medium, and 300 more for each `strong` around it,
+ * at most 900 (verified). The weight of the text around it, such as a heading's, does not count (verified).
+ */
+const formulaWeight = (strong: number): number =>
+  Math.min(450 + 300 * strong, 900);
 
 /**
- * The face of `family` that Typst sets a formula in, from `faces` in the order of its font paths: upright before
- * slanted, then the nearest width, then the nearest weight, and of equals the first, so that of the nearest theme
- * (verified with Typst 0.15.1). It takes that face whether or not it can set math. A formula in bold text is not
- * covered: Typst then looks for a bold face, and its warning about one without a `MATH` table still fails the build.
+ * The face of `family` that Typst sets a formula inside `emphasis` in, from `faces` in the order of its font paths:
+ * the nearest style, then the nearest width, then the nearest weight, and of equals the first, so that of the nearest
+ * theme (verified with Typst 0.15.1). An `emph` asks for an italic face, then an oblique one, then an upright one. One
+ * inside another asks for an upright face again, then for either slanted one. Typst takes that face whether or not it
+ * can set math.
  */
 export function formulaFace(
   faces: readonly FontFace[],
   family: string,
+  { strong, emph }: Emphasis,
 ): FontFace | undefined {
+  const styles =
+    emph % 2 === 1
+      ? { italic: 0, oblique: 1, normal: 2 }
+      : { normal: 0, italic: 1, oblique: 1 };
+  const weight = formulaWeight(strong);
   const distance = (face: FontFace): number =>
     // Weights differ by less than 1000, widths by less than 10.
-    Number(face.slanted) * 10_000 +
+    styles[face.style] * 10_000 +
     Math.abs(face.width - 5) * 1000 +
-    Math.abs(face.weight - FORMULA_WEIGHT);
+    Math.abs(face.weight - weight);
   return faces
     .filter(({ families }) =>
       families.some((name) => name.toLowerCase() === family.toLowerCase()),
@@ -90,12 +102,18 @@ function readFace(data: Buffer): Omit<FontFace, "file"> | undefined {
   // usWeightClass, usWidthClass and fsSelection (bit 0 italic, bit 9 oblique); without the table, a regular face.
   const os2 = tables.get("OS/2")?.offset;
   const known = os2 !== undefined && os2 + 64 <= data.length;
+  const selection = known ? data.readUInt16BE(os2 + 62) : 0;
   return {
     families,
     math: tables.has("MATH"),
     weight: known ? data.readUInt16BE(os2 + 4) : 400,
     width: known ? data.readUInt16BE(os2 + 6) : 5,
-    slanted: known && (data.readUInt16BE(os2 + 62) & 0x201) !== 0,
+    style:
+      (selection & 0x001) !== 0
+        ? "italic"
+        : (selection & 0x200) !== 0
+          ? "oblique"
+          : "normal",
   };
 }
 

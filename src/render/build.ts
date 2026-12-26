@@ -42,6 +42,8 @@ import type { Variant } from "../schema/shared.ts";
 import type { Theme } from "../theme/load.ts";
 import { typstDiagnostics } from "./diagnostics.ts";
 import {
+  footerDiagnostics,
+  introductionDiagnostics,
   LAYOUT_EXPRESSION,
   misfitDiagnostics,
   overflows,
@@ -133,7 +135,7 @@ export interface BuildReport {
   readonly diagnostics: readonly Diagnostic[];
   /** The last of `diagnostics`, when it ended the build before every document was rendered. */
   readonly stopped?: SheetsmithError | undefined;
-  /** The theme's accepted print-safety findings; they fail nothing. */
+  /** What fails nothing, as in `CheckReport`. */
   readonly notes: readonly Diagnostic[];
 }
 
@@ -167,7 +169,10 @@ export async function buildContent(
   const report = normaliseContent(options);
   const { root, config } = report;
   const theme = config && contentTheme(root, config);
-  const notes = theme?.ok === true ? theme.value.notes : [];
+  const notes = [
+    ...report.notes,
+    ...(theme?.ok === true ? theme.value.notes : []),
+  ];
   const rendered = new Map<string, readonly RenderedVariant[]>();
   const finish = (
     diagnostics: readonly Diagnostic[],
@@ -377,13 +382,16 @@ async function renderDocument(
           const { locate, paper } = options;
           counted = variantPages(layout.pages, variant, options.budget);
           const gaps = wideGapDiagnostics(layout, ir, variant, locate);
+          const tall = overflows(layout);
           found.push(
-            ...oversizeDiagnostics(overflows(layout), ir, variant, locate),
+            ...oversizeDiagnostics(tall, ir, variant, locate),
+            ...introductionDiagnostics(layout, tall, ir, variant, locate),
             ...gaps,
             ...wideCellDiagnostics(layout, ir, variant, locate),
             ...widePieceDiagnostics(layout, ir, variant, locate, gaps),
             ...misfitDiagnostics(layout, ir, variant, locate),
             ...plotDiagnostics(layout, ir, variant, locate),
+            ...footerDiagnostics(layout, ir, variant, locate),
           );
           overBudget = budgetDiagnostics(counted, variant, paper, locate);
         }

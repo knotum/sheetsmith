@@ -6,8 +6,8 @@
  *
  * - The theme's `font.math` family is not in its `fonts/`, or the file has no OpenType `MATH` table: Typst fails
  *   inside Sheetsmith's package (`math.ts`, `mathFontDiagnostic`). Reported at that token in the theme's
- *   `tokens.json`, once, with the first document that has a formula, since it is one error in one file; every
- *   document with formulas is not ready.
+ *   `tokens.json`, once per font file, with the first document that needs the file; every document that needs it is
+ *   not ready. Which file a formula needs depends on the bold and italic text around it.
  * - A family list of an SVG figure names no family of the theme's fonts, after the sentinels are replaced: Typst sets
  *   its text in the body font without a warning (`figures.ts`). Reported at the first family of the list in the SVG.
  *
@@ -25,11 +25,11 @@ import {
   sentinelValues,
   type SentinelValues,
 } from "../svg/sentinels.ts";
-import { fontFaces, type FontFace } from "../theme/fonts.ts";
+import { fontFaces, formulaFace, type FontFace } from "../theme/fonts.ts";
 import type { Theme } from "../theme/load.ts";
 import { locator } from "../yaml/load.ts";
 import { figuresOf } from "./figures.ts";
-import { firstFormula, mathFontDiagnostic } from "./math.ts";
+import { formulasOf, mathFontDiagnostic } from "./math.ts";
 
 /** Whether a document can be rendered as far as its fonts go, and the errors to report for it. */
 export interface FontReadiness {
@@ -39,7 +39,7 @@ export interface FontReadiness {
 
 /**
  * A check for the documents of one content root `root`, rendered with `theme`. Each document is checked once, in
- * order; the math font is reported with the first document that has a formula.
+ * order; a file of the math font is reported with the first document that needs it.
  */
 export function fontCheck(
   root: string,
@@ -47,19 +47,22 @@ export function fontCheck(
 ): (ir: Ir) => FontReadiness {
   let faces: FontFace[] | undefined;
   const facesOnce = () => (faces ??= theme.fontDirs.flatMap(fontFaces));
-  let math: { diagnostic: Diagnostic | undefined } | undefined;
+  /** The files of the math font that were reported; `undefined` stands for a family without a file. */
+  const reported = new Set<string | undefined>();
   let available: ReadonlySet<string> | undefined;
   const values = sentinelValues(theme.tokens);
   return (ir) => {
     const diagnostics: Diagnostic[] = [];
     let ready = true;
-    if (firstFormula(ir) !== undefined) {
-      const reported = math !== undefined;
-      math ??= { diagnostic: mathFontDiagnostic(theme, facesOnce()) };
-      if (math.diagnostic !== undefined) {
-        ready = false;
-        if (!reported) diagnostics.push(math.diagnostic);
-      }
+    for (const { emphasis } of formulasOf(ir)) {
+      const { math } = theme.tokens.font;
+      const face = formulaFace(facesOnce(), math, emphasis);
+      if (face?.math === true) continue;
+      ready = false;
+      if (reported.has(face?.file)) continue;
+      reported.add(face?.file);
+      const found = mathFontDiagnostic(theme, facesOnce(), emphasis);
+      if (found !== undefined) diagnostics.push(found);
     }
     for (const { figure } of figuresOf(ir)) {
       if (path.extname(figure.src) !== ".svg") continue;

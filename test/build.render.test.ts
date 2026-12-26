@@ -239,6 +239,13 @@ const item = (
   for (const field of entry.work) {
     const open = field.type === "table" && typeof field.rows === "number";
     // compact keeps the starter of a code field, without the numbers of its rows.
+    // Both keep the label of a removed field when it holds a gap (docs/specs/blanks.md, B-06).
+    if (
+      variant !== "write" &&
+      field.type !== "table" &&
+      field.label?.children.some(({ type }) => type === "gap")
+    )
+      lines.push(inlineText(field.label, variant));
     if (variant === "compact" && field.type === "code")
       lines.push(...(field.starter ?? []));
     if (variant !== "write" && field.type !== "table") continue;
@@ -1073,11 +1080,12 @@ it("an oversize part or gap fails with layout/oversize at its place", async () =
       ) as string,
       at: `documents/physics/widecode/document.yaml:${at ?? ""}`,
     })),
-    // The text gap in the prompt, then the math gap in the field's label, which compact does not print.
+    // The text gap in the prompt, then the math gap in the field's label, which compact keeps without the field.
     ...[
       ["write", "12:15"],
       ["write", "14:13"],
       ["compact", "12:15"],
+      ["compact", "14:13"],
     ].map(([variant, at]) => ({
       code: "layout/oversize",
       message: `a gap 300 mm wide runs off the right edge of the page in ${variant ?? ""}`,
@@ -1091,7 +1099,8 @@ it("an oversize part or gap fails with layout/oversize at its place", async () =
         ...(variant === "solution"
           ? [
               ["30:15", "^line 1 of the code listing is"],
-              ["46:21", "^line 1 of the code listing is"],
+              ["45:28", "in the items column of the side block of figure 1 is"],
+              ["47:21", "^line 1 of the code listing is"],
             ]
           : []),
       ].map(([at, message]) => ({
@@ -1133,6 +1142,52 @@ it("an oversize part or gap fails with layout/oversize at its place", async () =
           new RegExp(`${message ?? ""} .* in ${variant}$`),
         ) as string,
         at: `documents/physics/wideplot/document.yaml:${at ?? ""}`,
+      })),
+    ),
+    // Text as wide as the page and the captions of a figure row, listings, a single figure and a table
+    // (docs/specs/print.md, P-03); nothing in the document's first problem, whose lines fit. The key prints the result
+    // only.
+    ...["write", "compact", "solution", "key"].flatMap((variant) =>
+      [
+        ...(variant === "key"
+          ? []
+          : [
+              ["11:7", "the lead"],
+              ["13:29", "the value of given value 1"],
+              ["56:33", "the value of given value 1"],
+              ["58:15", "item 1 of the list in the text"],
+              ["62:18", "the heading"],
+              ["67:22", "the caption of figure 3"],
+              ["84:17", "the note"],
+              ["87:19", 'display formula 1 in the prompt of part "wide"'],
+            ]),
+        ...(variant === "write"
+          ? [["92:15", 'the label of a work field of part "wide"']]
+          : []),
+        ...(variant === "solution"
+          ? [["94:21", 'the solution of part "wide"']]
+          : []),
+        ...(variant === "solution" || variant === "key"
+          ? [["95:19", 'the result of part "wide"']]
+          : []),
+        ...(variant === "key"
+          ? []
+          : [["98:20", 'the caption of the code listing "swings"']]),
+        ...(variant === "solution"
+          ? [["106:26", 'the solution of part "listed"']]
+          : []),
+        ...(variant === "key"
+          ? []
+          : [
+              ["113:20", "the caption of figure 6"],
+              ["117:20", "the caption of table 2"],
+            ]),
+      ].map(([at, where]) => ({
+        code: "layout/oversize",
+        message: expect.stringMatching(
+          new RegExp(`in ${where ?? ""} is .* in ${variant}$`),
+        ) as string,
+        at: `documents/physics/widetext/document.yaml:${at ?? ""}`,
       })),
     ),
     // Each piece no line break can split at its head entry, cell or field; none of the text that breaks between them.
@@ -1530,7 +1585,7 @@ ${steps.join("")}- part:
 );
 
 // docs/specs/lab.md, L-21. intro: prompt and statements fit on a page together, but not with the heading and the text
-// before them, which stay behind. tall: the statements alone fit on a page, with their prompt they do not. mixed: the
+// before them, which would stand alone on page 2 (docs/specs/print.md, P-05). tall: the statements alone fit on a page, with their prompt they do not. mixed: the
 // same below a writing field, which only write prints: compact then sets them right after the prompt, while in solution
 // the solution stands between the two.
 it("compact and solution keep a prompt with the statements right after it, or fail at the part", async () => {
@@ -1579,10 +1634,16 @@ ${before}- part:
         path.basename(path.dirname(location?.file ?? "")),
         location?.line,
         code,
-        message,
+        message.replace(/, as together .*/, ""),
       ]),
-    ).toEqual(
-      [
+    ).toEqual([
+      ...["compact", "solution"].map((variant) => [
+        "intro",
+        11,
+        "layout/oversize",
+        `part "cart" does not fit in ${variant} with what introduces it: the heading, given values or short text before it would stand alone on page 2`,
+      ]),
+      ...[
         ["mixed", "compact", "work field 2, the first it prints,"],
         ["tall", "compact", "first work field"],
         ["tall", "solution", "first work field"],
@@ -1592,10 +1653,8 @@ ${before}- part:
         "layout/oversize",
         `part "cart" does not fit in ${variant ?? ""}: its prompt with its ${field ?? ""} is taller than a page`,
       ]),
-    );
+    ]);
     expect(built.outputs.map(({ slug, variant }) => [slug, variant])).toEqual([
-      ["intro", "compact"],
-      ["intro", "solution"],
       ["mixed", "solution"],
     ]);
     for (const { slug, variant, pdf } of built.outputs) {
@@ -1604,14 +1663,8 @@ ${before}- part:
       );
       const pageOf = (text: string) =>
         pages.findIndex((page) => page.includes(text)) + 1;
-      const places = (
-        slug === "intro"
-          ? ["Read this first.", "Look at the cart.", "Row 1.", "Row 29."]
-          : ["Look at the cart.", "It rolls.", "Row 1.", "Row 31."]
-      ).map(pageOf);
-      expect(places, `${slug}, ${variant}`).toEqual(
-        slug === "intro" ? [2, 3, 3, 3] : [1, 1, 2, 2],
-      );
+      const places = ["Look at the cart.", "It rolls.", "Row 1.", "Row 31."];
+      expect(places.map(pageOf), `${slug}, ${variant}`).toEqual([1, 1, 2, 2]);
     }
   } finally {
     rmSync(content, { recursive: true, force: true });
