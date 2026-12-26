@@ -1,0 +1,20 @@
+# expect: lint/gap-in-plot 16:55
+schema: 1
+kind: worksheet
+title: Straight lines
+subject: maths
+level: { from: 9 }
+topic: Linear functions
+items:
+  - part:
+      id: line
+      prompt: |
+        Draw the line through the origin with the slope 1.
+      work:
+        canvas:
+          plot:
+            x: { from: 0, to: 4, step: 1, label: '$t$ {{in s}}' }
+            y: { from: 0, to: 4, step: 1 }
+          alt: An empty coordinate system.
+      solution: |
+        It passes through $(1 \mid 1)$.

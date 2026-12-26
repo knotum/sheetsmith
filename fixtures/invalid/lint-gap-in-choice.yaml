@@ -1,0 +1,15 @@
+# expect: lint/gap-in-choice 15:41
+schema: 1
+kind: worksheet
+title: A pendulum
+subject: physics
+level: { from: 9 }
+topic: Oscillations
+items:
+  - part:
+      id: string
+      prompt: |
+        True or false?
+      work:
+        truefalse:
+          - { text: 'A longer string is {{slower}}.', correct: true }

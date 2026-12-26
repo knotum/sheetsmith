@@ -15,3 +15,12 @@
 
 /// A stroke from a token width and a token colour.
 #let rule(width, colour) = size(width) + paint(colour)
+
+/// The width and the height of the text area. Needs a context.
+#let text-area(theme) = {
+  let margin = theme.page.margin
+  (
+    width: page.width - size(margin.left) - size(margin.right),
+    height: page.height - size(margin.top) - size(margin.bottom),
+  )
+}

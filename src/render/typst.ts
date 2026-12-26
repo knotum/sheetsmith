@@ -126,6 +126,11 @@ export async function ensureTypst(
   return install(origin);
 }
 
+/** A signal ended Typst before it finished, such as Ctrl-C, which a terminal sends to it as well. */
+export class TypstKilledError extends RunnerError {
+  signal: NodeJS.Signals | null = null;
+}
+
 /** What one Typst run printed and how it ended. A non-zero exit code is a result, not an exception. */
 export interface TypstResult {
   readonly exitCode: number;
@@ -147,8 +152,8 @@ export async function runTypst(
   options: TypstRunOptions = {},
 ): Promise<TypstResult> {
   const { binary, versionDir } = await ensureTypst(options);
-  const execError = (message: string) =>
-    new RunnerError(
+  const execError = (message: string, ErrorType = RunnerError) =>
+    new ErrorType(
       "runner/exec",
       message,
       `Delete ${versionDir} and run \`sheetsmith setup\` again; it downloads, verifies and extracts the pinned Typst anew.`,
@@ -168,7 +173,8 @@ export async function runTypst(
     });
     child.on("close", (code, signal) => {
       if (code === null) {
-        reject(execError(`${binary} was stopped by signal ${String(signal)}`));
+        const message = `${binary} was stopped by signal ${String(signal)}`;
+        reject(Object.assign(execError(message, TypstKilledError), { signal }));
         return;
       }
       resolve({

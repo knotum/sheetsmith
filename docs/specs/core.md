@@ -1,6 +1,9 @@
 # Spec: Sheetsmith core (YAML worksheets to print PDFs, phase 1)
 
-> Status: Accepted, 2026-12-15 - no phase started.
+> Accepted on 2026-12-15. The [requirements](#requirements) record the checks for phases A and B.
+> B1 still needs the second reference example from D4. The [lab amendment](lab.md) records the
+> implemented parts of C and D and supersedes the original design where it specifies a change.
+> See the [user guides](../public/index.md) for the supported CLI and document format.
 > This spec is also the decision record for phase 1 (no separate ADRs): _Decisions_ and _Rules of the arc_ carry the
 > why. Facts marked (verified) were run with Typst 0.15.1, mitex 0.2.8, KaTeX 0.19.1, `yaml` 2.9.1 and poppler 24.02
 > during two independent reviews of the draft; everything else is design.
@@ -137,7 +140,7 @@ are errors.
 
 ```yaml
 # tool: the exact tool version; a mismatch is an error (the single source of the pin)
-tool: 0.1.0
+tool: 0.0.0
 # theme: a built-in theme name, or a path such as ./themes/school
 theme: default
 lang: en
@@ -447,8 +450,8 @@ one gap renders as an empty cell; other gaps in a cell render inline. A head hol
 | Parts | Problem content is inset by `space.label-gutter`; part labels sit in that inset; title and problem headers start at the edge |
 | Footer | Token templates (see Theme); revision stamp; variant name in `solution` and `key` |
 
-Visual choices that no token covers are the implementer's until the phase C page review; each is listed under
-_Decisions_ in its PR.
+The implementer decides visual details that no token covers. Flag choices that need the maintainer's
+attention at the page review.
 
 ### Page breaking
 
@@ -566,7 +569,7 @@ Fixed codes: `yaml/syntax`, `yaml/double-quoted-backslash`, `yaml/comment-after-
 `schema/not-in-this-slice`, `text/*`, `math/katex`, `lint/missing-file`, `lint/duplicate-id`,
 `lint/unknown-reference`, `lint/unknown-subject`, `lint/missing-solution`, `lint/gap-in-solution`,
 `lint/gap-in-side-caption`, `lint/sentinel`, `layout/oversize`, `layout/page-budget`, `render/not-implemented`,
-`typst/warning`, `typst/error`. New codes follow `<area>/<name>` and are listed in the PR that adds them.
+`typst/warning`, `typst/error`. New codes follow `<area>/<name>`. Document each with the behaviour it covers.
 
 A negative fixture is `fixtures/invalid/<name>.yaml` whose first line is `# expect: <code> <line>:<column>`. A
 config or discovery error needs a whole content root: `fixtures/invalid/config/<name>/`, with the expect line in the
@@ -737,10 +740,10 @@ node the renderer cannot draw yet fails with `render/not-implemented`. Each slic
     (veraPDF `--flavour ua1`, run by the maintainer on 2026-12-16: PASS for all 8 PDFs of example 1, both languages.
     PDF/UA-1 has since been the default for every build.)
 
-### Phase C - Remaining fields, themes, page review _(needs the maintainer)_
+### Phase C - Remaining fields, themes, page review
 
 - **C1 - Remaining work fields** (dots, squares, graph, open table, canvas, code, choices, true/false, matching,
-  word bank, code block), after their open definitions are settled (see _Open questions_).
+  word bank, code block). See the [implemented fields](../public/authoring.md) and [decisions](lab.md#second-lab-run).
 - **C2 - `fill`, `max_pages`, page report.**
 - **C3 - Token schema, `extends`, print-safety lint, `lint.allow`, test theme, Letter paper.**
 - **C4 - Reference pages.** Render every fixture in every variant and both themes as review PNGs; the maintainer
@@ -753,7 +756,9 @@ node the renderer cannot draw yet fails with `render/not-implemented`. Each slic
 - **D3 - Template content repository**, `Dockerfile`, `new`, `watch`, `migrate`, incremental and parallel builds.
 - **D4 - Authoring guide** (generated field reference, examples) and reference example 2 as a fixture.
 
-Phases C and D get full slice definitions in an amendment of this spec before they start.
+The [command guide](../public/commands.md) covers the implemented `new`, `watch`, `list` and `handout`
+commands. The [field reference](../public/fields.md) is generated. The remaining publishing, figure tooling
+and template work is still planned. Define each part alongside its implementation and checks.
 
 ## Test contract
 
@@ -777,12 +782,16 @@ Not guarded: the look (manual page review, E-19), configuration files, constants
 ## Timeline
 
 A0 → A1 and A2 in parallel → A3 → A4 → A5 → A6 → B1 → B2 → B3 → B4 and B5 in parallel → B6. Shared files:
-`src/schema/` (A3, B4, B5), `typst/src/` (A5 onwards), `locales/` (A5, B6). Phase C starts after the maintainer's
-review of phase B.
+`src/schema/` (A3, B4, B5), `typst/src/` (A5 onwards), `locales/` (A5, B6). The timeline records the original
+implementation order. The maintainer reviews the reference pages in C4.
 
 ## Open questions
 
-For phase C (not blocking phases A and B):
+These questions record the original design. The [amendment](lab.md) and the [later decisions](lab.md#second-lab-run)
+settle the behaviour of fields, tables, page budgets and themes in the current version. See those decisions before
+reopening a question.
+
+### Phase C
 
 - Graph defaults (`ruling`, `origin`, `ticks`, width); millimetre ruling versus the stroke minimum.
 - `fill` on fields without a size; matching an open table with a solution table; matching and true/false in
@@ -797,19 +806,18 @@ For phase C (not blocking phases A and B):
   in which variants they show, and how the hints of `text/empty` and `schema/wrong-type` change.
 - `fill` in a part inside a `side` block, which is one unbreakable unit (with C2).
 
-For phase D: thumbnail details beyond page 1; `sheetsmith test` in a content repository; the `$schema` URL for
-content repositories; how a figure proves it matches its `params`.
+### Phase D
+
+The open questions cover thumbnails beyond page 1, `sheetsmith test` in a content repository,
+the `$schema` URL for content repositories and how a figure proves it matches its `params`.
 
 ## Rules for implementing agents
 
-- Follow `AGENTS.md`. These rules add to it.
-- This repository is public: synthetic content only, no brand of any content repository, no exam or textbook
-  material, no names.
-- Build only what a Task issue asks for; tick this spec's boxes in the PR that fulfils them.
-- **Stop after B6.** Do not start phase C or D, render no reference pages for sign-off, publish nothing to npm and
-  deploy nothing.
+- Follow [the project guide](../../AGENTS.md). A request in the session sets the scope. Phase and slice
+  names organise the requirements. Local work can span them without a Task issue or PR.
+- Use synthetic content only. Exclude names, content repository branding, exam and textbook material.
+- Document lasting design changes with their reasons and tradeoffs. Keep existing documents usable.
+  Ask the maintainer before a breaking change. Only mark a requirement complete after verifying it.
 - **Releases belong to the maintainer.** Never tag or release. A release exists only when the maintainer merges
   the release pull request; the release workflow then creates the tag and the GitHub release
   ([Releasing](../dev/releasing.md)). npm stays excluded.
-- A decision in this spec that looks wrong: ask in the PR with a counter-proposal and follow the spec while that
-  stays reversible.

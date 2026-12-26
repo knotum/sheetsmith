@@ -1,0 +1,17 @@
+# expect: schema/missing-field 15:19
+schema: 1
+kind: worksheet
+title: A slit
+subject: physics
+level: { from: 9 }
+topic: Light
+items:
+  - part:
+      id: rays
+      prompt: |
+        Draw two rays through the slit.
+      work:
+        - { lines: 1 }
+        - canvas: { src: figures/slit.svg, height: 40mm, alt: A slit without rays., license: MIT }
+      solution: |
+        They go straight on.

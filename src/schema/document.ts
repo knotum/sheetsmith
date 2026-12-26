@@ -11,7 +11,6 @@ import { z } from "zod";
 
 import { localeTag } from "../locale/tag.ts";
 import { items } from "./items.ts";
-import { laterKeys, type LaterKey } from "./one-key.ts";
 import { headerField, idPattern, license, variant } from "./shared.ts";
 import type { RefinementParams } from "./validate.ts";
 import { id, inline, plain, text } from "./values.ts";
@@ -58,10 +57,12 @@ const level = z
         from: year.describe("The first school year, such as 9."),
         to: year
           .optional()
-          .describe("The last school year, if more than one, such as 10."),
+          .describe(
+            "The last school year, if more than one, such as 10; not less than from.",
+          ),
         school: plain
           .optional()
-          .describe("The kind of school, if it matters, as printed."),
+          .describe("The kind of school, if it matters. It is not printed."),
       })
       .superRefine(
         (value, context) => {
@@ -86,15 +87,25 @@ const level = z
 
 const paramName = z.string().regex(/^[A-Za-z][A-Za-z0-9_]*$/);
 
-/**
- * Document fields of later slices, reported as `schema/not-in-this-slice` (see `one-key.ts`). A slice enables one by
- * moving it into `documentFields`.
- */
-const LATER_DOCUMENT_FIELDS: Readonly<Record<string, LaterKey>> = {
-  max_pages: { slice: "C2", what: "page budgets and the page report" },
-};
+const budget = z.int().min(1).optional();
 
-/** The document's fields apart from its content (`problems` or `items`). */
+/**
+ * The most pages each variant may have (slice C2). Only the build's page check reads it, so it is not one of the
+ * `documentFields`, which the IR repeats.
+ */
+const pageBudget = z
+  .strictObject({
+    write: budget,
+    compact: budget,
+    solution: budget,
+    key: budget,
+  })
+  .describe(
+    "The most pages a variant may have, each a whole number of at least 1: { write: 2, compact: 1 }. The build of a variant with more pages fails.",
+  );
+export type PageBudget = z.output<typeof pageBudget>;
+
+/** The document's fields that its IR repeats: all but its content (`problems` or `items`) and `max_pages`. */
 export const documentFields = {
   schema: z
     .literal(1)
@@ -156,7 +167,7 @@ export const documentFields = {
     .array(headerField)
     .optional()
     .describe(
-      "The fill-in line on page 1: a list of name, date, class. Default: the config's, else the theme's.",
+      "The fill-in line on page 1 of write and compact: a list of name, date, class, printed in this order; [] hides the line. Default: the config's, else the theme's.",
     ),
   params: z
     .record(
@@ -193,6 +204,7 @@ const CONTENT_HINT =
 export const documentSchema = z
   .strictObject({
     ...documentFields,
+    max_pages: pageBudget.optional(),
     problems: z
       .array(problem)
       .min(1)
@@ -246,7 +258,6 @@ export const documentSchema = z
   .describe(
     "A Sheetsmith document: schema, kind, title, subject, level, topic, and either problems or items.",
   );
-laterKeys.set(documentSchema, LATER_DOCUMENT_FIELDS);
 
 /** A document as validated, before the `items` shorthand is expanded (`src/document/normalise.ts`). */
 export type DocumentInput = z.output<typeof documentSchema>;

@@ -7,14 +7,17 @@
 #import "frame.typ": header-fields, page-footer, page-header, title-block
 #import "body.typ": body
 #import "key.typ": key
-#import "markers.typ": area-marker
+#import "markers.typ": area-marker, end-marker
+#import "widths.typ": text-widths
 
 #let variants = ("write", "compact", "solution", "key")
 #let papers = (a4: "a4", letter: "us-letter")
 
 /// Renders `ir` in the variant `mode`. `revision` and `date` are empty strings when there is no stamp; `figure-bytes`
-/// reads a figure by its path from the content root.
-#let sheet(ir, mode, theme, paper, revision, date, figure-bytes: none) = {
+/// reads a figure by its path from the content root. `bottom`, in points from the top of the page, replaces the bottom
+/// edge of the paper's text area: the CLI lays a sheet out on one tall page to measure how far it runs over its only
+/// allowed page (src/render/pages.ts), and never prints that page.
+#let sheet(ir, mode, theme, paper, revision, date, figure-bytes: none, bottom: none) = {
   assert(ir.ir == 1, message: "sheetsmith: this package reads IR version 1, not " + str(ir.ir))
   assert(mode in variants, message: "sheetsmith: unknown variant " + mode)
   let student = mode in ("write", "compact")
@@ -25,12 +28,15 @@
     message: "sheetsmith: the " + mode + " variant needs the " + (if student { "student" } else { "full" }) + " IR",
   )
   let meta = ir.meta
+  // What a gap to fill in is called in the tagged PDF (gaps.typ). It goes with the theme, which every text has.
+  let theme = (..theme, gap-label: "[" + ir.labels.gap + "]")
   let (lang, ..rest) = meta.lang.split("-")
   let region = rest.find(part => part.len() == 2)
 
   set document(title: meta.title, author: meta.at("authors", default: ()))
   set page(
     paper: papers.at(paper),
+    ..if bottom != none { (height: bottom * 1pt + size(theme.page.margin.bottom)) },
     margin: (
       left: size(theme.page.margin.left),
       right: size(theme.page.margin.right),
@@ -79,4 +85,6 @@
   if student { header-fields(ir, theme) }
   title-block(ir, mode, theme)
   if mode == "key" { key(ir, theme) } else { body(ir, mode, theme, figure-bytes) }
+  text-widths(ir, mode, theme)
+  end-marker
 }

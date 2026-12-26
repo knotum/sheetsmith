@@ -49,7 +49,8 @@ The release pull request only changes lines that carry a marker.
 - `fixtures/invalid/config/tool-version/` pins another version on purpose and has no marker.
 
 A fixture without the marker keeps the old version, and `just check` fails on the release pull request with
-`config/tool-version`. A test holds the example of the first worksheet to the tool version in the same way.
+`config/tool-version`. A test checks the marked examples in the first worksheet guide and the core spec
+against the same tool version.
 
 ## If the documentation site was not told
 
