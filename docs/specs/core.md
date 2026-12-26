@@ -1,6 +1,9 @@
 # Spec: Sheetsmith core (YAML worksheets to print PDFs, phase 1)
 
-> Status: Accepted, 2026-12-15 - no phase started.
+> Accepted on 2026-12-15. The [requirements](#requirements) record the checks for phases A and B.
+> B1 still needs the second reference example from D4. The [lab amendment](lab.md) records the
+> implemented parts of C and D and supersedes the original design where it specifies a change.
+> See the [user guides](../public/index.md) for the supported CLI and document format.
 > This spec is also the decision record for phase 1 (no separate ADRs): _Decisions_ and _Rules of the arc_ carry the
 > why. Facts marked (verified) were run with Typst 0.15.1, mitex 0.2.8, KaTeX 0.19.1, `yaml` 2.9.1 and poppler 24.02
 > during two independent reviews of the draft; everything else is design.
@@ -740,7 +743,7 @@ node the renderer cannot draw yet fails with `render/not-implemented`. Each slic
 ### Phase C - Remaining fields, themes, page review
 
 - **C1 - Remaining work fields** (dots, squares, graph, open table, canvas, code, choices, true/false, matching,
-  word bank, code block), after their open definitions are settled (see _Open questions_).
+  word bank, code block). See the [implemented fields](../public/authoring.md) and [decisions](lab.md#second-lab-run).
 - **C2 - `fill`, `max_pages`, page report.**
 - **C3 - Token schema, `extends`, print-safety lint, `lint.allow`, test theme, Letter paper.**
 - **C4 - Reference pages.** Render every fixture in every variant and both themes as review PNGs; the maintainer
@@ -753,8 +756,9 @@ node the renderer cannot draw yet fails with `render/not-implemented`. Each slic
 - **D3 - Template content repository**, `Dockerfile`, `new`, `watch`, `migrate`, incremental and parallel builds.
 - **D4 - Authoring guide** (generated field reference, examples) and reference example 2 as a fixture.
 
-Define the relevant parts of phases C and D as they are implemented. Keep the decisions and checks
-alongside the change.
+The [command guide](../public/commands.md) covers the implemented `new`, `watch`, `list` and `handout`
+commands. The [field reference](../public/fields.md) is generated. The remaining publishing, figure tooling
+and template work is still planned. Define each part alongside its implementation and checks.
 
 ## Test contract
 
@@ -783,7 +787,11 @@ implementation order. The maintainer reviews the reference pages in C4.
 
 ## Open questions
 
-For phase C (not blocking phases A and B):
+These questions record the original design. The [amendment](lab.md) and the [later decisions](lab.md#second-lab-run)
+settle the behaviour of fields, tables, page budgets and themes in the current version. See those decisions before
+reopening a question.
+
+### Phase C
 
 - Graph defaults (`ruling`, `origin`, `ticks`, width); millimetre ruling versus the stroke minimum.
 - `fill` on fields without a size; matching an open table with a solution table; matching and true/false in
@@ -798,8 +806,10 @@ For phase C (not blocking phases A and B):
   in which variants they show, and how the hints of `text/empty` and `schema/wrong-type` change.
 - `fill` in a part inside a `side` block, which is one unbreakable unit (with C2).
 
-For phase D: thumbnail details beyond page 1; `sheetsmith test` in a content repository; the `$schema` URL for
-content repositories; how a figure proves it matches its `params`.
+### Phase D
+
+The open questions cover thumbnails beyond page 1, `sheetsmith test` in a content repository,
+the `$schema` URL for content repositories and how a figure proves it matches its `params`.
 
 ## Rules for implementing agents
 

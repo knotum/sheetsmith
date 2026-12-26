@@ -31,7 +31,7 @@ const suffixDescription =
 export const configSchema = z
   .strictObject({
     tool: version.describe(
-      "The exact Sheetsmith version this content repository is written for, such as 0.1.0. Any other version refuses to run it.",
+      "The exact Sheetsmith version this content requires. For a new folder, use the version in the tool's package.json.",
     ),
     theme: z
       .string()

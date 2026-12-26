@@ -18,9 +18,15 @@ Supported text constructs are:
 - Inline `$math$` and display math on a line `$$ … $$`, or between two lines `$$`.
 - Text gaps, references such as `[@period]`, and links such as `[text](https://…)`.
 
-Backslash escapes ASCII punctuation: `\$`, `\*`, `\{` and `\\` are literal
-characters. Every unescaped `$` delimits math. Markdown headings, HTML, tables,
-images, Typst code and `_emphasis_` produce `text/*` errors with a line and column.
+Outside inline code, a backslash escapes ASCII punctuation. For example, `\$`,
+`\*`, `\{` and `\\` are literal characters. An unescaped `$` delimits math.
+Markdown headings, HTML, tables, images, Typst code and `_emphasis_` produce
+`text/*` errors with a line and column.
+
+Inline code prints literally. Keep gaps outside the backticks so students see a blank.
+In a prompt, write `` `total` = {{6}} `` or use math such as `$x = \gap{6}$`.
+Inside backticks, `{{`, `\gap{` and `\gap[` produce `text/gap-in-code`, even with
+whitespace after `\gap`. For two opening braces, write `{ {` if the language allows a space.
 
 `result`, headings, captions, field labels and given values allow inline text only:
 one paragraph, without lists or display math. Folded (`>`), plain and quoted
@@ -70,7 +76,17 @@ to the problem before its first part. Side blocks follow left-column-first readi
 order. A problem's `given` may contain gaps; the document's `given` and `lead`
 cannot (`lint/gap-outside-problem`). Solutions, results, hints and mistakes cannot
 contain gaps either (`lint/gap-in-solution`), nor can the caption of a figure in a
-[side block](figures.md#rows-and-side-blocks) (`lint/gap-in-side-caption`).
+[side block](figures.md#rows-and-side-blocks) (`lint/gap-in-side-caption`),
+[choices and statements](authoring.md#choices-and-truefalse-statements) (`lint/gap-in-choice`),
+[pairs to match](authoring.md#matching) (`lint/gap-in-matching`) or the entries of a
+[word bank](authoring.md#word-bank) (`lint/gap-in-wordbank`).
+
+A tagged student PDF holds the alt text `[blank]`, or `[Lücke]` in a German document, at the place of each gap:
+`$A(t) = \gap{2t + 4}$` has the alt text `A(t) = [blank]`. You write nothing for it, and it is not printed.
+In `solution` the same formula has the alt text `A(t) = {2t + 4}`, with the answer in plain braces.
+This was checked in the PDF's tags, not with a screen reader.
+Space without a set answer, such as a table cell `''` or writing lines, has no such label. See the
+[specification](../specs/blanks.md) for its limits.
 
 Plain string fields such as titles, topics, tags, authors, figure alt text and
 source credits are printed as written. Gap syntax there produces
