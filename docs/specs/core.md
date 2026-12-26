@@ -221,6 +221,8 @@ completion.
 | `subject` | key of the config's `subjects` | yes | Shown with its localised name |
 | `level` | `{ from: integer, to?: integer, school?: string }` or `uni` | yes | Target level |
 | `topic` | string | yes | Running header text |
+| `eyebrow` | string | no | Replace the student eyebrow with plain text |
+| `source` | string | no | Document attribution for the footer, plain text |
 | `unit` | string | no | Optional third eyebrow segment ("Optics") |
 | `difficulty` | `basic`, `standard`, `advanced` | no | Filtering |
 | `duration` | integer minutes | no | Shown in the manifest |
@@ -472,6 +474,21 @@ page than its start marker (Typst lets an oversize unbreakable block run off the
 A theme may provide `header`, `title-block` and `footer` functions in `theme.typ`; their signatures are defined in
 phase C.
 
+### Page frame options
+
+[Header and title](../public/themes.md#header-and-title) defines the token choices. The colour band
+is a page background so it reaches the PDF edge without changing the text area. Printers can clip it.
+Only a PNG in the selected theme's assets is accepted for the logo. This keeps it self-contained
+and lets Typst decode the pixels without embedding the original file. A theme that inherits a logo
+name supplies its own file. The stacked right side can use the existing topic as a shorter title.
+
+The student eyebrow and footer source belong to document metadata so a single theme can serve
+different courses and attributions. Both are public strings copied into student IR. An empty
+footer side needs no placeholder. The variant and revision still have their own centre column.
+With `problem.title: pill`, the title takes the source position and a source follows below.
+This uses more height but preserves both texts. Without the divider, `space.problem` alone
+separates problems. Defaults retain the original layout, also for existing standalone themes.
+
 ### Default theme
 
 Plain and printer-friendly: one ink, one grey, one blue accent, no bar, no logo.
@@ -491,8 +508,9 @@ Plain and printer-friendly: one ink, one grey, one blue accent, no bar, no logo.
   "stroke": { "hairline": "0.5pt", "rule": "0.8pt", "field": "0.5pt" },
   "radius": { "box": "2mm", "note": "2mm" },
   "page": { "margin": { "left": "22mm", "right": "18mm", "top": "20mm", "bottom": "18mm" } },
-  "header": { "bar": null, "logo": null, "name": null, "tagline": null, "rule": true, "fields": ["name", "date"] },
-  "title": { "accent-mark": false, "eyebrow": true },
+  "header": { "bar": null, "logo": null, "logo-size": "9mm", "right": "inline", "name": null, "tagline": null, "rule": true, "fields": ["name", "date"] },
+  "title": { "accent-mark": false, "eyebrow": true, "weight": 700, "muted": false },
+  "problem": { "rule": true, "title": "inline", "weight": 700 },
   "footer": { "left": "{t.credits}", "right": "{t.page} {page} / {pages}", "revision": true },
   "field": { "line-pitch": "9mm", "grid": "5mm", "table-row": "8mm", "gap-s": "25mm", "gap-m": "45mm", "gap-l": "80mm", "gap-math-min": ["12mm", "8mm"] },
   "highlight": { "weight": "bold", "underline": true, "color": "#1f5fbf" },
@@ -502,10 +520,10 @@ Plain and printer-friendly: one ink, one grey, one blue accent, no bar, no logo.
 ```
 
 - `size.leading` times the font size is the distance between baselines.
-- `header.bar`: `null` or `{ height, color, line, line-colors, bleed, pages }`. `title.accent-mark`: `false` or
+- `header.bar`: `null` or `{ height, color, line, line-colors }` on every page, always to the edge. `title.accent-mark`: `false` or
   `{ width, height }`. Colours may carry an alpha channel (`#rrggbbaa`).
 - Token templates may contain `{page}`, `{pages}`, `{title}`, `{topic}`, `{subject}`, `{license}`, `{authors}`,
-  `{variant}` and `{t.<locale key>}`; a locale string may contain the same placeholders, one level deep. An unknown
+  `{source}`, `{variant}` and `{t.<locale key>}`; a locale string may contain the same placeholders, one level deep. An unknown
   placeholder is an error. An empty value removes the placeholder and an adjacent " · ". `t.credits` is
   "{license} · {authors}" in every locale.
 - **Print safety** (token lint, phase C): blackness = 1 − (0.2126 R + 0.7152 G + 0.0722 B) / 255 after compositing

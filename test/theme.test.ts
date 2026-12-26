@@ -190,6 +190,13 @@ it.each([
     expected: ["theme/unknown-key base 1:25"],
   },
   {
+    name: "names a missing header image",
+    files: {
+      school: `{ "extends": "default", "header": { "logo": "mark.png" } }`,
+    },
+    expected: ["theme/wrong-type school 1:45"],
+  },
+  {
     name: "has lines closer than 1 mm",
     files: {
       school: `{ "extends": "default", "field": { "grid": "0.01mm" } }`,

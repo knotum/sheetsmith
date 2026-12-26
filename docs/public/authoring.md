@@ -32,7 +32,9 @@ Unknown keys are errors, including in nested objects.
 Every document needs `schema: 1`, `kind: worksheet`, `title`, `subject`, `level`,
 `topic`, and either `problems` or `items`. Use `level: { from: 9 }`, a range such as
 `{ from: 9, to: 10 }`, or `uni`. The [document fields](fields.md#document) list the
-optional metadata and defaults.
+optional metadata and defaults. Set `eyebrow: Practice · Year six` for the line above
+the title, or `source: Practice collection` for the [footer](themes.md#footer).
+Both are plain text visible to students. A theme can [change the heading](themes.md#header-and-title).
 
 Use `problems` for numbered problems. Each has an `id` and `items`, with optional
 `title`, `source` and `given`. Use top-level `items` for a single problem without
