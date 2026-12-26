@@ -86,6 +86,27 @@ with that character into the theme's `fonts/`. No token has to change: Typst tak
 lacks from any other font there. To use the new font for all text of a kind, name its family in `font.body`,
 `font.heading` or `font.mono`. Only fonts in `fonts/` count, not those installed on your computer.
 
+## Writing space
+
+To use the space under the part label as well as under the prompt, add this to
+`tokens.json`. In [two columns](authoring.md#parts-in-columns) the writing area starts
+at the left edge of its own column. Here the columns are 8 mm apart, instead of the
+default theme's 10 mm.
+
+```json
+{
+  "extends": "default",
+  "field": { "align": "page" },
+  "space": { "column": "8mm" }
+}
+```
+
+The setting applies to lines, boxes, dots, squares, graphs, canvases and tables to fill in.
+Problem text, given values, figures and tables use the same edge. Prompts and worked
+solutions stay indented. Use `"align": "text"` (the default) to line up writing areas
+with the prompt instead. The first work field starts at least half the body font size
+below the prompt, even with tighter paragraph spacing.
+
 ## Footer
 
 `footer.left` and `footer.right` are text templates. The variant's name and the revision stamp stand centred between

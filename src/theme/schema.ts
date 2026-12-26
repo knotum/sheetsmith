@@ -124,6 +124,9 @@ export const tokensSchema = z
       part: length,
       problem: length,
       "label-gutter": length,
+      column: length
+        .optional()
+        .describe("The gap between two columns of parts."),
       "gap-line-pitch": length,
     }),
     stroke: z.strictObject({
@@ -170,6 +173,12 @@ export const tokensSchema = z
         ),
     }),
     field: z.strictObject({
+      align: z
+        .enum(["text", "page"])
+        .optional()
+        .describe(
+          "Start writing areas and problem introductions at the prompt text (text, the default) or at the left margin of their column (page).",
+        ),
       "line-pitch": pitch,
       grid: pitch,
       "table-row": length,

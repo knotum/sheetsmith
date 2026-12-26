@@ -73,7 +73,13 @@ import {
   type IrWorkField,
   type IrWorkTable,
 } from "../ir/schema.ts";
-import { blockAt, partPaths, partsOf, type MarkedBlock } from "../ir/paths.ts";
+import {
+  blockAt,
+  partPaths,
+  partsOf,
+  problemPath,
+  type MarkedBlock,
+} from "../ir/paths.ts";
 import { walkIr } from "../ir/walk.ts";
 import { columnsOf } from "../schema/listing.ts";
 import type { Path } from "../schema/validate.ts";
@@ -123,6 +129,8 @@ const marker = z.union([
     ...cellUnit,
     /** The unit starts with the part's prompt: in compact and solution, the field to tick or table right after it. */
     prompt: z.literal(true).optional(),
+    /** A whole row of parts, from `part` to `through` inclusive. */
+    through: z.string().optional(),
     /** The start marker of a part's first unit: its height with what introduces it (P-05), in points. */
     introduced: z.number().optional(),
   }),
@@ -140,12 +148,12 @@ const gapMarker = z.strictObject({
 });
 
 /**
- * The top left corner of a column of a side block (`items` or `figure`) or of a figure row (the figure's index), and
- * its width, in points.
+ * The top left corner and width in points of a column of parts (`part`), a side block (`items` or `figure`) or a
+ * figure row (the figure's index).
  */
 const columnMarker = z.strictObject({
   block: z.array(z.int().min(0)).min(2).max(4),
-  column: z.union([z.enum(["items", "figure"]), z.int().min(0)]),
+  column: z.union([z.enum(["items", "figure", "part"]), z.int().min(0)]),
   room: z.number(),
   page: z.int().min(1),
   x: z.number(),
@@ -269,6 +277,7 @@ export type Unit =
       readonly part: string;
       readonly field: number;
       readonly prompt?: true;
+      readonly through?: string;
       readonly row?: number;
     }
   | { readonly block: readonly number[]; readonly row?: number };
@@ -286,6 +295,7 @@ const unitOf = (marker: LayoutReport["units"][number]): Unit => ({
         part: marker.part,
         field: marker.field,
         ...(marker.prompt === undefined ? {} : { prompt: marker.prompt }),
+        ...(marker.through === undefined ? {} : { through: marker.through }),
       }
     : { block: marker.block }),
   ...(marker.row === undefined ? {} : { row: marker.row }),
@@ -371,6 +381,14 @@ export function gapBoxes(report: LayoutReport): GapBox[] {
   return boxes;
 }
 
+/** The part, or row of one or two parts, named by an unbreakable unit. */
+const partName = (part: string, through?: string) =>
+  through === undefined
+    ? `part "${part}"`
+    : through === part
+      ? `the row of part "${part}"`
+      : `the row of parts "${part}" and "${through}"`;
+
 /**
  * `layout/oversize` for each overflow, at the part (or field), the block or the table row in the document; `locate`
  * maps a path in the file. Once a table's head does not fit, only the head is reported: every row after it is pushed
@@ -419,6 +437,15 @@ export function oversizeDiagnostics(
       const partPath = paths.get(part);
       if (partPath === undefined) {
         throw new Error(`a layout marker names the unknown part "${part}"`);
+      }
+      if (unit.through !== undefined) {
+        const diagnostic: Diagnostic = {
+          code: "layout/oversize",
+          message: `${partName(part, unit.through)} ${problem} in ${variant}`,
+          hint: "A row of parts stays together. Shorten the prompts or fields, or give a long part its own width with span: full.",
+          location: locate(partPath),
+        };
+        return [{ path: partPath, diagnostic }];
       }
       const diagnostic: Diagnostic =
         prompt === true || (field === 0 && variant === "write")
@@ -503,8 +530,11 @@ export function introductionDiagnostics(
     return [
       {
         code: "layout/oversize",
-        message: `part "${part}" does not fit in ${variant} with what introduces it: the heading, given values or short text before it would stand alone on page ${start}, as together they are about ${mm} mm taller than a page`,
-        hint: `Make the part's first printed field, its prompt or the text before it at least ${mm} mm shorter in print, or split a long list into two parts. To print the introduction on a page of its own on purpose, set page_break on the part.`,
+        message: `${partName(part, unit.through)} does not fit in ${variant} with what introduces it: the heading, given values or short text before it would stand alone on page ${start}, as together they are about ${mm} mm taller than a page`,
+        hint:
+          unit.through === undefined
+            ? `Make the part's first printed field, its prompt or the text before it at least ${mm} mm shorter in print, or split a long list into two parts. To print the introduction on a page of its own on purpose, set page_break on the part.`
+            : `Shorten the row or its introduction by at least ${mm} mm, or give a long part the whole width with span: full. To start the row on a new page, set page_break on its first part.`,
         location: locate(path),
       },
     ];
@@ -812,7 +842,7 @@ export function wideCellDiagnostics(
   });
 }
 
-/** A column of a side block or a figure row as laid out: the path in the file of what it holds, and its edges. */
+/** A column as laid out: the path in the file of what it holds, and its edges. */
 interface ColumnBox {
   readonly path: Path;
   /** From the left of the page, in points. */
@@ -822,8 +852,9 @@ interface ColumnBox {
   readonly hint: string;
 }
 
-/** How to widen a column: one of a figure row, or a side block's items or figure column. */
+/** How to widen a column of parts, a figure row or a side block. */
 const COLUMN_HINTS = {
+  part: "Set span: full to give this part the whole width.",
   row: "A figure row shares the text width among its figures.",
   items:
     "A side block shares the text width between its figure and its items: a smaller ratio gives the items more of it.",
@@ -831,10 +862,13 @@ const COLUMN_HINTS = {
     "A side block shares the text width between its figure and its items: a larger ratio gives the figure's column more of it.",
 } as const;
 
-/** Every column of `report`: a side block's two, a figure row's one per figure. */
+/** Every column of `report`. A part's column covers the whole item, without a containing figure or side. */
 function columnBoxes(report: LayoutReport, ir: Ir): ColumnBox[] {
   return report.columns.map(({ block, column, x, room }) => ({
-    path: [...blockAt(ir, block).path, column],
+    path:
+      column === "part"
+        ? [...problemPath(ir, block[0] ?? 0), "items", block[1] ?? 0, "part"]
+        : [...blockAt(ir, block).path, column],
     left: x,
     right: x + room,
     hint: COLUMN_HINTS[typeof column === "number" ? "row" : column],
@@ -956,10 +990,33 @@ export function widePieceDiagnostics(
         remedy,
       );
     }
+    const paired =
+      item?.type === "part" &&
+      report.columns.some(
+        ({ column, block }) =>
+          column === "part" &&
+          block[0] === problemIndex &&
+          block[1] === itemIndex,
+      );
+    if (paired && marker.room <= 0) {
+      if (known.has(JSON.stringify(locate(path)))) return [];
+      return [
+        {
+          code: "layout/oversize" as const,
+          message: `${name}${textName(item, marker.path)} has no room left in its column in ${variant}`,
+          hint: `Reduce space.column or space.label-gutter in the theme. ${COLUMN_HINTS.part}`,
+          location: locate(path),
+        },
+      ];
+    }
     return oversize(
       `${name}${textName(item, marker.path)}`,
       marker,
-      marker.path.includes("figures") ? COLUMN_HINTS.row : "",
+      paired
+        ? COLUMN_HINTS.part
+        : marker.path.includes("figures")
+          ? COLUMN_HINTS.row
+          : "",
       path,
       remedy,
     );

@@ -253,6 +253,12 @@
             "type": "string",
             "minLength": 1
           },
+          "columns": {
+            "description": "Use 2 to pair consecutive parts in write and compact. The default is 1. Solution and key always use one column.",
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2
+          },
           "given": {
             "type": "array",
             "items": {
@@ -291,7 +297,7 @@
           "items"
         ],
         "additionalProperties": false,
-        "description": "A numbered problem: id and items, optionally title, source and given."
+        "description": "A numbered problem: id and items, optionally title, source, columns and given."
       }
     },
     "items": {
@@ -437,6 +443,11 @@
                   "key"
                 ]
               }
+            },
+            "span": {
+              "description": "Give this part the full width in a problem with two columns.",
+              "type": "string",
+              "const": "full"
             }
           },
           "required": [

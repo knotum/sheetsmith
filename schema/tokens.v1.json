@@ -177,6 +177,11 @@
           "pattern": "^\\d+(?:\\.\\d+)?(?:pt|mm|cm)$",
           "description": "A length in pt, mm or cm, such as 11pt or 3mm."
         },
+        "column": {
+          "description": "The gap between two columns of parts.",
+          "type": "string",
+          "pattern": "^\\d+(?:\\.\\d+)?(?:pt|mm|cm)$"
+        },
         "gap-line-pitch": {
           "type": "string",
           "pattern": "^\\d+(?:\\.\\d+)?(?:pt|mm|cm)$",
@@ -330,6 +335,14 @@
     "field": {
       "type": "object",
       "properties": {
+        "align": {
+          "description": "Start writing areas and problem introductions at the prompt text (text, the default) or at the left margin of their column (page).",
+          "type": "string",
+          "enum": [
+            "text",
+            "page"
+          ]
+        },
         "line-pitch": {
           "type": "string",
           "pattern": "^\\d+(?:\\.\\d+)?(?:pt|mm|cm)$",
