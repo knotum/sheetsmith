@@ -12,6 +12,7 @@ export interface AxisRange {
   readonly from: number;
   readonly to: number;
   readonly step: number;
+  readonly unit?: "pi" | undefined;
 }
 
 /** A point, [x, y]. */
@@ -54,23 +55,39 @@ export function axisCells({ from, to, step }: AxisRange): {
   return { first, cells: Math.round(to / step) - first };
 }
 
-/**
- * The number at every grid line of `axis`, with the decimal separator of the document's language, a minus sign (not a
- * hyphen) and the same decimals throughout; 0 is always "0".
- */
+/** A coefficient of π is exact in thousandths because the step has at most three decimals. */
+function fraction(value: number): Pair {
+  const thousandths = Math.round(value * 1000);
+  let [a, b] = [thousandths, 1000];
+  while (b !== 0) [a, b] = [b, a % b];
+  return [thousandths / a, 1000 / a];
+}
+
+/** How many cells to the next half-integer multiple of π, counting from zero. */
+export function majorInterval(axis: AxisRange): number | undefined {
+  return axis.unit === "pi" ? fraction(2 * axis.step)[1] : undefined;
+}
+
+/** The printed numbers at all grid lines, as reduced multiples of π or in the document's decimal notation. */
 export function tickNumbers(axis: AxisRange, decimal: "." | ","): string[] {
   const { first, cells } = axisCells(axis);
   const decimals = decimalsOf(axis.step);
   return Array.from({ length: cells + 1 }, (_, index) => {
     const steps = first + index;
     if (steps === 0) return "0";
-    const digits = Math.abs(steps * axis.step).toFixed(decimals);
-    return `${steps < 0 ? "\u2212" : ""}${digits.replace(".", decimal)}`;
+    const sign = steps < 0 ? "\u2212" : "";
+    const value = Math.abs(steps * axis.step);
+    if (axis.unit === "pi") {
+      const [n, d] = fraction(value);
+      return `${sign}${n === 1 ? "" : n}π${d === 1 ? "" : `/${d}`}`;
+    }
+    return sign + value.toFixed(decimals).replace(".", decimal);
   });
 }
 
 /** Rounded far below a printer's dot, so the IR holds no floating-point noise; never -0. */
-const tidy = (value: number): number => Math.round(value * 1e6) / 1e6 + 0;
+export const tidy = (value: number): number =>
+  Math.round(value * 1e6) / 1e6 + 0;
 
 /** The point `[x, y]` in cells. */
 export const inCells = (

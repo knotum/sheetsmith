@@ -75,7 +75,7 @@ import type {
   SolutionItem,
 } from "../schema/items.ts";
 import { listingLines, type SolutionListing } from "../schema/listing.ts";
-import { linePath, pairOf, type Plot } from "../schema/plot.ts";
+import { linePaths, pairOf, type Plot } from "../schema/plot.ts";
 import type { SolutionNote } from "../schema/note.ts";
 import {
   DEFAULT_ALIGN,
@@ -93,7 +93,12 @@ import {
   type Validated,
 } from "../schema/validate.ts";
 import type { CellSource, InlineSource, TextSource } from "../schema/values.ts";
-import { axisCells, inCells, tickNumbers } from "../plot/geometry.ts";
+import {
+  axisCells,
+  inCells,
+  majorInterval,
+  tickNumbers,
+} from "../plot/geometry.ts";
 import { formulaHandler } from "../math/formula.ts";
 import type { DecimalSeparator } from "../math/normalise.ts";
 import { foldedLineBreak } from "../text/folded.ts";
@@ -1015,16 +1020,24 @@ class IrBuilder {
     const axis = (name: "x" | "y") => ({
       ...axisCells(plot[name]),
       numbers: tickNumbers(plot[name], this.decimal),
+      ...optional("major", majorInterval(plot[name])),
       ...label(plot[name].label, [name]),
     });
+    const paths = linePaths(plot);
     return {
       x: axis("x"),
       y: axis("y"),
-      lines: plot.lines.map((line, index) => ({
-        // The schema refused a line that misses the plot.
-        path: (linePath(line, plot) ?? []).map((corner) => [...corner]),
-        ...label(line.label, ["lines", index]),
-      })),
+      lines: plot.lines.map((line, index) => {
+        // The schema requires a visible path. Disconnected pieces belong to the same series and label.
+        const [path = [], ...pieces] = (paths[index] ?? []).map((corners) =>
+          corners.map((corner) => [...corner]),
+        );
+        return {
+          path,
+          ...optional("pieces", "function" in line ? pieces : undefined),
+          ...label(line.label, ["lines", index]),
+        };
+      }),
       points: plot.points.map((point, index) => ({
         at: [...inCells(pairOf(point.at), plot)],
         ...label(point.label, ["points", index]),

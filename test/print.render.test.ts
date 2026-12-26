@@ -14,7 +14,14 @@
  * line above a header; drawing it whenever the page has room fails both at the line below a problem;
  * setting a result as `par(highlighted(…))` fails both at the result's rule.
  */
-import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import {
+  cpSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterAll, afterEach, expect, it, vi } from "vitest";
@@ -22,7 +29,7 @@ import { afterAll, afterEach, expect, it, vi } from "vitest";
 import { toolPaths } from "../src/paths.ts";
 import { buildContent } from "../src/render/build.ts";
 import { toolVersion } from "../src/version.ts";
-import { horizontalRules, textRuns } from "./pdf.ts";
+import { foundForms, horizontalRules, pdfBytes, textRuns } from "./pdf.ts";
 
 const root = mkdtempSync(path.join(tmpdir(), "sheetsmith-print-"));
 afterAll(() => {
@@ -394,6 +401,7 @@ it.each(["a4", "letter"] as const)(
 
 // A4 leaves 160 mm after margins and a 10 mm gutter. With numbers at the axes, the whole width is grid.
 // The labels at −7 and 7 stand 28 half-unit cells apart, first 5 mm each, then 4 mm at the explicit width.
+// The same wave written two ways leaves the third grid and returns. Both names print, the expressions stay out.
 it("a plot canvas uses the theme's full width for cells unless the author sets a width", async () => {
   const content = mkdtempSync(path.join(root, "canvas-"));
   const folder = path.join(content, "documents", "maths", "scales");
@@ -424,6 +432,14 @@ items:
       work:
         - canvas: { plot: ${plot}, alt: First grid }
         - canvas: { plot: ${plot}, alt: Second grid, width: 128mm }
+        - canvas:
+            plot:
+              x: { from: -2, to: 2, step: 0.125, unit: pi }
+              y: { from: -1, to: 1, step: 0.5 }
+              lines:
+                - { function: '2*sin(2*x)', label: Wave }
+                - { function: '4*sin(x)*cos(x)', label: Twin }
+            alt: Wave on a grid.
       solution: Trace the x axis.
 `,
   );
@@ -433,10 +449,26 @@ items:
     png: false,
   });
   expect(report.diagnostics).toEqual([]);
-  const marks = (await textRuns(report.outputs[0]?.pdf ?? ""))
+  const pdf = report.outputs[0]?.pdf ?? "";
+  const runs = await textRuns(pdf);
+  const marks = runs
     .filter(({ str }) => /^−?7$/.test(str))
     .map(({ x, width }) => ((x + width / 2) * 25.4) / 72);
   expect(marks).toHaveLength(4);
   expect((marks[1] ?? 0) - (marks[0] ?? 0)).toBeCloseTo(140, 1);
   expect((marks[3] ?? 0) - (marks[2] ?? 0)).toBeCloseTo(112, 1);
+  const layer = runs.map((run) => run.str).join("");
+  expect(layer).toContain("−3π/2−π−π/2π/2π3π/2");
+  expect(layer).toContain("Wave");
+  expect(layer).toContain("Twin");
+  const student = readFileSync(
+    path.join(content, "build", "scales", "ir.student.json"),
+    "utf8",
+  );
+  expect(student).toMatch(/"pieces":\s*\[\s*\[/);
+  for (const expression of ["2*sin(2*x)", "4*sin(x)*cos(x)"]) {
+    expect(student).not.toContain(expression);
+    expect(layer).not.toContain(expression);
+    expect(foundForms(pdfBytes(pdf), expression)).toEqual([]);
+  }
 });

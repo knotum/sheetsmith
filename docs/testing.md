@@ -144,8 +144,8 @@ and [lab amendment](specs/lab.md) describe the behaviour these tests guard.
     [without a glyph](public/commands.md#characters-the-theme-cannot-print) is named with its code point, and with the font
     if Typst names one. It is the author's to fix, so not every `typst/error` is a bug in Sheetsmith. An unknown form
     fails as `typst/warning`.
-  - **Plot geometry** (`src/plot/geometry.test.ts`): the numbers at the axes and the visible piece of a line, computed by
-    hand.
+  - **Plot geometry** (`src/plot/geometry.test.ts`): decimal and π scales, visible pieces of lines and curves
+    computed by hand, rejection of poles, unsupported syntax and excessive sampling.
   - **Schemas**: `src/schema/listing.test.ts` holds the lines of a listing with tabs and blank lines.
     `src/schema/field-reference.test.ts` shows that the field reference stops at a key it cannot describe in full.
   - **Text grammar** (`src/text/parse.test.ts`): one `test.each` table with a row per construct of the spec's
@@ -359,7 +359,8 @@ and [lab amendment](specs/lab.md) describe the behaviour these tests guard.
     `write`, the starter alone in `compact` and neither in `solution`. The look, and the break of a field taller than
     120 mm between two rows, is checked by hand.
   - **Plot scales** (`test/print.render.test.ts`): with numbers at the axes, the distance between ticks in the PDF
-    follows the full column width of the theme or the explicit width of the canvas.
+    follows the full column width of the theme or the explicit width of the canvas. A clipped wave uses
+    π/2 labels. Its expression stays out of the student IR and PDF, including the PDF bytes.
   - **Fields of size `fill`** (same file, lab slice C2): in the `write` of `plot` and `rest`, on A4 and on Letter, the
     markers at the corners of each `fill` field (`lines`, `box`, `dots` and `squares`) show it at least 40 mm tall and
     ending at most one pitch above the text area's bottom edge. `rest` has nine pages, none of them blank: a part moves

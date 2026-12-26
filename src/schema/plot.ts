@@ -1,13 +1,18 @@
 /**
  * The plot of a figure (docs/specs/plots.md): `plot: { x, y, lines, points }`, a Cartesian coordinate system with
- * numbered axes, straight lines, measured polylines and points, in place of an image file. It holds numbers only: a
- * formula such as `1/2 * x` is text, so it is refused and never evaluated.
+ * numbered axes, straight lines, measured polylines, functions and points. Only `function` takes an arithmetic
+ * expression. All coordinates, slopes and steps still take numbers only.
  *
  * The rules between the numbers - whole steps, what lies in the plot - are a refinement, reported at the number or the
  * line that breaks them.
  */
 import { z } from "zod";
 
+import {
+  MAX_EXPRESSION,
+  PlotExpressionError,
+  prepareFunction,
+} from "../plot/functions.ts";
 import {
   axisCells,
   decimalsOf,
@@ -71,12 +76,18 @@ const axis = (name: "x" | "y") =>
           when: (payload) => payload.issues.length === 0,
         })
         .describe(
-          "The distance between two grid lines, in the axis's unit: a number above 0 with at most three decimals, such as 1 or 0.5. A cell of the grid is always square, one step wide and one step high.",
+          "The distance between two grid lines in this axis's unit. Use a positive number with at most three decimals, such as 1 or 0.5. Square cells can have different steps along x and y.",
+        ),
+      unit: z
+        .literal("pi")
+        .optional()
+        .describe(
+          "Use multiples of π for this axis's range, step and point coordinates. Functions still use the actual values in radians.",
         ),
       label: inline.optional().describe(PLOT_LABELS[name]),
     })
     .describe(
-      `The ${name === "x" ? "horizontal" : "vertical"} axis: { from, to, step, label }, such as { from: -4, to: 6, step: 1, label: $${name}$ }. from and to are multiples of step, with at most ${MAX_CELLS} steps between them.`,
+      `The ${name === "x" ? "horizontal" : "vertical"} axis: { from, to, step, unit, label }, such as { from: -4, to: 6, step: 1, label: $${name}$ }. from and to are multiples of step, with at most ${MAX_CELLS} steps between them.`,
     );
 
 const plotLine = oneKeyObject({
@@ -99,6 +110,12 @@ const plotLine = oneKeyObject({
       .describe(
         "Two to 50 points joined in this order, such as measured values: [[0, 1.2], [1, 1.9], [2, 3.1]]. It ends at its first and last point; every point lies in the plot.",
       ),
+    function: z
+      .string()
+      .min(1)
+      .describe(
+        `A curve such as \`2*sin(x)\` or \`x^2/4 - 1\` in at most ${MAX_EXPRESSION} characters. Use x, decimal numbers, parentheses, +, -, *, / by a nonzero constant, ^ with an integer from 0 to 8, sin and cos. Only the graph is printed.`,
+      ),
   },
   options: { label: inline.optional().describe(PLOT_LABELS.line) },
   own: {
@@ -112,7 +129,7 @@ const plotLine = oneKeyObject({
   },
   later: {},
   description:
-    "A line: { slope, intercept }, { through: [[x, y], [x, y]] } or { connect: [[x, y], …] }, optionally with a label.",
+    "A line: { slope, intercept }, { through: [[x, y], [x, y]] }, { connect: [[x, y], …] } or { function: 'sin(x)' }, optionally with a label.",
   twoOfThem: 'Two lines are two entries of the list, each starting with "- ".',
 }).meta({
   id: "plot_line",
@@ -121,7 +138,7 @@ const plotLine = oneKeyObject({
 
 export type PlotLine = z.output<typeof plotLine>;
 
-/** Two points of a straight line, or nothing for a polyline. */
+/** Two points of a straight line, or nothing for a polyline or function. */
 const straight = (line: PlotLine): [Pair, Pair] | undefined => {
   if ("slope" in line) {
     const { slope, intercept = 0 } = line;
@@ -133,18 +150,6 @@ const straight = (line: PlotLine): [Pair, Pair] | undefined => {
   if (!("through" in line)) return undefined;
   return [pairOf(line.through[0] ?? []), pairOf(line.through[1] ?? [])];
 };
-
-/** The corners of `line` as it is drawn, in cells; nothing for a straight line that misses the plot. */
-export function linePath(
-  line: PlotLine,
-  axes: { readonly x: AxisRange; readonly y: AxisRange },
-): Pair[] | undefined {
-  if ("connect" in line) {
-    return line.connect.map((at) => inCells(pairOf(at), axes));
-  }
-  const points = straight(line);
-  return points && visibleLine(...points, axes);
-}
 
 /** What `plotRules` compares. */
 interface PlotValue {
@@ -204,8 +209,57 @@ function niceStep(value: number): number {
   return Number((factor * power).toPrecision(1));
 }
 
-const rangeOf = ({ x, y }: PlotValue): string =>
-  `x from ${x.from} to ${x.to}, y from ${y.from} to ${y.to}`;
+function rangeOf({ x, y }: PlotValue): string {
+  const range = ({ from, to, unit }: AxisRange) =>
+    `from ${from} to ${to}${unit === "pi" ? " in multiples of π" : ""}`;
+  return `x ${range(x)}, y ${range(y)}`;
+}
+
+/** The visible pieces of each line, in cells. Validation and the IR use the same sampling grid. */
+export function linePaths(plot: PlotValue, issue?: Issue): Pair[][][] {
+  const checked = <T>(index: number, draw: () => T): T | undefined => {
+    try {
+      return draw();
+    } catch (error) {
+      if (!issue || !(error instanceof PlotExpressionError)) throw error;
+      issue(["lines", index, "function"], error.message, {
+        code: "plot-expression",
+        hint: "Use a short function such as '2*sin(x)' or 'x^2/4 - 1'. For a steep or fast-changing curve, shorten the x range or increase the y step.",
+      });
+      return undefined;
+    }
+  };
+  const curves = plot.lines.map((line, i) =>
+    "function" in line
+      ? checked(i, () => prepareFunction(line.function, plot))
+      : undefined,
+  );
+  const count = Math.max(1, ...curves.map((curve) => curve?.required ?? 1));
+  return plot.lines.map((line, i) => {
+    if ("function" in line) {
+      const curve = curves[i];
+      const paths = curve && checked(i, () => curve.paths(count));
+      if (paths?.length === 0) {
+        const radians =
+          plot.x.unit || plot.y.unit ? " Functions use radians." : "";
+        issue?.(
+          ["lines", i, "function"],
+          "the function has no visible stretch in this plot",
+          {
+            code: "outside-plot",
+            hint: `The plot shows ${rangeOf(plot)}.${radians} Check the function or extend the axes.`,
+          },
+        );
+      }
+      return paths ?? [];
+    }
+    if ("connect" in line)
+      return [line.connect.map((at) => inCells(pairOf(at), plot))];
+    const points = straight(line);
+    const path = points && visibleLine(...points, plot);
+    return path ? [path] : [];
+  });
+}
 
 function plotRules(plot: PlotValue, issue: Issue): void {
   const inOrder = (["x", "y"] as const).map((name) =>
@@ -248,7 +302,9 @@ function plotRules(plot: PlotValue, issue: Issue): void {
       hint: `The plot shows ${rangeOf(plot)}: correct the point, or let the axis reach it (from, to).`,
     });
   };
+  const paths = linePaths(plot, issue);
   plot.lines.forEach((line, index) => {
+    if ("function" in line) return;
     if ("connect" in line) {
       line.connect.forEach((point, nth) => {
         outside(["lines", index, "connect", nth], pairOf(point));
@@ -260,7 +316,7 @@ function plotRules(plot: PlotValue, issue: Issue): void {
     if (points === undefined) return;
     const [a, b] = points;
     if (a[0] === b[0] && a[1] === b[1]) return;
-    if (visibleLine(a, b, plot) !== undefined) return;
+    if (paths[index]?.length) return;
     issue(["lines", index], "the line does not cross the plot", {
       code: "outside-plot",
       hint: `The plot shows ${rangeOf(plot)}, and the line never passes through it: correct its numbers, or the range of an axis.`,
@@ -281,7 +337,7 @@ export const plot = z
       .max(6)
       .default([])
       .describe(
-        "Up to six lines, each { slope, intercept }, { through: [[x, y], [x, y]] } or { connect: [[x, y], …] }, optionally with a label. The theme gives each its colour and dashes, in this order.",
+        "Up to six lines, each { slope, intercept }, { through: [[x, y], [x, y]] }, { connect: [[x, y], …] } or { function: 'sin(x)' }, optionally with a label. The theme gives each its colour and dashes, in this order.",
       ),
     points: z
       .array(
@@ -307,7 +363,7 @@ export const plot = z
     { when: (payload) => payload.issues.length === 0 },
   )
   .describe(
-    "A coordinate system drawn from numbers, in place of an image file: { x, y, lines, points }; x and y are { from, to, step, label }.",
+    "A coordinate system drawn from numbers or functions, in place of an image file. In { x, y, lines, points }, x and y are { from, to, step, unit, label }.",
   )
   .meta({ id: "plot" });
 

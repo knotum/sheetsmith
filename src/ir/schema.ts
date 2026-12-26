@@ -174,6 +174,13 @@ function blocksOf<
           "The first grid line, counted in steps from 0: negative left of or below it.",
         ),
       cells: z.int().min(1).describe("The cells of the grid along the axis."),
+      major: z
+        .int()
+        .min(1)
+        .optional()
+        .describe(
+          "Preferred interval in cells for labelling multiples of π/2, counting from zero.",
+        ),
       numbers: z
         .array(z.string().min(1))
         .min(2)
@@ -200,6 +207,12 @@ function blocksOf<
     lines: z.array(
       z.strictObject({
         path: z.array(cell).min(2),
+        pieces: z
+          .array(z.array(cell).min(2))
+          .optional()
+          .describe(
+            "Present on sampled functions. Further visible pieces disconnected from the first path, empty for an unbroken curve.",
+          ),
         label: inlineRoot.optional().describe(PLOT_LABELS.line),
       }),
     ),

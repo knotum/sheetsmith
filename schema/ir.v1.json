@@ -2061,6 +2061,12 @@
                                 "maximum": 9007199254740991,
                                 "description": "The cells of the grid along the axis."
                               },
+                              "major": {
+                                "description": "Preferred interval in cells for labelling multiples of π/2, counting from zero.",
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 9007199254740991
+                              },
                               "numbers": {
                                 "minItems": 2,
                                 "type": "array",
@@ -2096,6 +2102,12 @@
                                 "minimum": 1,
                                 "maximum": 9007199254740991,
                                 "description": "The cells of the grid along the axis."
+                              },
+                              "major": {
+                                "description": "Preferred interval in cells for labelling multiples of π/2, counting from zero.",
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 9007199254740991
                               },
                               "numbers": {
                                 "minItems": 2,
@@ -2134,6 +2146,23 @@
                                       "type": "number"
                                     },
                                     "description": "[x, y] in cells from the lower left corner of the grid."
+                                  }
+                                },
+                                "pieces": {
+                                  "description": "Present on sampled functions. Further visible pieces disconnected from the first path, empty for an unbroken curve.",
+                                  "type": "array",
+                                  "items": {
+                                    "minItems": 2,
+                                    "type": "array",
+                                    "items": {
+                                      "minItems": 2,
+                                      "maxItems": 2,
+                                      "type": "array",
+                                      "items": {
+                                        "type": "number"
+                                      },
+                                      "description": "[x, y] in cells from the lower left corner of the grid."
+                                    }
                                   }
                                 },
                                 "label": {
@@ -2662,6 +2691,12 @@
                         "maximum": 9007199254740991,
                         "description": "The cells of the grid along the axis."
                       },
+                      "major": {
+                        "description": "Preferred interval in cells for labelling multiples of π/2, counting from zero.",
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 9007199254740991
+                      },
                       "numbers": {
                         "minItems": 2,
                         "type": "array",
@@ -2697,6 +2732,12 @@
                         "minimum": 1,
                         "maximum": 9007199254740991,
                         "description": "The cells of the grid along the axis."
+                      },
+                      "major": {
+                        "description": "Preferred interval in cells for labelling multiples of π/2, counting from zero.",
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 9007199254740991
                       },
                       "numbers": {
                         "minItems": 2,
@@ -2735,6 +2776,23 @@
                               "type": "number"
                             },
                             "description": "[x, y] in cells from the lower left corner of the grid."
+                          }
+                        },
+                        "pieces": {
+                          "description": "Present on sampled functions. Further visible pieces disconnected from the first path, empty for an unbroken curve.",
+                          "type": "array",
+                          "items": {
+                            "minItems": 2,
+                            "type": "array",
+                            "items": {
+                              "minItems": 2,
+                              "maxItems": 2,
+                              "type": "array",
+                              "items": {
+                                "type": "number"
+                              },
+                              "description": "[x, y] in cells from the lower left corner of the grid."
+                            }
                           }
                         },
                         "label": {
@@ -2902,6 +2960,12 @@
                                   "maximum": 9007199254740991,
                                   "description": "The cells of the grid along the axis."
                                 },
+                                "major": {
+                                  "description": "Preferred interval in cells for labelling multiples of π/2, counting from zero.",
+                                  "type": "integer",
+                                  "minimum": 1,
+                                  "maximum": 9007199254740991
+                                },
                                 "numbers": {
                                   "minItems": 2,
                                   "type": "array",
@@ -2937,6 +3001,12 @@
                                   "minimum": 1,
                                   "maximum": 9007199254740991,
                                   "description": "The cells of the grid along the axis."
+                                },
+                                "major": {
+                                  "description": "Preferred interval in cells for labelling multiples of π/2, counting from zero.",
+                                  "type": "integer",
+                                  "minimum": 1,
+                                  "maximum": 9007199254740991
                                 },
                                 "numbers": {
                                   "minItems": 2,
@@ -2975,6 +3045,23 @@
                                         "type": "number"
                                       },
                                       "description": "[x, y] in cells from the lower left corner of the grid."
+                                    }
+                                  },
+                                  "pieces": {
+                                    "description": "Present on sampled functions. Further visible pieces disconnected from the first path, empty for an unbroken curve.",
+                                    "type": "array",
+                                    "items": {
+                                      "minItems": 2,
+                                      "type": "array",
+                                      "items": {
+                                        "minItems": 2,
+                                        "maxItems": 2,
+                                        "type": "array",
+                                        "items": {
+                                          "type": "number"
+                                        },
+                                        "description": "[x, y] in cells from the lower left corner of the grid."
+                                      }
                                     }
                                   },
                                   "label": {
@@ -3415,6 +3502,12 @@
               "maximum": 9007199254740991,
               "description": "The cells of the grid along the axis."
             },
+            "major": {
+              "description": "Preferred interval in cells for labelling multiples of π/2, counting from zero.",
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            },
             "numbers": {
               "minItems": 2,
               "type": "array",
@@ -3450,6 +3543,12 @@
               "minimum": 1,
               "maximum": 9007199254740991,
               "description": "The cells of the grid along the axis."
+            },
+            "major": {
+              "description": "Preferred interval in cells for labelling multiples of π/2, counting from zero.",
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
             },
             "numbers": {
               "minItems": 2,
@@ -3488,6 +3587,23 @@
                     "type": "number"
                   },
                   "description": "[x, y] in cells from the lower left corner of the grid."
+                }
+              },
+              "pieces": {
+                "description": "Present on sampled functions. Further visible pieces disconnected from the first path, empty for an unbroken curve.",
+                "type": "array",
+                "items": {
+                  "minItems": 2,
+                  "type": "array",
+                  "items": {
+                    "minItems": 2,
+                    "maxItems": 2,
+                    "type": "array",
+                    "items": {
+                      "type": "number"
+                    },
+                    "description": "[x, y] in cells from the lower left corner of the grid."
+                  }
                 }
               },
               "label": {
@@ -4221,6 +4337,12 @@
                                 "maximum": 9007199254740991,
                                 "description": "The cells of the grid along the axis."
                               },
+                              "major": {
+                                "description": "Preferred interval in cells for labelling multiples of π/2, counting from zero.",
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 9007199254740991
+                              },
                               "numbers": {
                                 "minItems": 2,
                                 "type": "array",
@@ -4256,6 +4378,12 @@
                                 "minimum": 1,
                                 "maximum": 9007199254740991,
                                 "description": "The cells of the grid along the axis."
+                              },
+                              "major": {
+                                "description": "Preferred interval in cells for labelling multiples of π/2, counting from zero.",
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 9007199254740991
                               },
                               "numbers": {
                                 "minItems": 2,
@@ -4294,6 +4422,23 @@
                                       "type": "number"
                                     },
                                     "description": "[x, y] in cells from the lower left corner of the grid."
+                                  }
+                                },
+                                "pieces": {
+                                  "description": "Present on sampled functions. Further visible pieces disconnected from the first path, empty for an unbroken curve.",
+                                  "type": "array",
+                                  "items": {
+                                    "minItems": 2,
+                                    "type": "array",
+                                    "items": {
+                                      "minItems": 2,
+                                      "maxItems": 2,
+                                      "type": "array",
+                                      "items": {
+                                        "type": "number"
+                                      },
+                                      "description": "[x, y] in cells from the lower left corner of the grid."
+                                    }
                                   }
                                 },
                                 "label": {
@@ -4786,6 +4931,12 @@
               "maximum": 9007199254740991,
               "description": "The cells of the grid along the axis."
             },
+            "major": {
+              "description": "Preferred interval in cells for labelling multiples of π/2, counting from zero.",
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            },
             "numbers": {
               "minItems": 2,
               "type": "array",
@@ -4821,6 +4972,12 @@
               "minimum": 1,
               "maximum": 9007199254740991,
               "description": "The cells of the grid along the axis."
+            },
+            "major": {
+              "description": "Preferred interval in cells for labelling multiples of π/2, counting from zero.",
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
             },
             "numbers": {
               "minItems": 2,
@@ -4859,6 +5016,23 @@
                     "type": "number"
                   },
                   "description": "[x, y] in cells from the lower left corner of the grid."
+                }
+              },
+              "pieces": {
+                "description": "Present on sampled functions. Further visible pieces disconnected from the first path, empty for an unbroken curve.",
+                "type": "array",
+                "items": {
+                  "minItems": 2,
+                  "type": "array",
+                  "items": {
+                    "minItems": 2,
+                    "maxItems": 2,
+                    "type": "array",
+                    "items": {
+                      "type": "number"
+                    },
+                    "description": "[x, y] in cells from the lower left corner of the grid."
+                  }
                 }
               },
               "label": {
