@@ -17,6 +17,8 @@ Nothing is published to npm.
    that pins the release. The site shows the released guides once that pull request is merged and deployed.
 
 Before the first release, the version is `0.0.0`. The first release is `0.1.0`.
+The first release waits until Sheetsmith is usable: the pull request `chore(main): release 0.1.0` stays open until
+then and collects the changes. Until the first release, the documentation site pins a commit without a version.
 
 ## Release a change that opens no release pull request
 
