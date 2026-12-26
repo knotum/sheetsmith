@@ -494,9 +494,9 @@ Plain and printer-friendly: one ink, one grey, one blue accent, no bar, no logo.
   "header": { "bar": null, "logo": null, "name": null, "tagline": null, "rule": true, "fields": ["name", "date"] },
   "title": { "accent-mark": false, "eyebrow": true },
   "footer": { "left": "{t.credits}", "right": "{t.page} {page} / {pages}", "revision": true },
-  "field": { "line-pitch": "9mm", "grid": "5mm", "table-row": "8mm", "gap-s": "25mm", "gap-m": "45mm", "gap-l": "80mm", "gap-math-min": ["12mm", "8mm"] },
+  "field": { "line-pitch": "9mm", "grid": "5mm", "canvas-width": 0.6, "table-row": "8mm", "gap-s": "25mm", "gap-m": "45mm", "gap-l": "80mm", "gap-math-min": ["12mm", "8mm"] },
   "highlight": { "weight": "bold", "underline": true, "color": "#1f5fbf" },
-  "figure": { "stroke": "0.8pt", "grid": "#999999", "font-size": "9pt" },
+  "figure": { "stroke": "0.8pt", "grid": "#999999", "grid-style": "lines", "numbers": "outside", "font-size": "9pt" },
   "lint": { "allow": [] }
 }
 ```

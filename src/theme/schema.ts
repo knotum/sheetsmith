@@ -172,6 +172,14 @@ export const tokensSchema = z
     field: z.strictObject({
       "line-pitch": pitch,
       grid: pitch,
+      "canvas-width": z
+        .number()
+        .gt(0)
+        .lte(1)
+        .optional()
+        .describe(
+          "Default share of the column for a canvas with a plot, above 0 up to 1. A width on the canvas takes precedence.",
+        ),
       "table-row": length,
       "gap-s": length,
       "gap-m": length,
@@ -188,6 +196,16 @@ export const tokensSchema = z
     figure: z.strictObject({
       stroke: length,
       grid: color,
+      "grid-style": z
+        .enum(["lines", "dots"])
+        .optional()
+        .describe("The grid of plots, plot canvases and graph fields."),
+      numbers: z
+        .enum(["outside", "axes"])
+        .optional()
+        .describe(
+          "Place plot numbers outside the grid or at the axes with a white halo.",
+        ),
       "font-size": length,
     }),
     lint: z.strictObject({

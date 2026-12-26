@@ -33,7 +33,7 @@ export const canvas = oneKeyObject({
       width: widthValue
         .optional()
         .describe(
-          `The width of the coordinate system with its numbers: a fraction of the column above 0 up to 1, or a length such as 90mm. Default ${DEFAULT_WIDTH.alone}. Its cells are square, so this sets its height too.`,
+          `The width of the coordinate system with its numbers: a fraction of the column above 0 up to 1, or a length such as 90mm. The theme sets the default (field.canvas-width, normally ${DEFAULT_WIDTH.alone}). Its cells are square, so this sets its height too.`,
         ),
     },
   },

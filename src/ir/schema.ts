@@ -216,7 +216,16 @@ function blocksOf<
     z
       .strictObject({ ...figureFields, height: canvasHeight })
       .omit({ caption: true, width: true }),
-    z.strictObject(plotFields).omit({ caption: true }),
+    z
+      .strictObject({
+        ...plotFields,
+        width: figureFields.width
+          .optional()
+          .describe(
+            "A length or a share of the column. When absent, use the theme's field.canvas-width.",
+          ),
+      })
+      .omit({ caption: true }),
   ]);
 
   const workField = z.discriminatedUnion("type", [
@@ -233,7 +242,7 @@ function blocksOf<
       graph: graphHeight,
       x: inlineRoot.optional().describe(AXIS_LABELS.x),
       y: inlineRoot.optional().describe(AXIS_LABELS.y),
-      ruling: z.literal("squares"),
+      ruling: z.literal("squares").optional(),
       origin: graphOrigin,
       ticks: z.boolean(),
       label,

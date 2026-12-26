@@ -1928,7 +1928,7 @@
                   "graph": {
                     "type": "string",
                     "pattern": "^(\\d+(?:\\.\\d+)?)(mm|cm)$",
-                    "description": "A squared grid with two axes to plot on: its height as a length such as 80mm, at most 2000mm, rounded down to whole cells of the theme's grid (at least two). It is never split across pages and cannot be fill."
+                    "description": "A grid with two axes to plot on: its height as a length such as 80mm, at most 2000mm, rounded down to whole cells of the theme's grid (at least two). It is never split across pages and cannot be fill."
                   },
                   "x": {
                     "description": "The label at the arrow of the horizontal axis (inline text without a gap), such as $t$ in s.",
@@ -1960,7 +1960,6 @@
                 "required": [
                   "type",
                   "graph",
-                  "ruling",
                   "origin",
                   "ticks"
                 ],
@@ -2034,6 +2033,7 @@
                             "description": "What the figure shows, for screen readers and the PDF's text layer. It is printed into student sheets, so it must not state an answer."
                           },
                           "width": {
+                            "description": "A length or a share of the column. When absent, use the theme's field.canvas-width.",
                             "anyOf": [
                               {
                                 "type": "number",
@@ -2044,8 +2044,7 @@
                                 "type": "string",
                                 "pattern": "^(\\d+(?:\\.\\d+)?)(mm|cm)$"
                               }
-                            ],
-                            "description": "A share of the column the figure stands in (its own in a figure row or a side block), or a length; the document's default is applied."
+                            ]
                           },
                           "x": {
                             "type": "object",
@@ -2177,7 +2176,6 @@
                         "required": [
                           "type",
                           "alt",
-                          "width",
                           "x",
                           "y",
                           "lines",
@@ -4090,7 +4088,7 @@
                   "graph": {
                     "type": "string",
                     "pattern": "^(\\d+(?:\\.\\d+)?)(mm|cm)$",
-                    "description": "A squared grid with two axes to plot on: its height as a length such as 80mm, at most 2000mm, rounded down to whole cells of the theme's grid (at least two). It is never split across pages and cannot be fill."
+                    "description": "A grid with two axes to plot on: its height as a length such as 80mm, at most 2000mm, rounded down to whole cells of the theme's grid (at least two). It is never split across pages and cannot be fill."
                   },
                   "x": {
                     "description": "The label at the arrow of the horizontal axis (inline text without a gap), such as $t$ in s.",
@@ -4122,7 +4120,6 @@
                 "required": [
                   "type",
                   "graph",
-                  "ruling",
                   "origin",
                   "ticks"
                 ],
@@ -4196,6 +4193,7 @@
                             "description": "What the figure shows, for screen readers and the PDF's text layer. It is printed into student sheets, so it must not state an answer."
                           },
                           "width": {
+                            "description": "A length or a share of the column. When absent, use the theme's field.canvas-width.",
                             "anyOf": [
                               {
                                 "type": "number",
@@ -4206,8 +4204,7 @@
                                 "type": "string",
                                 "pattern": "^(\\d+(?:\\.\\d+)?)(mm|cm)$"
                               }
-                            ],
-                            "description": "A share of the column the figure stands in (its own in a figure row or a side block), or a length; the document's default is applied."
+                            ]
                           },
                           "x": {
                             "type": "object",
@@ -4339,7 +4336,6 @@
                         "required": [
                           "type",
                           "alt",
-                          "width",
                           "x",
                           "y",
                           "lines",

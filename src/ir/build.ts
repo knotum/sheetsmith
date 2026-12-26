@@ -64,7 +64,6 @@ import { localeFor, nameIn } from "../locale/tag.ts";
 import type { Diagnostic, Finding, SourceLocation } from "../errors.ts";
 import type { Canvas } from "../schema/canvas.ts";
 import type { Problem } from "../schema/document.ts";
-import { DEFAULT_WIDTH } from "../schema/figure.ts";
 import { starterLines, workFields, type WorkField } from "../schema/fields.ts";
 import type {
   Figure,
@@ -640,7 +639,7 @@ class IrBuilder {
         graph,
         ...optional("x", x && this.inlineOf(x, [...at, "x"], IN_AXIS_LABEL)),
         ...optional("y", y && this.inlineOf(y, [...at, "y"], IN_AXIS_LABEL)),
-        ruling: "squares",
+        ...optional("ruling", field.ruling),
         origin,
         ticks,
         ...label,
@@ -670,7 +669,7 @@ class IrBuilder {
       return {
         type: "plot",
         alt,
-        width: canvas.width ?? DEFAULT_WIDTH.alone,
+        ...optional("width", canvas.width),
         ...this.plot(
           canvas.plot,
           [...at, "plot"],

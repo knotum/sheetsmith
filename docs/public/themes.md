@@ -48,6 +48,49 @@ of a note such as “Rule”, the bar beside a solution and links. Results, fill
 boxes in the solution use `highlight.color`, which stays blue here. To change both, add
 `"highlight": { "color": "#0f766e" }`.
 
+## Coordinate systems
+
+To print dots at grid intersections and place numbers at the axes, add these groups
+to `tokens.json`. Merge them with any settings you already have under `figure` and `field`.
+
+```json
+{
+  "extends": "default",
+  "figure": { "grid-style": "dots", "numbers": "axes" },
+  "field": { "canvas-width": 1 }
+}
+```
+
+- `figure.grid-style` selects `lines` (default) or `dots` for [plots](plots.md),
+  including plots on [canvases](authoring.md#canvases-to-draw-on), and for
+  [graph fields](authoring.md#writing-space-and-page-breaks). The colour is
+  `figure.grid` for plots and `color.field-line` for graphs.
+- `figure.numbers` places plot numbers `outside` the grid (default) or at the
+  `axes` with white around each number. At the axes the grid uses the whole width.
+  Both scales go outside and take part of that width if either scale lacks
+  room for two interior numbers clear of marked points, or if both arrows
+  end at the same corner.
+- `field.canvas-width` is the share of the column a plot canvas uses, above 0 and
+  at most 1 (default 0.6). A `width` in the canvas takes precedence. Figures keep
+  their own widths.
+
+For 5 mm cells in a 100 mm wide drawing, choose 20 steps across and put the
+numbers at the axes. For example, try this `work` in a part and print at 100%.
+
+```yaml
+work:
+  canvas:
+    plot:
+      x: { from: -5, to: 5, step: 0.5 }
+      y: { from: -2, to: 2, step: 0.5 }
+    width: 100mm
+    alt: A blank coordinate system with half units on each axis.
+```
+
+Omit `width` to fill the column with the theme above. For 5 mm cells, divide
+the column width in millimetres by 5 to find the required number of steps.
+`field.grid` sets the pitch of graph fields, while a plot's pitch follows its width.
+
 ## What a theme inherits
 
 `extends` takes a built-in name, or a relative path such as `../base`, read from the
