@@ -2,8 +2,9 @@
 node_modules/
 .pnpm-store/
 
-# build output (sheetsmith build, tsc)
+# build output (sheetsmith build and handout, tsc)
 build/
+/fixtures/content/handout/
 dist/
 coverage/
 

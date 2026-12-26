@@ -38,7 +38,10 @@ export type IrFigureFields = Omit<
   "type"
 >;
 
-/** One thing the renderer draws, with the path of the field that holds it in the document file. */
+/** A plot in the same places. */
+type IrPlotFields = Omit<Extract<IrSolutionItem, { type: "plot" }>, "type">;
+
+/** One thing the renderer draws, with the path of the field that holds it in the document file. A `figure` has a file. */
 export type IrVisit =
   | {
       readonly kind: "node";
@@ -115,13 +118,14 @@ function* inItem(
       yield* inInline(item.content, [...path, "heading"]);
       return;
     case "figure":
+    case "plot":
       yield* inFigure(item, [...path, "figure"]);
       return;
     case "figures": {
       const at = [...path, "figures"];
       // The images stand in the row's first grid row, the captions in its second.
       for (const [index, figure] of item.figures.entries()) {
-        yield { kind: "figure", figure, path: [...at, index] };
+        yield* inPicture(figure, [...at, index]);
       }
       for (const [index, figure] of item.figures.entries()) {
         yield* inCaption(figure, [...at, index]);
@@ -189,12 +193,41 @@ function* inItem(
 }
 
 /** A figure at `path` (its map in the file), then its caption. */
-function* inFigure(figure: IrFigureFields, path: Path): Generator<IrVisit> {
-  yield { kind: "figure", figure, path };
+function* inFigure(
+  figure: IrFigureFields | IrPlotFields,
+  path: Path,
+): Generator<IrVisit> {
+  yield* inPicture(figure, path);
   yield* inCaption(figure, path);
 }
 
-function* inCaption(figure: IrFigureFields, path: Path): Generator<IrVisit> {
+/** An image file, or the labels of a plot, which has no file. No label holds a gap, so their order decides nothing. */
+function* inPicture(
+  figure: IrFigureFields | IrPlotFields,
+  path: Path,
+): Generator<IrVisit> {
+  if ("src" in figure) {
+    yield { kind: "figure", figure, path };
+    return;
+  }
+  const at = [...path, "plot"];
+  for (const key of ["y", "x"] as const) {
+    const { label } = figure[key];
+    if (label !== undefined) yield* inInline(label, [...at, key, "label"]);
+  }
+  for (const key of ["points", "lines"] as const) {
+    for (const [index, { label }] of figure[key].entries()) {
+      if (label !== undefined) {
+        yield* inInline(label, [...at, key, index, "label"]);
+      }
+    }
+  }
+}
+
+function* inCaption(
+  figure: IrFigureFields | IrPlotFields,
+  path: Path,
+): Generator<IrVisit> {
   if (figure.caption !== undefined) {
     yield* inInline(figure.caption, [...path, "caption"]);
   }

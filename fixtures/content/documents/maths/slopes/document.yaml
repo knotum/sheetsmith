@@ -1,0 +1,147 @@
+# yaml-language-server: $schema=../../../../../schema/document.v1.json
+# The plot fixture (docs/specs/plots.md): a worksheet plot with lines in all three forms, points and references, and
+# plots in worked solutions, one with decimal steps, which the student variants must not hold.
+schema: 1
+kind: worksheet
+lang: de
+title: Geraden am Graphen
+subject: maths
+level: { from: 8, to: 9 }
+topic: Lineare Funktionen
+license: MIT
+max_pages: { write: 3, compact: 1, solution: 3 }
+problems:
+  - id: read
+    title: Geraden ablesen und schneiden
+    items:
+      - text: |
+          [@graph] zeigt die Geraden $g$ und $h$ in einem Koordinatensystem.
+      - figure:
+          id: graph
+          plot:
+            x: { from: -4, to: 6, step: 1, label: $x$ }
+            y: { from: -3, to: 5, step: 1, label: $y$ }
+            lines:
+              - { through: [[-4, -1], [0, 1]], label: $g$ }
+              - { through: [[0, 4], [4, 0]], label: $h$ }
+            points:
+              - { at: [-4, -1], label: A }
+              - { at: [0, 1], label: B }
+          alt: >-
+            Koordinatensystem mit zwei Geraden. Die Gerade g geht durch die markierten Punkte A bei minus 4, minus 1
+            und B bei 0, 1. Die Gerade h geht durch die Gitterpunkte 0, 4 und 4, 0.
+          caption: Die Geraden $g$ und $h$ mit den Punkten A und B
+          width: 0.5
+      - part:
+          id: slope
+          prompt: |
+            Lies die Koordinaten von A und B ab. Bestimme damit die Steigung von $g$ und gib die
+            Funktionsgleichung an.
+          work: { squares: 30mm }
+          solution: |
+            Von A$(-4 \mid -1)$ nach B$(0 \mid 1)$ geht es 4 Einheiten nach rechts und 2 nach oben:
+
+            $$ m = \frac{1 - (-1)}{0 - (-4)} = \frac{2}{4} = \num{0.5} $$
+
+            Der $y$-Achsenabschnitt ist die $y$-Koordinate von B.
+          result: |
+            $g(x) = \num{0.5}x + 1$
+      - part:
+          id: intersection
+          prompt: |
+            Es ist $h(x) = -x + 4$. Berechne den Schnittpunkt S von $g$ und $h$. Prüfe dein Ergebnis an
+            [@graph].
+          work: { squares: 30mm }
+          solution:
+            - text: |
+                Im Schnittpunkt sind beide Funktionswerte gleich:
+
+                $$ \num{0.5}x + 1 = -x + 4 \quad\Rightarrow\quad \num{1.5}x = 3 \quad\Rightarrow\quad x = 2 $$
+
+                Einsetzen in $h$ ergibt $h(2) = -2 + 4 = 2$. Der Graph bestätigt das.
+            - figure:
+                plot:
+                  x: { from: -4, to: 6, step: 1, label: $x$ }
+                  y: { from: -3, to: 5, step: 1, label: $y$ }
+                  lines:
+                    - { slope: 0.5, intercept: 1, label: $g$ }
+                    - { slope: -1, intercept: 4, label: $h$ }
+                  points:
+                    - { at: [2, 2], label: S }
+                alt: Die Geraden g und h schneiden sich im Punkt S bei 2, 2.
+                caption: Der Schnittpunkt S
+                width: 0.4
+          result: |
+            S$(2 \mid 2)$
+  - id: candle
+    title: Eine Kerze brennt ab
+    items:
+      - table:
+          id: heights
+          head: ['Zeit $t$ in h', 'Höhe $H$ in cm']
+          rows:
+            - ['0,0', '12,0']
+            - ['0,5', '10,9']
+            - ['1,0', '10,1']
+            - ['1,5', '8,8']
+            - ['2,0', '8,1']
+            - ['2,5', '6,9']
+            - ['3,0', '6,0']
+          align: [decimal, decimal]
+          caption: Gemessene Höhe der Kerze
+          transpose: true
+      - part:
+          id: draw
+          prompt: |
+            Trage die Messwerte aus [@heights] in ein Koordinatensystem ein und verbinde sie.
+          work: { graph: 80mm, x: $t$ in h, y: $H$ in cm }
+          solution:
+            - figure:
+                plot:
+                  x: { from: 0, to: 3, step: 0.5, label: Zeit $t$ in h }
+                  y: { from: 0, to: 14, step: 2, label: Höhe $H$ in cm }
+                  lines:
+                    - connect: [[0, 12], [0.5, 10.9], [1, 10.1], [1.5, 8.8], [2, 8.1], [2.5, 6.9], [3, 6]]
+                      label: Messung
+                  points:
+                    - at: [0, 12]
+                    - at: [0.5, 10.9]
+                    - at: [1, 10.1]
+                    - at: [1.5, 8.8]
+                    - at: [2, 8.1]
+                    - at: [2.5, 6.9]
+                    - at: [3, 6]
+                alt: >-
+                  Die Messpunkte fallen fast gleichmäßig von 12 cm zu Beginn auf 6 cm nach 3 Stunden.
+                caption: Die Höhe der Kerze nimmt fast gleichmäßig ab
+                width: 0.4
+      - part:
+          id: model
+          prompt: |
+            Beschreibe den Verlauf durch eine lineare Funktion. Nach wie vielen Stunden ist die Kerze
+            abgebrannt, wenn sie so weiterbrennt?
+          work: { lines: 4 }
+          solution:
+            - text: |
+                In 3 Stunden sinkt die Höhe um 6 cm, also um 2 cm je Stunde: $H(t) = 12 - 2t$. Die Kerze ist
+                abgebrannt, wenn $H(t) = 0$ gilt, also bei $t = 6$.
+            - figure:
+                plot:
+                  x: { from: 0, to: 7, step: 1, label: Zeit $t$ in h }
+                  y: { from: 0, to: 14, step: 2, label: Höhe $H$ in cm }
+                  lines:
+                    - { slope: -2, intercept: 12, label: Modell }
+                  points:
+                    - at: [0, 12]
+                    - at: [0.5, 10.9]
+                    - at: [1, 10.1]
+                    - at: [1.5, 8.8]
+                    - at: [2, 8.1]
+                    - at: [2.5, 6.9]
+                    - at: [3, 6]
+                    - { at: [6, 0], label: N }
+                alt: Die Gerade des Modells folgt den Messwerten und erreicht bei N nach 6 Stunden die Höhe 0.
+                caption: Modell und Messpunkte
+                width: 0.4
+          result: |
+            $H(t) = 12 - 2t$; abgebrannt nach 6 Stunden

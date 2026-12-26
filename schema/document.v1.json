@@ -449,13 +449,30 @@
         "figure": {
           "type": "object",
           "properties": {
-            "id": {
-              "$ref": "#/$defs/id"
-            },
             "src": {
               "type": "string",
               "pattern": "^(?!\\/)[^\\\\:]+\\.(?:svg|png|jpg)$",
               "description": "The image file, relative to the document folder with forward slashes: an .svg, .png or .jpg such as figures/pendulum.svg."
+            },
+            "plot": {
+              "$ref": "#/$defs/plot"
+            },
+            "styled": {
+              "description": "Whether the figure takes the theme's colours and fonts (true, the default). false allows other colours; sentinel colours are still replaced.",
+              "type": "boolean"
+            },
+            "source": {
+              "description": "Where the figure comes from (attribution). Required unless a script with the same name and .py lies beside src.",
+              "type": "string",
+              "minLength": 1
+            },
+            "license": {
+              "description": "The figure's licence: an SPDX id such as CC-BY-4.0, or proprietary. Required unless a script with the same name and .py lies beside src.",
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9.+-]*$"
+            },
+            "id": {
+              "$ref": "#/$defs/id"
             },
             "alt": {
               "type": "string",
@@ -481,29 +498,36 @@
                   "pattern": "^(\\d+(?:\\.\\d+)?)(mm|cm)$"
                 }
               ]
-            },
-            "styled": {
-              "default": true,
-              "description": "Whether the figure takes the theme's colours and fonts (true, the default). false allows other colours; sentinel colours are still replaced.",
-              "type": "boolean"
-            },
-            "source": {
-              "description": "Where the figure comes from (attribution). Required unless a script with the same name and .py lies beside src.",
-              "type": "string",
-              "minLength": 1
-            },
-            "license": {
-              "description": "The figure's licence: an SPDX id such as CC-BY-4.0, or proprietary. Required unless a script with the same name and .py lies beside src.",
-              "type": "string",
-              "pattern": "^[A-Za-z0-9][A-Za-z0-9.+-]*$"
             }
           },
           "required": [
-            "src",
             "alt"
           ],
           "additionalProperties": false,
-          "description": "A numbered figure, centred: { id, src, alt, caption, width, styled, source, license }; src and alt are required."
+          "oneOf": [
+            {
+              "required": [
+                "src"
+              ]
+            },
+            {
+              "required": [
+                "plot"
+              ]
+            }
+          ],
+          "dependentRequired": {
+            "styled": [
+              "src"
+            ],
+            "source": [
+              "src"
+            ],
+            "license": [
+              "src"
+            ]
+          },
+          "description": "A numbered figure, centred: src and alt for an image file, with source and license, or plot and alt for a coordinate system drawn from numbers; optionally id, caption and width, and styled for a file."
         },
         "figures": {
           "minItems": 2,
@@ -512,13 +536,13 @@
           "items": {
             "$ref": "#/$defs/grouped_figure"
           },
-          "description": "Two or three figures side by side, bottom-aligned, each with its caption below it: a list of figures (src, alt, …)."
+          "description": "Two or three figures side by side, bottom-aligned, each with its caption below it: a list of figures (src or plot, alt, …)."
         },
         "side": {
           "type": "object",
           "properties": {
             "figure": {
-              "description": "The figure, in its own column: a figure (src, alt, caption, …), numbered with the other figures.",
+              "description": "The figure, in its own column: a figure (src or plot, alt, caption, …), numbered with the other figures.",
               "$ref": "#/$defs/grouped_figure"
             },
             "items": {
@@ -1091,6 +1115,23 @@
               "pattern": "^(?!\\/)[^\\\\:]+\\.(?:svg|png|jpg)$",
               "description": "The image file, relative to the document folder with forward slashes: an .svg, .png or .jpg such as figures/pendulum.svg."
             },
+            "plot": {
+              "$ref": "#/$defs/plot"
+            },
+            "styled": {
+              "description": "Whether the figure takes the theme's colours and fonts (true, the default). false allows other colours; sentinel colours are still replaced.",
+              "type": "boolean"
+            },
+            "source": {
+              "description": "Where the figure comes from (attribution). Required unless a script with the same name and .py lies beside src.",
+              "type": "string",
+              "minLength": 1
+            },
+            "license": {
+              "description": "The figure's licence: an SPDX id such as CC-BY-4.0, or proprietary. Required unless a script with the same name and .py lies beside src.",
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9.+-]*$"
+            },
             "alt": {
               "type": "string",
               "minLength": 1,
@@ -1115,29 +1156,36 @@
                   "pattern": "^(\\d+(?:\\.\\d+)?)(mm|cm)$"
                 }
               ]
-            },
-            "styled": {
-              "default": true,
-              "description": "Whether the figure takes the theme's colours and fonts (true, the default). false allows other colours; sentinel colours are still replaced.",
-              "type": "boolean"
-            },
-            "source": {
-              "description": "Where the figure comes from (attribution). Required unless a script with the same name and .py lies beside src.",
-              "type": "string",
-              "minLength": 1
-            },
-            "license": {
-              "description": "The figure's licence: an SPDX id such as CC-BY-4.0, or proprietary. Required unless a script with the same name and .py lies beside src.",
-              "type": "string",
-              "pattern": "^[A-Za-z0-9][A-Za-z0-9.+-]*$"
             }
           },
           "required": [
-            "src",
             "alt"
           ],
           "additionalProperties": false,
-          "description": "A figure in a solution: { src, alt, caption, width, styled, source, license }, without an id."
+          "oneOf": [
+            {
+              "required": [
+                "src"
+              ]
+            },
+            {
+              "required": [
+                "plot"
+              ]
+            }
+          ],
+          "dependentRequired": {
+            "styled": [
+              "src"
+            ],
+            "source": [
+              "src"
+            ],
+            "license": [
+              "src"
+            ]
+          },
+          "description": "A figure in a solution: src and alt for an image file, with source and license, or plot and alt for a coordinate system drawn from numbers; optionally caption and width, and styled for a file, without an id."
         },
         "figures": {
           "minItems": 2,
@@ -1150,6 +1198,23 @@
                 "type": "string",
                 "pattern": "^(?!\\/)[^\\\\:]+\\.(?:svg|png|jpg)$",
                 "description": "The image file, relative to the document folder with forward slashes: an .svg, .png or .jpg such as figures/pendulum.svg."
+              },
+              "plot": {
+                "$ref": "#/$defs/plot"
+              },
+              "styled": {
+                "description": "Whether the figure takes the theme's colours and fonts (true, the default). false allows other colours; sentinel colours are still replaced.",
+                "type": "boolean"
+              },
+              "source": {
+                "description": "Where the figure comes from (attribution). Required unless a script with the same name and .py lies beside src.",
+                "type": "string",
+                "minLength": 1
+              },
+              "license": {
+                "description": "The figure's licence: an SPDX id such as CC-BY-4.0, or proprietary. Required unless a script with the same name and .py lies beside src.",
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9.+-]*$"
               },
               "alt": {
                 "type": "string",
@@ -1175,31 +1240,38 @@
                     "pattern": "^(\\d+(?:\\.\\d+)?)(mm|cm)$"
                   }
                 ]
-              },
-              "styled": {
-                "default": true,
-                "description": "Whether the figure takes the theme's colours and fonts (true, the default). false allows other colours; sentinel colours are still replaced.",
-                "type": "boolean"
-              },
-              "source": {
-                "description": "Where the figure comes from (attribution). Required unless a script with the same name and .py lies beside src.",
-                "type": "string",
-                "minLength": 1
-              },
-              "license": {
-                "description": "The figure's licence: an SPDX id such as CC-BY-4.0, or proprietary. Required unless a script with the same name and .py lies beside src.",
-                "type": "string",
-                "pattern": "^[A-Za-z0-9][A-Za-z0-9.+-]*$"
               }
             },
             "required": [
-              "src",
               "alt"
             ],
             "additionalProperties": false,
-            "description": "A figure of a row in a solution: { src, alt, caption, width, styled, source, license }, without an id."
+            "oneOf": [
+              {
+                "required": [
+                  "src"
+                ]
+              },
+              {
+                "required": [
+                  "plot"
+                ]
+              }
+            ],
+            "dependentRequired": {
+              "styled": [
+                "src"
+              ],
+              "source": [
+                "src"
+              ],
+              "license": [
+                "src"
+              ]
+            },
+            "description": "A figure of a row in a solution: src and alt for an image file, with source and license, or plot and alt for a coordinate system drawn from numbers; optionally caption and width, and styled for a file, without an id."
           },
-          "description": "Two or three figures side by side in a solution, without ids: a list of figures (src, alt, …)."
+          "description": "Two or three figures side by side in a solution, without ids: a list of figures (src or plot, alt, …)."
         },
         "table": {
           "type": "object",
@@ -1345,6 +1417,211 @@
       ],
       "description": "A block of a worked solution: text, heading, figure, figures, table or note. Blocks in a solution take no id and no number."
     },
+    "plot": {
+      "type": "object",
+      "properties": {
+        "x": {
+          "type": "object",
+          "properties": {
+            "from": {
+              "type": "number",
+              "minimum": -1000000,
+              "maximum": 1000000,
+              "description": "The value at the axis's first grid line: a multiple of step, such as -4."
+            },
+            "to": {
+              "type": "number",
+              "minimum": -1000000,
+              "maximum": 1000000,
+              "description": "The value at the axis's last grid line: a multiple of step above from, such as 6."
+            },
+            "step": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "maximum": 1000000,
+              "description": "The distance between two grid lines, in the axis's unit: a number above 0 with at most three decimals, such as 1 or 0.5. A cell of the grid is always square, one step wide and one step high."
+            },
+            "label": {
+              "description": "What the horizontal axis shows, such as $x$ or $t$ in s (inline text without a gap).",
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "from",
+            "to",
+            "step"
+          ],
+          "additionalProperties": false,
+          "description": "The horizontal axis: { from, to, step, label }, such as { from: -4, to: 6, step: 1, label: $x$ }. from and to are multiples of step, with at most 50 steps between them."
+        },
+        "y": {
+          "type": "object",
+          "properties": {
+            "from": {
+              "type": "number",
+              "minimum": -1000000,
+              "maximum": 1000000,
+              "description": "The value at the axis's first grid line: a multiple of step, such as -4."
+            },
+            "to": {
+              "type": "number",
+              "minimum": -1000000,
+              "maximum": 1000000,
+              "description": "The value at the axis's last grid line: a multiple of step above from, such as 6."
+            },
+            "step": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "maximum": 1000000,
+              "description": "The distance between two grid lines, in the axis's unit: a number above 0 with at most three decimals, such as 1 or 0.5. A cell of the grid is always square, one step wide and one step high."
+            },
+            "label": {
+              "description": "What the vertical axis shows, such as $y$ or $v$ in m/s (inline text without a gap).",
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "from",
+            "to",
+            "step"
+          ],
+          "additionalProperties": false,
+          "description": "The vertical axis: { from, to, step, label }, such as { from: -4, to: 6, step: 1, label: $y$ }. from and to are multiples of step, with at most 50 steps between them."
+        },
+        "lines": {
+          "default": [],
+          "description": "Up to six lines, each { slope, intercept }, { through: [[x, y], [x, y]] } or { connect: [[x, y], …] }, optionally with a label. The theme gives each its colour and dashes, in this order.",
+          "maxItems": 6,
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/plot_line"
+          }
+        },
+        "points": {
+          "default": [],
+          "description": "Up to 50 marked points, each { at: [x, y], label }; the label is optional.",
+          "maxItems": 50,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "at": {
+                "minItems": 2,
+                "maxItems": 2,
+                "type": "array",
+                "items": {
+                  "type": "number",
+                  "minimum": -1000000,
+                  "maximum": 1000000
+                },
+                "description": "A point [x, y] in the units of the axes. Numbers take a decimal point in every language: [2.5, -1], not [2,5, -1]."
+              },
+              "label": {
+                "description": "The point's name, such as N or $S$, printed beside it (inline text without a gap).",
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "at"
+            ],
+            "additionalProperties": false,
+            "description": "A marked point: { at: [x, y], label }."
+          }
+        }
+      },
+      "required": [
+        "x",
+        "y"
+      ],
+      "additionalProperties": false,
+      "description": "A coordinate system drawn from numbers, in place of an image file: { x, y, lines, points }; x and y are { from, to, step, label }."
+    },
+    "plot_line": {
+      "type": "object",
+      "properties": {
+        "slope": {
+          "type": "number",
+          "minimum": -1000000,
+          "maximum": 1000000,
+          "description": "The slope of a straight line, a number such as 0.5; with intercept. Write a slope such as 1/3 as through: two points of the line."
+        },
+        "through": {
+          "minItems": 2,
+          "maxItems": 2,
+          "type": "array",
+          "items": {
+            "minItems": 2,
+            "maxItems": 2,
+            "type": "array",
+            "items": {
+              "type": "number",
+              "minimum": -1000000,
+              "maximum": 1000000
+            },
+            "description": "A point [x, y] in the units of the axes. Numbers take a decimal point in every language: [2.5, -1], not [2,5, -1]."
+          },
+          "description": "Two different points of a straight line, [[x, y], [x, y]]. It is drawn from edge to edge of the plot; a vertical line has two points with the same x."
+        },
+        "connect": {
+          "minItems": 2,
+          "maxItems": 50,
+          "type": "array",
+          "items": {
+            "minItems": 2,
+            "maxItems": 2,
+            "type": "array",
+            "items": {
+              "type": "number",
+              "minimum": -1000000,
+              "maximum": 1000000
+            },
+            "description": "A point [x, y] in the units of the axes. Numbers take a decimal point in every language: [2.5, -1], not [2,5, -1]."
+          },
+          "description": "Two to 50 points joined in this order, such as measured values: [[0, 1.2], [1, 1.9], [2, 3.1]]. It ends at its first and last point; every point lies in the plot."
+        },
+        "intercept": {
+          "description": "Where the line crosses the vertical axis, the value at x = 0, such as -1. Required with slope.",
+          "type": "number",
+          "minimum": -1000000,
+          "maximum": 1000000
+        },
+        "label": {
+          "description": "The line's name, such as $g$, printed beside it (inline text without a gap).",
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "additionalProperties": false,
+      "oneOf": [
+        {
+          "required": [
+            "slope"
+          ]
+        },
+        {
+          "required": [
+            "through"
+          ]
+        },
+        {
+          "required": [
+            "connect"
+          ]
+        }
+      ],
+      "dependentRequired": {
+        "slope": [
+          "intercept"
+        ],
+        "intercept": [
+          "slope"
+        ]
+      },
+      "description": "A line: { slope, intercept }, { through: [[x, y], [x, y]] } or { connect: [[x, y], …] }, optionally with a label."
+    },
     "answer": {
       "type": "object",
       "properties": {
@@ -1411,13 +1688,30 @@
     "grouped_figure": {
       "type": "object",
       "properties": {
-        "id": {
-          "$ref": "#/$defs/id"
-        },
         "src": {
           "type": "string",
           "pattern": "^(?!\\/)[^\\\\:]+\\.(?:svg|png|jpg)$",
           "description": "The image file, relative to the document folder with forward slashes: an .svg, .png or .jpg such as figures/pendulum.svg."
+        },
+        "plot": {
+          "$ref": "#/$defs/plot"
+        },
+        "styled": {
+          "description": "Whether the figure takes the theme's colours and fonts (true, the default). false allows other colours; sentinel colours are still replaced.",
+          "type": "boolean"
+        },
+        "source": {
+          "description": "Where the figure comes from (attribution). Required unless a script with the same name and .py lies beside src.",
+          "type": "string",
+          "minLength": 1
+        },
+        "license": {
+          "description": "The figure's licence: an SPDX id such as CC-BY-4.0, or proprietary. Required unless a script with the same name and .py lies beside src.",
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9.+-]*$"
+        },
+        "id": {
+          "$ref": "#/$defs/id"
         },
         "alt": {
           "type": "string",
@@ -1443,29 +1737,36 @@
               "pattern": "^(\\d+(?:\\.\\d+)?)(mm|cm)$"
             }
           ]
-        },
-        "styled": {
-          "default": true,
-          "description": "Whether the figure takes the theme's colours and fonts (true, the default). false allows other colours; sentinel colours are still replaced.",
-          "type": "boolean"
-        },
-        "source": {
-          "description": "Where the figure comes from (attribution). Required unless a script with the same name and .py lies beside src.",
-          "type": "string",
-          "minLength": 1
-        },
-        "license": {
-          "description": "The figure's licence: an SPDX id such as CC-BY-4.0, or proprietary. Required unless a script with the same name and .py lies beside src.",
-          "type": "string",
-          "pattern": "^[A-Za-z0-9][A-Za-z0-9.+-]*$"
         }
       },
       "required": [
-        "src",
         "alt"
       ],
       "additionalProperties": false,
-      "description": "A numbered figure in its own column: { id, src, alt, caption, width, styled, source, license }; src and alt are required."
+      "oneOf": [
+        {
+          "required": [
+            "src"
+          ]
+        },
+        {
+          "required": [
+            "plot"
+          ]
+        }
+      ],
+      "dependentRequired": {
+        "styled": [
+          "src"
+        ],
+        "source": [
+          "src"
+        ],
+        "license": [
+          "src"
+        ]
+      },
+      "description": "A numbered figure in its own column: src and alt for an image file, with source and license, or plot and alt for a coordinate system drawn from numbers; optionally id, caption and width, and styled for a file."
     }
   }
 }

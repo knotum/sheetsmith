@@ -117,6 +117,21 @@ export function loadTheme(
   };
 }
 
+/**
+ * The directories of the theme `name` and of those it extends, as `loadTheme` reads them, up to and including the
+ * first one with an error: where a change can change the theme.
+ */
+export function themeDirs(name: string, base: string): readonly string[] {
+  const dirs: string[] = [];
+  const nowhere = { file: base, line: 1, column: 1 };
+  try {
+    loadChain(name, base, nowhere, (dir) => dirs.push(dir));
+  } catch {
+    // A file that vanished since the loader looked for it; its directory is in the list.
+  }
+  return dirs;
+}
+
 /** A theme as a config or another theme names it: its path is relative to `from`, and `at` is where it is written. */
 interface Reference {
   readonly name: string;
@@ -124,11 +139,12 @@ interface Reference {
   readonly at: SourceLocation;
 }
 
-/** The theme `name` and those it extends, nearest first, each checked on its own. */
+/** The theme `name` and those it extends, nearest first, each checked on its own; `visit` gets its directory before. */
 function loadChain(
   name: string,
   base: string,
   at: SourceLocation,
+  visit?: (dir: string) => void,
 ): Validated<readonly Link[]> {
   const links: Link[] = [];
   // By their real paths, so a theme reached again through a symbolic link still closes the cycle.
@@ -141,6 +157,7 @@ function loadChain(
     const dir = builtIn
       ? path.join(toolPaths.themes, name)
       : path.resolve(from, name);
+    visit?.(dir);
     const file = path.join(dir, TOKENS_FILE);
     const problem = unreadable(file);
     if (problem !== undefined) {

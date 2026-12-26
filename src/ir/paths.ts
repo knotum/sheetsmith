@@ -51,13 +51,14 @@ export function partPaths(ir: Ir): ReadonlyMap<string, Path> {
  */
 export type MarkedBlock = Extract<
   IrItem | IrSolutionItem,
-  { type: "table" | "note" | "figure" | "figures" | "side" }
+  { type: "table" | "note" | "figure" | "plot" | "figures" | "side" }
 >;
 
 const MARKED: ReadonlySet<string> = new Set([
   "table",
   "note",
   "figure",
+  "plot",
   "figures",
   "side",
 ]);
@@ -107,5 +108,7 @@ export function blockAt(
   if (!isMarked(found)) {
     throw new Error(`no marked block at ${JSON.stringify(at)}`);
   }
-  return { block: found, path: [...path, found.type] };
+  // A plot is written as a figure.
+  const key = found.type === "plot" ? "figure" : found.type;
+  return { block: found, path: [...path, key] };
 }

@@ -5,7 +5,8 @@
 // The package cannot read a file of the document it renders, so `sheet` receives `figure-bytes`, a function of the
 // staged render.typ that reads a figure by its path from the content root (src/render/stage.ts). The CLI has staged
 // every figure there with the theme's values in place of its sentinel colours and fonts (src/render/figures.ts), so
-// Typst only ever sees the theme's colours and the theme's fonts, and sets an SVG's text in them.
+// Typst only ever sees the theme's colours and the theme's fonts, and sets an SVG's text in them. A figure drawn from
+// numbers (type `plot`, docs/specs/plots.md) has no file: plot.typ draws it, wherever a figure may stand.
 //
 // Page breaking (spec): a figure with its caption, a figure row and a side block are each one unbreakable unit with
 // layout markers (markers.typ), so the CLI fails one taller than the text area with layout/oversize at its place in the
@@ -25,13 +26,16 @@
 #import "tokens.typ": size
 #import "text.typ": inline-text
 #import "markers.typ": column-marker, piece-marker, placed, unit
+#import "plot.typ": plot-area
 
 /// The image format of a staged file, from its extension: svg, png or jpg.
 #let format-of(src) = lower(src.split(".").last())
 
-/// The figure `item` itself, at its width in the column it is set in: a share of the column, or a length.
-#let figure-image(item, figure-bytes) = layout(region => {
-  let width = if type(item.width) == str { calc.min(size(item.width), region.width) } else { item.width * 100% }
+/// The figure `item` itself, an image file or a plot, at its width in the column it is set in: a share of the column, or
+/// a length. `at` names it in the layout markers of a plot (markers.typ, `plot-misfit`).
+#let figure-image(item, theme, figure-bytes, at) = layout(region => {
+  let width = if type(item.width) == str { calc.min(size(item.width), region.width) } else { item.width * region.width }
+  if item.type == "plot" { return plot-area(item, width, theme, at) }
   image(figure-bytes(item.src), format: format-of(item.src), alt: item.alt, width: width)
 })
 
@@ -46,8 +50,8 @@
 
 /// A figure with its caption below it, centred in the column. The block takes the column's full width: without it,
 /// the alignment would only centre the caption under the image, in a box as wide as both.
-#let figure-body(item, theme, figure-bytes) = block(width: 100%, align(center, {
-  figure-image(item, figure-bytes)
+#let figure-body(item, theme, figure-bytes, at) = block(width: 100%, align(center, {
+  figure-image(item, theme, figure-bytes, at)
   let caption = figure-caption(item, theme)
   if "caption" in item { piece-marker(item.caption, caption) }
   if caption != none { block(above: size(theme.space.paragraph), caption) }
@@ -58,7 +62,7 @@
 #let figure-block(item, theme, at, figure-bytes, above, indent: 0pt) = unit(
   (block: at),
   above: above,
-  pad(left: indent, figure-body(item, theme, figure-bytes)),
+  pad(left: indent, figure-body(item, theme, figure-bytes, (block: at))),
 )
 
 /// A row of two or three figures (an item or a solution block) as one unit: the figures on one line at their bottom
@@ -78,7 +82,9 @@
     column-gutter: size(theme.space.block),
     row-gutter: size(theme.space.paragraph),
     align: (x, y) => center + if y == 0 { bottom } else { top },
-    ..figures.map(figure => figure-image(figure, figure-bytes)),
+    ..figures
+      .enumerate()
+      .map(((index, figure)) => figure-image(figure, theme, figure-bytes, (block: at, within: index))),
     ..captions,
   )))
 }
@@ -96,7 +102,7 @@
     let figure-width = item.ratio * (region.width - gutter)
     let figure = block(width: 100%, {
       column-marker(at, "figure")
-      figure-body(item.figure, theme, figure-bytes)
+      figure-body(item.figure, theme, figure-bytes, (block: at, within: "figure"))
     })
     let items = block(width: 100%, {
       column-marker(at, "items")

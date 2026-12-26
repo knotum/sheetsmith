@@ -43,6 +43,10 @@
  * of a grid never break either: the package measures each and marks only one larger than its room, which
  * `misfitDiagnostics` fails with `layout/oversize` at the field.
  *
+ * In a plot (docs/specs/plots.md) the package marks a grid whose cells would be too small, an axis with room for fewer
+ * than two numbers, a label larger than its room, and a line's label with no place that is clear of the other lines;
+ * `plotDiagnostics` fails each with `layout/oversize` at its key.
+ *
  * Gaps (slice B2) carry markers too, at the top left and the bottom right corner of each blank and slot
  * (`typst/src/gaps.typ`): `gapBoxes` reads their size and place back, which is how the render tests check the gap
  * widths and the gap line pitch (spec: _Test contract_, "Gap sizes and the gap line pitch"). A blank or slot is never
@@ -170,6 +174,25 @@ const misfitMarker = z.strictObject({
   nth: z.int().min(1).optional(),
 });
 
+/**
+ * Something in a plot (docs/specs/plots.md) that is larger than its room, in points: a cell of the grid, the numbers of
+ * an axis, or a label. `within` names the plot in a figure row (its index) or a side block.
+ */
+const plotMarker = z.strictObject({
+  block: z.array(z.int().min(0)).min(2).max(4),
+  within: z.union([z.int().min(0), z.literal("figure")]).optional(),
+  /** `line-place` is a line's label without a place `needed` away from every other line. */
+  what: z.enum([
+    ...["cell", "x-numbers", "y-numbers", "x", "y"],
+    ...["point", "line", "line-place"],
+  ] as const),
+  side: z.enum(["width", "height"]),
+  needed: z.number(),
+  room: z.number(),
+  /** The point or the line whose label it is, from 1. */
+  nth: z.int().min(1).optional(),
+});
+
 const layoutReportSchema = z.strictObject({
   /** How many pages the variant has. */
   pages: z.int().min(1),
@@ -180,6 +203,7 @@ const layoutReportSchema = z.strictObject({
   pieces: z.array(pieceMarker),
   columns: z.array(columnMarker),
   misfits: z.array(misfitMarker),
+  plots: z.array(plotMarker),
   grids: z.array(gridMarker),
 });
 
@@ -395,10 +419,12 @@ function blockName(block: MarkedBlock): string {
     }
     case "side":
       return `the side block of figure ${block.figure.number}`;
-    default:
+    default: {
+      const kind = block.type === "plot" ? "figure" : block.type;
       return "number" in block
-        ? `${block.type} ${block.number}${id}`
-        : `the ${block.type} in a solution`;
+        ? `${kind} ${block.number}${id}`
+        : `the ${kind} in a solution`;
+    }
   }
 }
 
@@ -407,6 +433,7 @@ const OVERSIZE_HINTS = {
   note: "A note is printed on one page: shorten its text, or split it into two notes, or a note and a text item.",
   figure:
     "A figure is printed on one page with its caption: make it smaller (width), or shorten the caption.",
+  plot: "A plot is printed on one page with its caption, and its cells are square: make it smaller (width), or give the y axis a larger step or a shorter range.",
   figures:
     "A figure row is printed on one page with its captions: make its figures smaller (width), or shorten the captions.",
   side: "A side block is printed on one page, its figure beside its items: move items after the block, or make the figure smaller.",
@@ -549,10 +576,12 @@ const roomInTable = (table: MarkedTable): string =>
 /** Points in millimetres, rounded, for a message. */
 const mm = (points: number): string => ((points * 25.4) / 72).toFixed(0);
 
+/** Points in millimetres with one decimal, for a message, rounded by `round`. */
+const tenths = (points: number, round: (value: number) => number): string =>
+  (round((points * 254) / 72) / 10).toFixed(1);
+
 /** "24.1 mm wide, wider than its room (24.0 mm)": rounded apart, so a hair too much never reads as two equal widths. */
 const wider = (piece: number, room: number, words = "wide, wider"): string => {
-  const tenths = (points: number, round: (value: number) => number) =>
-    (round((points * 254) / 72) / 10).toFixed(1);
   return `${tenths(piece, Math.ceil)} mm ${words} than its room (${tenths(Math.max(room, 0), Math.floor)} mm)`;
 };
 
@@ -770,6 +799,100 @@ export function misfitDiagnostics(
       };
     },
   );
+}
+
+const PLOT_HINTS = {
+  size: "Give the figure more width (width, or ratio in a side block), or the axis a larger step or a shorter range.",
+  axis: `${PIECE_HINT} The caption or the prompt can say more.`,
+  label:
+    "A label in a plot is one line inside the grid: use a short name, such as N or $g$, and say more in the caption.",
+  place:
+    "It could be read as the name of the wrong line. Use a short name, give the figure more width (width, or ratio in a side block) or the axes a range where the lines are further apart, or leave out this label.",
+} as const;
+
+/** What a plot marker is about: its name in a message, its key in the plot and how to make room. */
+function plotPart({ what, nth = 1 }: LayoutReport["plots"][number]): {
+  readonly name: string;
+  readonly path: Path;
+  readonly hint: string;
+} {
+  switch (what) {
+    case "cell":
+      return {
+        name: "a cell of the grid",
+        path: ["x", "step"],
+        hint: PLOT_HINTS.size,
+      };
+    case "x-numbers":
+    case "y-numbers":
+      return {
+        name: `a number of the ${what[0] ?? ""} axis`,
+        path: [what === "x-numbers" ? "x" : "y", "step"],
+        hint: `Fewer than two numbers fit beside this axis, so it would show no scale. ${PLOT_HINTS.size}`,
+      };
+    case "x":
+    case "y":
+      return {
+        name: `${PIECE} in the label of the ${what} axis`,
+        path: [what, "label"],
+        hint: PLOT_HINTS.axis,
+      };
+    case "point":
+    case "line":
+      return {
+        name: `the label of ${what} ${nth}`,
+        path: [`${what}s`, nth - 1, "label"],
+        hint: PLOT_HINTS.label,
+      };
+    case "line-place":
+      return {
+        name: `the label of line ${nth}`,
+        path: ["lines", nth - 1, "label"],
+        hint: PLOT_HINTS.place,
+      };
+  }
+}
+
+/** The plot that `within` names in the figure row or side block `block`. */
+const plotOf = (
+  block: MarkedBlock,
+  within: number | "figure" | undefined,
+): MarkedBlock | undefined => {
+  if (block.type === "side") return block.figure;
+  if (block.type !== "figures" || typeof within !== "number") return block;
+  return block.figures[within];
+};
+
+/** `layout/oversize` for each thing in a plot of `report` that has no room, at its key in the plot. */
+export function plotDiagnostics(
+  report: LayoutReport,
+  ir: Ir,
+  variant: Variant,
+  locate: (path: Path) => SourceLocation,
+): Diagnostic[] {
+  return report.plots.map((marker) => {
+    const { block, path } = blockAt(ir, marker.block);
+    const { what, side, needed, room, within } = marker;
+    const { name, path: inner, hint } = plotPart(marker);
+    const figure = blockName(plotOf(block, within) ?? block);
+    const problem =
+      what === "cell"
+        ? `the cells of the grid in ${figure} would be ${tenths(room, Math.floor)} mm wide, less than the ${tenths(needed, Math.ceil)} mm that keep its lines apart`
+        : what === "line-place"
+          ? `${name} in ${figure} has no place beside its line that is ${tenths(needed, Math.ceil)} mm away from every other line`
+          : `${name} in ${figure} is ${wider(needed, room, side === "width" ? undefined : "high, higher")}`;
+    return {
+      code: "layout/oversize",
+      message: `${problem}, in ${variant}`,
+      hint,
+      location: locate([
+        ...path,
+        ...(within === undefined ? [] : [within]),
+        "plot",
+        ...inner,
+      ]),
+    };
+  });
 }
 
 /** The value that `keys` lead to from `from`, a part of the IR. */

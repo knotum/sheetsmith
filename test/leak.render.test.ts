@@ -33,6 +33,14 @@
  * in `src/ir/student.ts`) keeps every gap and leaks QXGAPCAPTION into the student IR and the alt text of write and
  * compact: the write and compact rows and the student IR test fail (3 failed, 3 passed).
  *
+ * Plots (docs/specs/plots.md): a plot in a solution, whose labels, alt text and numbers at the axes are held to the
+ * solution's. One number, 864.212, is its own sentinel, long enough not to match by chance.
+ *
+ * Mutation probe (docs/specs/plots.md): drawing the solution's plot in place of the worksheet's in the student form
+ * (`studentIr` in `src/ir/student.ts`) keeps every item and passes the closed schema: the write and compact rows and the
+ * student IR test fail, naming its labels, its number and its alt text (3 failed, 19 passed). Adding it as a further item
+ * shifts the layout markers, so the build stops before these searches.
+ *
  * Slice B6 holds reference example 1, a worksheet in plain words, to the same rules in both languages (`example-1`,
  * `example-1-de`). Its answers are no sentinels, so each is named by a phrase only its answer holds, long enough not
  * to match by chance in the bytes (a short number would match a coordinate there): prose, found in the text layer,
@@ -56,6 +64,11 @@
  * alone, the closed schema stops the build. Two faults that leak nothing but cross the wrong boxes in the solution, both
  * in `typst/src/choices.typ`, each fail its test in both languages (2 failed): the boxes for true and false swapped, and
  * every column of options reading the answers of the first.
+ *
+ * Mutation probe (`params` of the document): passing them through the projection (`PLAIN_META_KEYS` in
+ * `src/ir/student.ts`) and the student schema makes the inversion test name the student IR in both languages (2 failed,
+ * 20 passed). Through the projection alone, the closed schema stops the build. Dropping them from the full IR instead
+ * (`meta` in `src/ir/build.ts`) fails the positive control of the same test in both languages (2 failed, 20 passed).
  */
 import {
   cpSync,
@@ -89,6 +102,13 @@ const sentinels = {
     "QXSOLFIGCAPTION",
     "QXSOLFIGALT",
     "QXSOLSIDE",
+    "QXSOLPLOTX",
+    "QXSOLPLOTY",
+    "QXSOLPLOTLINE",
+    "QXSOLPLOTPOINT",
+    "QXSOLPLOTALT",
+    // A number at the solution plot's axis.
+    "864.212",
   ],
   result: ["QXRESULT", "QXRESMATH", "QXRESSIDE", "QXRESFIELD"],
   answer: ["QXANSWER", "QXUNIT"],
@@ -175,9 +195,10 @@ it("the same searches find the sentinels where they belong", async () => {
   expect(solution).toEqual(
     expect.arrayContaining([
       ...[...sentinels.solution, ...sentinels.result]
-        .filter((text) => text !== "QXSOLFIGALT")
+        .filter((text) => !text.endsWith("ALT"))
         .map((text) => `${text} in the text layer`),
       "QXSOLFIGALT in the bytes as ASCII",
+      "QXSOLPLOTALT in the bytes as ASCII",
       "QXHEADASCII in the bytes as ASCII",
       "QXHEADUTF in the bytes as UTF-16BE in hex",
       "QXSOLMATH in the bytes as ASCII",
@@ -205,8 +226,8 @@ it("the same searches find the sentinels where they belong", async () => {
 
 /**
  * docs/specs/lab.md, slice C1b _Acceptance_: which box is correct reaches no student variant. A document is built twice
- * outside git with the same stamp, the second time with every `correct` inverted, which stays valid: the student IR and
- * the PDFs of write and compact must not change by a byte, so they tell nothing about the answers. The solution and the
+ * outside git with the same stamp, the second time with every `correct` inverted, which stays valid, and another value
+ * in `params`: the student IR and the PDFs of write and compact must not change by a byte, so they tell nothing about the answers. The solution and the
  * key are the positive control: the solution's boxes are read with their texts from the structure tree, so each has to be
  * crossed or empty at its own entry, and no two columns of options have the same answers. The first part has a removed field between two others, where its solution belongs; the
  * second has none, so its solution follows the options (L-19). The long solution of the first leaves room for the prompt
@@ -229,6 +250,7 @@ title: QXTITLE
 subject: physics
 level: { from: 9 }
 topic: QXTOPIC
+params: { answer: { value: "${first}", unit: m } }
 items:
 - part:
     id: mixed
@@ -303,6 +325,18 @@ items:
         (name) => !readFileSync(after[name]).equals(readFileSync(before[name])),
       ),
     ).toEqual([]);
+    // Positive control: each full IR holds its own `params`, so the equal student IRs have left them out.
+    const params = ({ root }: typeof original) => {
+      const file = path.join(root, "build/ticks/ir.json");
+      const full = JSON.parse(readFileSync(file, "utf8")) as {
+        meta: { params?: unknown };
+      };
+      return full.meta.params;
+    };
+    expect([params(original), params(inverted)]).toEqual([
+      { answer: { value: "true", unit: "m" } },
+      { answer: { value: "false", unit: "m" } },
+    ]);
   });
 
   it("the solution crosses the boxes in the author's order, the key lists the answers", async () => {

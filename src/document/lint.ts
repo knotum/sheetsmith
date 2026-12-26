@@ -14,6 +14,8 @@
  * - `lint/figure-file` (slice B5): a figure file whose content is not what its extension names (an SVG that is not
  *   UTF-8, a PNG or JPEG without its format's first bytes), reported at `src`; or an SVG that refers to another file
  *   (`src/svg/references.ts`), reported in the SVG at the reference. Typst would fail on either inside the package.
+ *   Also a JPEG, on its own or embedded in an SVG, whose private metadata the build could not remove
+ *   (docs/specs/photos.md; `src/image/jpeg.ts`, `src/svg/embedded.ts`).
  * - `lint/sentinel` (slice B5): an SVG figure with `styled: true` names a colour or a font family that is no sentinel
  *   (`src/svg/sentinels.ts`). Reported in the SVG file, at the value, once per file, since that is where it is fixed.
  * - `schema/missing-field`: a figure without `source` or `license` and without a script of the same name beside it;
@@ -32,20 +34,22 @@ import path from "node:path";
 import type { Config } from "../config/schema.ts";
 import type { Diagnostic, Finding } from "../errors.ts";
 import { isFile, liesOutside } from "../files.ts";
+import { cleanJpeg, JPEG_SIGNATURE } from "../image/jpeg.ts";
 import { fallbacks, nameIn } from "../locale/tag.ts";
 import type { DocumentInput } from "../schema/document.ts";
 import { workFields } from "../schema/fields.ts";
 import {
-  figure as figureSchema,
-  type Figure,
+  figureShape,
   type Item,
   type SideItem,
+  type SolutionFigure,
   type SolutionItem,
 } from "../schema/items.ts";
 import { gapOwners } from "../ir/gaps.ts";
 import { partsOf } from "../ir/paths.ts";
 import type { Ir } from "../ir/schema.ts";
 import { locateInValue, locatePath, type Path } from "../schema/validate.ts";
+import { embeddedFindings } from "../svg/embedded.ts";
 import { referenceFindings } from "../svg/references.ts";
 import { sentinelFindings } from "../svg/sentinels.ts";
 import { locator, type YamlFile } from "../yaml/load.ts";
@@ -271,7 +275,7 @@ function subjectFindings(
  */
 function* figuresOf(
   problems: readonly ProblemView[],
-): Generator<{ figure: Omit<Figure, "id">; path: Path }> {
+): Generator<{ figure: SolutionFigure; path: Path }> {
   for (const { item, path: itemPath } of problems.flatMap((problem) => [
     ...itemsOf(problem),
   ])) {
@@ -287,7 +291,7 @@ function* figuresOf(
 function blockFigures(
   item: Item | SideItem | SolutionItem,
   at: Path,
-): { figure: Omit<Figure, "id">; path: Path }[] {
+): { figure: SolutionFigure; path: Path }[] {
   if ("figure" in item)
     return [{ figure: item.figure, path: [...at, "figure"] }];
   if ("figures" in item) {
@@ -317,6 +321,8 @@ function figureFindings(
   const sources = new Map<string, string | undefined>();
   const linted = new Set<string>();
   for (const { figure, path: figurePath } of figuresOf(problems)) {
+    // A plot is drawn from the document's own numbers: it has no file.
+    if (!("src" in figure)) continue;
     const target = path.resolve(folder, figure.src);
     const srcPath = [...figurePath, "src"];
     if (context.root !== undefined && liesOutside(context.root, target)) {
@@ -359,11 +365,26 @@ function figureFindings(
           ),
         );
       } else if (svg !== undefined) {
-        findings.push(...svgDiagnostics(target, svg, referenceFindings));
+        findings.push(
+          ...svgDiagnostics(target, svg, referenceFindings),
+          ...svgDiagnostics(target, svg, embeddedFindings),
+        );
+      } else if (target.endsWith(".jpg")) {
+        const cleaned = cleanJpeg(content);
+        if (!cleaned.ok) {
+          findings.push(
+            at(
+              srcPath,
+              "lint/figure-file",
+              `the JPEG "${figure.src}" ${cleaned.reason}, so its private metadata cannot be removed`,
+              "Open the photo in an image editor and export it again as an ordinary JPEG without metadata, or as a PNG.",
+            ),
+          );
+        }
       }
     }
     const svg = sources.get(target);
-    if (figure.styled && svg !== undefined && !linted.has(target)) {
+    if (figure.styled !== false && svg !== undefined && !linted.has(target)) {
       linted.add(target);
       findings.push(...svgDiagnostics(target, svg, sentinelFindings));
     }
@@ -377,7 +398,7 @@ function figureFindings(
           figurePath,
           "schema/missing-field",
           `missing required key "${key}" in the figure "${figure.src}"`,
-          `Add it. ${figureSchema.shape[key].description ?? ""}`,
+          `Add it. ${figureShape[key].description ?? ""}`,
         ),
       );
     }
@@ -403,7 +424,7 @@ function svgDiagnostics(
 /** The first bytes of a PNG file (its signature) and of a JPEG file (its start-of-image marker). */
 const SIGNATURES: Readonly<Record<string, Uint8Array>> = {
   ".png": Uint8Array.of(0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a),
-  ".jpg": Uint8Array.of(0xff, 0xd8, 0xff),
+  ".jpg": JPEG_SIGNATURE,
 };
 
 /**
@@ -460,7 +481,7 @@ function* stringFields(
   }
   for (const { figure, path: figurePath } of figuresOf(problems)) {
     yield { value: figure.alt, path: [...figurePath, "alt"] };
-    if (figure.source !== undefined) {
+    if ("src" in figure && figure.source !== undefined) {
       yield { value: figure.source, path: [...figurePath, "source"] };
     }
   }

@@ -37,6 +37,43 @@
   if theme.highlight.underline { underline(styled) } else { styled }
 }
 
+/// Whether the inline nodes `nodes` hold a formula, at any depth.
+#let has-formula(nodes) = nodes.any(node => (
+  node.type == "math" or ("children" in node and has-formula(node.children))
+))
+
+/// How far the formulas in `line` reach below its line box. Typst lets a formula in a line, such as a fraction, stand
+/// out of the box by part of the leading; without leading the box holds all of it (verified with Typst 0.15.1). The
+/// strut is higher than any formula in a line, so the two heights differ by what is below the baseline alone. Needs a
+/// context.
+#let overhang(line) = {
+  let strutted = box(height: 20em) + line
+  measure({ set par(leading: 0pt); strutted }).height - measure(strutted).height
+}
+
+/// A result as a paragraph with the highlight of an answer: `(line, body)`, the line as it is set, to measure, and the
+/// paragraph. `nodes` are the result's inline nodes and `line` their content.
+///
+/// The text decoration `underline` skips formulas, and formulas have no bold (`math-answer`), so in a result with a
+/// formula both would mark only the words and commas around it (docs/specs/print.md, P-02). Such a result is set in one
+/// weight with one rule below all of it instead, as wide as the result. `math.underline` on each formula would leave
+/// gaps between them and keep a long formula from breaking.
+#let highlighted-result(nodes, line, theme) = {
+  if not (theme.highlight.underline and has-formula(nodes)) {
+    let line = highlighted(theme, line)
+    return (line: line, body: par(line))
+  }
+  let line = text(fill: paint(theme.highlight.color), line)
+  let stroke = rule(theme.stroke.rule, theme.highlight.color)
+  // Outset, not inset: the rule takes no room, so it moves nothing after it.
+  let body = context block(
+    stroke: (bottom: stroke),
+    outset: (bottom: overhang(line) + size(theme.stroke.rule) * 2),
+    par(line),
+  )
+  (line: line, body: body)
+}
+
 /// A blank of `width`, its line at the bottom edge of the text line (the body's bottom-edge, 0.2em below the baseline).
 #let blank(width, theme, body) = box(
   width: width,

@@ -1,0 +1,12 @@
+schema: 1
+kind: worksheet
+title: A slit
+subject: physics
+level: { from: 9 }
+topic: Waves
+items:
+  - figure:
+      src: figures/slit.svg
+      alt: Light falls through a slit onto a screen.
+      source: Drawn for the Sheetsmith fixtures
+      license: MIT

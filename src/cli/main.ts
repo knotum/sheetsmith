@@ -5,9 +5,12 @@
 import { SheetsmithError } from "../errors.ts";
 import { build } from "./build.ts";
 import { check } from "./check.ts";
+import { handout } from "./handout.ts";
+import { newDocument } from "./new.ts";
 import { formatDiagnostic } from "./report.ts";
 import { setup } from "./setup.ts";
 import { UsageError } from "./usage.ts";
+import { watch } from "./watch.ts";
 
 interface Command {
   readonly run: (args: readonly string[]) => number | Promise<number>;
@@ -26,18 +29,39 @@ const COMMANDS: Readonly<Record<string, Command>> = {
     usage: "setup",
     summary: "Download, verify and cache the pinned Typst",
   },
+  new: {
+    run: (args) => newDocument(args),
+    usage:
+      "new <subject>/<slug> [--root <dir>] [--lang de|en] [--title <text>]",
+    summary:
+      "Create a sample worksheet to edit, and the config if --root is a new content root or the current folder is empty",
+  },
   check: {
     run: (args) => check(args),
     usage: "check [slug] [--root <dir>] [--format text|json]",
     summary:
       "Check the config and the documents of the content root (or one document)",
   },
+  handout: {
+    run: (args) => handout(args),
+    usage:
+      "handout <slug> [--variant write|compact]… [--root <dir>] [--paper a4|letter] [--out <new-directory>] [--format text|json]",
+    summary:
+      "Build a document's student PDFs afresh into a new folder that holds nothing else, handout/<slug>/ by default",
+  },
   build: {
     run: (args) => build(args),
     usage:
-      "build [slug] [--root <dir>] [--variant write|compact|solution|key]… [--paper a4|letter] [--png] [--pdf-standard ua-1|none]",
+      "build [slug] [--root <dir>] [--variant write|compact|solution|key]… [--paper a4|letter] [--png] [--pdf-standard ua-1|none] [--format text|json]",
     summary:
       "Check, then render the PDFs of the content root's documents (or one) into build/<slug>/; --png adds review pages; Typst enforces PDF/UA-1 unless --pdf-standard none",
+  },
+  watch: {
+    run: (args) => watch(args),
+    usage:
+      "watch <slug> [--root <dir>] [--variant write|compact|solution|key]… [--paper a4|letter] [--png]",
+    summary:
+      "Build one document, then again whenever it, the config or the theme changes, until Ctrl-C",
   },
 };
 
