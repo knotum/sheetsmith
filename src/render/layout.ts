@@ -15,7 +15,9 @@
  * unit that a later change might let break.
  *
  * Units in phase A: a part's prompt with its first work field (field 0; only the field's first 30 mm when it is
- * taller than 120 mm) and every further field up to 120 mm (field n), named by the part's id. Slice B4 adds a note and
+ * taller than 120 mm; in lab slice C2 with all its fields when the last has the size `fill` and they fit on a page with
+ * its minimum) and every further field up to 120 mm (field n), named by the part's id. In compact and solution (lab
+ * slice C1b) the prompt is one unit with the field to tick right after it, whatever its number, marked `prompt`. Slice B4 adds a note and
  * a table row, named by the block's place in the IR (`blockAt` in `src/ir/paths.ts`) and, for a row, its index among
  * the printed rows; every cell of a row is a unit with the row's name, and a table's head, which Typst lays out again
  * on every page the table spans, brings its markers along each time. So a name may occur more than once: its markers
@@ -27,8 +29,19 @@
  * wider than its cell past the cell's edges, over the next cell or off the page, without a warning, and `measure`
  * cannot tell, as it returns at most the width it is given. `wideCellDiagnostics` fails such a number with
  * `layout/oversize` at the cell, and a column that is left no room or ends right of the text area: Typst gives an
- * auto column no width at the text area's edge when the shares in `widths` leave it no room. A long word or a formula wider than its column is not
- * caught yet.
+ * auto column no width at the text area's edge when the shares in `widths` leave it no room.
+ *
+ * In the text of a cell, a head entry or a column of a side block, a piece the line breaker cannot split (a word, a
+ * formula between two of its operators, inline code between two spaces) may be wider than its room. The package finds
+ * such a piece with Typst's own line breaker (`too-wide` in `markers.typ`) and reports it, and only it: a cell's end
+ * marker gives the piece's width, and a text beside a side block's figure (its caption too) gets a marker with its
+ * place in the block. `widePieceDiagnostics` fails each with `layout/oversize` at its cell or field. Not checked are
+ * the captions of a figure row outside a side block and text as wide as the page's text column: a word or formula wider
+ * than its room there still runs over without an error.
+ *
+ * In a work field (docs/specs/lab.md, slice C1a) a line of a code field's starter, a graph's axis label and the cells
+ * of a grid never break either: the package measures each and marks only one larger than its room, which
+ * `misfitDiagnostics` fails with `layout/oversize` at the field.
  *
  * Gaps (slice B2) carry markers too, at the top left and the bottom right corner of each blank and slot
  * (`typst/src/gaps.typ`): `gapBoxes` reads their size and place back, which is how the render tests check the gap
@@ -47,10 +60,11 @@ import { z } from "zod";
 
 import type { Diagnostic, SourceLocation } from "../errors.ts";
 import type { Ir } from "../ir/schema.ts";
-import { blockAt, partPaths, type MarkedBlock } from "../ir/paths.ts";
+import { blockAt, partPaths, partsOf, type MarkedBlock } from "../ir/paths.ts";
 import { walkIr } from "../ir/walk.ts";
 import type { Path } from "../schema/validate.ts";
 import type { Variant } from "../schema/shared.ts";
+import type { InlineRoot, TextRoot } from "../text/nodes.ts";
 import { packageSpec } from "./stage.ts";
 
 /** The code `typst eval` runs in the laid-out document: the package's report of its markers. */
@@ -78,10 +92,20 @@ const blockUnit = {
   inset: z.number().optional(),
   room: z.number().optional(),
   least: z.number().optional(),
+  /**
+   * A table cell's end marker, with its column, when a piece of its text that cannot break is wider than its room: the
+   * width of the widest such piece, in points.
+   */
+  piece: z.number().optional(),
 };
 
 const marker = z.union([
-  z.strictObject({ ...position, ...partUnit }),
+  z.strictObject({
+    ...position,
+    ...partUnit,
+    /** The unit starts with the part's prompt: in compact and solution, the field to tick right after it. */
+    prompt: z.literal(true).optional(),
+  }),
   z.strictObject({ ...position, ...blockUnit }),
 ]);
 
@@ -108,12 +132,55 @@ const columnMarker = z.strictObject({
   y: z.number(),
 });
 
+/**
+ * A text of the side block `block` (or the name of a note's kind) that holds a piece wider than its room, by the keys
+ * and indices that lead to it in the IR's block, with the width of its widest piece and the room, in points. `within`
+ * names the block of a text of several: its index and, for a list, the item's.
+ */
+const pieceMarker = z.strictObject({
+  block: z.array(z.int().min(0)).length(2),
+  path: z.array(z.union([z.string(), z.int().min(0)])).min(1),
+  within: z.array(z.int().min(0)).max(2),
+  piece: z.number(),
+  room: z.number(),
+});
+
+/**
+ * A corner of the ruled area (dots, squares or a graph) or of a `fill` field of any type of a part's work, or a graph's
+ * origin, where its axes cross (docs/specs/lab.md, slices C1a and C2). The build does not read them; the render tests measure the grid with them.
+ */
+const gridMarker = z.strictObject({
+  ...position,
+  ...partUnit,
+  edge: z.enum(["start", "origin", "end"]),
+});
+
+/**
+ * Something of a part's work field that never breaks and is larger than its room (docs/specs/lab.md, slice C1a): the
+ * widest line of a code field's starter, a graph's axis label or the grid, whose cells keep their size; or (slice C1b)
+ * the widest piece of an option or a statement. In points.
+ */
+const misfitMarker = z.strictObject({
+  ...partUnit,
+  what: z.enum(["starter", "entry", "x", "y", "grid"]),
+  side: z.enum(["width", "height"]),
+  needed: z.number(),
+  room: z.number(),
+  /** The line of the starter, or the option or statement, from 1. */
+  nth: z.int().min(1).optional(),
+});
+
 const layoutReportSchema = z.strictObject({
+  /** How many pages the variant has. */
+  pages: z.int().min(1),
   /** The bottom and right edges of the text area, from the top and the left of the page, in points. */
   area: z.strictObject({ bottom: z.number(), right: z.number() }),
   units: z.array(marker),
   gaps: z.array(gapMarker),
+  pieces: z.array(pieceMarker),
   columns: z.array(columnMarker),
+  misfits: z.array(misfitMarker),
+  grids: z.array(gridMarker),
 });
 
 export type LayoutReport = z.output<typeof layoutReportSchema>;
@@ -128,11 +195,12 @@ export function parseLayoutReport(stdout: string): LayoutReport {
 }
 
 /**
- * A unit: a part's prompt with its first field (`field` 0) or its field n, or a note or a table's printed row `row`
- * (from 0, the head row first unless the table is transposed) at the place `block` in the IR.
+ * A unit: a part's prompt with its first field (`field` 0 in write; in compact and solution `prompt` with the field to
+ * tick right after it) or its field n, or a note or a table's printed row `row` (from 0, the head row first unless the
+ * table is transposed) at the place `block` in the IR.
  */
 export type Unit =
-  | { readonly part: string; readonly field: number }
+  | { readonly part: string; readonly field: number; readonly prompt?: true }
   | { readonly block: readonly number[]; readonly row?: number };
 
 /** A unit that does not fit: its end lies below the text area, or on another page than its start. */
@@ -144,7 +212,11 @@ export interface Overflow {
 /** The unit a marker belongs to. */
 const unitOf = (marker: LayoutReport["units"][number]): Unit =>
   "part" in marker
-    ? { part: marker.part, field: marker.field }
+    ? {
+        part: marker.part,
+        field: marker.field,
+        ...(marker.prompt === undefined ? {} : { prompt: marker.prompt }),
+      }
     : {
         block: marker.block,
         ...(marker.row === undefined ? {} : { row: marker.row }),
@@ -272,23 +344,23 @@ export function oversizeDiagnostics(
         );
         return [{ path, diagnostic }];
       }
-      const { part, field } = unit;
+      const { part, field, prompt } = unit;
       const partPath = paths.get(part);
       if (partPath === undefined) {
         throw new Error(`a layout marker names the unknown part "${part}"`);
       }
       const diagnostic: Diagnostic =
-        field === 0
+        prompt === true || (field === 0 && variant === "write")
           ? {
               code: "layout/oversize",
-              message: `part "${part}" does not fit in ${variant}: its prompt with its first work field ${problem}`,
-              hint: "A part's prompt is printed on one page with its first field (only the first 30 mm of a field taller than 120 mm). Shorten the prompt (context before the part can be a text item of its own) or make the first field smaller.",
+              message: `part "${part}" does not fit in ${variant}: its prompt with its ${field === 0 ? "first work field" : `work field ${field + 1}, the first it prints,`} ${problem}`,
+              hint: "A part's prompt is printed on one page with its first field (only the first 30 mm of a field taller than 120 mm, about 40 mm of a fill field). Shorten the prompt (context before the part can be a text item of its own) or make the first field smaller.",
               location: locate(partPath),
             }
           : {
               code: "layout/oversize",
               message: `part "${part}" does not fit in ${variant}: its work field ${field + 1} ${problem}`,
-              hint: "A work field up to 120 mm is never split across pages: make it smaller, or write it as two fields.",
+              hint: "A work field up to 120 mm is never split across pages: make it smaller, or write it as two fields. A graph, choices and true/false statements are never split at all.",
               location: locate([...partPath, "work", field]),
             };
       return [{ path: partPath, diagnostic }];
@@ -400,6 +472,7 @@ interface CellBox {
   readonly left: number;
   readonly right: number;
   readonly least?: number;
+  readonly piece?: number;
 }
 
 /** Every table cell of `report`, once each (a repeated head is laid out again on every page), in document order. */
@@ -407,9 +480,15 @@ function cellBoxes(report: LayoutReport): CellBox[] {
   const found = new Map<string, CellBox>();
   for (const marker of report.units) {
     if (!("block" in marker) || marker.column === undefined) continue;
-    const { block, row = 0, column, x, inset = 0, room = 0, least } = marker;
+    const { block, row = 0, column, x, inset = 0, room = 0 } = marker;
+    const { least, piece } = marker;
     const key = JSON.stringify([block, row, column]);
-    if (found.has(key)) continue;
+    const known = found.get(key);
+    // The end marker of a cell with a piece too wide for it.
+    if (known !== undefined && piece !== undefined) {
+      found.set(key, { ...known, piece });
+    }
+    if (known !== undefined) continue;
     const left = x + inset;
     found.set(key, {
       block,
@@ -469,6 +548,13 @@ const roomInTable = (table: MarkedTable): string =>
 
 /** Points in millimetres, rounded, for a message. */
 const mm = (points: number): string => ((points * 25.4) / 72).toFixed(0);
+
+/** "24.1 mm wide, wider than its room (24.0 mm)": rounded apart, so a hair too much never reads as two equal widths. */
+const wider = (piece: number, room: number, words = "wide, wider"): string => {
+  const tenths = (points: number, round: (value: number) => number) =>
+    (round((points * 254) / 72) / 10).toFixed(1);
+  return `${tenths(piece, Math.ceil)} mm ${words} than its room (${tenths(Math.max(room, 0), Math.floor)} mm)`;
+};
 
 /**
  * `layout/oversize` for each printed column of a table in `report` that is left no room or runs past the right edge
@@ -558,6 +644,190 @@ function columnBoxes(report: LayoutReport, ir: Ir): ColumnBox[] {
     right: x + room,
     hint: COLUMN_HINTS[typeof column === "number" ? "row" : column],
   }));
+}
+
+/** What a line break cannot split, for a message: Typst does not say which piece of the text it is. */
+const PIECE = "a word, formula, inline code or gap";
+
+/** How to get rid of a piece that is too wide, whatever it stands in. */
+const PIECE_HINT =
+  "A line breaks between words, after a hyphen, and in a formula after an operator or a relation: use shorter words, or a hyphen where a long one may break.";
+
+/**
+ * `layout/oversize` for each table cell and head entry, and for each text in a column of a side block, that holds a
+ * piece no line break can split wider than its room, at that cell or field. The values of a head entry of a transposed
+ * table are reported once, at the first: they are its columns, which only get room together. `reported` are the
+ * places of the gaps that do not fit (`wideGapDiagnostics`): a gap is such a piece too, and is not reported twice.
+ *
+ * @throws {Error} for a marker whose text the IR does not hold: a bug in Sheetsmith
+ */
+export function widePieceDiagnostics(
+  report: LayoutReport,
+  ir: Ir,
+  variant: Variant,
+  locate: (path: Path) => SourceLocation,
+  reported: readonly Diagnostic[],
+): Diagnostic[] {
+  const known = new Set(
+    reported.map(({ location }) => JSON.stringify(location)),
+  );
+  const oversize = (
+    where: string,
+    { piece, room }: { readonly piece: number; readonly room: number },
+    hint: string,
+    path: Path,
+  ): Diagnostic[] => {
+    const location = locate(path);
+    if (known.has(JSON.stringify(location))) return [];
+    return [
+      {
+        code: "layout/oversize",
+        message: `${PIECE} in ${where} is ${wider(piece, room)}, in ${variant}`,
+        hint: `${PIECE_HINT} ${hint}`,
+        location,
+      },
+    ];
+  };
+  const seriesReported = new Set<string>();
+  const cells = cellBoxes(report).flatMap((cell) => {
+    if (cell.piece === undefined) return [];
+    const { table, entry, what, path } = cellAt(ir, cell);
+    const series = JSON.stringify([cell.block, entry]);
+    const isValue = table.transpose && cell.column > 0;
+    if (isValue && seriesReported.has(series)) return [];
+    const found = oversize(
+      what,
+      { piece: cell.piece, room: cell.right - cell.left },
+      roomInTable(table),
+      path,
+    );
+    if (isValue && found.length > 0) seriesReported.add(series);
+    return found;
+  });
+  const texts = report.pieces.flatMap((marker) => {
+    const { block } = blockAt(ir, marker.block);
+    const column = marker.path[0] === "figure" ? "figure" : "items";
+    const { path, name } = sideText(ir, block, marker);
+    return oversize(
+      `${name}the ${column} column of ${blockName(block)}`,
+      marker,
+      COLUMN_HINTS[column],
+      path,
+    );
+  });
+  return [...cells, ...texts];
+}
+
+/** What to do about each thing of a work field that does not fit. */
+const MISFIT_HINTS = {
+  starter:
+    "A line of the starter is never wrapped, as a line break can change what code means: shorten the line, or write it as two.",
+  entry: PIECE_HINT,
+  column: `${PIECE_HINT} Fewer columns give each option more room.`,
+  axis: "The label of an axis is one line beside its arrow, inside the grid: shorten it, or make the graph larger. The prompt can say what the axes show.",
+  grid: "The cells of a grid keep the size the theme gives them: a side block with another ratio, or no side block, gives the field more width.",
+} as const;
+
+/**
+ * `layout/oversize` for each misfit of `report`, at its work field: a starter line, in `write` and `compact`, an axis
+ * label, a grid, or an option or a statement, in every variant but `key`. Typst would wrap the line over the row above, or set the label over the axes.
+ *
+ * @throws {Error} for a marker whose part the IR does not hold: a bug in Sheetsmith
+ */
+export function misfitDiagnostics(
+  report: LayoutReport,
+  ir: Ir,
+  variant: Variant,
+  locate: (path: Path) => SourceLocation,
+): Diagnostic[] {
+  const parts = new Map(
+    [...partsOf(ir)].map((found) => [found.part.id, found]),
+  );
+  return report.misfits.map(
+    ({ part, field, what, side, needed, room, nth = 1 }) => {
+      const found = parts.get(part);
+      if (found === undefined) {
+        throw new Error(`a layout marker names the unknown part "${part}"`);
+      }
+      const work = found.part.work[field];
+      const inColumns = work?.type === "choices" && work.columns > 1;
+      const [name, hint] =
+        what === "starter"
+          ? [`line ${nth} of the starter`, MISFIT_HINTS.starter]
+          : what === "entry"
+            ? [
+                `${PIECE} in entry ${nth}`,
+                inColumns ? MISFIT_HINTS.column : MISFIT_HINTS.entry,
+              ]
+            : what === "grid"
+              ? ["the grid", MISFIT_HINTS.grid]
+              : [`the label of the ${what} axis`, MISFIT_HINTS.axis];
+      return {
+        code: "layout/oversize",
+        message: `${name} in part "${part}" is ${wider(needed, room, side === "width" ? undefined : "high, higher")}, in ${variant}`,
+        hint,
+        location: locate([...found.path, "work", field]),
+      };
+    },
+  );
+}
+
+/** The value that `keys` lead to from `from`, a part of the IR. */
+const valueAt = (from: unknown, keys: readonly (string | number)[]): unknown =>
+  keys.reduce<unknown>(
+    (value, key) =>
+      (value as Record<string | number, unknown> | undefined)?.[key],
+    from,
+  );
+
+/**
+ * The text of a side block that a piece marker names: its path in the file, as the walk over the IR has it, and which
+ * block of it, "paragraph 2 in " or "item 3 of the list in ", unless the text is one paragraph. A note's label, the
+ * printed name of its `kind`, stands beside the note's text.
+ */
+function sideText(
+  ir: Ir,
+  block: MarkedBlock,
+  { path: keys, within }: LayoutReport["pieces"][number],
+): { readonly path: Path; readonly name: string } {
+  const isKind = keys.at(-1) === "kind";
+  const root = valueAt(
+    block,
+    isKind ? [...keys.slice(0, -1), "text"] : keys,
+  ) as TextRoot | InlineRoot | undefined;
+  const first = root?.children[0];
+  for (const visit of walkIr(ir)) {
+    if (first === undefined || visit.kind !== "node" || visit.node !== first) {
+      continue;
+    }
+    return isKind
+      ? {
+          path: [...visit.path.slice(0, -1), "kind"],
+          name: "a note's label in ",
+        }
+      : { path: visit.path, name: blockInText(root, within) };
+  }
+  throw new Error(`no text at ${JSON.stringify(keys)} of a side block`);
+}
+
+/** The block of `root` at `within`, for a message, counted among its kind; "" for a text of one paragraph. */
+function blockInText(
+  root: TextRoot | InlineRoot | undefined,
+  [index, item]: readonly number[],
+): string {
+  const blocks = root?.children ?? [];
+  const type = index === undefined ? undefined : blocks[index]?.type;
+  if (index === undefined || (item === undefined && blocks.length === 1)) {
+    return "";
+  }
+  const alike = blocks.filter((other) => other.type === type).length;
+  const nth = blocks
+    .slice(0, index + 1)
+    .filter((other) => other.type === type).length;
+  if (item !== undefined) {
+    return `item ${item + 1} of ${alike > 1 ? `list ${nth}` : "the list"} in `;
+  }
+  return `${type === "math_display" ? "display formula" : "paragraph"} ${nth} in `;
 }
 
 /** Whether `path` is a table cell's, in a row: a head holds no gap (`lint/gap-in-table-head`). */

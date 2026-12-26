@@ -10,7 +10,7 @@ import path from "node:path";
 import { byLocation } from "../errors.ts";
 import { buildIr, documentDefaults } from "../ir/build.ts";
 import type { Ir } from "../ir/schema.ts";
-import { documentSchema } from "../schema/document.ts";
+import { documentSchema, type PageBudget } from "../schema/document.ts";
 import { validate, type Validated } from "../schema/validate.ts";
 import { loadYamlFile } from "../yaml/load.ts";
 import { lintDocument, missingSolutions, type LintContext } from "./lint.ts";
@@ -22,11 +22,17 @@ export interface DocumentContext extends LintContext {
   readonly slug?: string | undefined;
 }
 
+/** A document without errors: its IR, and its page budget, which only the build's page check reads. */
+export interface LoadedDocument {
+  readonly ir: Ir;
+  readonly maxPages: PageBudget | undefined;
+}
+
 /** Loads, validates and lints the document `file` (an absolute path) and builds its IR. */
 export function loadDocument(
   file: string,
   context: DocumentContext = {},
-): Validated<Ir> {
+): Validated<LoadedDocument> {
   const loaded = loadYamlFile(file);
   if (!loaded.ok) return loaded;
   const validated = validate(documentSchema, loaded.yaml, "schema");
@@ -39,7 +45,10 @@ export function loadDocument(
     defaults: documentDefaults(context.config),
   });
   if (built.ok) findings.push(...missingSolutions(built.value, loaded.yaml));
-  if (built.ok && findings.length === 0) return built;
+  if (built.ok && findings.length === 0) {
+    const maxPages = validated.value.max_pages;
+    return { ok: true, value: { ir: built.value, maxPages } };
+  }
   const diagnostics = [...findings, ...(built.ok ? [] : built.diagnostics)];
   return { ok: false, diagnostics: diagnostics.sort(byLocation) };
 }

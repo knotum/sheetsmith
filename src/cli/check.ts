@@ -1,6 +1,7 @@
 /**
  * `sheetsmith check [slug] [--root <dir>] [--format text|json]`: checks the content root's config and documents, and
- * the fonts the documents need from the config's theme (`src/check.ts`), and prints every error. Exit code 1 on any error, 0 otherwise, so CI and editors can use it as is.
+ * the fonts the documents need from the config's theme (`src/check.ts`), and prints every error, and as a `note:` line
+ * (with `--format json` under `notes`) every print-safety finding the theme accepts. Exit code 1 on any error, 0 otherwise, so CI and editors can use it as is.
  *
  * Checking is the normalise step of the render pipeline, so a clean check writes its output: the IR of each checked
  * document to `build/<slug>/ir.json`, for tools that read the IR without rendering. Only a check without any error
@@ -17,6 +18,7 @@ import {
   diagnosticJson,
   displayPath,
   formatDiagnostic,
+  formatNote,
   REPORT_FORMATS,
   type ReportFormat,
 } from "./report.ts";
@@ -38,6 +40,8 @@ export function check(
     diagnostics = [error];
   }
 
+  const notes = report?.notes ?? [];
+
   const written = new Map<string, string>();
   if (report !== undefined && diagnostics.length === 0) {
     for (const ir of report.irs) {
@@ -57,12 +61,14 @@ export function check(
         ir: written.get(slug) ?? null,
       })),
       errors: diagnostics.map((diagnostic) => diagnosticJson(diagnostic, cwd)),
+      notes: notes.map((note) => diagnosticJson(note, cwd)),
     };
     process.stdout.write(`${JSON.stringify(json, null, 2)}\n`);
   } else {
-    const lines = diagnostics.map((diagnostic) =>
-      formatDiagnostic(diagnostic, cwd),
-    );
+    const lines = [
+      ...notes.map((note) => formatNote(note, cwd)),
+      ...diagnostics.map((diagnostic) => formatDiagnostic(diagnostic, cwd)),
+    ];
     const documents = count(report?.documents.length ?? 0, "document");
     lines.push(
       diagnostics.length === 0

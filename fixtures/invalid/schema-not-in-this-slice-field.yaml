@@ -10,6 +10,6 @@ items:
       id: sketch
       prompt: |
         Sketch the pendulum at its turning points.
-      work: { dots: 60mm }
+      work: { canvas: 60mm }
       solution: |
         Both turning points lie at the same height.

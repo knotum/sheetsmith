@@ -2,21 +2,22 @@
 // lists parts in key.typ. What a variant shows follows the spec's table:
 //
 // - write: the prompt and the work fields with their labels;
-// - compact: the prompt only;
-// - solution: the prompt, then the solution and the result, highlighted;
+// - compact: the prompt, the starter of a code field as plain lines, and the fields to tick (choices.typ);
+// - solution: the prompt, the fields to tick with their correct boxes crossed, the solution and the result, highlighted;
 // - answer, hints and mistakes: in no variant.
 //
-// write and compact read the student form of the IR (E-07), which holds no solution or result at all, so nothing
+// write and compact read the student form of the IR (E-07), which holds no solution, result or correct box, so nothing
 // here decides whether an answer is printed in a student variant: the data has none.
 //
 // The part label sits in the gutter (space.label-gutter) beside the prompt; fields, solution and result sit in the
 // column beside the gutter.
 
-#import "tokens.typ": rule, size
+#import "tokens.typ": rule, size, text-area
 #import "text.typ": block-node, inline-text, not-implemented, sub-heading, text-blocks
-#import "fields.typ": field-parts
+#import "fields.typ": field-parts, is-fill, starter-block
+#import "choices.typ": is-ticked
 #import "gaps.typ": highlighted
-#import "markers.typ": unit
+#import "markers.typ": piece-marker, unit
 #import "table.typ": table-with-caption
 #import "note.typ": note-block
 #import "figure.typ": figure-block, figure-row
@@ -41,31 +42,115 @@
 #let in-column(theme, body) = pad(left: size(theme.space.label-gutter), body)
 
 /// write: the prompt with the first field is one unbreakable unit (for a field taller than 120 mm only its first
-/// 30 mm), every further field up to 120 mm another (spec: Page breaking). A part without work is its prompt only.
-#let write-part(item, theme) = {
-  let fields = item.work
+/// 30 mm), every further field up to 120 mm another (spec: Page breaking). `parts` are the fields as `field-parts`
+/// returns them. Of a last field of size `fill`, `filled`, only the minimum is set here, a unit at any height.
+#let field-units(item, parts, theme, filled: false) = {
   let space = size(theme.space.paragraph)
-  if fields.len() == 0 {
-    block(above: size(theme.space.part), labelled(item, theme))
-    return
-  }
-  for (index, field) in fields.enumerate() {
-    let (head, tail) = field-parts(field, theme)
+  for (index, (head, tail)) in parts.enumerate() {
     let key = (part: item.id, field: index)
     let below = if tail == none { auto } else { 0pt }
+    let fills = filled and index == parts.len() - 1
     if index == 0 {
       unit(key, above: size(theme.space.part), below: below, {
         labelled(item, theme)
         block(above: space, in-column(theme, head))
       })
-    } else if tail == none {
-      unit(key, above: space, in-column(theme, head))
+    } else if tail == none or fills {
+      unit(key, above: space, below: below, in-column(theme, head))
     } else {
       // A tall further field is no unit: it breaks anyway, and its first 30 mm need not stay with what comes before
       // it. Its label and its first 30 mm still keep together, so the field never starts with a label alone.
       block(breakable: false, above: space, below: 0pt, in-column(theme, head))
     }
-    if tail != none { block(above: 0pt, in-column(theme, tail)) }
+    if tail != none and not fills { block(above: 0pt, in-column(theme, tail)) }
+  }
+}
+
+/// The prompt and the fields `parts` as they follow each other, a last field of size `fill` with its minimum only.
+#let whole-part(item, parts, theme) = {
+  let space = size(theme.space.paragraph)
+  labelled(item, theme)
+  for (index, (head, tail)) in parts.enumerate() {
+    block(above: space, below: if tail == none { auto } else { 0pt }, in-column(theme, head))
+    if tail != none and index < parts.len() - 1 { block(above: 0pt, in-column(theme, tail)) }
+  }
+}
+
+/// write: the prompt and the work fields; a part without work is its prompt only.
+///
+/// A part whose last field has the size `fill` is one unit with the field's minimum, so with less room than that the
+/// whole part moves to the next page (spec: Work fields). Only a part that would not fit on a page that way breaks
+/// between its fields as any other does, and the field alone moves. The rest of the field is a block of fractional
+/// height, which Typst gives what the page has left. Content after it on the page would take from that, so the page
+/// ends there; the page break is weak, so no blank page follows at the end of the sheet or before another break.
+///
+/// `before()` is what moves to the next page with the part, such as its problem's header (body.typ, `introduction`): it
+/// counts towards the page, or it would stay behind alone.
+#let write-part(item, labels, theme, before) = {
+  let fields = item.work
+  if fields.len() == 0 {
+    block(above: size(theme.space.part), labelled(item, theme))
+    return
+  }
+  let parts = fields
+    .enumerate()
+    .map(((index, field)) => field-parts(field, (part: item.id, field: index), labels, theme))
+  if not is-fill(fields.last()) {
+    field-units(item, parts, theme)
+    return
+  }
+  context {
+    let area = text-area(theme)
+    let whole = whole-part(item, parts, theme)
+    let introduced = { before(); block(above: size(theme.space.part), whole) }
+    if measure(width: area.width, introduced).height <= area.height {
+      unit((part: item.id, field: 0), above: size(theme.space.part), below: 0pt, whole)
+    } else {
+      field-units(item, parts, theme, filled: true)
+    }
+  }
+  let (_, rest) = parts.last()
+  block(breakable: false, width: 100%, height: 1fr, above: 0pt, below: 0pt, in-column(theme, rest))
+  pagebreak(weak: true)
+}
+
+/// A field to tick (choices.typ) in compact and solution, with its label, as one unit; `prompted` with the part's
+/// prompt before it (`prompt-with`).
+#let ticked-field(item, index, labels, theme, prompted: false) = {
+  let key = (part: item.id, field: index)
+  let (head, _) = field-parts(item.work.at(index), key, labels, theme)
+  let space = size(theme.space.paragraph)
+  if prompted {
+    unit((..key, prompt: true), above: size(theme.space.part), {
+      labelled(item, theme)
+      block(above: space, in-column(theme, head))
+    })
+  } else {
+    unit(key, above: space, in-column(theme, head))
+  }
+}
+
+/// The prompt in compact and solution. A field to tick right after it, at `index` of the part's work, is one unit with
+/// it, as the first field is in write (lab spec, L-21): a sticky prompt alone would stay behind when it fits on no page
+/// with the field and what introduces the part. Without such a field (`none`), the prompt is `sticky` when something
+/// that may break follows it.
+#let prompt-with(item, index, labels, theme, sticky: false) = if index != none {
+  ticked-field(item, index, labels, theme, prompted: true)
+} else {
+  block(above: size(theme.space.part), sticky: sticky, labelled(item, theme))
+}
+
+/// compact: the prompt, then the starter of each code field and the fields to tick; the prompt keeps to the first of
+/// them across a page break.
+#let compact-part(item, labels, theme) = {
+  let drawn = item.work.enumerate().filter(((index, field)) => "starter" in field or is-ticked(field))
+  let joined = if drawn.len() > 0 and is-ticked(drawn.first().last()) { drawn.first().first() }
+  prompt-with(item, joined, labels, theme, sticky: drawn.len() > 0)
+  for (index, field) in drawn.filter(((index, _)) => index != joined) {
+    if is-ticked(field) { ticked-field(item, index, labels, theme) } else {
+      let key = (part: item.id, field: index)
+      block(above: size(theme.space.paragraph), in-column(theme, starter-block(field, key, theme)))
+    }
   }
 }
 
@@ -110,7 +195,7 @@
     let (..before, last) = entry.content.children
     text-blocks((..entry.content, children: before), theme)
     let keep = if last.type == "paragraph" { kept } else { as-it-is }
-    end = keep(block-node(last, theme))
+    end = keep(block-node(last, theme, entry.content, before.len()))
   } else {
     let keep = if entry.type == "heading" { as-it-is } else { kept }
     end = keep(solution-block(entry, ir, theme, at, figure-bytes, level))
@@ -123,15 +208,10 @@
   })
 }
 
-/// solution: the solution is printed once where the part's first field would be, or after the prompt when it has
-/// none (spec: Solution placement); in phase A every field follows the prompt, so both places are the same. The
-/// result follows it. A rule in the accent colour at the left sets them apart from the prompt; the prompt keeps
-/// to the start of its solution, and the result to its end, across a page break.
-#let solution-part(item, ir, theme, at, figure-bytes, level) = {
+/// The solution, then the result, with a rule in the accent colour at the left that sets them apart from the prompt; the
+/// result keeps to the end of the solution across a page break.
+#let answer-block(item, ir, theme, at, figure-bytes, level) = {
   let solution = item.at("solution", default: ())
-  let shown = solution.len() > 0 or "result" in item
-  block(above: size(theme.space.part), sticky: shown, labelled(item, theme))
-  if not shown { return }
   block(
     above: size(theme.space.paragraph),
     in-column(theme, block(
@@ -139,7 +219,11 @@
       stroke: (left: rule(theme.stroke.rule, theme.color.accent)),
       inset: (left: size(theme.space.paragraph)),
       {
-        let result = if "result" in item { par(highlighted(theme, inline-text(item.result, theme))) }
+        let result = if "result" in item {
+          let line = highlighted(theme, inline-text(item.result, theme))
+          piece-marker(item.result, line)
+          par(line)
+        }
         for (index, entry) in solution.enumerate() {
           if result != none and index == solution.len() - 1 {
             solution-end(entry, result, ir, theme, at + (index,), figure-bytes, level)
@@ -153,15 +237,35 @@
   )
 }
 
+/// solution: the prompt, the fields to tick in their order, and the solution once, where the first removed field was
+/// (spec: Solution placement), or after them all when none is removed (lab spec, L-19). The prompt keeps to what follows
+/// it across a page break.
+#let solution-part(item, ir, theme, at, figure-bytes, level) = {
+  let answered = "solution" in item or "result" in item
+  let ticked = item.work.enumerate().filter(((_, field)) => is-ticked(field)).map(((index, _)) => index)
+  let place = item.work.position(field => not is-ticked(field))
+  if place == none { place = item.work.len() }
+  // The field to tick right after the prompt: the first one, unless the solution stands between the two.
+  let joined = ticked.find(index => index < place or not answered)
+  let draw(indices) = for index in indices.filter(index => index != joined) {
+    ticked-field(item, index, ir.labels, theme)
+  }
+  prompt-with(item, joined, ir.labels, theme, sticky: answered)
+  draw(ticked.filter(index => index < place))
+  if answered { answer-block(item, ir, theme, at, figure-bytes, level) }
+  draw(ticked.filter(index => index >= place))
+}
+
 /// A part in `mode` (write, compact or solution); it starts on a new page in the variants of its `page_break`. `at` is
-/// its place in the IR (body.typ); `figure-bytes` reads the figures of its solution, whose headings are at `level`.
-#let part(item, ir, mode, theme, at, figure-bytes, level) = {
+/// its place in the IR (body.typ); `figure-bytes` reads the figures of its solution, whose headings are at `level`;
+/// `before` is what introduces it (`write-part`), nothing after such a page break.
+#let part(item, ir, mode, theme, at, figure-bytes, level, before) = {
   if mode in item.page_break { pagebreak(weak: true) }
   if mode == "write" {
-    write-part(item, theme)
+    write-part(item, ir.labels, theme, if mode in item.page_break { () => none } else { before })
   } else if mode == "solution" {
     solution-part(item, ir, theme, at, figure-bytes, level)
   } else {
-    block(above: size(theme.space.part), labelled(item, theme))
+    compact-part(item, ir.labels, theme)
   }
 }

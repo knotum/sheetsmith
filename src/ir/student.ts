@@ -1,7 +1,7 @@
 /**
  * The student form of the IR (E-07, _Rules of the arc_: no answer in a student variant): what `write` and
  * `compact` receive in place of the full IR. It drops every part's `solution`, `result`, `answer`, `hints` and
- * `mistakes`, every text gap's answer (`{{…}}`) and owner, wherever a gap may sit, and of a formula with gaps its
+ * `mistakes`, the `correct` of every option and statement, every text gap's answer (`{{…}}`) and owner, wherever a gap may sit, and of a formula with gaps its
  * `tex`, which holds the answers: such a formula keeps only `tex_blank` and its gaps' widths (spec: _Gaps_, "Student
  * variants receive only `tex_blank`"). Typst therefore never holds an answer while it renders a student variant, and
  * no template code decides whether one is printed.
@@ -27,6 +27,7 @@ import {
   type IrMeta,
   type IrPart,
   type IrSideItem,
+  type IrWorkField,
   type StudentIr,
 } from "./schema.ts";
 
@@ -34,6 +35,7 @@ type StudentProblem = StudentIr["problems"][number];
 type StudentItem = StudentProblem["items"][number];
 type StudentFigure = StudentItem & { type: "figure" };
 type StudentSideItem = (StudentItem & { type: "side" })["items"][number];
+type StudentField = (StudentItem & { type: "part" })["work"][number];
 type StudentText = StudentProblem["items"][number] & { type: "text" };
 type StudentInlineRoot = (StudentItem & { type: "heading" })["content"];
 type StudentInline = StudentInlineRoot["children"][number];
@@ -179,13 +181,62 @@ function part(entry: IrPart): StudentSideItem & { type: "part" } {
     printed_label,
     printed,
     prompt: text(prompt),
-    work: work.map(({ label: fieldLabel, ...field }) => ({
-      ...field,
-      ...(fieldLabel === undefined ? {} : { label: inline(fieldLabel) }),
-    })),
+    work: work.map(workField),
     page_break,
   };
 }
+
+/** A work field: the keys of its type by name, so a key a later slice adds stays out until it is listed here. */
+function workField(field: IrWorkField): StudentField {
+  const label = field.label === undefined ? {} : { label: inline(field.label) };
+  switch (field.type) {
+    case "lines":
+      return { type: "lines", lines: field.lines, ...label };
+    case "box":
+      return { type: "box", box: field.box, ...label };
+    case "dots":
+      return { type: "dots", dots: field.dots, ...label };
+    case "squares":
+      return { type: "squares", squares: field.squares, ...label };
+    case "graph": {
+      const { type, graph, x, y, ruling, origin, ticks } = field;
+      return {
+        type,
+        graph,
+        ...(x === undefined ? {} : { x: inline(x) }),
+        ...(y === undefined ? {} : { y: inline(y) }),
+        ruling,
+        origin,
+        ticks,
+        ...label,
+      };
+    }
+    case "code":
+      return {
+        ...pick(field, ["type", "code", "language", "starter"]),
+        ...label,
+      };
+    case "choices": {
+      const { type, choices, columns } = field;
+      return { type, choices: choices.map(entry), columns, ...label };
+    }
+    case "truefalse":
+      return {
+        type: "truefalse",
+        truefalse: field.truefalse.map(entry),
+        ...label,
+      };
+  }
+}
+
+/** An option or a statement without its answer (`correct`). */
+const entry = ({
+  text,
+}: {
+  text: InlineRoot;
+}): { text: StudentInlineRoot } => ({
+  text: inline(text),
+});
 
 function givenOf(
   given: readonly { label: InlineRoot; value: InlineRoot }[],

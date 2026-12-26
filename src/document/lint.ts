@@ -23,17 +23,18 @@
  *   an author meant as a gap would print its answer there (spec: _Rules of the arc_, "not in alt text").
  * - `lint/missing-solution`: a part without `solution` that owns no gap. It needs the parsed gaps and their owners,
  *   so it runs on the IR (`missingSolutions`), after the builder has assigned them (spec: _Gaps_, "Ownership"). A
- *   `choices`, `truefalse` or `matching` field will exempt a part too; those fields come with slice C1, which adds
- *   them to this rule.
+ *   `choices` or `truefalse` field, whose correct boxes the solution variant crosses, exempts a part too; so will
+ *   `matching` once it exists.
  */
-import { readFileSync, realpathSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import path from "node:path";
 
 import type { Config } from "../config/schema.ts";
 import type { Diagnostic, Finding } from "../errors.ts";
-import { isFile } from "../files.ts";
+import { isFile, liesOutside } from "../files.ts";
 import { fallbacks, nameIn } from "../locale/tag.ts";
 import type { DocumentInput } from "../schema/document.ts";
+import { workFields } from "../schema/fields.ts";
 import {
   figure as figureSchema,
   type Figure,
@@ -429,7 +430,8 @@ function unreadableAs(extension: string, content: Buffer): string | undefined {
 /**
  * Every field of the text class `string` the author wrote, with its path (spec: _Text classes_): the document's
  * title, topic, unit, tags, authors and school, each problem's title and source, and each figure's `alt` and
- * `source`, wherever it stands. Slices that add string fields (code `body`, `starter`) add them here.
+ * `source`, wherever it stands, and a code field's `starter` and `language`. Slices that add string fields (code
+ * `body`) add them here.
  */
 function* stringFields(
   document: DocumentInput,
@@ -462,6 +464,21 @@ function* stringFields(
       yield { value: figure.source, path: [...figurePath, "source"] };
     }
   }
+  for (const { item, path: itemPath } of problems.flatMap((problem) => [
+    ...itemsOf(problem),
+  ])) {
+    if (!("part" in item)) continue;
+    const { work } = item.part;
+    const at = [...itemPath, "part", "work"];
+    for (const [index, field] of workFields(work).entries()) {
+      if (!("code" in field)) continue;
+      const fieldAt = Array.isArray(work) ? [...at, index] : at;
+      for (const key of ["language", "starter"] as const) {
+        const value = field[key];
+        if (value !== undefined) yield { value, path: [...fieldAt, key] };
+      }
+    }
+  }
 }
 
 /** A text gap's `{{`, or a math gap's `\gap` followed by its width or answer. */
@@ -481,7 +498,10 @@ function gapsInStrings(
       {
         code: "lint/gap-in-string",
         message: `${what} in ${field}, a field that is printed as written`,
-        hint: "This field is never parsed, so a gap here would print its answer, also into the student variants (the alt text of a figure is part of every PDF). Rephrase it without the answer, or write { { with a space for two braces.",
+        hint:
+          field === "starter"
+            ? "A starter is printed as written, also into the student variants, so a gap here would print its answer. Code that needs these characters itself cannot be a starter: use other code, or leave that line for the students to write."
+            : "This field is never parsed, so a gap here would print its answer, also into the student variants (the alt text of a figure is part of every PDF). Rephrase it without the answer, or write { { with a space for two braces.",
         location: locateInValue(yaml, path, match.index),
       },
     ];
@@ -489,39 +509,23 @@ function gapsInStrings(
 }
 
 /**
- * `lint/missing-solution` for every part of `ir` (built from `yaml`) without a solution that owns no gap: the solution
- * variant would show nothing for it.
+ * `lint/missing-solution` for every part of `ir` (built from `yaml`) without a solution that owns no gap and has no
+ * `choices` or `truefalse` field: the solution variant would show nothing for it.
  */
 export function missingSolutions(ir: Ir, yaml: YamlFile): Diagnostic[] {
   const owners = gapOwners(ir);
   return [...partsOf(ir)].flatMap(({ part, path: where }) => {
-    if (part.solution !== undefined || owners.has(part.id)) return [];
+    const ticked = part.work.some(
+      ({ type }) => type === "choices" || type === "truefalse",
+    );
+    if (part.solution !== undefined || owners.has(part.id) || ticked) return [];
     return [
       {
         code: "lint/missing-solution",
         message: `the part "${part.id}" has no solution`,
-        hint: "Add solution: (text, or a list of blocks) for the solution variant, or a gap such as {{answer}} in the prompt; without either, the solution variant shows nothing for this part.",
+        hint: "Add solution: (text, or a list of blocks) for the solution variant, a gap such as {{answer}} in the prompt, or a choices or truefalse field; without any of them, the solution variant shows nothing for this part.",
         location: locatePath(yaml, where, { key: true }),
       },
     ];
   });
-}
-
-/**
- * Whether the file `target` lies outside the directory `root`: by its path, or, for a file that exists, by where its
- * symbolic links lead, since the renderer reads the file the link points to.
- */
-function liesOutside(root: string, target: string): boolean {
-  if (isOutside(root, target)) return true;
-  return isFile(target) && isOutside(realpathSync(root), realpathSync(target));
-}
-
-/** Whether the path `target` lies outside the directory `root`, without following links. */
-function isOutside(root: string, target: string): boolean {
-  const relative = path.relative(root, target);
-  return (
-    relative === ".." ||
-    relative.startsWith(`..${path.sep}`) ||
-    path.isAbsolute(relative)
-  );
 }

@@ -15,7 +15,6 @@ import path from "node:path";
 
 import type { Diagnostic, SourceLocation } from "../errors.ts";
 import { toolPaths } from "../paths.ts";
-import { locatePath } from "../schema/validate.ts";
 import type { Theme } from "../theme/load.ts";
 import { packageSpec } from "./stage.ts";
 import type { TypstResult } from "./typst.ts";
@@ -100,7 +99,7 @@ function fontToken(
   )?.[0];
   return key === undefined
     ? undefined
-    : { key, location: locatePath(theme.tokensFile, ["font", key]) };
+    : { key, location: theme.locate(["font", key]) };
 }
 
 /** A file of the staged package as the file in the tool's `typst/` it is a copy of. */

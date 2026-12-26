@@ -16,7 +16,7 @@
  */
 import { z } from "zod";
 
-import { isFill, work, workFields } from "./fields.ts";
+import { fillKey, starterLines, work, workFields } from "./fields.ts";
 import { note, solutionNote } from "./note.ts";
 import { oneKeyObject, type LaterKey } from "./one-key.ts";
 import { license, variant } from "./shared.ts";
@@ -200,7 +200,7 @@ const partShape = {
     ])
     .optional()
     .describe(
-      "The worked solution, shown only in the solution variant: text (solution: |) or a list of text, heading, figure, figures, table and note blocks. Required unless the part has a gap.",
+      "The worked solution, shown only in the solution variant: text (solution: |) or a list of text, heading, figure, figures, table and note blocks. Required unless the part has a gap or a choices or truefalse field.",
     ),
   result: inline
     .optional()
@@ -224,21 +224,66 @@ const partShape = {
     ),
 };
 
-/** `fill` takes the rest of the page, so a field after it would have no room (spec: _Work fields_). */
-function fillLast(
+/**
+ * The rules of a part's fields (spec: _Work fields_): `fill` takes the rest of the page, so a field after it would have
+ * no room, and beside a figure (`beside`) it has no meaning, as a side block is one unbreakable unit; a starter has at most as many lines as its field has rows;
+ * and exactly one option of `choices` is correct, with `multiple` at least one.
+ */
+function fieldRules(
   value: { readonly work?: z.output<typeof work> | undefined },
   context: z.core.$RefinementCtx,
+  beside = false,
 ): void {
   const fields = workFields(value.work);
-  fields.slice(0, -1).forEach((field, index) => {
-    if (!isFill(field)) return;
+  const at = (index: number) => [
+    "work",
+    ...(Array.isArray(value.work) ? [index] : []),
+  ];
+  fields.forEach((field, index) => {
+    const key = fillKey(field);
+    if (key === undefined || (!beside && index === fields.length - 1)) return;
     context.addIssue({
       code: "custom",
-      path: ["work", index, "lines" in field ? "lines" : "box"],
-      message: "only the last field of a part may be fill",
+      path: [...at(index), key],
+      message: beside
+        ? "a field in a side block cannot be fill"
+        : "only the last field of a part may be fill",
       params: {
         code: "misplaced-fill",
-        hint: "fill extends a field to the bottom margin, so no field can follow it: give this field a size (lines: 4, box: 40mm), or move it to the end.",
+        hint: beside
+          ? "A side block is printed on one page as a whole: give this field a size (lines: 4, box: 40mm), or move the part after the block."
+          : "fill extends a field to the bottom margin, so no field can follow it: give this field a size (lines: 4, box: 40mm), or move it to the end.",
+      } satisfies RefinementParams,
+    });
+  });
+  fields.forEach((field, index) => {
+    if (!("choices" in field)) return;
+    const correct = field.choices.filter((entry) => entry.correct).length;
+    if (correct === 1 || (field.multiple === true && correct > 0)) return;
+    context.addIssue({
+      code: "custom",
+      path: [...at(index), "choices"],
+      message:
+        correct === 0
+          ? "no option is correct"
+          : `${correct} options are correct, but only one may be`,
+      params: {
+        code: "wrong-type",
+        hint: "Mark the correct option with correct: true. For more than one, add multiple: true beside choices and say so in the prompt.",
+      } satisfies RefinementParams,
+    });
+  });
+  fields.forEach((field, index) => {
+    if (!("code" in field) || field.starter === undefined) return;
+    const lines = starterLines(field.starter).length;
+    if (lines <= field.code) return;
+    context.addIssue({
+      code: "custom",
+      path: [...at(index), "starter"],
+      message: `the starter has ${lines} lines, but the field has ${field.code} ${field.code === 1 ? "row" : "rows"}`,
+      params: {
+        code: "starter-too-long",
+        hint: "Each line of the starter takes one row: give code at least as many rows, with some left to write on, or shorten the starter.",
       } satisfies RefinementParams,
     });
   });
@@ -246,21 +291,26 @@ function fillLast(
 
 export const part = z
   .strictObject(partShape)
-  .superRefine(fillLast, { when: (payload) => payload.issues.length === 0 })
+  .superRefine(fieldRules, { when: (payload) => payload.issues.length === 0 })
   .describe(
     "A part (a, b, c) of the problem: id and prompt, optionally work, solution and result.",
   );
 
-/** A part inside a side block: no `page_break`, since the block is printed on one page. */
+/** A part inside a side block: no `page_break` and no `fill`, since the block is printed on one page. */
 const sidePart = z
   .strictObject(
     Object.fromEntries(
       Object.entries(partShape).filter(([key]) => key !== "page_break"),
     ) as Omit<typeof partShape, "page_break">,
   )
-  .superRefine(fillLast, { when: (payload) => payload.issues.length === 0 })
+  .superRefine(
+    (value, context) => {
+      fieldRules(value, context, true);
+    },
+    { when: (payload) => payload.issues.length === 0 },
+  )
   .describe(
-    "A part (a, b, c) beside the figure of a side block: id and prompt, optionally work, solution and result. A side block is printed on one page, so its parts take no page_break.",
+    "A part (a, b, c) beside the figure of a side block: id and prompt, optionally work, solution and result. A side block is printed on one page, so its parts take no page_break and no field of size fill.",
   );
 
 export type Part = z.output<typeof part>;

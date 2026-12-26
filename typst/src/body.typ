@@ -7,8 +7,9 @@
 // (markers.typ), so the CLI can report a block that does not fit at its place in the document. A side block's items
 // are drawn as a problem's are, in their column, each with its index among them after the block's place.
 
-#import "tokens.typ": paint, rule, size
+#import "tokens.typ": paint, rule, size, text-area
 #import "text.typ": inline-text, not-implemented, sub-heading, text-blocks
+#import "fields.typ": is-fill
 #import "part.typ": part
 #import "table.typ": table-with-caption
 #import "note.typ": note-block
@@ -27,22 +28,55 @@
   ]),
 )
 
-/// A text item at most this share of the text area high keeps to the block after it (`context-text`).
+/// Short texts keep to the block after them while they are together at most this share of the text area high
+/// (`sticky-items`).
 #let sticky-share = 1 / 6
 
-/// A text item: the context of the parts after it. A short one is sticky like a heading, so it moves to the next page
-/// with the part it introduces instead of staying alone at the foot of a page. A long one is not: a sticky block moves
-/// as a whole, so a long text would leave most of a page blank and drag the headers before it along, where the spec
-/// wants long text to break between lines (Page breaking). Its height is measured at the width of the text area.
-#let context-text(item, theme) = context {
-  let body = pad(left: size(theme.space.label-gutter), text-blocks(item.content, theme))
-  let margin = theme.page.margin
-  let width = page.width - size(margin.left) - size(margin.right)
-  let area = page.height - size(margin.top) - size(margin.bottom)
-  let short = measure(width: width, body).height <= area * sticky-share
-  // Full width: without it, display math in a text item was centred over the width of the item's text rather than
-  // over the column, as it is in prompts and solutions (seen in the review pages of slice B1).
-  block(width: 100%, above: size(theme.space.block), sticky: short, body)
+/// The space above a text item and above a heading item.
+#let text-above(theme) = size(theme.space.block)
+#let heading-above(theme) = size(theme.space.part) + size(theme.space.paragraph)
+
+/// A text item and a heading item as they are set, without the space above them.
+#let text-body(item, theme) = pad(left: size(theme.space.label-gutter), text-blocks(item.content, theme))
+#let heading-body(item, level, theme) = pad(
+  left: size(theme.space.label-gutter),
+  sub-heading(level, item.content, theme),
+)
+
+/// Which of a problem's `items` move to the next page with the item after them, one boolean per item: every heading,
+/// and the short texts that introduce what follows, so neither stays alone at the foot of a page. A break that `mode`
+/// does not print counts as moving along, as it separates nothing.
+///
+/// A sticky block moves as a whole, with every sticky block before it. So a text is sticky only while it and the texts
+/// and headings after it, up to the next other item or long text, are together at most `sticky-share` high (lab spec,
+/// L-20). A long text, or a long run of short ones, would leave most of a page blank; and Typst gives up a run of
+/// sticky blocks that does not fit on a page of its own, which would part a prompt from its options too. Heights are
+/// measured at the width of the text area, each item once, from the last to the first. Needs a context.
+#let sticky-items(items, mode, theme) = {
+  let area = text-area(theme)
+  let limit = area.height * sticky-share
+  let height-of(body) = measure(width: area.width, body).height
+  // The height of the run from the item after this one, with the space above that item; 0pt when no run follows.
+  let run = 0pt
+  let sticky = ()
+  for item in items.rev() {
+    if item.type == "heading" {
+      // The level changes nothing in how a heading looks (text.typ, `sub-heading`).
+      run += height-of(heading-body(item, 2, theme)) + heading-above(theme)
+      sticky.push(true)
+    } else if item.type == "text" {
+      let height = height-of(text-body(item, theme))
+      let short = height <= limit
+      sticky.push(short and height + run <= limit)
+      run = if short { run + height + text-above(theme) } else { 0pt }
+    } else if item.type == "break" and mode not in item.variants {
+      sticky.push(true)
+    } else {
+      run = 0pt
+      sticky.push(false)
+    }
+  }
+  sticky.rev()
 }
 
 /// The outline levels of the headings in a problem after `items` (slice B6; PDF/UA-1 lets no level be skipped, so a
@@ -58,23 +92,23 @@
 
 /// One item of a problem, or of a side block's column; `at` is its place in the IR, `(problem index, item index)`,
 /// with its index among the side block's items after them; `figure-bytes` reads a staged figure (figure.typ);
-/// `levels` are the outline levels of headings at its place (`levels-after`).
-#let problem-item(item, ir, mode, theme, at, figure-bytes, levels) = {
+/// `levels` are the outline levels of headings at its place (`levels-after`), `sticky` is whether a text keeps to the
+/// item after it (`sticky-items`; no matter in a side block, which never breaks), `before` is what introduces a part
+/// (`introduction`).
+#let problem-item(item, ir, mode, theme, at, figure-bytes, levels, sticky: false, before: () => none) = {
   let gutter = size(theme.space.label-gutter)
   if item.type == "text" {
-    context-text(item, theme)
+    // Full width: without it, display math in a text item was centred over the width of the item's text rather than
+    // over the column, as it is in prompts and solutions (seen in the review pages of slice B1).
+    block(width: 100%, above: text-above(theme), sticky: sticky, text-body(item, theme))
   } else if item.type == "heading" {
     // A heading introduces the parts after it: more space above it than below, so it sits closer to what follows.
     // The heading's own stickiness ends at the pad around it, so the wrapping block carries it.
-    block(
-      above: size(theme.space.part) + size(theme.space.paragraph),
-      sticky: true,
-      pad(left: gutter, sub-heading(levels.item, item.content, theme)),
-    )
+    block(above: heading-above(theme), sticky: true, heading-body(item, levels.item, theme))
   } else if item.type == "break" {
     if mode in item.variants { pagebreak(weak: true) }
   } else if item.type == "part" {
-    part(item, ir, mode, theme, at, figure-bytes, levels.solution)
+    part(item, ir, mode, theme, at, figure-bytes, levels.solution, before)
   } else if item.type == "figure" {
     figure-block(item, theme, at, figure-bytes, size(theme.space.block), indent: gutter)
   } else if item.type == "figures" {
@@ -116,15 +150,39 @@
   },
 ))
 
-/// The lead, the document's given values and every problem; space and a hairline between problems.
+/// What moves to the next page with the item at `index` of `items` because it is sticky (`sticky`, from
+/// `sticky-items`): the headings and short texts right before it, drawn by `draw(item, index)`, and `opening`, what
+/// stands before the first item, when nothing else comes before them.
+#let introduction(items, index, opening, draw, sticky) = {
+  let start = index
+  while start > 0 and sticky.at(start - 1) { start -= 1 }
+  if start == 0 { opening }
+  for at in range(start, index) { draw(items.at(at), at) }
+}
+
+/// Whether `problem` ends its last page in `mode`: with a page break, or with a part whose last field takes the rest of
+/// the page (part.typ, `write-part`).
+#let ends-page(problem, mode) = {
+  let last = problem.items.filter(item => item.type != "break" or mode in item.variants).last(default: none)
+  if last == none { return false }
+  let fills = last.type == "part" and last.work.len() > 0 and is-fill(last.work.last())
+  last.type == "break" or (mode == "write" and fills)
+}
+
+/// The lead, the document's given values and every problem; space and a hairline between problems, but none where the
+/// page ends between them: the hairline would open the next page as a second rule below the running header's.
 #let body(ir, mode, theme, figure-bytes) = {
   let meta = ir.meta
   if "lead" in meta {
     block(above: size(theme.space.block), text-blocks(meta.lead, theme))
   }
-  if "given" in meta { given-row(meta.given, ir, theme) }
+  let given = if "given" in meta { given-row(meta.given, ir, theme) }
+  given
+  let first-space = v(size(theme.space.problem), weak: true)
   for (index, problem) in ir.problems.enumerate() {
-    if index > 0 {
+    if index > 0 and ends-page(ir.problems.at(index - 1), mode) {
+      // The next problem starts at the top of a page.
+    } else if index > 0 {
       // Not sticky: when the next problem moves to a new page, the hairline closes the page it is on; carried along,
       // it would sit as a second rule right below the running header's.
       block(
@@ -133,16 +191,28 @@
         line(length: 100%, stroke: rule(theme.stroke.hairline, theme.color.line)),
       )
     } else {
-      v(size(theme.space.problem), weak: true)
+      first-space
     }
-    if not meta.shorthand { problem-header(problem, theme) }
-    if "given" in problem { given-row(problem.given, ir, theme, indent: size(theme.space.label-gutter)) }
+    let header = {
+      if not meta.shorthand { problem-header(problem, theme) }
+      if "given" in problem { given-row(problem.given, ir, theme, indent: size(theme.space.label-gutter)) }
+    }
+    header
+    // The document's given values are sticky too, so they move with the first problem.
+    let opening = if index == 0 and given != none { given + first-space + header } else { header }
     // The problem's header is level 2, below the title; a document written with items has none, and its headings
     // stand right below the title.
     let first = if meta.shorthand { 2 } else { 3 }
-    for (item-index, item) in problem.items.enumerate() {
+    let draw(item, item-index, ..before) = {
       let levels = levels-after((item: first, solution: first), problem.items.slice(0, item-index))
-      problem-item(item, ir, mode, theme, (index, item-index), figure-bytes, levels)
+      problem-item(item, ir, mode, theme, (index, item-index), figure-bytes, levels, ..before)
+    }
+    context {
+      let sticky = sticky-items(problem.items, mode, theme)
+      for (item-index, item) in problem.items.enumerate() {
+        let before() = introduction(problem.items, item-index, opening, draw, sticky)
+        draw(item, item-index, sticky: sticky.at(item-index), before: before)
+      }
     }
   }
 }

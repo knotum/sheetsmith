@@ -21,6 +21,7 @@ import { z } from "zod";
 import { configSchema } from "../config/schema.ts";
 import { irFileSchema } from "../ir/schema.ts";
 import { toolDir } from "../paths.ts";
+import { themeFileSchema } from "../theme/schema.ts";
 import { documentSchema } from "./document.ts";
 
 /**
@@ -33,6 +34,7 @@ const SCHEMAS: Readonly<
   "config.v1.json": { schema: configSchema, io: "input" },
   "document.v1.json": { schema: documentSchema, io: "input" },
   "ir.v1.json": { schema: irFileSchema, io: "output" },
+  "tokens.v1.json": { schema: themeFileSchema, io: "input" },
 };
 
 const schemaDir = path.join(toolDir, "schema");

@@ -2,8 +2,8 @@
  * `sheetsmith build [slug] [--root <dir>] [--variant <v>]… [--paper a4|letter] [--png] [--pdf-standard ua-1|none]`:
  * checks,
  * stages and renders the content root's documents (or one) into `build/<slug>/<slug><suffix>.pdf` (spec: _CLI_).
- * Prints every written file relative to the working directory, then every error as `sheetsmith check` does. Exit code
- * 1 on any error. Typst holds the PDFs to PDF/UA-1 (slice B6), checked in full with veraPDF, unless
+ * Prints every written PDF and PNG relative to the working directory, a PDF with its page count, then every accepted
+ * print-safety finding and every error as `sheetsmith check` does. Exit code 1 on any error. Typst holds the PDFs to PDF/UA-1 (slice B6), checked in full with veraPDF, unless
  * `--pdf-standard none` says otherwise.
  */
 import { parseArgs } from "node:util";
@@ -11,7 +11,7 @@ import { parseArgs } from "node:util";
 import { buildContent, pdfStandards } from "../render/build.ts";
 import { variant as variantSchema, variants } from "../schema/shared.ts";
 import { configSchema } from "../config/schema.ts";
-import { count, displayPath, formatDiagnostic } from "./report.ts";
+import { count, displayPath, formatDiagnostic, formatNote } from "./report.ts";
 import { UsageError } from "./usage.ts";
 
 /** @returns the process exit code */
@@ -22,11 +22,13 @@ export async function build(
   const options = parseBuildArgs(args);
   const report = await buildContent({ cwd, ...options });
   const lines: string[] = [];
-  for (const { pdf, pngs } of report.outputs) {
-    lines.push(`${displayPath(cwd, pdf)}\n`);
+  for (const { pdf, pngs, layout } of report.outputs) {
+    const pages = count(layout.pages, "page");
+    lines.push(`${displayPath(cwd, pdf)} (${pages})\n`);
     for (const png of pngs) lines.push(`  ${displayPath(cwd, png)}\n`);
   }
   lines.push(
+    ...report.notes.map((note) => formatNote(note, cwd)),
     ...report.diagnostics.map((diagnostic) =>
       formatDiagnostic(diagnostic, cwd),
     ),

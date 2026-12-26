@@ -1,11 +1,11 @@
-# expect: schema/not-in-this-slice 8:1
+# expect: schema/wrong-type 8:21
 schema: 1
 kind: worksheet
 title: A pendulum
 subject: physics
 level: { from: 9 }
 topic: Oscillations
-max_pages: { write: 1 }
+max_pages: { write: 0 }
 items:
   - text: |
       A pendulum swings.

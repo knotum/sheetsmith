@@ -18,6 +18,13 @@ note:
   formula: Formel
   example: Beispiel
   warning: Achtung
+# Fields to tick: the head of true/false statements, and the alt text of a box.
+choice:
+  statement: Aussage
+  "true": Wahr
+  "false": Falsch
+  empty: Leeres Kästchen
+  crossed: Angekreuztes Kästchen
 given: Gegeben
 page: Seite
 decimal: ","

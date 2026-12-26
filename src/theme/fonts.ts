@@ -5,7 +5,8 @@
  * therefore checks the theme's math font itself before a document with formulas is rendered (`src/render/math.ts`).
  *
  * Only what that check needs is read from the files (OpenType specification, "Organization of an OpenType font"):
- * the table directory, and the family names (name ids 1 and 16) of the `name` table. Themes hold TTF or OTF files
+ * the table directory, the family names (name ids 1 and 16) of the `name` table, and the style, width and weight in the
+ * `OS/2` table, by which Typst chooses among the files of one family (`formulaFace`). Themes hold TTF or OTF files
  * (spec: _Fonts_); anything else in `fonts/`, such as a licence file, is skipped.
  */
 import { readdirSync, readFileSync } from "node:fs";
@@ -17,6 +18,12 @@ export interface FontFace {
   readonly families: readonly string[];
   /** Whether the file has a `MATH` table, without which Typst sets no formula. */
   readonly math: boolean;
+  /** Whether it is italic or oblique. */
+  readonly slanted: boolean;
+  /** Its width class, 1 to 9; 5 is normal. */
+  readonly width: number;
+  /** Its weight, 100 to 900; 400 is regular. */
+  readonly weight: number;
 }
 
 /** The sfnt versions of TrueType and CFF-based OpenType files. */
@@ -37,10 +44,33 @@ export function fontFaces(dir: string): FontFace[] {
     });
 }
 
-/** The family names and the math table of one font file; nothing for a file that is not an sfnt font. */
-function readFace(
-  data: Buffer,
-): { families: string[]; math: boolean } | undefined {
+/** The weight Typst looks for in a formula that is not bold: between regular and medium (verified). */
+const FORMULA_WEIGHT = 450;
+
+/**
+ * The face of `family` that Typst sets a formula in, from `faces` in the order of its font paths: upright before
+ * slanted, then the nearest width, then the nearest weight, and of equals the first, so that of the nearest theme
+ * (verified with Typst 0.15.1). It takes that face whether or not it can set math. A formula in bold text is not
+ * covered: Typst then looks for a bold face, and its warning about one without a `MATH` table still fails the build.
+ */
+export function formulaFace(
+  faces: readonly FontFace[],
+  family: string,
+): FontFace | undefined {
+  const distance = (face: FontFace): number =>
+    // Weights differ by less than 1000, widths by less than 10.
+    Number(face.slanted) * 10_000 +
+    Math.abs(face.width - 5) * 1000 +
+    Math.abs(face.weight - FORMULA_WEIGHT);
+  return faces
+    .filter(({ families }) =>
+      families.some((name) => name.toLowerCase() === family.toLowerCase()),
+    )
+    .sort((a, b) => distance(a) - distance(b))[0];
+}
+
+/** What one font file states; nothing for a file that is not an sfnt font. */
+function readFace(data: Buffer): Omit<FontFace, "file"> | undefined {
   if (data.length < 12 || !SFNT_VERSIONS.has(data.readUInt32BE(0))) {
     return undefined;
   }
@@ -56,9 +86,17 @@ function readFace(
   }
   const name = tables.get("name");
   const families = name === undefined ? [] : familyNames(data, name.offset);
-  return families === undefined
-    ? undefined
-    : { families, math: tables.has("MATH") };
+  if (families === undefined) return undefined;
+  // usWeightClass, usWidthClass and fsSelection (bit 0 italic, bit 9 oblique); without the table, a regular face.
+  const os2 = tables.get("OS/2")?.offset;
+  const known = os2 !== undefined && os2 + 64 <= data.length;
+  return {
+    families,
+    math: tables.has("MATH"),
+    weight: known ? data.readUInt16BE(os2 + 4) : 400,
+    width: known ? data.readUInt16BE(os2 + 6) : 5,
+    slanted: known && (data.readUInt16BE(os2 + 62) & 0x201) !== 0,
+  };
 }
 
 /**
