@@ -447,8 +447,8 @@ one gap renders as an empty cell; other gaps in a cell render inline. A head hol
 | Parts | Problem content is inset by `space.label-gutter`; part labels sit in that inset; title and problem headers start at the edge |
 | Footer | Token templates (see Theme); revision stamp; variant name in `solution` and `key` |
 
-Visual choices that no token covers are the implementer's until the phase C page review; each is listed under
-_Decisions_ in its PR.
+The implementer decides visual details that no token covers. Flag choices that need the maintainer's
+attention at the page review.
 
 ### Page breaking
 
@@ -566,7 +566,7 @@ Fixed codes: `yaml/syntax`, `yaml/double-quoted-backslash`, `yaml/comment-after-
 `schema/not-in-this-slice`, `text/*`, `math/katex`, `lint/missing-file`, `lint/duplicate-id`,
 `lint/unknown-reference`, `lint/unknown-subject`, `lint/missing-solution`, `lint/gap-in-solution`,
 `lint/gap-in-side-caption`, `lint/sentinel`, `layout/oversize`, `layout/page-budget`, `render/not-implemented`,
-`typst/warning`, `typst/error`. New codes follow `<area>/<name>` and are listed in the PR that adds them.
+`typst/warning`, `typst/error`. New codes follow `<area>/<name>`. Document each with the behaviour it covers.
 
 A negative fixture is `fixtures/invalid/<name>.yaml` whose first line is `# expect: <code> <line>:<column>`. A
 config or discovery error needs a whole content root: `fixtures/invalid/config/<name>/`, with the expect line in the
@@ -737,7 +737,7 @@ node the renderer cannot draw yet fails with `render/not-implemented`. Each slic
     (veraPDF `--flavour ua1`, run by the maintainer on 2026-12-16: PASS for all 8 PDFs of example 1, both languages.
     PDF/UA-1 has since been the default for every build.)
 
-### Phase C - Remaining fields, themes, page review _(needs the maintainer)_
+### Phase C - Remaining fields, themes, page review
 
 - **C1 - Remaining work fields** (dots, squares, graph, open table, canvas, code, choices, true/false, matching,
   word bank, code block), after their open definitions are settled (see _Open questions_).
@@ -753,7 +753,8 @@ node the renderer cannot draw yet fails with `render/not-implemented`. Each slic
 - **D3 - Template content repository**, `Dockerfile`, `new`, `watch`, `migrate`, incremental and parallel builds.
 - **D4 - Authoring guide** (generated field reference, examples) and reference example 2 as a fixture.
 
-Phases C and D get full slice definitions in an amendment of this spec before they start.
+Define the relevant parts of phases C and D as they are implemented. Keep the decisions and checks
+alongside the change.
 
 ## Test contract
 
@@ -777,8 +778,8 @@ Not guarded: the look (manual page review, E-19), configuration files, constants
 ## Timeline
 
 A0 → A1 and A2 in parallel → A3 → A4 → A5 → A6 → B1 → B2 → B3 → B4 and B5 in parallel → B6. Shared files:
-`src/schema/` (A3, B4, B5), `typst/src/` (A5 onwards), `locales/` (A5, B6). Phase C starts after the maintainer's
-review of phase B.
+`src/schema/` (A3, B4, B5), `typst/src/` (A5 onwards), `locales/` (A5, B6). The timeline records the original
+implementation order. The maintainer reviews the reference pages in C4.
 
 ## Open questions
 
@@ -802,14 +803,11 @@ content repositories; how a figure proves it matches its `params`.
 
 ## Rules for implementing agents
 
-- Follow `AGENTS.md`. These rules add to it.
-- This repository is public: synthetic content only, no brand of any content repository, no exam or textbook
-  material, no names.
-- Build only what a Task issue asks for; tick this spec's boxes in the PR that fulfils them.
-- **Stop after B6.** Do not start phase C or D, render no reference pages for sign-off, publish nothing to npm and
-  deploy nothing.
+- Follow [the project guide](../../AGENTS.md). A request in the session sets the scope. Phase and slice
+  names organise the requirements. Local work can span them without a Task issue or PR.
+- Use synthetic content only. Exclude names, content repository branding, exam and textbook material.
+- Document lasting design changes with their reasons and tradeoffs. Keep existing documents usable.
+  Ask the maintainer before a breaking change. Only mark a requirement complete after verifying it.
 - **Releases belong to the maintainer.** Never tag or release. A release exists only when the maintainer merges
   the release pull request; the release workflow then creates the tag and the GitHub release
   ([Releasing](../dev/releasing.md)). npm stays excluded.
-- A decision in this spec that looks wrong: ask in the PR with a counter-proposal and follow the spec while that
-  stays reversible.
