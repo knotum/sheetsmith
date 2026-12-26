@@ -65,11 +65,14 @@ export function findRoot(cwd: string, rootOption?: string): string {
  */
 export function discoverDocuments(root: string): {
   readonly documents: readonly DocumentEntry[];
+  /** Actual worksheet folders, including drafts. A misplaced YAML file only suggests a slug. */
+  readonly folderSlugs: ReadonlySet<string>;
   readonly diagnostics: readonly DiscoveryDiagnostic[];
 } {
   const documentsDir = path.join(root, "documents");
   const diagnostics: DiscoveryDiagnostic[] = [];
   const documents: DocumentEntry[] = [];
+  const folderSlugs = new Set<string>();
   const missing = (
     missingSlug: string,
     file: string,
@@ -107,6 +110,7 @@ export function discoverDocuments(root: string): {
       );
     }
     for (const slug of inSubject.directories) {
+      folderSlugs.add(slug);
       const slugDir = path.join(subjectDir, slug);
       const file = path.join(slugDir, DOCUMENT_FILE);
       if (isFile(file)) {
@@ -140,7 +144,7 @@ export function discoverDocuments(root: string): {
       location: { file: entry.file, line: 1, column: 1 },
     });
   }
-  return { documents, diagnostics };
+  return { documents, folderSlugs, diagnostics };
 }
 
 const isYaml = (name: string): boolean => /\.ya?ml$/i.test(name);

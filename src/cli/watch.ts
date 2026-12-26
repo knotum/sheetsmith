@@ -48,9 +48,10 @@ export async function watch(
   }
   say(`Watching ${slug} in ${displayPath(cwd, root)}. Ctrl-C stops.`);
   const snapshot = sourceSnapshot(root, slug);
+  const session = {};
   const built = await rebuildOnChange(
     snapshot,
-    () => buildText({ ...options, root }, cwd),
+    () => buildText({ ...options, root, watch: session }, cwd),
     cwd,
     stop.signal,
   );

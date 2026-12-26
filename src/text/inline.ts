@@ -9,7 +9,7 @@
  *   do neither is literal (`2 * 3`), as in CommonMark. An opened one must close within the paragraph.
  * - Every unescaped `$` delimits math, also inside strong and emphasis; a backslash inside math escapes the next
  *   character from ending it and stays in the LaTeX (`\$`, `\\`). An unescaped `{{` inside math is an error: LaTeX
- *   would read a text gap as a group and print its answer. Inside inline code nothing is special.
+ *   would read a text gap as a group and print its answer. Inline code is literal and refuses gap openers.
  * - A `[` that is neither `[@id]` nor the start of `[text](url)` is literal, as in CommonMark; so is one that a `*`
  *   or `**` closes over (`*the interval [0, 1)*`), or that an emphasis crosses (`[a *b] c*`).
  * - The answer of a gap is literal text: escapes work, markup does not, and math in it is an error (a formula
@@ -31,6 +31,7 @@ import {
   asWritten,
   fail,
   failBackslash,
+  GAP_LIKE,
   gapOwner,
   isEscapable,
   isWhitespace,
@@ -286,7 +287,17 @@ class InlineParser {
         "Close it with a second backtick in the same paragraph, or write \\` for a literal backtick.",
       );
     }
-    const value = foldLines(this.source.slice(at + 1, close));
+    const raw = this.source.slice(at + 1, close);
+    const gap = GAP_LIKE.exec(raw);
+    if (gap !== null) {
+      fail(
+        "text/gap-in-code",
+        at + 1 + gap.index,
+        "a gap in inline code would print its answer",
+        String.raw`In a prompt or table cell, move {{…}} or $\gap{…}$ outside the backticks. For two literal braces, use { { if the language allows a space.`,
+      );
+    }
+    const value = foldLines(raw);
     if (value.trim() === "") {
       fail(
         "text/empty",

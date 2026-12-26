@@ -227,6 +227,23 @@ it.each([
   },
 );
 
+it("an unfinished draft blocks only its own slug across subjects", () => {
+  given({ "sheetsmith.config.yaml": maths, "documents/physics/quiz/": "" });
+  const before = tree();
+  expect(() => newDocument(["maths/quiz"], dir)).toThrow(
+    expect.objectContaining({
+      code: "config/missing-document",
+      location: {
+        file: path.join(dir, "documents/physics/quiz"),
+        line: 1,
+        column: 1,
+      },
+    }),
+  );
+  expect(tree()).toEqual(before);
+  expect(newDocument(["maths/sums"], dir)).toBe(0);
+});
+
 const fixtures = path.join(toolDir, "fixtures/content/documents");
 
 it.each([
@@ -292,6 +309,26 @@ const picture = (src: string, more = ", source: own, license: MIT") =>
 const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="9" height="9"/>';
 const source = "a/documents/maths/old";
 const german = config("lang: de-CH\nsubjects:\n  maths: { de: Rechnen }\n");
+
+it("a copy must reach its image without the original slug", () => {
+  const from = `${source}/document.yaml`;
+  const args = ["maths/x", "--root=b", "--from", from];
+  given({
+    "a/sheetsmith.config.yaml": german,
+    [from]: picture("../old/figures/box.svg"),
+    [`${source}/figures/box.svg`]: svg,
+  });
+  expect(checkContent({ cwd: path.join(dir, "a") }).diagnostics).toEqual([]);
+  const before = tree();
+  expect(newDocument(args, dir)).toBe(1);
+  expect(stdout).toContain(`${from}:9:20 new/from-figure`);
+  expect(stdout).toContain('"figures/box.svg"');
+  expect(tree()).toEqual(before);
+
+  given({ [from]: picture("figures/../figures/box.svg") });
+  expect(newDocument(args, dir)).toBe(0);
+  expect(checkContent({ cwd: path.join(dir, "b") }).diagnostics).toEqual([]);
+});
 
 it("a copy in a new root takes the original's language and subject name", () => {
   given({

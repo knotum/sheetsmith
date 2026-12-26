@@ -82,6 +82,59 @@ const variant = (
   ),
 });
 
+it("an output that cannot be replaced leaves other variants in the report", async () => {
+  const blocked = path.join(scratch, "sheets/build/rope/rope.pdf");
+  mkdirSync(blocked, { recursive: true });
+  const runBoth = await run(
+    "rope",
+    "--format",
+    "json",
+    "--variant",
+    "write",
+    "--variant",
+    "compact",
+  );
+  expect(runBoth).toMatchObject({
+    code: 1,
+    json: {
+      documents: [
+        {
+          variants: [
+            { pdf: null },
+            { pdf: "sheets/build/rope/rope-compact.pdf" },
+          ],
+        },
+      ],
+      errors: [{ code: "build/output-names" }],
+    },
+  });
+  expect(existsSync(blocked)).toBe(true);
+});
+
+it("a partial build retires renamed outputs even when student and teacher names trade places", async () => {
+  const dir = path.join(scratch, "sheets/build/rope");
+  const config = path.join(scratch, "sheets/sheetsmith.config.yaml");
+  const source = readFileSync(config, "utf8");
+  const built = () =>
+    readdirSync(dir)
+      .filter((name) => /\.(?:png|pdf)$/.test(name))
+      .sort();
+  const args = ["rope", "--format", "json"];
+  expect((await run(...args, "--png")).code).toBe(0);
+  expect(built()).toContain("rope-solution.pdf");
+  const key = built().filter((name) => name.startsWith("rope-key"));
+  expect(key).toContain("rope-key.pdf");
+  writeFileSync(path.join(dir, "rope-notes.pdf"), "keep");
+  writeFileSync(
+    config,
+    `${source}\nsuffixes: { write: -solution, solution: '', compact: .short }\n`,
+  );
+  expect((await run(...args, "--variant", "compact")).code).toBe(0);
+  expect(built()).toEqual([...key, "rope-notes.pdf", "rope.short.pdf"]);
+  expect((await run(...args, "--variant", "write")).code).toBe(0);
+  expect(built()).toContain("rope-solution.pdf");
+});
+
 /** What `build --png` leaves of ramp's write, which has two pages, with a budget of one. */
 const overflowPages = [1, 2].map(
   (page) => `sheets/build/ramp/overflow/write/page-${page}.png`,

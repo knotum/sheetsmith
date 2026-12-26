@@ -35,8 +35,8 @@ problems:
       - part:
           id: slope
           prompt: |
-            Lies die Koordinaten von A und B ab. Bestimme damit die Steigung von $g$ und gib die
-            Funktionsgleichung an.
+            Bestimme mit den Punkten A$(-4 \mid -1)$ und B$(0 \mid 1)$ die Steigung von $g$.
+            Gib die Funktionsgleichung an.
           work: { squares: 30mm }
           solution: |
             Von A$(-4 \mid -1)$ nach B$(0 \mid 1)$ geht es 4 Einheiten nach rechts und 2 nach oben:
@@ -130,7 +130,7 @@ problems:
                   x: { from: 0, to: 7, step: 1, label: Zeit $t$ in h }
                   y: { from: 0, to: 14, step: 2, label: Höhe $H$ in cm }
                   lines:
-                    - { slope: -2, intercept: 12, label: Modell }
+                    - { slope: -2, intercept: 12, label: $H$ }
                   points:
                     - at: [0, 12]
                     - at: [0.5, 10.9]

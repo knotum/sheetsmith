@@ -30,7 +30,7 @@ problems:
       - part:
           id: spread
           prompt: |
-            Look at [@slit-sketch]. Name what the light does when it passes the edges of the slit.
+            The line in [@slit-sketch] marks the central ray. Predict how the beam changes beyond the slit.
           work: { lines: 2, label: 'Answer:' }
           solution: |
             It bends round the edges and spreads out behind the slit.
@@ -53,7 +53,7 @@ problems:
       - part:
           id: narrower
           prompt: |
-            Describe what happens to the middle band when the slit gets narrower.
+            Describe what happens to the middle band when the slit gets narrower. A sketch may help.
           work:
             - lines: 3
             - box: 30mm
@@ -92,6 +92,8 @@ problems:
   - id: beside
     title: Beside the sketch
     items:
+      - text: |
+          The diagrams use colour to show brightness. All the bands have the same wavelength.
       - figures:
           - src: figures/slit.svg
             alt: The wall with its slit and the screen, seen from above.
@@ -100,7 +102,7 @@ problems:
             source: Drawn for the Sheetsmith fixtures
             license: MIT
           - src: figures/screen.svg
-            alt: The screen from the front, with a bright band in the middle.
+            alt: Light bands on the screen, from left to right — narrow, wide, narrow.
             caption: From the front.
             width: 0.6
             source: Drawn for the Sheetsmith fixtures
@@ -108,7 +110,7 @@ problems:
       - side:
           figure:
             src: figures/screen.svg
-            alt: The screen from the front, drawn next to the question.
+            alt: Light bands on the screen, from left to right — narrow, wide, narrow.
             caption: The bands on the screen.
             width: 0.8
             source: Drawn for the Sheetsmith fixtures
@@ -119,7 +121,7 @@ problems:
             - part:
                 id: count
                 prompt: |
-                  Count the bright bands on the screen.
+                  Count the bands of light on the screen.
                 work: { lines: 2, label: 'Count:' }
                 solution: |
                   One bright band in the middle and two weaker ones.

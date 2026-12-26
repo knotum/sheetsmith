@@ -37,6 +37,7 @@ import type { Theme } from "../theme/load.ts";
 import { expandTemplate, type TemplateSegment } from "../theme/template.ts";
 import { toolVersion } from "../version.ts";
 import { FIGURES_DIR } from "./figures.ts";
+import { OUTPUT_NAMES, updateOutputFiles } from "./outputs.ts";
 import { importSpec, MITEX } from "./packages.ts";
 import { removeOverflow, removePageReport } from "./pages.ts";
 
@@ -114,18 +115,21 @@ const RENDERED = /\.(?:pdf|png)$/;
 export function removeRendered(root: string, slug: string): void {
   const dir = buildDir(root, slug);
   if (!existsSync(dir)) return;
-  for (const file of readdirSync(dir, { withFileTypes: true })) {
-    if (
-      file.isFile() &&
-      ([STUDENT_IR, FOOTER, ENTRY].includes(file.name) ||
-        RENDERED.test(file.name))
-    ) {
-      rmSync(path.join(dir, file.name));
+  updateOutputFiles(slug, () => {
+    const files = readdirSync(dir, { withFileTypes: true })
+      .filter((entry) => entry.isFile())
+      .map((entry) => entry.name);
+    // Keep the IR and suffix record for the next run if a PDF is still locked.
+    for (const name of files) {
+      if (RENDERED.test(name)) rmSync(path.join(dir, name));
     }
-  }
-  rmSync(path.join(dir, FIGURES_DIR), { recursive: true, force: true });
-  removePageReport(root, slug);
-  removeOverflow(root, slug);
+    rmSync(path.join(dir, FIGURES_DIR), { recursive: true, force: true });
+    removePageReport(root, slug);
+    removeOverflow(root, slug);
+    for (const name of [FOOTER, ENTRY, OUTPUT_NAMES, STUDENT_IR]) {
+      if (files.includes(name)) rmSync(path.join(dir, name));
+    }
+  });
 }
 
 /** Stages the document `ir` (whose full IR is already written) with the theme `theme`. */

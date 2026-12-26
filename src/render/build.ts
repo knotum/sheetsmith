@@ -25,7 +25,7 @@
 import { readdirSync, rmSync } from "node:fs";
 import path from "node:path";
 
-import { contentTheme, normaliseContent } from "../check.ts";
+import { cleanupSlugs, contentTheme, normaliseContent } from "../check.ts";
 import type { DocumentEntry } from "../config/discover.ts";
 import type { Config } from "../config/schema.ts";
 import {
@@ -58,6 +58,7 @@ import {
 import { probeFigures, stageFigures } from "./figures.ts";
 import { fontCheck } from "./fonts.ts";
 import { mathPackageDiagnostic } from "./math.ts";
+import { prepareOutputs, previewOf, updateOutputFiles } from "./outputs.ts";
 import {
   budgetDiagnostics,
   fitAdvice,
@@ -83,6 +84,8 @@ export interface BuildOptions {
   readonly cwd: string;
   readonly root?: string | undefined;
   readonly slug?: string | undefined;
+  /** One watch session remembers the worksheet it found, even if its folder moves away. */
+  readonly watch?: { previousSlug?: string };
   /** The variants to render; all four by default. */
   readonly variants: readonly Variant[];
   /** The paper size; the config's by default. */
@@ -166,7 +169,11 @@ const PNG_PPI = "144";
 export async function buildContent(
   options: BuildOptions,
 ): Promise<BuildReport> {
-  const report = normaliseContent(options);
+  const report = normaliseContent(options, options.watch?.previousSlug);
+  // A partial build can leave PDFs, too. Remember only a name found by discovery.
+  if (options.watch && report.documents[0]) {
+    options.watch.previousSlug = report.documents[0].slug;
+  }
   const { root, config } = report;
   const theme = config && contentTheme(root, config);
   const notes = [
@@ -205,29 +212,26 @@ export async function buildContent(
       notes,
     };
   };
-  // A build that renders nothing for a document leaves nothing of an earlier build for it either.
-  if (
-    report.diagnostics.length > 0 ||
-    config === undefined ||
-    theme === undefined
-  ) {
-    for (const { slug } of report.documents) {
-      removeIr(root, slug);
-      removeRendered(root, slug);
-    }
-    return finish(report.diagnostics);
-  }
-  for (const ir of report.irs) writeIr(root, ir);
-
-  if (!theme.ok) {
-    for (const { slug } of report.documents) removeRendered(root, slug);
-    return finish(theme.diagnostics);
-  }
-  stageShared(root, theme.value);
-  const fonts = fontCheck(root, theme.value);
-
-  const diagnostics: Diagnostic[] = [];
+  // Keep the content errors and the selection even if cleanup itself fails.
+  const diagnostics = [...report.diagnostics];
   try {
+    if (diagnostics.length > 0 || config === undefined || theme === undefined) {
+      for (const slug of cleanupSlugs(report, "full")) removeIr(root, slug);
+      for (const slug of cleanupSlugs(report, "student")) {
+        removeRendered(root, slug);
+      }
+      return finish(diagnostics);
+    }
+    for (const ir of report.irs) writeIr(root, ir);
+
+    if (!theme.ok) {
+      diagnostics.push(...theme.diagnostics);
+      for (const { slug } of report.documents) removeRendered(root, slug);
+      return finish(diagnostics);
+    }
+    stageShared(root, theme.value);
+    const fonts = fontCheck(root, theme.value);
+
     for (const [index, ir] of report.irs.entries()) {
       const entry = report.documents[index];
       if (entry === undefined) throw new Error("an IR without its document");
@@ -296,6 +300,9 @@ async function renderDocument(
   removeOverflow(root, ir.slug);
   const staged = stageDocument(root, ir, theme);
   const dir = buildDir(root, ir.slug);
+  updateOutputFiles(ir.slug, () => {
+    prepareOutputs(dir, ir.slug, options.suffixes, options.variants);
+  });
   // Exactly the flags of the render pipeline, step 3: root, packages, the theme chain's fonts only, the stamp's
   // date as the creation date, and the inputs.
   const common = [
@@ -325,18 +332,18 @@ async function renderDocument(
     options.variants.map(async (variant): Promise<RenderedVariant> => {
       const name = `${ir.slug}${options.suffixes[variant]}`;
       const pdf = path.join(dir, `${name}.pdf`);
-      const pngPattern = new RegExp(`^${escapeRegExp(name)}-\\d+\\.png$`);
       const pngsNow = () =>
         readdirSync(dir)
-          .filter((file) => pngPattern.test(file))
+          .filter((file) => previewOf(name, file))
           .sort()
           .map((file) => path.join(dir, file));
       const removeOutput = () => {
-        for (const png of pngsNow()) rmSync(png);
-        rmSync(pdf, { force: true });
-        removeOverflow(root, ir.slug, variant);
+        updateOutputFiles(ir.slug, () => {
+          for (const png of pngsNow()) rmSync(png);
+          rmSync(pdf, { force: true });
+          removeOverflow(root, ir.slug, variant);
+        });
       };
-      removeOutput();
 
       const args = [
         ...common,
@@ -364,6 +371,7 @@ async function renderDocument(
       let counted: VariantPages | undefined;
       let overBudget: Diagnostic[] = [];
       try {
+        removeOutput();
         // Lay out and check first; compile only what passed.
         const layOut = (...inputs: string[]) =>
           runTypst([
@@ -475,7 +483,7 @@ async function renderDocument(
         return { variant, ...counted, output, diagnostics: [] };
       } catch (error) {
         if (!(error instanceof SheetsmithError)) throw error;
-        removeOutput();
+        if (error.code !== "build/output-names") removeOutput();
         // Non-empty only when Typst died while it measured the overhang or drew the overflow pages.
         return { variant, ...counted, diagnostics: overBudget, stopped: error };
       }
@@ -506,6 +514,3 @@ async function renderDocument(
   );
   return results;
 }
-
-const escapeRegExp = (text: string): string =>
-  text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");

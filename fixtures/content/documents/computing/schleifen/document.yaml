@@ -28,6 +28,8 @@ items:
                 print("Tag", tag, "- Ziel erreicht")
 
         print("Summe:", runden)
+  - text: |
+      Zeilen 4 und 5 sind um vier Leerzeichen eingerückt, Zeile 6 um acht. Zeile 8 beginnt wieder ganz links.
   - part:
       id: trace
       prompt: |

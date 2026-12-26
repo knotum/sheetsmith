@@ -56,7 +56,12 @@ export function readWorksheet(
   }
   const config = loadConfig(root);
   if (!config.ok) return config;
-  const context = { root, subjectFolder, slug: path.basename(folder) };
+  const context = {
+    root,
+    subjectFolder,
+    slug: path.basename(folder),
+    forCopy: true,
+  };
   const loaded = loadDocument(file, { ...context, config: config.value });
   if (!loaded.ok) return loaded;
   const images = readImages(loaded.value.ir, root, file);

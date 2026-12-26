@@ -25,9 +25,18 @@ export function sourceSnapshot(root: string, slug: string): () => string {
       // The slug in any subject folder, so a worksheet that moves or comes back is found. It is compared with the names
       // there, so a slug such as `../..` leads nowhere.
       ...entries(documents)
+        .filter((entry) => entry.isDirectory())
         .map(({ name }) => path.join(documents, name))
-        .filter((subject) => entries(subject).some(({ name }) => name === slug))
-        .flatMap((subject) => filesBelow(path.join(subject, slug))),
+        .filter((subject) =>
+          entries(subject).some(
+            (entry) => entry.isDirectory() && entry.name === slug,
+          ),
+        )
+        .flatMap((subject) => {
+          const folder = path.join(subject, slug);
+          // An empty folder can block a build. Its mtime would also count editor saves.
+          return [folder, ...filesBelow(folder)];
+        }),
       ...themes.flatMap((dir) => [
         path.join(dir, TOKENS_FILE),
         ...filesBelow(path.join(dir, "fonts")),
@@ -71,7 +80,9 @@ function entries(dir: string): Dirent[] {
 /** What changes when `file` is edited, replaced, removed or made readable. */
 function state(file: string): string {
   try {
-    const { ino, size, mtimeNs, mode } = statSync(file, { bigint: true });
+    const info = statSync(file, { bigint: true });
+    if (info.isDirectory()) return file;
+    const { ino, size, mtimeNs, mode } = info;
     return [file, ino, size, mtimeNs, mode].join(" ");
   } catch {
     return `${file} missing`;
