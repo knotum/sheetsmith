@@ -38,10 +38,10 @@ import {
 const TEXT_CHARACTER = /[\p{L}\p{M}\p{N} .,;:!?()'/+=-]/u;
 
 /**
- * A markup marker at the start of a text argument, followed by a space or nothing: a heading (`= `), a list item
- * (`- `), a numbered item (`+ `). Elsewhere these characters are text (`\text{-1}` prints "−1", verified).
+ * A markup marker at the start of a text argument, followed by a space or nothing: a heading (`= `, `== `),
+ * a list item (`- `) or a numbered item (`+ `, `1. `). Elsewhere these characters are text (`\text{-1}` prints "−1", verified).
  */
-const TEXT_MARKER = /^(?<lead> *)(?<marker>[-+=])(?: |$)/;
+const TEXT_MARKER = /^(?<lead> *)(?<marker>[-+]|=+|\d+\.)(?: |$)/;
 
 /** µ and μ: letters, but KaTeX strict rejects them in text, and in math they become `\mu` (`normalise.ts`). */
 const MICRO = /[µμ]/;
@@ -106,12 +106,14 @@ const HINTS: ReadonlyMap<string, string> = new Map([
     name,
     String.raw`Space with \, \: \; \quad \qquad or \hspace{…} in pt, mm, cm, in or em.`,
   ]),
-  ...["Join", "vDash", "nvDash", "dashleftarrow", "dashrightarrow"].map(
-    (name): [string, string] => [
-      name,
-      String.raw`Use a neighbouring symbol, such as \bowtie, \models or \dashv.`,
-    ],
-  ),
+  ["Join", String.raw`Use \bowtie for a bow tie symbol.`],
+  ["vDash", String.raw`For semantic entailment, write \models.`],
+  [
+    "nvDash",
+    String.raw`Write the negation in words, as in A \text{ does not entail } B.`,
+  ],
+  ["dashleftarrow", String.raw`For a solid arrow, write \leftarrow.`],
+  ["dashrightarrow", String.raw`For a solid arrow, write \rightarrow.`],
   ...["argmax", "argmin"].map((name): [string, string] => [
     name,
     String.raw`Write \operatorname*{arg\,max} or \operatorname*{arg\,min}.`,
@@ -161,7 +163,7 @@ const GROUP_END = /^\s*(?:$|\}|&|\\\\|\\end(?![A-Za-z])|\\right(?![A-Za-z]))/;
 const OPTIONAL_ARGUMENT = /^\\(?:[A-Za-z]+\s*|[^A-Za-z])\[/;
 
 /** The length of `\hspace`, as mitex passes it on to Typst: a decimal number and pt, mm, cm, in or em (not ex, bp, mu, …). */
-const LENGTH = /^\s*-?(?:\d+(?:\.\d*)?|\.\d+)\s*(?:pt|mm|cm|in|em)\s*$/;
+const LENGTH = /^\s*-?(?:\d+(?:\.\d+)?|\.\d+)\s*(?:pt|mm|cm|in|em)\s*$/;
 
 /**
  * The argument of `\mathscr`, which mitex splits into characters: letters and spaces in braces, or one letter. A
@@ -377,9 +379,11 @@ function lintEnvironment(tex: SourceText, index: number, after: number): void {
       "math/unsupported",
       tex.origin(index),
       `the environment ${environment ?? ""} is not supported by the print renderer`,
-      isPrinted(SUPPORT.environments[`${environment ?? ""}*`])
-        ? `Write ${environment ?? ""}*: the print has no equation numbers.`
-        : String.raw`Use matrix, pmatrix, bmatrix, Bmatrix, vmatrix, cases, rcases, array, aligned or gathered.`,
+      environment === "Vmatrix"
+        ? String.raw`For double bars, write \left\|\begin{matrix} a & b \\ c & d \end{matrix}\right\|.`
+        : isPrinted(SUPPORT.environments[`${environment ?? ""}*`])
+          ? `Write ${environment ?? ""}*: the print has no equation numbers.`
+          : String.raw`Use matrix, pmatrix, bmatrix, Bmatrix, vmatrix, cases, rcases, array, aligned or gathered.`,
     );
   }
   if (environment === "array" && !ARRAY_COLUMNS.test(columns ?? "")) {
@@ -388,10 +392,32 @@ function lintEnvironment(tex: SourceText, index: number, after: number): void {
       tex.origin(index),
       "an array is supported by the print renderer only with the same column letter throughout and no lines",
       /[|:]/.test(columns ?? "")
-        ? String.raw`Write {cc} without the line, or set the line between two arrays: \left(\begin{array}{cc}…\end{array}\middle|\begin{array}{c}…\end{array}\right).`
+        ? String.raw`Write {cc} without the line, or set the line between two arrays: \left(\begin{array}{cc}1 & 2\\\end{array}\middle|\begin{array}{c}3\end{array}\right).`
         : String.raw`Write l, c or r once for each column, as in {cc}. For columns aligned differently, set an equation system with \begin{aligned}2x&+&3y&=&5\\…\end{aligned}, and other columns as arrays next to each other: \begin{array}{l}…\end{array}\quad\begin{array}{r}…\end{array}.`,
     );
   }
+  if (environment === "array" && needsRowBreak(tex.text.slice(after))) {
+    fail(
+      "math/unsupported",
+      tex.origin(index),
+      "the print renderer would stack the cells of this single array row",
+      String.raw`End the row with \\ before \end{array}, as in \begin{array}{cc}1 & 2\\\end{array}.`,
+    );
+  }
+}
+
+/** mitex stacks a single row of cells unless it has a row break. Ignore separators in groups and nested arrays. */
+function needsRowBreak(body: string): boolean {
+  let depth = 0;
+  let cells = false;
+  for (const [token] of body.matchAll(/\\(?:[A-Za-z@]+|[^])|[{}&]/gu)) {
+    if (token === "\\end" && depth === 0) return cells;
+    if (token === "{" || token === "\\begin") depth++;
+    else if (token === "}" || token === "\\end") depth--;
+    else if (depth === 0 && token === "\\\\") return false;
+    else if (depth === 0 && token === "&") cells = true;
+  }
+  return false;
 }
 
 /** Fails unless the `\hspace` at `index` is followed by a braced length that Typst reads. */
@@ -406,8 +432,8 @@ function lintLength(tex: SourceText, index: number, after: number): void {
       tex.origin(index),
       length === undefined || star !== ""
         ? String.raw`\hspace is supported only with its length in braces, as \hspace{2mm}`
-        : String.raw`"${length.trim()}" in \hspace: the print renderer reads lengths in pt, mm, cm, in or em only`,
-      String.raw`Write the length as a number with pt, mm, cm, in or em, such as \hspace{1em}.`,
+        : String.raw`"${length.trim()}" in \hspace: expected a number followed by pt, mm, cm, in or em`,
+      String.raw`Use a digit after a decimal point or omit the point, as in \hspace{2.5mm} or \hspace{2mm}.`,
     );
   }
 }

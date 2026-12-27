@@ -9,4 +9,4 @@ items:
   - table:
       head: [Length in m, Period in s]
       rows:
-        - ['0.25', '']
+        - [0.25 m, null]

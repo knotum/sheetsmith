@@ -1,0 +1,76 @@
+# The answers of work tables in the key (docs/specs/key-coverage.md, K-06 to K-09): the same sparse table in both
+# directions, the reading order around grouped rows, and one part per reason to list the answers without labels.
+schema: 1
+kind: worksheet
+title: Tables in the key
+subject: maths
+level: { from: 8 }
+topic: Linear functions
+items:
+  - part:
+      id: across
+      prompt: Fill in.
+      work:
+        table:
+          head: [UNUSED, one, two, three]
+          rows:
+            - [North, '{{n1}}', '', '{{n3}}']
+            - [South, given, known, '']
+            - [East, '', '{{e2}}', '']
+  - part:
+      id: transposed
+      prompt: Fill in.
+      work:
+        table:
+          transpose: true
+          head: [UNUSED, North, South, East]
+          rows:
+            - [one, '{{n1}}', given, '']
+            - [two, '', known, '{{e2}}']
+            - [three, '{{n3}}', '', '']
+  - part:
+      id: order
+      prompt: First {{prompt}}.
+      work:
+        - { lines: 1, label: 'Then {{label}}.' }
+        - table: { head: [UNUSED, one], rows: [[North, '{{first}}']] }
+        - table: { head: [UNUSED, one], rows: [[South, '{{second}}']] }
+      result: Result
+  - text: Last, {{after}} and {{end}}.
+  - part:
+      id: label-gap
+      prompt: Fill in.
+      work:
+        table: { head: [UNUSED, one], rows: [[North, '{{a1}}'], ['{{a2}}', '{{a3}}']] }
+  - part:
+      id: label-twice
+      prompt: Fill in.
+      work:
+        table: { head: [UNUSED, '2', $2$], rows: [[North, '{{b1}}', '{{b2}}']] }
+  - part:
+      id: label-missing
+      prompt: Fill in.
+      work:
+        table: { head: [UNUSED, one], rows: [[North, '{{c1}}'], ['', '{{c2}}']] }
+  - part:
+      id: label-styled
+      prompt: Fill in.
+      work:
+        table: { head: [UNUSED, one, '**two**'], rows: [[North, '{{d1}}', '{{d2}}']] }
+  - part:
+      id: cell-with-text
+      prompt: Fill in.
+      work:
+        table: { head: [UNUSED, one, two], rows: [[North, '{{e1}}', 'about {{e2}}']] }
+  - part:
+      id: not-in-work
+      prompt: Read the table.
+      work: { lines: 1 }
+      result: Read
+  - table: { head: [UNUSED, one, two], rows: [[North, '{{f1}}', '{{f2}}']] }
+  # All answers in one printed column, under a corner that cannot be a label.
+  - part:
+      id: one-column
+      prompt: Fill in.
+      work:
+        table: { transpose: true, head: ['**UNUSED**', North, South, East], rows: [[one, '{{g1}}', given, '{{g2}}']] }

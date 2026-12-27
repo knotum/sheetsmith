@@ -1,10 +1,12 @@
 # yaml-language-server: $schema=../../schema/config.v1.json
-tool: 0.0.0
+tool: '0.0.0' # x-release-please-version
 theme: default
 lang: en
 paper: a4
 license: MIT
 publish: [write, compact]
 subjects:
+  computing: { en: Computing, de: Informatik }
+  english: { en: English, de: Englisch }
   maths: { en: Maths, de: Mathematik }
   physics: { en: Physics, de: Physik }

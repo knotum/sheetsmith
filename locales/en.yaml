@@ -9,6 +9,9 @@ variant:
   key: Answer key
 # A part's label: {label} stands for its letters, so "{label})" prints "a)".
 part: "{label})"
+marks:
+  one: mark
+  other: marks
 problem: Problem
 figure: Figure
 table: Table
@@ -18,6 +21,16 @@ note:
   formula: Formula
   example: Example
   warning: Warning
+# Fields to tick: the head of true/false statements, and the alt text of a box.
+choice:
+  statement: Statement
+  "true": "True"
+  "false": "False"
+  empty: Empty box
+  crossed: Crossed box
+wordbank: Word bank
+# The alt text of a gap to fill in, in square brackets: "[blank]". It is in the tagged student PDF, not printed.
+gap: blank
 given: Given
 page: Page
 decimal: "."

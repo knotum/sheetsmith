@@ -7,7 +7,9 @@
  * - an SVG with the theme's values in place of its sentinels and, in a styled figure, the theme's text colour as the
  *   paint of what names none (`src/svg/sentinels.ts`), so a theme restyles every figure while the file in the
  *   document folder stays as it is;
- * - a PNG or JPEG byte for byte.
+ * - a JPEG, also one that an SVG embeds, without its private metadata (`src/image/jpeg.ts`, `src/svg/embedded.ts`),
+ *   since Typst writes its bytes into the PDF (docs/specs/photos.md);
+ * - a PNG byte for byte: Typst decodes it and writes the pixels alone.
  *
  * Before that, `probeFigures` lets Typst read every figure file on its own: one Typst cannot parse or decode fails
  * with `render/figure-file` at the place Typst names in the SVG, or at the figure's `src`, instead of failing the
@@ -31,9 +33,11 @@ import {
 import path from "node:path";
 
 import type { Diagnostic, SourceLocation } from "../errors.ts";
+import { cleanJpeg } from "../image/jpeg.ts";
 import type { Ir } from "../ir/schema.ts";
 import { walkIr, type IrFigureFields } from "../ir/walk.ts";
 import { buildDir } from "../ir/write.ts";
+import { cleanEmbedded } from "../svg/embedded.ts";
 import { sentinelValues, substituteSentinels } from "../svg/sentinels.ts";
 import type { Theme } from "../theme/load.ts";
 import type { Path } from "../schema/validate.ts";
@@ -56,11 +60,18 @@ export function stageFigures(root: string, ir: Ir, theme: Theme): void {
     const source = path.join(root, src);
     const target = path.join(dir, src);
     mkdirSync(path.dirname(target), { recursive: true });
+    if (path.extname(src) === ".jpg") {
+      const cleaned = cleanJpeg(readFileSync(source));
+      // The check has refused such a file (src/document/lint.ts); it is never staged as it is.
+      if (!cleaned.ok) throw new Error(`the JPEG ${src} ${cleaned.reason}`);
+      writeFileSync(target, cleaned.bytes);
+      continue;
+    }
     if (path.extname(src) !== ".svg") {
       copyFileSync(source, target);
       continue;
     }
-    const svg = readFileSync(source, "utf8");
+    const svg = cleanEmbedded(readFileSync(source, "utf8"));
     writeFileSync(target, substituteSentinels(svg, values, styled));
   }
 }

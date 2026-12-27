@@ -2,8 +2,8 @@
  * Items: the blocks and parts of a problem in reading order (spec: _Blocks_, _Part fields_). An item is a map with
  * one type key (`- text: …`, `- part: …`). Phase A has `text`, `heading`, `break`, `part` and `figure`, slice B4
  * adds `table` and `note` (`table.ts`, `note.ts`), slice B5 the figure row `figures` and the side-by-side block
- * `side`; code listings and word banks come with slice C1 and are rejected with `schema/not-in-this-slice` until then
- * (see `one-key.ts`).
+ * `side`, docs/specs/wordbank.md the word bank `wordbank` (`wordbank.ts`) and docs/specs/listings.md the code listing
+ * `code` (`listing.ts`).
  *
  * A part's `solution` is text or a list of items of its own kind: blocks without an `id` and without a number, since
  * a solution is printed only in the `solution` variant and nothing may reference into it.
@@ -16,99 +16,62 @@
  */
 import { z } from "zod";
 
-import { isFill, work, workFields } from "./fields.ts";
+import { fillKey, starterLines, work, workFields } from "./fields.ts";
+import {
+  figureKinds,
+  figureShape,
+  figureWidth,
+  type DEFAULT_WIDTH,
+} from "./figure.ts";
+import { listing, solutionListing } from "./listing.ts";
 import { note, solutionNote } from "./note.ts";
-import { oneKeyObject, type LaterKey } from "./one-key.ts";
-import { license, variant } from "./shared.ts";
+import { oneKeyObject } from "./one-key.ts";
+import { variant } from "./shared.ts";
 import { solutionTable, table } from "./table.ts";
 import type { RefinementParams } from "./validate.ts";
-import { id, inline, length, plain, text } from "./values.ts";
+import { id, inline, plain, text } from "./values.ts";
+import { wordbank } from "./wordbank.ts";
 
-const CODE_AND_WORD_BANK: LaterKey = {
-  slice: "C1",
-  what: "code listings and word banks",
-};
+/** The keys a figure of either kind takes, its width a share of the column or, `grouped`, of its own. */
+const figureOptions = (where: keyof typeof DEFAULT_WIDTH) => ({
+  alt: figureShape.alt,
+  caption: figureShape.caption,
+  width: figureWidth(where),
+});
 
-/**
- * A figure's `width` when the author gives none (spec: _Figure keys_): a figure alone is centred at 0.6 of the column,
- * one in a figure row or a side block fills its own column, whose share of the text width the block sets.
- */
-const DEFAULT_WIDTH = { alone: 0.6, grouped: 1 } as const;
+const FILE_OR_PLOT =
+  "src and alt for an image file, with source and license, or plot and alt for a coordinate system drawn from numbers";
 
-/** The `width` key, with the default of figures `alone` or `grouped` in a row or a side block. */
-const figureWidth = (where: keyof typeof DEFAULT_WIDTH) =>
-  z
-    .union([z.number().gt(0).lte(1), length])
-    .default(DEFAULT_WIDTH[where])
-    .describe(
-      where === "alone"
-        ? `The figure's width: a fraction of the column above 0 up to 1, or a length such as 60mm. Default ${DEFAULT_WIDTH.alone}.`
-        : `The figure's width: a fraction of its own column in the row or side block above 0 up to 1, or a length such as 60mm. Default ${DEFAULT_WIDTH.grouped}, the whole column.`,
-    );
-
-/** The figure keys (spec: _Figure keys_). `source` and `license` are required unless a script lies beside `src`. */
-export const figureShape = {
-  id: id.optional(),
-  src: z
-    .string()
-    .regex(/^(?!\/)[^\\:]+\.(?:svg|png|jpg)$/)
-    .describe(
-      "The image file, relative to the document folder with forward slashes: an .svg, .png or .jpg such as figures/pendulum.svg.",
-    ),
-  alt: plain.describe(
-    "What the figure shows, for screen readers and the PDF's text layer. It is printed into student sheets, so it must not state an answer.",
-  ),
-  caption: inline
-    .optional()
-    .describe("The caption below the figure (inline text)."),
-  width: figureWidth("alone"),
-  styled: z
-    .boolean()
-    .default(true)
-    .describe(
-      "Whether the figure takes the theme's colours and fonts (true, the default). false allows other colours; sentinel colours are still replaced.",
-    ),
-  source: plain
-    .optional()
-    .describe(
-      "Where the figure comes from (attribution). Required unless a script with the same name and .py lies beside src.",
-    ),
-  license: license
-    .optional()
-    .describe(
-      "The figure's licence: an SPDX id such as CC-BY-4.0, or proprietary. Required unless a script with the same name and .py lies beside src.",
-    ),
-};
-
-const FIGURE_DESCRIPTION =
-  "A numbered figure, centred: { id, src, alt, caption, width, styled, source, license }; src and alt are required.";
-
-export const figure = z.strictObject(figureShape).describe(FIGURE_DESCRIPTION);
+export const figure = oneKeyObject({
+  ...figureKinds,
+  options: { id: figureShape.id, ...figureOptions("alone") },
+  description: `A numbered figure, centred: ${FILE_OR_PLOT}; optionally id, caption and width, and styled for a file.`,
+});
 
 /** A figure inside a solution: no `id`, since it is neither numbered nor referenced. */
-const solutionFigure = z
-  .strictObject(figureShape)
-  .omit({ id: true })
-  .describe(
-    "A figure in a solution: { src, alt, caption, width, styled, source, license }, without an id.",
-  );
+const solutionFigure = oneKeyObject({
+  ...figureKinds,
+  options: figureOptions("alone"),
+  description: `A figure in a solution: ${FILE_OR_PLOT}; optionally caption and width, and styled for a file, without an id.`,
+});
 
 export type Figure = z.output<typeof figure>;
+export type SolutionFigure = z.output<typeof solutionFigure>;
 
 /** A figure in a figure row or a side block: the keys of a figure, its width a share of its own column. */
-const groupedFigure = figure
-  .extend({ width: figureWidth("grouped") })
-  .describe(
-    "A numbered figure in its own column: { id, src, alt, caption, width, styled, source, license }; src and alt are required.",
-  )
-  .meta({ id: "grouped_figure" });
+const groupedFigure = oneKeyObject({
+  ...figureKinds,
+  options: { id: figureShape.id, ...figureOptions("grouped") },
+  description: `A numbered figure in its own column: ${FILE_OR_PLOT}; optionally id, caption and width, and styled for a file.`,
+  id: "grouped_figure",
+});
 
 /** A figure in a figure row of a solution: without an id, its width a share of its own column. */
-const groupedSolutionFigure = solutionFigure
-  .extend({ width: figureWidth("grouped") })
-  .describe(
-    "A figure of a row in a solution: { src, alt, caption, width, styled, source, license }, without an id.",
-  );
+const groupedSolutionFigure = oneKeyObject({
+  ...figureKinds,
+  options: figureOptions("grouped"),
+  description: `A figure of a row in a solution: ${FILE_OR_PLOT}; optionally caption and width, and styled for a file, without an id.`,
+});
 
 /** A figure row's rule: two or three figures side by side (spec: _Blocks_). */
 const ROW_SIZE = "a figure row holds two or three figures";
@@ -119,7 +82,7 @@ export const figureRow = z
   .min(2, ROW_SIZE)
   .max(3, ROW_SIZE)
   .describe(
-    "Two or three figures side by side, bottom-aligned, each with its caption below it: a list of figures (src, alt, …).",
+    "Two or three figures side by side, bottom-aligned, each with its caption below it: a list of figures (src or plot, alt, …).",
   );
 
 /** A row of figures in a solution: without ids, like every block there. */
@@ -128,7 +91,7 @@ const solutionFigureRow = z
   .min(2, ROW_SIZE)
   .max(3, ROW_SIZE)
   .describe(
-    "Two or three figures side by side in a solution, without ids: a list of figures (src, alt, …).",
+    "Two or three figures side by side in a solution, without ids: a list of figures (src or plot, alt, …).",
   );
 
 const textItem = text.describe(
@@ -148,13 +111,12 @@ export const solutionItem = oneKeyObject({
     figures: solutionFigureRow,
     table: solutionTable,
     note: solutionNote,
+    code: solutionListing,
   },
   options: {},
-  later: {
-    code: CODE_AND_WORD_BANK,
-  },
+  later: {},
   description:
-    "A block of a worked solution: text, heading, figure, figures, table or note. Blocks in a solution take no id and no number.",
+    "A block of a worked solution: text, heading, figure, figures, table, note or code. Blocks in a solution take no id and no number.",
   twoOfThem: 'Two blocks are two entries of the list, each starting with "- ".',
   id: "solution_item",
 });
@@ -192,6 +154,13 @@ const partShape = {
   prompt: text.describe(
     "The task text; it may hold gaps ({{answer}}). Write it as a block scalar (prompt: |).",
   ),
+  marks: z
+    .int()
+    .positive()
+    .optional()
+    .describe(
+      "Marks available for this part. The number appears beside the prompt in write, compact and solution.",
+    ),
   work: work.optional(),
   solution: z
     .union([
@@ -200,7 +169,7 @@ const partShape = {
     ])
     .optional()
     .describe(
-      "The worked solution, shown only in the solution variant: text (solution: |) or a list of text, heading, figure, figures, table and note blocks. Required unless the part has a gap.",
+      "The worked solution, shown only in the solution variant: text (solution: |) or a list of text, heading, figure, figures, table, note and code blocks. Required unless the part has a gap or a choices, truefalse or matching field.",
     ),
   result: inline
     .optional()
@@ -224,43 +193,99 @@ const partShape = {
     ),
 };
 
-/** `fill` takes the rest of the page, so a field after it would have no room (spec: _Work fields_). */
-function fillLast(
+/**
+ * The rules of a part's fields (spec: _Work fields_): `fill` takes the rest of the page, so a field after it would have
+ * no room, and beside a figure (`beside`) it has no meaning, as a side block is one unbreakable unit; a starter has at most as many lines as its field has rows;
+ * and exactly one option of `choices` is correct, with `multiple` at least one.
+ */
+function fieldRules(
   value: { readonly work?: z.output<typeof work> | undefined },
   context: z.core.$RefinementCtx,
+  beside = false,
 ): void {
   const fields = workFields(value.work);
-  fields.slice(0, -1).forEach((field, index) => {
-    if (!isFill(field)) return;
+  const at = (index: number) => [
+    "work",
+    ...(Array.isArray(value.work) ? [index] : []),
+  ];
+  fields.forEach((field, index) => {
+    const key = fillKey(field);
+    if (key === undefined || (!beside && index === fields.length - 1)) return;
     context.addIssue({
       code: "custom",
-      path: ["work", index, "lines" in field ? "lines" : "box"],
-      message: "only the last field of a part may be fill",
+      path: [...at(index), key],
+      message: beside
+        ? "a field in a side block cannot be fill"
+        : "only the last field of a part may be fill",
       params: {
         code: "misplaced-fill",
-        hint: "fill extends a field to the bottom margin, so no field can follow it: give this field a size (lines: 4, box: 40mm), or move it to the end.",
+        hint: beside
+          ? "A side block is printed on one page as a whole: give this field a size (lines: 4, box: 40mm), or move the part after the block."
+          : "fill extends a field to the bottom margin, so no field can follow it: give this field a size (lines: 4, box: 40mm), or move it to the end.",
+      } satisfies RefinementParams,
+    });
+  });
+  fields.forEach((field, index) => {
+    if (!("choices" in field)) return;
+    const correct = field.choices.filter((entry) => entry.correct).length;
+    if (correct === 1 || (field.multiple === true && correct > 0)) return;
+    context.addIssue({
+      code: "custom",
+      path: [...at(index), "choices"],
+      message:
+        correct === 0
+          ? "no option is correct"
+          : `${correct} options are correct, but only one may be`,
+      params: {
+        code: "wrong-type",
+        hint: "Mark the correct option with correct: true. For more than one, add multiple: true beside choices and say so in the prompt.",
+      } satisfies RefinementParams,
+    });
+  });
+  fields.forEach((field, index) => {
+    if (!("code" in field) || field.starter === undefined) return;
+    const lines = starterLines(field.starter).length;
+    if (lines <= field.code) return;
+    context.addIssue({
+      code: "custom",
+      path: [...at(index), "starter"],
+      message: `the starter has ${lines} lines, but the field has ${field.code} ${field.code === 1 ? "row" : "rows"}`,
+      params: {
+        code: "starter-too-long",
+        hint: "Each line of the starter takes one row: give code at least as many rows, with some left to write on, or shorten the starter.",
       } satisfies RefinementParams,
     });
   });
 }
 
 export const part = z
-  .strictObject(partShape)
-  .superRefine(fillLast, { when: (payload) => payload.issues.length === 0 })
+  .strictObject({
+    ...partShape,
+    span: z
+      .literal("full")
+      .optional()
+      .describe("Give this part the full width in a problem with two columns."),
+  })
+  .superRefine(fieldRules, { when: (payload) => payload.issues.length === 0 })
   .describe(
     "A part (a, b, c) of the problem: id and prompt, optionally work, solution and result.",
   );
 
-/** A part inside a side block: no `page_break`, since the block is printed on one page. */
+/** A part inside a side block: no `page_break` and no `fill`, since the block is printed on one page. */
 const sidePart = z
   .strictObject(
     Object.fromEntries(
       Object.entries(partShape).filter(([key]) => key !== "page_break"),
     ) as Omit<typeof partShape, "page_break">,
   )
-  .superRefine(fillLast, { when: (payload) => payload.issues.length === 0 })
+  .superRefine(
+    (value, context) => {
+      fieldRules(value, context, true);
+    },
+    { when: (payload) => payload.issues.length === 0 },
+  )
   .describe(
-    "A part (a, b, c) beside the figure of a side block: id and prompt, optionally work, solution and result. A side block is printed on one page, so its parts take no page_break.",
+    "A part (a, b, c) beside the figure of a side block: id and prompt, optionally work, solution and result. A side block is printed on one page, so its parts take no page_break and no field of size fill.",
   );
 
 export type Part = z.output<typeof part>;
@@ -290,7 +315,7 @@ export const DEFAULT_RATIO = 0.35;
 export const side = z
   .strictObject({
     figure: groupedFigure.describe(
-      "The figure, in its own column: a figure (src, alt, caption, …), numbered with the other figures.",
+      "The figure, in its own column: a figure (src or plot, alt, caption, …), numbered with the other figures.",
     ),
     items: z
       .array(sideItem)
@@ -336,14 +361,13 @@ export const item = oneKeyObject({
     side: side,
     table: table,
     note: note,
+    wordbank: wordbank,
+    code: listing,
   },
   options: {},
-  later: {
-    code: CODE_AND_WORD_BANK,
-    wordbank: CODE_AND_WORD_BANK,
-  },
+  later: {},
   description:
-    "A block or part in reading order: text, heading, break, part, figure, figures, side, table or note, each as a map with that one key.",
+    "A block or part in reading order: text, heading, break, part, figure, figures, side, table, note, wordbank or code, each as a map with that one key.",
   twoOfThem: 'Two items are two entries of the list, each starting with "- ".',
   id: "item",
 });
@@ -355,5 +379,5 @@ export const items = z
   .array(item)
   .min(1)
   .describe(
-    "Blocks and parts in reading order: text, heading, break, part, figure, figures, side, table, note. Context between two parts is a text item between them.",
+    "Blocks and parts in reading order: text, heading, break, part, figure, figures, side, table, note, wordbank, code. Context between two parts is a text item between them.",
   );

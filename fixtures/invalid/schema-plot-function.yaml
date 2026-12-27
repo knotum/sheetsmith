@@ -1,0 +1,14 @@
+# expect: schema/plot-expression 13:29
+schema: 1
+kind: worksheet
+title: Reading curves
+subject: maths
+level: { from: 10 }
+topic: Functions
+items:
+  - figure:
+      plot:
+        x: { from: -1, to: 1, step: 0.25 }
+        y: { from: -2, to: 2, step: 1 }
+        lines: [{ function: 'sin(x) + unknown' }]
+      alt: A wave on a grid.

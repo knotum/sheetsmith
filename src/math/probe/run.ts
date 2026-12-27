@@ -94,10 +94,11 @@ const SHAPES: readonly {
     String.raw`\operatorname*{arg\,max}_x`,
     String.raw`\mathscr{A B}`,
     String.raw`\mathscr F`,
-    String.raw`\begin{array}{ r r }x&y\end{array}`,
+    String.raw`\begin{array}{ r r }x&y\\\end{array}`,
   ].map((tex) => ({ tex, prints: true })),
   ...[
     String.raw`a\hspace{2ex}b`,
+    String.raw`a\hspace{2.mm}b`,
     String.raw`a\hspace*{1em}b`,
     String.raw`\mathscr{\alpha}`,
     String.raw`\mathscr{A_1}`,

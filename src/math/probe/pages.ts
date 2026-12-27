@@ -41,7 +41,7 @@ export class Printer {
   /** How often Typst ran. */
   runs = 0;
   readonly #dir: string;
-  readonly #fonts: string;
+  readonly #fontDirs: readonly string[];
 
   /** Stages the package and the default theme below `root`, a directory for this printer alone. */
   constructor(root: string) {
@@ -51,7 +51,7 @@ export class Printer {
       line: 1,
       column: 1,
     });
-    if (!theme.ok || theme.value.fontDir === undefined) {
+    if (!theme.ok || theme.value.fontDirs.length === 0) {
       throw new Error("the default theme does not load or has no fonts");
     }
     stageShared(root, theme.value);
@@ -62,7 +62,7 @@ export class Printer {
       "sheetsmith",
       toolVersion,
     );
-    this.#fonts = theme.value.fontDir;
+    this.#fontDirs = theme.value.fontDirs;
     writeFileSync(
       path.join(this.#dir, "theme.json"),
       JSON.stringify(theme.value.tokens),
@@ -180,8 +180,7 @@ export class Printer {
         toolPaths.vendor,
         "--ignore-system-fonts",
         "--ignore-embedded-fonts",
-        "--font-path",
-        this.#fonts,
+        ...this.#fontDirs.flatMap((fonts) => ["--font-path", fonts]),
         "--creation-timestamp",
         "0",
         "--pdf-standard",

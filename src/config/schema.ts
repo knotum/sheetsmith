@@ -22,8 +22,8 @@ import {
 /** A version such as `0.1.0` or `1.0.0-rc.1`. */
 const version = z.string().regex(/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/);
 
-/** A file name suffix: letters, digits, `.`, `_` and `-`; may be empty. */
-const suffix = z.string().regex(/^[A-Za-z0-9._-]*$/);
+/** A file name suffix may be empty or contain ASCII letters, digits, `.`, `_` and `-`. */
+export const suffix = z.string().regex(/^[A-Za-z0-9._-]*$/);
 
 const suffixDescription =
   "File name suffix of this variant (`<slug><suffix>.pdf`): letters, digits, `.`, `_` and `-`, or ''.";
@@ -31,7 +31,7 @@ const suffixDescription =
 export const configSchema = z
   .strictObject({
     tool: version.describe(
-      "The exact Sheetsmith version this content repository is written for, such as 0.1.0. Any other version refuses to run it.",
+      "The exact Sheetsmith version this content requires. For a new folder, use the version in the tool's package.json.",
     ),
     theme: z
       .string()
@@ -64,7 +64,7 @@ export const configSchema = z
       .array(headerField)
       .optional()
       .describe(
-        "The fill-in line on page 1: a list of name, date, class. Without it the theme token header.fields applies.",
+        "The fill-in line on page 1 of write and compact: a list of name, date, class, printed in this order; [] hides the line. Without the key the theme token header.fields applies.",
       ),
     subjects: z
       .record(
@@ -92,14 +92,15 @@ export const configSchema = z
         // `<slug><suffix>.pdf`: two variants with one suffix would write one file, and publishing `write` could
         // copy the solution.
         variants.forEach((later, index) => {
+          const lower = suffixes[later].toLowerCase();
           const earlier = variants
             .slice(0, index)
-            .find((other) => suffixes[other] === suffixes[later]);
+            .find((other) => suffixes[other].toLowerCase() === lower);
           if (earlier === undefined) return;
           context.addIssue({
             code: "custom",
             path: [later],
-            message: `"${later}" and "${earlier}" have the same suffix "${suffixes[later]}", so both would be written to the same file`,
+            message: `"${later}" ("${suffixes[later]}") and "${earlier}" ("${suffixes[earlier]}") would write to the same file on case-insensitive file systems`,
             params: { code: "duplicate-suffix", sameAs: earlier },
           });
         });
@@ -111,7 +112,7 @@ export const configSchema = z
         key: "-key",
       })
       .describe(
-        "File name suffix per variant: write, compact, solution, key, each different. Omitted variants keep '', -compact, -solution and -key.",
+        "Choose file name suffixes that differ even when case is ignored. The defaults for write, compact, solution and key are '', -compact, -solution and -key.",
       ),
   })
   .describe(

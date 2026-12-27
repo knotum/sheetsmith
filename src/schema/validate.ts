@@ -12,7 +12,7 @@ import { z } from "zod";
 import { byLocation, type Diagnostic, type SourceLocation } from "../errors.ts";
 import { loadYamlFile, type YamlFile, type YamlResult } from "../yaml/load.ts";
 import { sourceOffset } from "../yaml/scalar.ts";
-import { laterKeys, listOf } from "./one-key.ts";
+import { laterKeys, listOf, refusedKeys } from "./one-key.ts";
 
 export type Validated<T> =
   | { readonly ok: true; readonly value: T }
@@ -72,13 +72,34 @@ export function locatePath(
 /**
  * Places a path of the YAML file `file` (the config, or a document) for an error found after the file was checked, such
  * as a build's: the file is loaded once, on the first error; should it no longer load, the error is placed at its start.
+ * Such a path comes from the IR, whose `work` is always a list: a single field written as a map is found without index.
+ * The `body` of a listing is a list of lines there: line n is found in the author's string (`locateLine`).
  */
 export function placeIn(file: string): (at: Path) => SourceLocation {
   let yaml: YamlResult | undefined;
   return (at) => {
     yaml ??= loadYamlFile(file);
-    return yaml.ok ? locatePath(yaml.yaml, at) : { file, line: 1, column: 1 };
+    if (!yaml.ok) return { file, line: 1, column: 1 };
+    const field = at.indexOf("work") + 1;
+    const single = field > 0 && isMap(nodeAt(yaml.yaml, at.slice(0, field)));
+    const path = single ? at.toSpliced(field, 1) : at;
+    const line = path.at(-1);
+    return path.at(-2) === "body" && typeof line === "number"
+      ? locateLine(yaml.yaml, path.slice(0, -1), line)
+      : locatePath(yaml.yaml, path);
   };
+}
+
+/** The place of the first character after the indentation of line `line` (from 0) in the string value at `path`. */
+function locateLine(yaml: YamlFile, path: Path, line: number): SourceLocation {
+  const value = scalarAt(yaml, path)?.value;
+  const lines = typeof value === "string" ? value.split("\n") : [];
+  const before = lines.slice(0, line).join("\n").length + (line > 0 ? 1 : 0);
+  return locateInValue(
+    yaml,
+    path,
+    before + Math.max(0, (lines[line] ?? "").search(/\S/)),
+  );
 }
 
 /**
@@ -145,14 +166,20 @@ function describeIssue(
         ),
       );
     }
-    return issue.keys.map((key) =>
-      at(
+    // A key that is refused for a reason, such as `auto` of a word bank, says so.
+    const reasons = new Map(
+      Object.entries((target && refusedKeys.get(target)) ?? {}),
+    );
+    return issue.keys.map((key) => {
+      const meant = likelyKey(key, target, map);
+      return at(
         keyNode(map, key),
         "unknown-key",
         `unknown key "${key}"${within(path)}`,
-        `Remove it or correct its spelling; the keys allowed here are: ${allowed.join(", ")}.`,
-      ),
-    );
+        reasons.get(key) ??
+          `${meant === undefined ? "" : `Did you mean "${meant}"? `}Remove it or correct its spelling; the keys allowed here are: ${allowed.join(", ")}.`,
+      );
+    });
   }
 
   const parentPath = path.slice(0, -1);
@@ -334,7 +361,11 @@ function found(node: Node | undefined): string {
   if (isMap(node)) return "a map";
   if (isSeq(node)) return "a list";
   if (isScalar(node)) {
-    return node.value === null ? "empty" : JSON.stringify(node.value);
+    if (node.value === null) return "empty";
+    // JSON has no form for .inf and .nan.
+    return typeof node.value === "number"
+      ? String(node.value)
+      : JSON.stringify(node.value);
   }
   return "empty";
 }
@@ -436,6 +467,63 @@ function objectAt(schema: z.ZodType, path: Path): z.ZodObject | undefined {
 /** The keys a map may hold at this place. */
 function allowedKeys(schema: z.ZodType | undefined): readonly string[] {
   return schema instanceof z.ZodObject ? Object.keys(schema.shape) : [];
+}
+
+/** Shorter keys, such as `x` and `alt`, are too close to each other to guess from. */
+const MIN_GUESS = 4;
+
+/**
+ * The one allowed key that the unknown `key` of `map` most likely misspells: one edit away, not in the map yet, and
+ * not ruled out by the type key beside it (`oneOf` and `dependentRequired` in the schema's metadata, `one-key.ts`).
+ * Nothing when no key or several fit.
+ */
+function likelyKey(
+  key: string,
+  schema: z.ZodObject | undefined,
+  map: Node | undefined,
+): string | undefined {
+  if (key.length < MIN_GUESS || !isMap(map)) return undefined;
+  const { oneOf = [], dependentRequired = {} } = (schema?.meta() ?? {}) as {
+    readonly oneOf?: readonly { readonly required: readonly string[] }[];
+    readonly dependentRequired?: Readonly<Record<string, readonly string[]>>;
+  };
+  const types = oneOf.flatMap(({ required }) => required);
+  const fits = (candidate: string): boolean => {
+    const type = types.includes(candidate)
+      ? candidate
+      : dependentRequired[candidate]?.find((needed) => types.includes(needed));
+    return (
+      type === undefined ||
+      !types.some((other) => other !== type && map.has(other))
+    );
+  };
+  const close = allowedKeys(schema).filter(
+    (candidate) => candidate.length >= MIN_GUESS && isOneEdit(key, candidate),
+  );
+  const [meant] = close;
+  return close.length === 1 &&
+    meant !== undefined &&
+    !map.has(meant) &&
+    fits(meant)
+    ? meant
+    : undefined;
+}
+
+/** Whether one inserted, missing or wrong character, or two swapped neighbours, tell two different words apart. */
+function isOneEdit(a: string, b: string): boolean {
+  if (Math.abs(a.length - b.length) > 1) return false;
+  let start = 0;
+  while (start < a.length && a[start] === b[start]) start++;
+  const restA = a.slice(start);
+  const restB = b.slice(start);
+  return (
+    restA.slice(1) === restB.slice(1) ||
+    restA.slice(1) === restB ||
+    restA === restB.slice(1) ||
+    (a[start] === b[start + 1] &&
+      a[start + 1] === b[start] &&
+      restA.slice(2) === restB.slice(2))
+  );
 }
 
 /** The description of the field at `path`, or of its nearest described ancestor (a list's, for its items). */

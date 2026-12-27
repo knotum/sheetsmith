@@ -1,0 +1,11 @@
+# expect: schema/unknown-key 11:7
+schema: 1
+kind: worksheet
+title: A pendulum
+subject: physics
+level: { from: 9 }
+topic: Oscillations
+items:
+  - wordbank:
+      words: [period, amplitude]
+      auto: true

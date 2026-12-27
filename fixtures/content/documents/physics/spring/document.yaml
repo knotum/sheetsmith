@@ -10,7 +10,7 @@ authors: [Sheetsmith fixtures]
 header_fields: [name, date, class]
 lead: |
   A spring gets longer when a weight hangs on it. This sheet looks at **how far** it
-  stretches and *why* the steps stay the same.
+  stretches and *how* the steps compare.
 
   You need:
   - a spring and a ruler,
@@ -29,33 +29,37 @@ problems:
         value: 2 cm
     items:
       - text: |
-          Hang the weights on the spring one after the other and read the length each time.
+          Hang one weight on the spring and read its length.
       - part:
           id: two-weights
           prompt: |
             Predict the length of the spring with two weights.
           work: { lines: 2 }
           solution: |
-            About 14 cm.
+            Each weight adds 2 cm, so the length is about 10 cm + 2 · 2 cm = 14 cm.
+          result: about 14 cm
           page_break: [solution]
       - break: [compact]
       - heading: Reading the lengths
       - part:
           id: steps
           prompt: |
-            1. Write the three lengths in a list.
+            1. Measure and list the lengths with one, two and then three weights.
             2. Compare the steps between them.
           work: { lines: 3 }
           solution: |
-            The steps are equal: each weight adds 2 cm.
+            The lengths are about 12 cm, 14 cm and 16 cm. The steps are equal: each weight adds 2 cm.
+          result: about 12 cm, 14 cm and 16 cm; equal steps of 2 cm
   - id: record
     title: Writing it down
     items:
       - part:
           id: columns
           prompt: |
-            Save the lengths as `spring-data.csv` and name its columns. An example
-            is on [the example page](https://example.org/spring).
+            Save the readings from the [spring experiment](https://example.org/spring)
+            as `spring-data.csv`. Give each column a heading.
           work: { lines: 3 }
           solution: |
-            Two columns: the number of weights and the length.
+            Two columns: the number of weights and the length in cm.
+            Rows: `1,12` then `2,14` then `3,16`.
+          result: number of weights; length in cm

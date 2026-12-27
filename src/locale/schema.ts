@@ -60,6 +60,9 @@ export const localeSchema = z
       .describe(
         'The form of a part\'s label: {label} once, for its letters, and no other braces; "{label})" prints "a)".',
       ),
+    marks: z
+      .strictObject({ one: phrase, other: phrase })
+      .describe("The unit beside a prompt for one mark and for several marks."),
     problem: phrase.describe(
       '"Problem", before a problem\'s number in its header and in a reference to it.',
     ),
@@ -77,6 +80,21 @@ export const localeSchema = z
         >,
       )
       .describe("The label of each kind of note, printed in the note's box."),
+    choice: z
+      .strictObject({
+        statement: phrase,
+        true: phrase,
+        false: phrase,
+        empty: phrase,
+        crossed: phrase,
+      })
+      .describe(
+        "Fields to tick: the head of true/false statements, whose words the key lists, and the alt text of an empty and of a crossed box.",
+      ),
+    wordbank: phrase.describe('"Word bank", above the words to choose from.'),
+    gap: phrase.describe(
+      'The word for a gap to fill in, never printed: "[blank]" in the alt text of a student variant.',
+    ),
     given: phrase.describe('"Given", before the given values.'),
     page: phrase.describe('"Page", in the footer.'),
     decimal: z

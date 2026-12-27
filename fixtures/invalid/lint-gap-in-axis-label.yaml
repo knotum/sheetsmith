@@ -1,0 +1,15 @@
+# expect: lint/gap-in-axis-label 13:39
+schema: 1
+kind: worksheet
+title: A falling ball
+subject: physics
+level: { from: 9 }
+topic: Motion
+items:
+  - part:
+      id: fall
+      prompt: |
+        Work on the falling ball.
+      work: { graph: 60mm, x: '$t$ in {{s}}' }
+      solution: |
+        It gets faster.

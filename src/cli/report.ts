@@ -6,9 +6,10 @@
 import path from "node:path";
 
 import type { Diagnostic } from "../errors.ts";
+import { UsageError } from "./usage.ts";
 
 export type ReportFormat = "text" | "json";
-export const REPORT_FORMATS: readonly ReportFormat[] = ["text", "json"];
+const REPORT_FORMATS: readonly ReportFormat[] = ["text", "json"];
 
 /** The path of `file` as the user sees it from `cwd`. */
 export const displayPath = (cwd: string, file: string): string =>
@@ -24,8 +25,16 @@ export function formatDiagnostic(diagnostic: Diagnostic, cwd: string): string {
   return `${where}${code} ${message}\n  hint: ${hint}\n`;
 }
 
+/** A diagnostic that fails nothing. A finding the theme accepts (`lint.allow`) is one line, as it needs no hint. */
+export function formatNote(note: Diagnostic, cwd: string): string {
+  const text = `note: ${formatDiagnostic(note, cwd)}`;
+  return note.code === "theme/print-safety"
+    ? `${(text.split("\n", 1)[0] ?? "").trimEnd()}\n`
+    : text;
+}
+
 /** A diagnostic as a JSON object; the location fields are `null` when it has none. */
-export function diagnosticJson(diagnostic: Diagnostic, cwd: string) {
+function diagnosticJson(diagnostic: Diagnostic, cwd: string) {
   const { location, code, message, hint } = diagnostic;
   return {
     file: location === undefined ? null : displayPath(cwd, location.file),
@@ -35,6 +44,30 @@ export function diagnosticJson(diagnostic: Diagnostic, cwd: string) {
     message,
     hint,
   };
+}
+
+/** Prints `report` as the command's JSON, with the errors and notes every command lists last. */
+export function printJson(
+  report: Readonly<Record<string, unknown>>,
+  diagnostics: readonly Diagnostic[],
+  notes: readonly Diagnostic[],
+  cwd: string,
+): void {
+  const json = {
+    ...report,
+    errors: diagnostics.map((diagnostic) => diagnosticJson(diagnostic, cwd)),
+    notes: notes.map((note) => diagnosticJson(note, cwd)),
+  };
+  process.stdout.write(`${JSON.stringify(json, null, 2)}\n`);
+}
+
+/** The value of `--format`. @throws {UsageError} for any other text */
+export function parseFormat(value: string): ReportFormat {
+  const format = REPORT_FORMATS.find((name) => name === value);
+  if (format === undefined) {
+    throw new UsageError(`--format must be text or json, not "${value}"`);
+  }
+  return format;
 }
 
 /** "1 error", "2 documents". */

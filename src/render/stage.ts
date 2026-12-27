@@ -15,7 +15,7 @@
  *   figure, since a package cannot read the files of the document it renders.
  *
  * Every file is rewritten on each build, so nothing from an earlier build or tool version is rendered; a document
- * that is not rendered loses its staged files and its PDFs and PNGs (`removeRendered`).
+ * that is not rendered loses its staged files, its PDFs and PNGs and its page report (`removeRendered`).
  */
 import {
   cpSync,
@@ -37,7 +37,9 @@ import type { Theme } from "../theme/load.ts";
 import { expandTemplate, type TemplateSegment } from "../theme/template.ts";
 import { toolVersion } from "../version.ts";
 import { FIGURES_DIR } from "./figures.ts";
+import { OUTPUT_NAMES, updateOutputFiles } from "./outputs.ts";
 import { importSpec, MITEX } from "./packages.ts";
+import { removeOverflow, removePageReport } from "./pages.ts";
 
 /** The name of the Typst package and its namespace in `--package-path`. */
 const PACKAGE = { namespace: "local", name: "sheetsmith" } as const;
@@ -106,23 +108,28 @@ const isStudent = (variant: Variant): boolean =>
 const RENDERED = /\.(?:pdf|png)$/;
 
 /**
- * Removes the staged files and the rendered PDFs and PNGs of the document `slug`, so a document that fails its
- * check or is refused leaves no output of an earlier build that no longer matches its source. The full IR is the
+ * Removes the staged files, the rendered PDFs and PNGs, the page report and the overflow pages of the document `slug`,
+ * so a document that fails its check or is refused leaves no output of an earlier build that no longer matches its source. The full IR is the
  * check's and is left to it (`removeIr`).
  */
 export function removeRendered(root: string, slug: string): void {
   const dir = buildDir(root, slug);
   if (!existsSync(dir)) return;
-  for (const file of readdirSync(dir, { withFileTypes: true })) {
-    if (
-      file.isFile() &&
-      ([STUDENT_IR, FOOTER, ENTRY].includes(file.name) ||
-        RENDERED.test(file.name))
-    ) {
-      rmSync(path.join(dir, file.name));
+  updateOutputFiles(slug, () => {
+    const files = readdirSync(dir, { withFileTypes: true })
+      .filter((entry) => entry.isFile())
+      .map((entry) => entry.name);
+    // Keep the IR and suffix record for the next run if a PDF is still locked.
+    for (const name of files) {
+      if (RENDERED.test(name)) rmSync(path.join(dir, name));
     }
-  }
-  rmSync(path.join(dir, FIGURES_DIR), { recursive: true, force: true });
+    rmSync(path.join(dir, FIGURES_DIR), { recursive: true, force: true });
+    removePageReport(root, slug);
+    removeOverflow(root, slug);
+    for (const name of [FOOTER, ENTRY, OUTPUT_NAMES, STUDENT_IR]) {
+      if (files.includes(name)) rmSync(path.join(dir, name));
+    }
+  });
 }
 
 /** Stages the document `ir` (whose full IR is already written) with the theme `theme`. */
@@ -180,6 +187,7 @@ function footers(
         topic: meta.topic,
         subject: label("subject"),
         license: meta.license ?? "",
+        source: meta.source ?? "",
         authors: (meta.authors ?? []).join(", "),
         variant: isStudent(variant) ? "" : label(`variant.${variant}`),
       },
@@ -209,6 +217,7 @@ function renderTypst(): string {
     "",
     "#let mode = sys.inputs.mode",
     '#let theme = json("/build/theme.json")',
+    '#let theme = if theme.header.logo == none { theme } else { theme + (logo: read("/build/theme-assets/" + theme.header.logo, encoding: none)) }',
     "// The footer's token templates, expanded by the CLI for this variant: text and page counters.",
     '#let theme = theme + (footer: theme.footer + json("footer.json").at(mode))',
     "// A figure by its path from the content root, staged below this folder with the theme's values in its SVG.",
@@ -222,6 +231,7 @@ function renderTypst(): string {
     "  sys.inputs.revision,",
     "  sys.inputs.date,",
     "  figure-bytes: figure-bytes,",
+    '  bottom: if "bottom" in sys.inputs { float(sys.inputs.bottom) },',
     ")",
     "",
   ].join("\n");

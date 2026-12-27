@@ -1,4 +1,4 @@
 # expect: config/wrong-type 4:8
-tool: 0.0.0
+tool: '0.0.0' # x-release-please-version
 subjects: { physics: { en: Physics } }
 paper: a5

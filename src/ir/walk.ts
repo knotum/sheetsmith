@@ -25,25 +25,50 @@ import type {
 import { problemPath } from "./paths.ts";
 import type {
   Ir,
+  IrCell,
   IrItem,
   IrSideItem,
   IrSolutionItem,
   IrTable,
   IrWorkField,
+  IrWorkTable,
 } from "./schema.ts";
 
-/** A figure as every form and place holds it: an item, one of a row or a side block, or a solution's. */
-export type IrFigureFields = Omit<
+/**
+ * What the checks, the staging and a copy read of an image file, wherever it is shown: an item, one of a row or a side
+ * block, a solution's or the canvas of a part's work.
+ */
+export type IrFigureFields = Pick<
   Extract<IrSolutionItem, { type: "figure" }>,
-  "type"
+  "src" | "styled" | "source" | "license"
 >;
 
-/** One thing the renderer draws, with the path of the field that holds it in the document file. */
+/** A plot in the same places. */
+type IrPlotFields = Pick<
+  Extract<IrSolutionItem, { type: "plot" }>,
+  "x" | "y" | "lines" | "points"
+>;
+
+/** A figure of either kind with its caption. */
+type Captioned = (IrFigureFields | IrPlotFields) & {
+  readonly caption?: InlineRoot | undefined;
+};
+
+/** How many `strong` and `emph` nodes stand around a node. */
+export interface Emphasis {
+  readonly strong: number;
+  readonly emph: number;
+}
+
+export const NO_EMPHASIS: Emphasis = { strong: 0, emph: 0 };
+
+/** One thing the renderer draws, with the path of the field that holds it in the document file. A `figure` has a file. */
 export type IrVisit =
   | {
       readonly kind: "node";
       readonly node: InlineNode | BlockNode;
       readonly path: Path;
+      readonly emphasis: Emphasis;
     }
   | {
       readonly kind: "figure";
@@ -74,7 +99,7 @@ export function* walkIr(ir: Ir): Generator<IrVisit> {
 
 function* inText(root: TextRoot, path: Path): Generator<IrVisit> {
   for (const block of root.children) {
-    yield { kind: "node", node: block, path };
+    yield { kind: "node", node: block, path, emphasis: NO_EMPHASIS };
     if (block.type === "paragraph") yield* inInlines(block.children, path);
     else if (block.type === "list") {
       for (const entry of block.items) yield* inInlines(entry, path);
@@ -89,10 +114,16 @@ function* inInline(root: InlineRoot, path: Path): Generator<IrVisit> {
 function* inInlines(
   nodes: readonly InlineNode[],
   path: Path,
+  emphasis = NO_EMPHASIS,
 ): Generator<IrVisit> {
   for (const node of nodes) {
-    yield { kind: "node", node, path };
-    if ("children" in node) yield* inInlines(node.children, path);
+    yield { kind: "node", node, path, emphasis };
+    if (!("children" in node)) continue;
+    const inside =
+      node.type === "link"
+        ? emphasis
+        : { ...emphasis, [node.type]: emphasis[node.type] + 1 };
+    yield* inInlines(node.children, path, inside);
   }
 }
 
@@ -115,13 +146,14 @@ function* inItem(
       yield* inInline(item.content, [...path, "heading"]);
       return;
     case "figure":
+    case "plot":
       yield* inFigure(item, [...path, "figure"]);
       return;
     case "figures": {
       const at = [...path, "figures"];
       // The images stand in the row's first grid row, the captions in its second.
       for (const [index, figure] of item.figures.entries()) {
-        yield { kind: "figure", figure, path: [...at, index] };
+        yield* inPicture(figure, [...at, index]);
       }
       for (const [index, figure] of item.figures.entries()) {
         yield* inCaption(figure, [...at, index]);
@@ -151,6 +183,16 @@ function* inItem(
       yield* inText(item.text, [...at, "text"]);
       return;
     }
+    case "wordbank":
+      // The entries stand in another order than in the file, so none is named by its index.
+      for (const word of item.words) {
+        yield* inInline(word, [...path, "wordbank", "words"]);
+      }
+      return;
+    case "code":
+      // The code itself is plain lines, no nodes.
+      yield* inCaption(item, [...path, "code"]);
+      return;
     case "break":
       return;
     case "part": {
@@ -160,16 +202,33 @@ function* inItem(
         // A single field is written as a map, not a list: its path falls back to `work`.
         const fieldAt = [...at, "work", index];
         if (field.label !== undefined) yield* inInline(field.label, fieldAt);
+        if (field.type === "graph") {
+          if (field.y !== undefined) yield* inInline(field.y, fieldAt);
+          if (field.x !== undefined) yield* inInline(field.x, fieldAt);
+        }
+        if (field.type === "canvas") {
+          yield* inPicture(field.canvas, [...fieldAt, "canvas"]);
+        }
+        if (field.type === "table") {
+          yield* inTable(field, [...fieldAt, "table"]);
+        }
+        const entries =
+          field.type === "choices"
+            ? field.choices
+            : field.type === "truefalse"
+              ? field.truefalse
+              : field.type === "matching"
+                ? [...field.prompts, ...field.candidates]
+                : [];
+        for (const { text } of entries) yield* inInline(text, fieldAt);
         yield { kind: "field", field, path: fieldAt };
       }
-      // A text solution and a list of solution blocks are one list in the IR; the field is the solution. Any other
-      // block can only stand in a list, so it is named by its entry.
+      // A text solution and a list of solution blocks are one list in the IR. A text is named by its entry: the path of
+      // one written as the solution itself falls back to `solution`.
       for (const [index, block] of (item.solution ?? []).entries()) {
-        if (block.type === "text") {
-          yield* inText(block.content, [...at, "solution"]);
-        } else if (block.type === "heading") {
-          yield* inInline(block.content, [...at, "solution"]);
-        } else yield* inItem(block, [...at, "solution", index]);
+        const entryAt = [...at, "solution", index];
+        if (block.type === "text") yield* inText(block.content, entryAt);
+        else yield* inItem(block, entryAt);
       }
       if (item.result !== undefined) {
         yield* inInline(item.result, [...at, "result"]);
@@ -180,34 +239,62 @@ function* inItem(
 }
 
 /** A figure at `path` (its map in the file), then its caption. */
-function* inFigure(figure: IrFigureFields, path: Path): Generator<IrVisit> {
-  yield { kind: "figure", figure, path };
+function* inFigure(figure: Captioned, path: Path): Generator<IrVisit> {
+  yield* inPicture(figure, path);
   yield* inCaption(figure, path);
 }
 
-function* inCaption(figure: IrFigureFields, path: Path): Generator<IrVisit> {
-  if (figure.caption !== undefined) {
-    yield* inInline(figure.caption, [...path, "caption"]);
+/** An image file, or the labels of a plot, which has no file. No label holds a gap, so their order decides nothing. */
+function* inPicture(
+  figure: IrFigureFields | IrPlotFields,
+  path: Path,
+): Generator<IrVisit> {
+  if ("src" in figure) {
+    yield { kind: "figure", figure, path };
+    return;
   }
+  const at = [...path, "plot"];
+  for (const key of ["y", "x"] as const) {
+    const { label } = figure[key];
+    if (label !== undefined) yield* inInline(label, [...at, key, "label"]);
+  }
+  for (const key of ["points", "lines"] as const) {
+    for (const [index, { label }] of figure[key].entries()) {
+      if (label !== undefined) {
+        yield* inInline(label, [...at, key, index, "label"]);
+      }
+    }
+  }
+}
+
+/** The caption of a figure or a listing, if it has one. */
+function* inCaption(
+  { caption }: Pick<Captioned, "caption">,
+  path: Path,
+): Generator<IrVisit> {
+  if (caption !== undefined) yield* inInline(caption, [...path, "caption"]);
 }
 
 /**
  * A table's caption, then its head entries and its cells row by row; transposed, each head entry with its values,
- * as the table is printed.
+ * as the table is printed. A cell that stays empty holds nothing to visit, nor do the rows of an open table.
  */
 function* inTable(
-  table: Omit<IrTable, "id" | "number" | "printed">,
+  table: Omit<IrTable, "id" | "number" | "printed"> | IrWorkTable,
   path: Path,
 ): Generator<IrVisit> {
-  if (table.caption !== undefined) {
+  if ("caption" in table && table.caption !== undefined) {
     yield* inInline(table.caption, [...path, "caption"]);
   }
-  const cell = (row: number, entry: number, value: InlineRoot) =>
-    inInline(value, [...path, "rows", row, entry]);
+  const rows = typeof table.rows === "number" ? [] : table.rows;
+  const cell = function* (row: number, entry: number, value: IrCell) {
+    if (value.type === "blank") return;
+    yield* inInline(value, [...path, "rows", row, entry]);
+  };
   if (table.transpose) {
     for (const [entry, head] of table.head.entries()) {
       yield* inInline(head, [...path, "head", entry]);
-      for (const [row, cells] of table.rows.entries()) {
+      for (const [row, cells] of rows.entries()) {
         const value = cells[entry];
         if (value !== undefined) yield* cell(row, entry, value);
       }
@@ -217,7 +304,7 @@ function* inTable(
   for (const [entry, head] of table.head.entries()) {
     yield* inInline(head, [...path, "head", entry]);
   }
-  for (const [row, cells] of table.rows.entries()) {
+  for (const [row, cells] of rows.entries()) {
     for (const [entry, value] of cells.entries()) {
       yield* cell(row, entry, value);
     }
