@@ -14,6 +14,29 @@ and [lab amendment](specs/lab.md) describe the behaviour these tests guard.
 | `just error-codes` | regenerates the [error reference](public/error-codes.md) from the [registry](../src/error-codes.ts) and checks the linked spec sections | after changing an error code or its description |
 | `just math-support` | probes the commands, environments and delimiters KaTeX defines with the pinned Typst and regenerates [support.json](../src/math/support.json) | after updating KaTeX, mitex, Typst or the default math font, or changing [the probe](../src/math/probe/run.ts) |
 
+Run checks from the root of the checkout you want to test. ESLint uses that checkout's TypeScript
+project. Nested checkouts under `.claude/worktrees/` run their own checks separately.
+
+## Review reference pages
+
+After [setup](../README.md#quickstart), run either command from the checkout.
+
+```sh
+just review-pages
+just review-pages letter
+```
+
+Open the printed `build/review-<paper>-<run>/index.html` locally. Each row links to one worksheet in
+all four variants. Compare `default` with `_test`, select a page for its full PNG or open the PDF to print.
+Check margins, page breaks, writing space, legibility in greyscale and agreement between the prompt,
+solution and key. The maintainer signs off the pages. There are no pixel comparisons.
+
+**Keep the review folder private.** It contains answers. Each run copies the valid fixture set from
+`fixtures/content/documents/` into fresh roots. The copies have their own revision stamps.
+To show even the last page, the copies omit page limits. The index and terminal flag counts above
+the originals' `max_pages`. A complete index means every preview rendered. Use the ordinary build
+to enforce budgets. All other build errors stop the review before an index is written.
+
 ## Layers
 
 - **Logic** (Vitest, `*.test.ts`): the normaliser, the CLI and the runner, without Typst (the runner's tests use a
@@ -124,6 +147,7 @@ and [lab amendment](specs/lab.md) describe the behaviour these tests guard.
     that fails halfway, leaves the folder as it was. A copy (`--from`) has the original's bytes and every image it
     names, also a canvas and one in a solution, and a changed licence is noted, never written.
     An image path that needs the original slug fails only for a copy. A matching draft blocks creation.
+  - **Tool version** (`test/help.test.ts`): `--version` prints the config pin in an empty folder without setup.
   - **Command help** (`test/help.test.ts`): `--help` and `-h` after each command print its help with status 0 and
     write nothing. The same text as an option's value or after `--` is not a request for help.
   - **Unfinished drafts** (`test/draft.test.ts`): a folder without a `document.yaml` fails a check of the whole root and
@@ -269,7 +293,8 @@ and [lab amendment](specs/lab.md) describe the behaviour these tests guard.
   - **Theme inheritance** (same file, lab slice C3): `plot` with a theme two levels above `default` has the 10 mm grid of
     the middle theme (layout markers) and embeds the nearest theme's body font and `default`'s math font, all from
     `default`'s `fonts/`.
-  - **Formulas** (same file): `fall`, `coil`, `slopes` and (slice B6) reference example 1, `example-1` and `example-1-de`, build
+  - **Formulas** (same file): `fall`, `coil`, `slopes` and both reference examples
+    (`example-1`, `example-1-de` and `example-2`) build
     in every variant, and no PDF's text holds `\`, `$` or `{{` (spec, slices B1 and B2), with the vendored mitex
     (`vendor/preview/mitex/0.2.8/`) and the default theme's math font
     (`themes/default/fonts/LibertinusMath-Regular.otf`); a missing one fails the suite.
@@ -525,7 +550,7 @@ What users rely on, and what costs rights or data when wrong:
 | An unfinished draft stops the whole root and its own slug, never another worksheet | Logic: `check`; Render: `handout` |
 | `list` prints metadata only, names what it skipped and writes nothing | Logic: a temporary root with a held lock |
 | `watch` ends with a build of the latest sources and leaves no lock | Render: a real `watch` process, and a simulated interruption |
-| `<command> --help` prints help and does nothing else; a value is never taken for it | Logic: every command in an empty folder |
+| `--version` prints the exact tool pin and `<command> --help` prints help and does nothing else; a value is never taken for it | Logic: every command in an empty folder |
 | A handout is a new folder with student PDFs only, also with `--png`, or nothing is created | Render: the command on the leak fixture |
 | `pnpm inspect:pdf` shows what a PDF holds and names what it could not read | Logic: hand-written PDFs, one without tags and one with nested marked content; Render: a teacher PDF and a handout of the leak fixture |
 | `build --format json` names exactly the files its own run wrote, and every error | Render: a budget failure and a killed Typst |

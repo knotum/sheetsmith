@@ -6,6 +6,8 @@ import tseslint from "typescript-eslint";
 /** Lint for the CLI and normaliser: type-aware strict rules on TypeScript, the recommended set on scripts. */
 export default defineConfig([
   globalIgnores([
+    // Nested Git worktrees have their own source, ESLint config and TypeScript project.
+    ".claude/worktrees/",
     "build/",
     "coverage/",
     "dist/",
@@ -21,7 +23,10 @@ export default defineConfig([
       tseslint.configs.stylisticTypeChecked,
     ],
     languageOptions: {
-      parserOptions: { projectService: true },
+      parserOptions: {
+        projectService: true,
+        tsconfigRootDir: import.meta.dirname,
+      },
     },
     rules: {
       "@typescript-eslint/restrict-template-expressions": [

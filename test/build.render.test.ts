@@ -477,7 +477,7 @@ it("every document of the fixture content root builds, figures too (slice B5)", 
       ...rendered,
       ...["fall", "coil", "line", "stretch", "sketches"],
       ...["example-1", "example-1-de", "glyphs", "plot", "rest", "quick-check"],
-      ...["slopes", "brueche-addieren", "drawing"],
+      ...["slopes", "brueche-addieren", "drawing", "example-2"],
       ...["lineare-funktionen", "match", "widerstand"],
     ].sort(),
   );
@@ -650,8 +650,8 @@ it.each(themes)(
 );
 
 // Spec, slice B1 _Tests_: no LaTeX reaches the page; and no gap syntax, text or math (slice B2). Reference example 1
-// (slice B6) in both languages, for B1's acceptance: every formula of the reference examples renders.
-it.each(["fall", "coil", "slopes", "example-1", "example-1-de"])(
+// (slice B6) in both languages and the quadratic functions in reference example 2 (slice D4).
+it.each(["fall", "coil", "slopes", "example-1", "example-1-de", "example-2"])(
   "%s, every variant: the PDF text holds no \\, $ or {{",
   async (slug) => {
     const outputs = report.outputs.filter((output) => output.slug === slug);

@@ -53,3 +53,7 @@ test:
 # Render tests (Vitest with the pinned Typst).
 test-render:
     pnpm test:render
+
+# Private comparison of every fixture and variant under both themes, including over-budget pages.
+review-pages paper="a4":
+    node test/review-pages.ts {{quote(paper)}}

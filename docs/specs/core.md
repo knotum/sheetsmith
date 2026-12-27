@@ -1,8 +1,9 @@
 # Spec: Sheetsmith core (YAML worksheets to print PDFs, phase 1)
 
 > Accepted on 2026-12-15. The [requirements](#requirements) record the checks for phases A and B.
-> B1 still needs the second reference example from D4. The [lab amendment](lab.md) records the
-> implemented parts of C and D and supersedes the original design where it specifies a change.
+> The [lab amendment](lab.md) supersedes the original design where it specifies a change.
+> See [phase C](#phase-c---remaining-fields-themes-page-review) and [phase D](#phase-d---figure-tooling-publishing-authoring)
+> for the current scope.
 > See the [user guides](../public/index.md) for the supported CLI and document format.
 > This spec is also the decision record for phase 1 (no separate ADRs): _Decisions_ and _Rules of the arc_ carry the
 > why. Facts marked (verified) were run with Typst 0.15.1, mitex 0.2.8, KaTeX 0.19.1, `yaml` 2.9.1 and poppler 24.02
@@ -54,8 +55,8 @@ All decided by the maintainer on 2026-12-15.
 | E-06 | **Math is LaTeX.** Rendered in Typst by vendored `mitex`; every formula is linted with KaTeX in strict mode. Native Typst math is not used in content, so a browser renderer (KaTeX) can show the same strings later. |
 | E-07 | **Gaps are resolved by the normaliser.** `{{answer}}` in text, `\gap{answer}` in math. Student variants receive gap-free data; no macro ever decides whether an answer is printed. `[[name]]` is reserved for parameters. |
 | E-08 | **No text wrap.** A figure beside text is a two-column `side` block. |
-| E-09 | **Pinned, offline toolchain.** Typst 0.15.1 is downloaded, SHA-256-verified and cached by the CLI (never a Typst on the `PATH`); mitex 0.2.8 is vendored; npm dependencies come from the lock file. After `npm ci` and `sheetsmith setup`, `check`, `build` and `test` make no network request. |
-| E-10 | **Themes are directories.** A theme is `tokens.json`, `fonts/` (TTF or OTF), `assets/` and optionally `theme.typ`; it may extend `default`. It can live in the tool or in a content repository. |
+| E-09 | **Pinned, offline toolchain.** Typst 0.15.1 is downloaded, SHA-256-verified and cached by the CLI (never a Typst on the `PATH`); mitex 0.2.8 is vendored; npm dependencies come from the lock file. After `pnpm install --frozen-lockfile` and `sheetsmith setup`, checks, builds and tests run offline. |
+| E-10 | **Themes are directories.** A theme is `tokens.json` with optional `fonts/` (TTF or OTF) and `assets/`; it may extend `default`. It can live in the tool or in a content repository. |
 | E-11 | **Theme-neutral figures.** Figure scripts write sentinel colours and font names; the renderer substitutes theme tokens at load time. |
 | E-12 | **Content repositories are private by default**: their sources contain solutions. Only variants listed in a document's `publish` ever leave the build. |
 | E-13 | **Publishing is a directory.** `sheetsmith build --publish-dir <dir>` writes published PDFs, thumbnails and `manifest.json`; any static server serves it. No build output is committed. |
@@ -180,14 +181,14 @@ The config follows the same YAML conventions as a document (_YAML conventions_),
    Typst's element, verified.)
 4. **Check.** Parse Typst diagnostics (any warning fails: `typst/warning`); read the layout markers; fail on
    oversize units and page budgets; write a page-count report.
-5. **Publish** (only with `--publish-dir`): copy published variants, write thumbnails and `manifest.json`.
+5. **Publish** (planned for phase D, only with `--publish-dir`): copy published variants, write thumbnails and `manifest.json`.
 
 ### Revision stamp
 
 The CLI passes `revision` and `date`: short hash and committer date of the last commit that touched the document
 folder, with `+` appended when the folder has uncommitted changes. Outside a git work tree it uses
 `SHEETSMITH_REVISION` and `SHEETSMITH_DATE` when set, and otherwise prints no stamp. `--creation-timestamp` is that
-date, or 0. `sheetsmith test` always uses `revision=test` and `date=2000-01-01`.
+date, or 0.
 
 ### IR v1
 
@@ -404,14 +405,16 @@ rendered; no stability promise in phase 1.
 | Side by side | `side: { figure: {…}, items: […], ratio, position }` | Figure in one column (`ratio` = its share of the text width, default 0.35; `position: left` or `right`, default `right`), the items in the other |
 | Table | `table: { id, head, rows, caption, align, widths, transpose }` | Themed table, header repeats on page breaks |
 | Note | `note: { id, kind, title, text }` | Highlighted box; `kind`: `definition`, `rule`, `formula`, `example`, `warning` |
-| Code | `code: { id, language, body, caption, numbers }` | Listing with highlighting |
-| Word bank | `wordbank: { auto: true, extra: […] }` or `wordbank: { words: […] }` | Boxed word list; `auto` collects the problem's gap answers, sorted, plus `extra` |
+| Code | `code: { id, language, body, caption, numbers }` | [Listing](listings.md) without highlighting |
+| Word bank | `wordbank: { words: […] }` | [Explicit list](wordbank.md) of words for students (L-40) |
 
-**Figure keys.** `src`: path relative to the document folder, `.svg`, `.png` or `.jpg`; required. `alt`: required;
-it must not state an answer (it is embedded in student PDFs). `caption`: inline text. `width`: a number above 0 up
-to 1 (fraction of the column) or a length; default 0.6, and 1 for a figure in `figures` or `side`, whose own column
-the block already sizes. `styled`: bool, default `true` (see Figures). `source` and `license`: required unless a
-script with the same base name and `.py` lies beside `src`.
+**Figure keys.** Choose a [plot](plots.md) or an image file. Both need `alt`, which reaches student PDFs
+and must contain no answer. The optional `caption` takes inline text. The `width` takes a fraction of the
+column above 0 and at most 1, or a length. It defaults to 0.6, or 1 inside `figures` or `side`.
+
+An image needs `src`, the path to an `.svg`, `.png` or `.jpg` relative to the document folder.
+For images, `styled` defaults to `true`. Give `source` and `license` unless a script with the same
+base name and `.py` lies beside `src`.
 
 **Table keys.** `head`: list of inline text, required. `rows`: list of lists of strings, each as long as `head`,
 required. `align`: per column `left` (default), `center`, `right` or `decimal` (aligns on the first `.` or `,`).
@@ -433,8 +436,8 @@ one gap renders as an empty cell; other gaps in a cell render inline. A head hol
 | Dots | `{ dots: 60mm }` | length or `fill` | C |
 | Squares | `{ squares: 60mm }` | length or `fill` | C |
 | Graph | `{ graph: 80mm, x, y, ruling, origin, ticks }` | length | C |
-| Open table | `{ table: { head, rows: 3 } }` | row count | C |
-| Canvas | `{ canvas: { src, height } }` | length | C |
+| [Work table](tables.md) | `{ table: { head, rows } }` | 1–20 empty rows or a list of rows | C |
+| [Canvas](canvas.md) | `{ canvas: { plot, alt, width } }` or an image with `src` and `alt` | plot width or image height | C |
 | Code | `{ code: 8, language, starter }` | line count | C |
 | Choices | `{ choices: [ { text, correct } ], multiple, columns }` | none | C |
 | True/false | `{ truefalse: [ { text, correct } ] }` | none | C |
@@ -442,8 +445,8 @@ one gap renders as an empty cell; other gaps in a cell render inline. A head hol
 
 - `label` (inline text) on any field prints a bold lead-in ("Observation:") at the start of the first writing line
   or above an area.
-- `fill` extends the field to the bottom margin; allowed only on the last field of a part and only applied in
-  `write`; with less than 40 mm left the part moves to the next page.
+- In `write`, `fill` extends the last field of a part to the bottom margin. It needs at least 40 mm and
+  cannot sit inside a `side` block. See [L-05, L-06 and L-13](lab.md#decisions) for page breaks.
 - Field geometry comes from tokens; documents never set strokes or colours.
 
 ## Output variants
@@ -452,9 +455,13 @@ one gap renders as an empty cell; other gaps in a cell render inline. A head hol
 | --- | --- | --- | --- | --- |
 | Title block, lead, given, blocks, prompts | yes | yes | yes | title block only |
 | Marks per part | yes | yes | yes | no |
-| Writing-space fields (`lines`, `dots`, `squares`, `graph`, `box`, `canvas`, `code`) and their labels | yes | no | removed | no |
-| Open table head | yes | yes, one empty row | yes | no |
-| Choices, true/false, matching | yes | yes | correct marked | correct texts only |
+| Writing-space fields (`lines`, `dots`, `squares`, `graph`, `box`, `canvas`, `code`) | yes | no | no | no |
+| [Writing-space labels](blanks.md#contract) | yes | only with gaps | only with gaps | gap answers only |
+| [Open table](tables.md#contract) | all rows | one empty row | head only unless the solution has a table | no |
+| Work table with values | blank gaps | blank gaps | filled gaps | gap answers |
+| Choices | empty boxes | empty boxes | correct marked | correct texts |
+| True/false | empty boxes | empty boxes | correct marked | truth values in order |
+| [Matching](matching.md#contract) | unpaired | unpaired | paired | numbered letters |
 | Code starter | yes | yes | removed | no |
 | Gaps | empty | empty | filled | listed |
 | Word bank | yes | yes | yes | no |
@@ -462,11 +469,12 @@ one gap renders as an empty cell; other gaps in a cell render inline. A head hol
 | Header fields | yes | yes | no | no |
 | Variant name in footer | no | no | yes | yes |
 
-- **Solution placement.** The part's `solution` is rendered once at the position of its first removed field, or
-  after the prompt when it has none; `result` follows it.
-- **Key layout.** The title block, then one line per part with something to show: the part's `printed`, "1 a)" (or "a)"
-  in a shorthand document), `result`, the gap answers in document order, the texts of correct choices. Problem-owned
-  gaps are listed under the problem number.
+- **Solution placement.** The worked solution and result appear once at the first removed field,
+  below its label if retained. When no field is removed, they follow the last field or, without fields,
+  the prompt. See [B-06](blanks.md#decisions) and [L-19](lab.md#decisions).
+- **Key layout.** The title block comes first. Each part with answers starts with its `printed` label
+  (for example “1 a)”). Problem-owned gaps precede the parts. [Table answers](key-coverage.md#decisions)
+  can take a line per row. See the [variant guide](../public/commands.md#variants).
 - File names: `<slug><suffix>.pdf` with the config's suffixes.
 
 ## Page layout and breaking
@@ -476,7 +484,7 @@ one gap renders as an empty cell; other gaps in a cell render inline. A head hol
 | Element | Behaviour |
 | --- | --- |
 | Paper | Build input `paper`: `a4` or `letter`; not a token |
-| Margins | Tokens `page.margin.{left,right,top,bottom}`; left at least 20 mm |
+| Margins | Tokens `page.margin.{left,right,top,bottom}`; design target of at least 20 mm on the left, currently unchecked |
 | Header | Optional bar (`header.bar`), logo, name, tagline left; subject · topic right; hairline below; every part optional |
 | Header fields | "Name ___ Date ___ Class ___" on page 1 |
 | Title block | Eyebrow (localised kind · subject · unit); title; optional accent mark; optional lead. In `solution` and `key` the eyebrow is the variant name |
@@ -529,8 +537,7 @@ page than its start marker (Typst lets an oversize unbreakable block run off the
 
 `tokens.json` is the single source for Typst and figure scripts; it is validated against `schema/tokens.v1.json`
 (closed: unknown keys are errors). A theme may set `"extends": "<name or path>"`; merging is deep, arrays replace.
-A theme may provide `header`, `title-block` and `footer` functions in `theme.typ`; their signatures are defined in
-phase C.
+The renderer uses [page frame tokens](#page-frame-options). Custom functions in `theme.typ` remain an open question.
 
 ### Page frame options
 
@@ -585,9 +592,9 @@ Plain and printer-friendly: one ink, one grey, one blue accent, no bar, no logo.
   placeholder is an error. An empty value removes the placeholder and an adjacent " · ". `t.credits` is
   "{license} · {authors}" in every locale.
 - **Print safety** (token lint, phase C): blackness = 1 − (0.2126 R + 0.7152 G + 0.0722 B) / 255 after compositing
-  on white; at least 0.40 for `color.text-muted`, `line`, `field-line`, `figure.grid` and `highlight.color`; strokes
+  on white; at least 0.40 for `color.text`, `color.text-muted`, `line`, `field-line`, `figure.grid` and `highlight.color`; strokes
   at least 0.4 pt; body text at least 10 pt, nothing below 7 pt. A theme lists accepted deviations in `lint.allow`
-  (for example `["header.bar.bleed", "color.line"]`); lint skips and prints them.
+  (for example `["color.field-line", "color.line"]`); lint skips and prints them.
 - **Fonts.** TTF or OTF only (Typst loads no WOFF, verified). The build passes `--ignore-system-fonts
   --ignore-embedded-fonts`, so an unknown family is a warning (fails the build) and a missing math font an error
   (verified).
@@ -632,13 +639,16 @@ the IR's `printed` and `printed_label` (_IR v1_). Typst reads the other strings 
 
 | Command | Does |
 | --- | --- |
+| `sheetsmith --version` | Print the exact version for the config pin without a content root or setup |
 | `sheetsmith setup` | Download, verify and cache the pinned Typst (also run by the first `build`) |
 | `sheetsmith check [slug]` | Normalise and lint, and check the fonts each document needs from the theme as `build` does (`render/missing-font`; no Typst); prints `path:line:col code message` plus an indented `hint:` per error; `--format json`; exit 1 on any error |
 | `sheetsmith build [slug] [--variant v] [--paper p] [--png] [--pdf-standard ua-1\|none]` | Normalise, stage, render, check; `--png` writes every page at 144 ppi for review; Typst holds every PDF to PDF/UA-1 (the default, `ua-1`) unless told `none` |
 | `sheetsmith build --publish-dir <dir>` | Same, then publish (phase D) |
-| `sheetsmith test [--update]` | The tool repository's fixture suites |
-| `sheetsmith watch <slug> [variant]` | Live preview (phase D) |
-| `sheetsmith new <subject>/<slug>` | Scaffold a document (phase D) |
+| `sheetsmith watch <slug> [--variant v]` | Rebuild one worksheet after each save |
+| `sheetsmith new <subject>/<slug> [--from <document.yaml>]` | Start from a sample or copy a worksheet with its images |
+| `sheetsmith list [query]` | Search metadata without rendering |
+| `sheetsmith handout <slug>` | Build fresh student PDFs into a new folder (L-25) |
+| `just check` | Run the [tool repository's checks](../testing.md#commands) |
 | `sheetsmith migrate` | Upgrade documents to the current schema (phase D; a no-op for v1) |
 | `sheetsmith figures [slug]` | Re-run figure scripts (phase D) |
 
@@ -789,7 +799,7 @@ Every accepted IR node has a renderer. Each slice adds its fixtures under
 - _Tests:_ lint rows for unknown commands and unbalanced braces; `pdftotext` of math fixtures contains no `\`, `$`
   or `{{` (skipping fixtures for `\$` and code).
 - _Acceptance criteria:_
-  - [ ] Every formula of the reference examples passes KaTeX strict and renders.
+  - [x] Every formula of the reference examples passes KaTeX strict and renders.
 
 **B2 - Gaps.** _(after B1)_
 
@@ -842,23 +852,32 @@ Every accepted IR node has a renderer. Each slice adds its fixtures under
 
 ### Phase C - Remaining fields, themes, page review
 
-- **C1 - Remaining work fields** (dots, squares, graph, open table, canvas, code, choices, true/false, matching,
-  word bank, code block). See the [implemented fields](../public/authoring.md) and [decisions](lab.md#second-lab-run).
-- **C2 - `fill`, `max_pages`, page report.**
-- **C3 - Token schema, `extends`, print-safety lint, `lint.allow`, test theme, Letter paper.**
-- **C4 - Reference pages.** Render every fixture in every variant and both themes as review PNGs; the maintainer
-  signs them off. No pixel comparisons are created (E-19).
+- [x] **C1 - Work fields and blocks.** The [authoring guide](../public/authoring.md) covers dots, squares,
+  graph, open table, canvas, code, choices, true/false, matching, word banks and code listings.
+  [Lab decisions](lab.md#second-lab-run) keep word banks explicit and listings unhighlighted.
+- [x] **C2 - Page limits.** `fill` on lines, boxes, dots and squares, per-variant `max_pages` and
+  [page reports](../public/commands.md#page-budgets-and-the-page-report). A side block stays together and refuses `fill` (L-06).
+- [x] **C3 - Themes and paper.** [Theme tokens](../public/themes.md), `extends`, print-safety lint,
+  `lint.allow`, the synthetic `_test` theme and Letter paper. See the [checks](lab.md#requirements).
+- [x] **C4 - Generate reference pages.** [Review every valid fixture](../testing.md#review-reference-pages)
+  in all four variants under both themes. Flag over-budget previews and keep the original limits.
+- [ ] **C4 - Maintainer review.** Inspect the reference pages and sign off the appearance (E-19).
+  See [sample print and listening checks](../dev/follow-ups.md#print-and-listen).
 
 ### Phase D - Figure tooling, publishing, authoring
 
-- **D1 - `sheetsmith_figures`.**
-- **D2 - Publish directory, manifest, thumbnails.**
-- **D3 - Template content repository**, `Dockerfile`, `new`, `watch`, `migrate`, incremental and parallel builds.
-- **D4 - Authoring guide** (generated field reference, [error reference](../public/error-codes.md) from the registry, examples) and reference example 2 as a fixture.
-
-The [command guide](../public/commands.md) covers the implemented `new`, `watch`, `list` and `handout`
-commands. The [field reference](../public/fields.md) is generated. The remaining publishing, figure tooling
-and template work is still planned. Define each part alongside its implementation and checks.
+- [ ] **D1 - Python figures.** The [plot renderer](plots.md) and [SVG support](../public/figures.md)
+  already cover graphs and themed images. The `sheetsmith_figures` library and `figures` command remain open.
+- [ ] **D2 - Publish directory, manifest and thumbnails.** [Handout](../public/handout.md) makes private
+  student copies independently of `publish` (L-25). It does not implement [publishing](#publishing-phase-d).
+- [x] **D3 - Local authoring.** [Create or copy a worksheet](authoring.md), [watch it](watch.md) and
+  [find it again](list.md). Variants of one document render in parallel.
+- [ ] **D3 - Remaining tooling.** Content repository template, Dockerfile, incremental builds and
+  parallel builds across documents. Plan `migrate` with the first schema transition (E-04).
+- [x] **D4 - Authoring guide and examples.** The [guide](../public/authoring.md) has generated
+  [field](../public/fields.md) and [error](../public/error-codes.md) references.
+  [Reference example 2](../../fixtures/content/documents/maths/example-2/document.yaml)
+  exercises a quadratic function, table gaps, a blank canvas and the worked plot (B1).
 
 ## Test contract
 
@@ -887,24 +906,19 @@ implementation order. The maintainer reviews the reference pages in C4.
 
 ## Open questions
 
-These questions record the original design. The [amendment](lab.md) and the [later decisions](lab.md#second-lab-run)
-settle the behaviour of fields, tables, page budgets and themes in the current version. See those decisions before
-reopening a question.
-
 ### Phase C
 
-- Graph defaults (`ruling`, `origin`, `ticks`, width); millimetre ruling versus the stroke minimum.
-- `fill` on fields without a size; matching an open table with a solution table; matching and true/false in
-  `solution` and `key`; the shuffle seed.
+The [lab decisions](lab.md#decisions) settle graph defaults (L-03), `fill` (L-05, L-06, L-13) and
+true/false answers (L-11). See [tables](tables.md) for blank cells and open rows and
+[matching](matching.md) for the seed and answer order.
+
+- Millimetre ruling versus the stroke minimum.
 - Theme functions: signatures of `header`, `title-block`, `footer`; whether a theme may replace any component, or
   tokens gain weight, tracking and case per text role.
 - Calibration mark token; image comparison is out (E-19).
 - Page review: whether key results are highlighted like the solution's result; the look of the solution's accent
   rule; whether a box taller than 120 mm closes at every page break or is redrawn as separate boxes; whether a field
   label that holds a gap sits above its writing lines (a `line` gap's blank now merges with the first writing line).
-- Empty table cells that students fill in, without a fixed answer (to be allowed), together with C1's open table:
-  in which variants they show, and how the hints of `text/empty` and `schema/wrong-type` change.
-- `fill` in a part inside a `side` block, which is one unbreakable unit (with C2).
 
 ### Phase D
 

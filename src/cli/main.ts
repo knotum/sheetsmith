@@ -6,6 +6,7 @@ import path from "node:path";
 
 import { SheetsmithError } from "../errors.ts";
 import { toolDir } from "../paths.ts";
+import { toolVersion } from "../version.ts";
 import { build } from "./build.ts";
 import { check } from "./check.ts";
 import { handout } from "./handout.ts";
@@ -177,6 +178,8 @@ const COMMANDS: Readonly<Record<string, Command>> = {
 const USAGE = [
   "Usage: sheetsmith <command> [options]",
   "",
+  "  sheetsmith --version    Print the exact version for the config's tool field",
+  "",
   "Commands:",
   ...Object.values(COMMANDS).map(
     ({ usage, summary }) => `  ${usage}\n      ${summary}`,
@@ -219,6 +222,14 @@ function commandHelp(command: Command): string {
 /** @returns the process exit code */
 export async function main(argv: readonly string[]): Promise<number> {
   const [name, ...args] = argv;
+  if (name === "--version") {
+    if (args.length > 0) {
+      process.stderr.write("Usage: sheetsmith --version\n");
+      return 2;
+    }
+    process.stdout.write(`${toolVersion}\n`);
+    return 0;
+  }
   if (name === undefined || name === "--help" || name === "-h") {
     process.stdout.write(USAGE);
     return 0;

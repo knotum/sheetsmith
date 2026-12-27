@@ -167,6 +167,14 @@ students draw in it, put it into the part's `work` as a
 only. For a grid without numbers, use a
 [`graph` field](authoring.md#writing-space-and-page-breaks).
 
+For a complete example, [How wide is the arch?](../../fixtures/content/documents/maths/example-2/document.yaml)
+uses the same axes twice. Students draw on a blank grid in `write` or on their own paper in `compact`.
+Only the worked solution draws the parabola.
+
+```sh
+pnpm sheetsmith build example-2 --root fixtures/content --png
+```
+
 ## Keep answers out
 
 A plot in `items` or in a `canvas` is printed for students, with its labels and `alt`. Put a graph

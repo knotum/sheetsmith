@@ -11,7 +11,7 @@ license: MIT
 header_fields: []
 max_pages: { write: 1, compact: 1, solution: 2, key: 1 }
 lead: |
-  Du hast 20 Minuten Zeit. Schreibe jeden Rechenweg auf und kürze das Ergebnis, wenn es geht.
+  Du hast 20 Minuten. Zeige deinen Rechenweg und kürze, wenn möglich.
 items:
   - note:
       kind: rule
@@ -47,8 +47,8 @@ items:
   - part:
       id: fehler
       prompt: |
-        **Finde den Fehler.** In einem Heft steht: $\frac{1}{4} + \frac{2}{3} = \frac{3}{7}$.
-        Erkläre den Fehler. Rechne dann richtig.
+        **Erkläre den Fehler** in $\frac{1}{4} + \frac{2}{3} = \frac{3}{7}$.
+        Rechne dann richtig.
       work:
         - { lines: 2 }
         - { squares: 20mm }
@@ -64,8 +64,7 @@ items:
   - part:
       id: wanderung
       prompt: |
-        Eine Gruppe wandert $\frac{1}{2}$ Stunde bis zum See und dann $\frac{1}{4}$ Stunde bis zur Hütte.
-        Welchen Teil einer Stunde wandert sie insgesamt?
+        Eine Gruppe wandert $\frac{1}{2}$ h zum See und $\frac{1}{4}$ h weiter zur Hütte. Wie lange wandert sie insgesamt?
       work: { squares: 30mm }
       solution: |
         Der gemeinsame Nenner ist 4. Erweitere $\frac{1}{2}$ mit 2:

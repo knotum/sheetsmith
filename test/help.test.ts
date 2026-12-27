@@ -8,6 +8,7 @@ import path from "node:path";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { main } from "../src/cli/main.ts";
+import { toolVersion } from "../src/version.ts";
 
 let dir: string;
 let stdout: string;
@@ -32,6 +33,13 @@ afterEach(() => {
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
   rmSync(dir, { recursive: true, force: true });
+});
+
+it("prints the exact tool pin without a content root or setup", async () => {
+  expect(await main(["--version"])).toBe(0);
+  expect(stdout).toBe(`${toolVersion}\n`);
+  expect(stderr).toBe("");
+  expect(readdirSync(dir)).toEqual([]);
 });
 
 it.each([
