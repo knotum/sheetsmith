@@ -1,39 +1,52 @@
-# Follow-ups for local worksheet use
+# Check the printed worksheets
 
-Start with the [reference pages](../testing.md#review-reference-pages). These are candidates for review.
-The [phase checklist](../specs/core.md#requirements) tracks the product scope.
+After [setup](../../README.md#quickstart), make two student copies from the checkout.
+The arch tests a table and a blank graph. The fractions lesson tests small type and writing space.
 
-## Keep output folders separate
+```sh
+pnpm sheetsmith handout example-2 --root fixtures/content --png
+pnpm sheetsmith handout brueche-addieren --root fixtures/content --png
+```
 
-- [ ] **Separate document output from shared build files.** In a disposable root, give a worksheet the
-  folder name `theme-assets` by hand. Build it, then build another worksheet. Staging the theme removes
-  the first worksheet's output. With `theme.json`, writing the IR can instead fail with a filesystem error.
-  `_packages` also shares its folder with the renderer. Compare [discovery](../../src/config/discover.ts),
-  [cleanup](../../src/check.ts) and [staging](../../src/render/stage.ts). Prefer moving shared files under
-  a hidden directory that discovery cannot select. Account for old output before changing paths.
-  Verify that a second build preserves the first PDF and a failing check leaves the theme intact.
-- [ ] **Handle an empty `--root` consistently.** `new` and `list` reject an empty value. Other commands can
-  resolve it to the working directory. Check how scripts use this before changing the CLI. Keep
-  `--root .` as the explicit choice. Test with a valid config in the current folder and check that
-  a mistaken empty argument writes nothing.
+Open the PDFs in the two folders that `handout` prints. Each should have one page.
+**Only share the handout PDFs.** The private [reference pages](../testing.md#review-reference-pages)
+show the teacher variants too.
 
-## Check the printed pages
+## Print and listen
 
-- [ ] **Check the longest headings.** Try an unbroken title, a long source and a running header with a
-  logo and `header.right: title`. Include a long entry in the key. Start with the [known limits](../specs/print.md#limits).
-  A useful diagnostic points to the text or theme token that needs shortening and leaves ordinary wrapping alone.
-- [ ] **Review the two tight lessons.** In `_test`, compare `lineare-funktionen` in `write` and
-  `widerstand` in `compact` on both papers. Check the forced break before the final tariff comparison
-  and the space the graph takes beside the resistance questions. Keep handwriting room and axis labels
-  legible. The synthetic theme tests a different font, so matching page counts alone is a poor target.
-- [ ] **Print one grey copy and listen to one tagged PDF.** Check the canvas, small fractions, row headers
-  and blanks. Compare the reading order with the [inspection report](../public/handout.md#read-what-is-inside-the-pdf).
-  Reserve visual sign-off for the maintainer.
+1. Print at actual size in greyscale. On the arch, follow each thin grid line to its tick and
+   check that the axis labels stay clear. On the fractions sheet, read the smallest denominators
+   and try writing a calculation in a grid and a sentence on the lines.
+2. Open each tagged PDF with a screen reader. For the arch, follow the table by column. Check
+   whether each blank is associated with the right position. Listen for the grid description
+   before the last prompt. On the fractions sheet, check whether you can tell the numerator
+   from the denominator. Formula alt text uses LaTeX.
+3. Compare what you heard with the [inspection report](../public/handout.md#read-what-is-inside-the-pdf).
+   The first run uses the paths below. On later runs use the new paths printed by `handout`.
 
-## Remove old scaffolding
+```sh
+pnpm inspect:pdf fixtures/content/handout/example-2/example-2.pdf
+pnpm inspect:pdf fixtures/content/handout/brueche-addieren/brueche-addieren.pdf
+```
 
-- [ ] **Retire unused field reservations.** Every caller of [oneKeyObject](../../src/schema/one-key.ts)
-  now passes an empty `later` map. Remove its registry and the corresponding branch in
-  [validation](../../src/schema/validate.ts) together. Preserve targeted hints for refused keys and the
-  separate `schema/not-in-this-slice` diagnostic for millimetre ruling. Run `just schema-check` and
-  the [negative fixtures](../testing.md#layers). No generated schema should change.
+In the arch's tagged reading order, look for five blanks after the row label, then the
+drawing prompt and the blank grid description. The report lists alt texts separately too.
+Check each PDF's text, alt texts and metadata against its teacher copy. A report cannot
+judge how a screen reader speaks or how a print looks.
+
+The maintainer records the paper, theme, page and any problems in the
+[manual review](https://github.com/knotum/sheetsmith/issues/82) before signing off
+[the reference pages](../specs/core.md#phase-c---remaining-fields-themes-page-review).
+
+## Related checks
+
+The [tracking issue](https://github.com/knotum/sheetsmith/issues/75) shows the current status.
+
+| Area | What to check |
+| --- | --- |
+| [Reference set](https://github.com/knotum/sheetsmith/issues/76) | Compare all four variants under both themes on A4 and Letter. |
+| [Build folders](https://github.com/knotum/sheetsmith/issues/77) | A later build preserves another worksheet's PDF, including one named `theme-assets`. |
+| [Root selection](https://github.com/knotum/sheetsmith/issues/78) | An empty `--root` leaves the current folder untouched. |
+| [Print limits](https://github.com/knotum/sheetsmith/issues/79) | Long headings, running headers and keys either fit or identify what needs shortening. |
+| [Lesson layouts](https://github.com/knotum/sheetsmith/issues/80) | Inspect the tariff comparison in `lineare-funktionen` and the graph in `widerstand` under `_test`. |
+| [Field validation](https://github.com/knotum/sheetsmith/issues/81) | Compare generated schemas and the diagnostics for word banks and millimetre ruling. |

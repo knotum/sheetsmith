@@ -10,9 +10,8 @@ hairline between problems and the mark of a result with formulas.
 [matching](../specs/matching.md) the pairs that they match,
 [word banks](../specs/wordbank.md) the words that they choose from,
 and [code listings](../specs/listings.md) the programs that they read.
-[Testing](../testing.md) describes the checks. This page describes the implemented
-pipeline, not a separate contract. The [follow-ups](follow-ups.md) list known risks to check
-when changing staging, print layout or validation.
+[Testing](../testing.md) describes the checks. Use the [print review](follow-ups.md) to check a grey copy
+and listen to a tagged worksheet. This page describes how the pipeline works.
 
 ## Pipeline and intermediate representation
 

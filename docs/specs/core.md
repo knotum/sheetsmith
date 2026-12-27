@@ -848,6 +848,7 @@ Every accepted IR node has a renderer. Each slice adds its fixtures under
 - [x] **C4 - Generate reference pages.** [Review every valid fixture](../testing.md#review-reference-pages)
   in all four variants under both themes. Flag over-budget previews and keep the original limits.
 - [ ] **C4 - Maintainer review.** Inspect the reference pages and sign off the appearance (E-19).
+  See [sample print and listening checks](../dev/follow-ups.md#print-and-listen).
 
 ### Phase D - Figure tooling, publishing, authoring
 
