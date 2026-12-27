@@ -491,7 +491,7 @@ function unreadableAs(extension: string, content: Buffer): string | undefined {
 
 /**
  * Every field of the text class `string` the author wrote, with its path (spec: _Text classes_): the document's
- * title, topic, unit, tags, authors and school, each problem's title and source, and each figure's `alt` and
+ * title, topic, eyebrow, source, unit, tags, authors and school, each problem's title and source, and each figure's `alt` and
  * `source`, wherever it stands, a code field's `starter` and `language`, and a listing's `body` and `language`, also in a
  * solution. Slices that add string fields add them here.
  */
@@ -499,10 +499,13 @@ function* stringFields(
   document: DocumentInput,
   problems: readonly ProblemView[],
 ): Generator<{ value: string; path: Path }> {
-  const { title, topic, unit, tags, authors, level } = document;
+  const { title, topic, tags, authors, level } = document;
   yield { value: title, path: ["title"] };
   yield { value: topic, path: ["topic"] };
-  if (unit !== undefined) yield { value: unit, path: ["unit"] };
+  for (const key of ["eyebrow", "source", "unit"] as const) {
+    const value = document[key];
+    if (value !== undefined) yield { value, path: [key] };
+  }
   for (const [index, tag] of (tags ?? []).entries()) {
     yield { value: tag, path: ["tags", index] };
   }

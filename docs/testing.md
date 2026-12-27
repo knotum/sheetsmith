@@ -276,8 +276,10 @@ and [lab amendment](specs/lab.md) describe the behaviour these tests guard.
     Table 1's first reading holds its last and starts with the table's head again; in `write`, the text runs of the
     two decimal columns of Table 1 (pdf.js reads the part before the separator and the rest as two runs) have one
     right edge for the integer parts of all forty readings, which a left- or right-aligned column of 1.25, 2.5 and 5
-    would not give; and the transposed Table 2 reads row by row, each head entry followed by its values. The look of
-    tables and notes (rules, fill, insets, caption) is checked by hand.
+    would not give; and the transposed Table 2 reads row by row, each head entry followed by its values.
+    For a [work table](specs/tables.md), `test/print.render.test.ts` checks the single inner horizontal rule,
+    the positions of two values beside a wide left header and an oversize error at a value that does not fit.
+    Check fills, corners, insets and captions by hand.
   - **Locales and fonts** (same file, slice B6): every font that a PDF of the fixture content root embeds, without its
     subset prefix, is a file of the default theme's `fonts/` (`<name>.ttf` or `.otf`). `glyphs` keeps Greek letters, µ,
     Ω, °, −, ×, ·, „“ and ß in the text layer of `write`, `compact` and `solution` - checked as fragments of the body
@@ -361,6 +363,8 @@ and [lab amendment](specs/lab.md) describe the behaviour these tests guard.
     column 16 and row 8, and 32 × 18 for `dots: fill`. The code field prints rows 1 to 6 with the starter on row 1 in
     `write`, the starter alone in `compact` and neither in `solution`. The look, and the break of a field taller than
     120 mm between two rows, is checked by hand.
+  - **Plot scales** (`test/print.render.test.ts`): with numbers at the axes, the distance between ticks in the PDF
+    follows the full column width of the theme or the explicit width of the canvas.
   - **Fields of size `fill`** (same file, lab slice C2): in the `write` of `plot` and `rest`, on A4 and on Letter, the
     markers at the corners of each `fill` field (`lines`, `box`, `dots` and `squares`) show it at least 40 mm tall and
     ending at most one pitch above the text area's bottom edge. `rest` has nine pages, none of them blank: a part moves

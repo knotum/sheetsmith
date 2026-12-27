@@ -58,6 +58,8 @@ const PLAIN_META_KEYS = [
   "title",
   "subject",
   "level",
+  "eyebrow",
+  "source",
   "topic",
   "unit",
   "difficulty",

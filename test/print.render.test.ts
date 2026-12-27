@@ -177,6 +177,67 @@ it("a short table keeps to its caption and heading on one page, a long one split
   expect(runs.filter(({ str }) => str === "long-head")).toHaveLength(2);
 });
 
+// T-10 and T-11. The header gets half the width. A value that fitted beside a short auto
+// header must fail at its cell if reserving half the width leaves it too little room.
+it("a work table with inner lines centres values beside a wide header and rejects overflow", async () => {
+  const content = mkdtempSync(path.join(root, "inner-"));
+  mkdirSync(path.join(content, "_test"));
+  writeFileSync(
+    path.join(content, "_test", "tokens.json"),
+    `{"extends":"default","header":{"rule":false,"fields":[]},"field":{"table-style":"inner","table-head-width":0.5}}`,
+  );
+  writeFileSync(
+    path.join(content, "sheetsmith.config.yaml"),
+    `tool: ${toolVersion}\ntheme: ./_test\nsubjects: { physics: { en: Physics } }\n`,
+  );
+  for (const [slug, value] of [
+    ["fits", "A"],
+    ["wide", "X".repeat(25)],
+  ] as const) {
+    const folder = path.join(content, "documents", "physics", slug);
+    mkdirSync(folder, { recursive: true });
+    writeFileSync(
+      path.join(folder, "document.yaml"),
+      `schema: 1
+kind: worksheet
+title: Timer
+subject: physics
+level: { from: 6 }
+topic: Measurements
+items:
+  - part:
+      id: runs
+      prompt: Trial B took twice as long as trial A. Complete the table.
+      work:
+        table:
+          head: [Trial, Time]
+          transpose: true
+          rows: [[${value}, '1 s'], [B, '{{2 s}}']]
+`,
+    );
+  }
+  const { outputs, diagnostics } = await buildContent({
+    cwd: content,
+    variants: ["write"],
+    png: false,
+  });
+  expect(
+    diagnostics.map(({ code, location }) => [code, location?.line]),
+  ).toEqual([["layout/oversize", 15]]);
+  expect(outputs.map(({ slug }) => slug)).toEqual(["fits"]);
+  const pdf = outputs[0]?.pdf ?? "";
+  const rules = await horizontalRules(pdf);
+  expect(rules).toHaveLength(1);
+  const { x = 0, width = 0 } = rules[0] ?? {};
+  const runs = (await textRuns(pdf)).filter(
+    ({ str }) => str === "A" || str === "B",
+  );
+  // Two equal columns in the right half have their centres at 5/8 and 7/8 of the rule.
+  expect(
+    runs.map(({ x: start, width: length }) => (start + length / 2 - x) / width),
+  ).toEqual([expect.closeTo(5 / 8, 2), expect.closeTo(7 / 8, 2)]);
+});
+
 it.each(["a4", "letter"] as const)(
   "%s: a long source stands below the problem's title, a short one beside it",
   async (paper) => {
@@ -391,6 +452,55 @@ it.each(["a4", "letter"] as const)(
     }
   },
 );
+
+// A4 leaves 160 mm after margins and a 10 mm gutter. With numbers at the axes, the whole width is grid.
+// The labels at −7 and 7 stand 28 half-unit cells apart, first 5 mm each, then 4 mm at the explicit width.
+it("a plot canvas uses the theme's full width for cells unless the author sets a width", async () => {
+  const content = mkdtempSync(path.join(root, "canvas-"));
+  const folder = path.join(content, "documents", "maths", "scales");
+  mkdirSync(folder, { recursive: true });
+  mkdirSync(path.join(content, "_test"));
+  writeFileSync(
+    path.join(content, "_test", "tokens.json"),
+    `{"extends":"default","space":{"label-gutter":"10mm"},"field":{"canvas-width":1},"figure":{"numbers":"axes","grid-style":"dots"}}`,
+  );
+  writeFileSync(
+    path.join(content, "sheetsmith.config.yaml"),
+    `tool: ${toolVersion}\ntheme: ./_test\nlang: en\nlicense: MIT\nsubjects:\n  maths: { en: Maths }\n`,
+  );
+  const plot =
+    "{ x: { from: -8, to: 8, step: 0.5 }, y: { from: -3, to: 3, step: 0.5 } }";
+  writeFileSync(
+    path.join(folder, "document.yaml"),
+    `schema: 1
+kind: worksheet
+title: Scales
+subject: maths
+level: { from: 8 }
+topic: Grids
+items:
+  - part:
+      id: draw
+      prompt: Draw a horizontal line through the origin on each grid.
+      work:
+        - canvas: { plot: ${plot}, alt: First grid }
+        - canvas: { plot: ${plot}, alt: Second grid, width: 128mm }
+      solution: Trace the x axis.
+`,
+  );
+  const report = await buildContent({
+    cwd: content,
+    variants: ["write"],
+    png: false,
+  });
+  expect(report.diagnostics).toEqual([]);
+  const marks = (await textRuns(report.outputs[0]?.pdf ?? ""))
+    .filter(({ str }) => /^−?7$/.test(str))
+    .map(({ x, width }) => ((x + width / 2) * 25.4) / 72);
+  expect(marks).toHaveLength(4);
+  expect((marks[1] ?? 0) - (marks[0] ?? 0)).toBeCloseTo(140, 1);
+  expect((marks[3] ?? 0) - (marks[2] ?? 0)).toBeCloseTo(112, 1);
+});
 
 // The first grid leaves room for the shorter part alone. Both columns must move together, with
 // the grids level and clear of the denominator even when the paragraph spacing is only 1 mm.

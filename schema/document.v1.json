@@ -62,6 +62,16 @@
       ],
       "description": "The target level: { from: 9 }, { from: 9, to: 10, school: … } in school years, or uni."
     },
+    "eyebrow": {
+      "description": "Text above the title on student copies, replacing kind, subject and unit.",
+      "type": "string",
+      "minLength": 1
+    },
+    "source": {
+      "description": "Public attribution for the footer's {source} placeholder.",
+      "type": "string",
+      "minLength": 1
+    },
     "topic": {
       "type": "string",
       "minLength": 1,
@@ -244,7 +254,7 @@
             "$ref": "#/$defs/id"
           },
           "title": {
-            "description": "Shown after the number: \"Problem 1 · Rod pendulum\".",
+            "description": "Shown after the number or in a pill on the right, as the theme sets it.",
             "type": "string",
             "minLength": 1
           },
@@ -980,7 +990,7 @@
         "graph": {
           "type": "string",
           "pattern": "^(\\d+(?:\\.\\d+)?)(mm|cm)$",
-          "description": "A squared grid with two axes to plot on: its height as a length such as 80mm, at most 2000mm, rounded down to whole cells of the theme's grid (at least two). It is never split across pages and cannot be fill."
+          "description": "A grid with two axes to plot on: its height as a length such as 80mm, at most 2000mm, rounded down to whole cells of the theme's grid (at least two). It is never split across pages and cannot be fill."
         },
         "canvas": {
           "$ref": "#/$defs/canvas"
@@ -1030,7 +1040,7 @@
               "description": "The rows: a whole number from 1 to 20 for that many empty rows (rows: 3; with transpose, empty columns), or a list of rows with one cell per head entry. A row may mix given values, written as strings ('1.0'), gaps to fill in, {{answer}}, and '', a cell that stays empty in every variant, for an observation without a fixed answer."
             },
             "align": {
-              "description": "Per head entry: left (the default), center, right, or decimal (the cells align on their first . or ,). With transpose it still refers to head entries, which are then rows.",
+              "description": "Per head entry: left, center, right or decimal (align on the first . or ,). The default is left for a full grid and center for inner lines only. With transpose, labels stay on the left and align applies to the values of each row.",
               "type": "array",
               "items": {
                 "type": "string",
@@ -1152,7 +1162,7 @@
           "enum": [
             "squares"
           ],
-          "description": "The graph's ruling: squares, the default and only one so far."
+          "description": "Use squares to require grid lines. If omitted, the theme chooses lines or dots."
         },
         "origin": {
           "description": "Where the axes cross: bottom-left (the default), one cell in from the left and the bottom edge, or center.",
@@ -1321,7 +1331,7 @@
           "description": "The height of the image, as a length such as 70mm: the space to draw in. Required with src; the image keeps its proportions."
         },
         "width": {
-          "description": "The width of the coordinate system with its numbers: a fraction of the column above 0 up to 1, or a length such as 90mm. Default 0.6. Its cells are square, so this sets its height too.",
+          "description": "The width of the coordinate system with its numbers: a fraction of the column above 0 up to 1, or a length such as 90mm. The theme sets the default (field.canvas-width, normally 0.6). Its cells are square, so this sets its height too.",
           "anyOf": [
             {
               "type": "number",

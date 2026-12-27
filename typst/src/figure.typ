@@ -44,6 +44,9 @@
 /// height, or a plot whose `width` is a length wider than the column, is reported, not just made smaller: the student
 /// would get less room to draw than the author asked for.
 #let canvas-area(item, key, theme, figure-bytes) = layout(region => align(left, if item.type == "plot" {
+  let item = if "width" in item { item } else {
+    (..item, width: theme.field.at("canvas-width", default: 0.6))
+  }
   if type(item.width) == str { misfit-marker(key, "plot", size(item.width), region.width) }
   figure-image(item, theme, figure-bytes, key)
 } else {
