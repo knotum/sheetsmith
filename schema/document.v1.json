@@ -979,7 +979,7 @@
         "graph": {
           "type": "string",
           "pattern": "^(\\d+(?:\\.\\d+)?)(mm|cm)$",
-          "description": "A squared grid with two axes to plot on: its height as a length such as 80mm, at most 2000mm, rounded down to whole cells of the theme's grid (at least two). It is never split across pages and cannot be fill."
+          "description": "A grid with two axes to plot on: its height as a length such as 80mm, at most 2000mm, rounded down to whole cells of the theme's grid (at least two). It is never split across pages and cannot be fill."
         },
         "canvas": {
           "$ref": "#/$defs/canvas"
@@ -1151,7 +1151,7 @@
           "enum": [
             "squares"
           ],
-          "description": "The graph's ruling: squares, the default and only one so far."
+          "description": "Use squares to require grid lines. If omitted, the theme chooses lines or dots."
         },
         "origin": {
           "description": "Where the axes cross: bottom-left (the default), one cell in from the left and the bottom edge, or center.",
@@ -1320,7 +1320,7 @@
           "description": "The height of the image, as a length such as 70mm: the space to draw in. Required with src; the image keeps its proportions."
         },
         "width": {
-          "description": "The width of the coordinate system with its numbers: a fraction of the column above 0 up to 1, or a length such as 90mm. Default 0.6. Its cells are square, so this sets its height too.",
+          "description": "The width of the coordinate system with its numbers: a fraction of the column above 0 up to 1, or a length such as 90mm. The theme sets the default (field.canvas-width, normally 0.6). Its cells are square, so this sets its height too.",
           "anyOf": [
             {
               "type": "number",

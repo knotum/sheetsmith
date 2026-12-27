@@ -188,10 +188,10 @@ More in the [guide](authoring.md#documents-problems-and-parts).
 | `box` | choose one | length or `fill` | An empty box: its height as a length such as 40mm or 4cm, or fill to reach the bottom margin. |
 | `dots` | choose one | length or `fill` | A dotted area: its height as a length such as 40mm, at most 2000mm, rounded down to whole cells of the theme's grid (at least one), or fill to reach the bottom margin. |
 | `squares` | choose one | length or `fill` | A squared area: its height as a length such as 40mm, at most 2000mm, rounded down to whole cells of the theme's grid (at least one), or fill to reach the bottom margin. |
-| `graph` | choose one | length | A squared grid with two axes to plot on: its height as a length such as 80mm, at most 2000mm, rounded down to whole cells of the theme's grid (at least two). It is never split across pages and cannot be fill. |
+| `graph` | choose one | length | A grid with two axes to plot on: its height as a length such as 80mm, at most 2000mm, rounded down to whole cells of the theme's grid (at least two). It is never split across pages and cannot be fill. |
 | `x` | only with `graph` | string | The label at the arrow of the horizontal axis (inline text without a gap), such as `$t$` in s. |
 | `y` | only with `graph` | string | The label at the arrow of the vertical axis (inline text without a gap), such as `$v$` in m/s. |
-| `ruling` | only with `graph` | `squares` | The graph's ruling: squares, the default and only one so far. |
+| `ruling` | only with `graph` | `squares` | Use squares to require grid lines. If omitted, the theme chooses lines or dots. |
 | `origin` | only with `graph` | `bottom-left` or `center` | Where the axes cross: bottom-left (the default), one cell in from the left and the bottom edge, or center. |
 | `ticks` | only with `graph` | `true` or `false` | Whether both axes have a tick at every grid line, without numbers. Default false. |
 | `canvas` | choose one | [Canvas](#canvas) | What students draw on, all of it printed for them: `{ plot, alt, width }` for a coordinate system with numbered axes, or `{ src, height, alt, source, license, styled }` for an image. The worked drawing is a figure in the part's solution. |
@@ -218,7 +218,7 @@ Like [Figure](#figure) without `id` or `caption`, except for:
 | Field | Use | Value | Meaning |
 | --- | --- | --- | --- |
 | `height` | required with `src` | length | The height of the image, as a length such as 70mm: the space to draw in. Required with src; the image keeps its proportions. |
-| `width` | only with `plot` | number (above 0, at most 1) or length | The width of the coordinate system with its numbers: a fraction of the column above 0 up to 1, or a length such as 90mm. Default 0.6. Its cells are square, so this sets its height too. |
+| `width` | only with `plot` | number (above 0, at most 1) or length | The width of the coordinate system with its numbers: a fraction of the column above 0 up to 1, or a length such as 90mm. The theme sets the default (field.canvas-width, normally 0.6). Its cells are square, so this sets its height too. |
 | `alt` | required | string | What is printed to draw on, for screen readers and the PDF's text layer. It is in the student sheet, so it must not state what to draw. |
 
 More in the [guide](authoring.md#canvases-to-draw-on).

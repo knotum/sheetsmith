@@ -452,3 +452,52 @@ it.each(["a4", "letter"] as const)(
     }
   },
 );
+
+// A4 leaves 160 mm after margins and a 10 mm gutter. With numbers at the axes, the whole width is grid.
+// The labels at −7 and 7 stand 28 half-unit cells apart, first 5 mm each, then 4 mm at the explicit width.
+it("a plot canvas uses the theme's full width for cells unless the author sets a width", async () => {
+  const content = mkdtempSync(path.join(root, "canvas-"));
+  const folder = path.join(content, "documents", "maths", "scales");
+  mkdirSync(folder, { recursive: true });
+  mkdirSync(path.join(content, "_test"));
+  writeFileSync(
+    path.join(content, "_test", "tokens.json"),
+    `{"extends":"default","space":{"label-gutter":"10mm"},"field":{"canvas-width":1},"figure":{"numbers":"axes","grid-style":"dots"}}`,
+  );
+  writeFileSync(
+    path.join(content, "sheetsmith.config.yaml"),
+    `tool: ${toolVersion}\ntheme: ./_test\nlang: en\nlicense: MIT\nsubjects:\n  maths: { en: Maths }\n`,
+  );
+  const plot =
+    "{ x: { from: -8, to: 8, step: 0.5 }, y: { from: -3, to: 3, step: 0.5 } }";
+  writeFileSync(
+    path.join(folder, "document.yaml"),
+    `schema: 1
+kind: worksheet
+title: Scales
+subject: maths
+level: { from: 8 }
+topic: Grids
+items:
+  - part:
+      id: draw
+      prompt: Draw a horizontal line through the origin on each grid.
+      work:
+        - canvas: { plot: ${plot}, alt: First grid }
+        - canvas: { plot: ${plot}, alt: Second grid, width: 128mm }
+      solution: Trace the x axis.
+`,
+  );
+  const report = await buildContent({
+    cwd: content,
+    variants: ["write"],
+    png: false,
+  });
+  expect(report.diagnostics).toEqual([]);
+  const marks = (await textRuns(report.outputs[0]?.pdf ?? ""))
+    .filter(({ str }) => /^−?7$/.test(str))
+    .map(({ x, width }) => ((x + width / 2) * 25.4) / 72);
+  expect(marks).toHaveLength(4);
+  expect((marks[1] ?? 0) - (marks[0] ?? 0)).toBeCloseTo(140, 1);
+  expect((marks[3] ?? 0) - (marks[2] ?? 0)).toBeCloseTo(112, 1);
+});

@@ -70,8 +70,10 @@ To change the graph, change its numbers. Nothing else in the document moves.
 - One cell of the grid is always square. So the two steps set the shape of the
   plot: for a flatter one, give `y` a larger step or a shorter range. `width` sets
   its size, with the numbers beside the grid included.
-- Every step has a grid line. Where the numbers would touch, only every second,
-  fifth or tenth is printed.
+- Every step has a grid line or dots. The [theme](themes.md#coordinate-systems)
+  puts numbers outside the grid or at the axes. Where numbers would touch,
+  only every second, fifth, tenth, twentieth or fiftieth step has one. At the
+  axes there is extra space to write, with no number at the crossing or ends.
 - The axes cross at 0. If 0 is not in the range, as with years, the axis stands at
   the left or lower edge.
 

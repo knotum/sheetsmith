@@ -360,6 +360,8 @@ and [lab amendment](specs/lab.md) describe the behaviour these tests guard.
     column 16 and row 8, and 32 × 18 for `dots: fill`. The code field prints rows 1 to 6 with the starter on row 1 in
     `write`, the starter alone in `compact` and neither in `solution`. The look, and the break of a field taller than
     120 mm between two rows, is checked by hand.
+  - **Plot scales** (`test/print.render.test.ts`): with numbers at the axes, the distance between ticks in the PDF
+    follows the full column width of the theme or the explicit width of the canvas.
   - **Fields of size `fill`** (same file, lab slice C2): in the `write` of `plot` and `rest`, on A4 and on Letter, the
     markers at the corners of each `fill` field (`lines`, `box`, `dots` and `squares`) show it at least 40 mm tall and
     ending at most one pitch above the text area's bottom edge. `rest` has nine pages, none of them blank: a part moves

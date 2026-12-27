@@ -474,6 +474,12 @@
           "pattern": "^\\d+(?:\\.\\d+)?(?:pt|mm|cm)$",
           "description": "The distance between two lines to write on, at least 1mm: a length in pt, mm or cm, such as 5mm."
         },
+        "canvas-width": {
+          "description": "Default share of the column for a canvas with a plot, above 0 up to 1. A width on the canvas takes precedence.",
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 1
+        },
         "table-row": {
           "type": "string",
           "pattern": "^\\d+(?:\\.\\d+)?(?:pt|mm|cm)$",
@@ -573,6 +579,22 @@
           "type": "string",
           "pattern": "^#[0-9a-f]{6}(?:[0-9a-f]{2})?$",
           "description": "A colour as #rrggbb, or #rrggbbaa with an alpha channel, in lower case."
+        },
+        "grid-style": {
+          "description": "The grid of plots, plot canvases and graph fields.",
+          "type": "string",
+          "enum": [
+            "lines",
+            "dots"
+          ]
+        },
+        "numbers": {
+          "description": "Place plot numbers outside the grid or at the axes with a white halo.",
+          "type": "string",
+          "enum": [
+            "outside",
+            "axes"
+          ]
         },
         "font-size": {
           "type": "string",

@@ -94,7 +94,7 @@ rules between fields, references and formulas.
 | `{ lines: 4 }` | Writing lines |
 | `{ box: 40mm }` | An empty box |
 | `{ squares: 40mm }`, `{ dots: 40mm }` | A squared or dotted area |
-| `{ graph: 80mm }` | A squared grid with two axes to plot on |
+| `{ graph: 80mm }` | A grid with two axes to plot on |
 | `canvas` | [Numbered axes or an image to draw on](#canvases-to-draw-on) |
 | `{ code: 6 }` | Numbered rows for handwritten code |
 | `{ table: { head: [Time, Distance], rows: 3 } }` | [A table to fill in](#tables-to-fill-in) |
@@ -125,8 +125,9 @@ work: { graph: 80mm, x: $t$ in s, y: $v$ in m/s, origin: center, ticks: true }
 
 `origin` is `bottom-left` (the default, one cell in from the edges) or `center`. `ticks`
 marks every grid line on both axes, without numbers. `x` and `y` are inline text at the
-arrows, without gaps (`lint/gap-in-axis-label`), on one line each. `ruling` can only be
-`squares` for now.
+arrows, without gaps (`lint/gap-in-axis-label`), on one line each. The
+[theme](themes.md#coordinate-systems) chooses lines or dots. Use `ruling: squares`
+to require grid lines in every theme.
 
 A code field can start with printed code, one line per row:
 
@@ -208,8 +209,10 @@ the worked drawing goes into the `solution`:
 ```
 
 `plot` works as in a [figure](plots.md). Copy it into the solution and add the answer there;
-if you change the axes, change both. `width` is a share of the column (0.6 by default) or a
-length. Cells are square, so the width also sets the height. A length wider than the column,
+if you change the axes, change both. `width` is a share of the column or a length.
+The [theme](themes.md#coordinate-systems) sets the default (normally 0.6) and
+can place numbers at the axes to leave the full width for the grid.
+Cells are square, so the width also sets the height. A length wider than the column,
 for example in a [side block](figures.md#rows-and-side-blocks), fails with `layout/oversize`:
 write a smaller one, or `width: 1` for the whole column.
 
