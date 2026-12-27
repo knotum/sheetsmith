@@ -1,0 +1,153 @@
+name: Bundle
+
+# Builds the archives that install.sh will install (docs/specs/install.md) and runs each one on its own system. Runs on
+# pull requests that touch what goes into an archive or what tests it. The release workflow can call it and take the
+# artifact `archives` from the same run. Nothing is published here, and no secret is needed.
+
+on:
+  pull_request:
+    paths:
+      # What an archive holds: `files` in package.json, the runtime packages, and the pinned Node and Typst.
+      - "LICENSE"
+      - "package.json"
+      - "pnpm-lock.yaml"
+      - "toolchain.json"
+      - "bin/**"
+      - "locales/**"
+      - "schema/**"
+      - "src/**"
+      - "!src/**/*.test.ts"
+      - "themes/**"
+      - "!themes/_*/**"
+      - "typst/**"
+      - "vendor/**"
+      # How it is built and tested.
+      - "justfile"
+      - "vitest.config.ts"
+      - "test/installed.archive.test.ts"
+      - "fixtures/content/documents/maths/plot/**"
+      - ".github/workflows/bundle.yml"
+  workflow_call:
+
+permissions:
+  contents: read
+
+# A new push to a pull request cancels its older run. In a called workflow, `github.workflow` is the name of the caller,
+# so a group with that name could cancel the caller. Every other run therefore gets a group of its own.
+concurrency:
+  group: bundle-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install just
+        uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 # v4.0.0
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      # `just bundle` only prints a note about changes that are not in the commit, as a developer needs to try them.
+      - name: Refuse files that differ from the commit
+        run: |
+          changes=$(git status --porcelain)
+          if [ -n "$changes" ]; then
+            printf 'These files differ from the commit:\n%s\n' "$changes"
+            exit 1
+          fi
+
+      # Downloads the Node and Typst that toolchain.json pins and checks their SHA-256.
+      - name: Build the four archives
+        run: just bundle all
+
+      # The archives are compressed already.
+      - name: Upload the archives and their checksums
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: archives
+          path: build/archives/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 3
+
+  test:
+    name: test (${{ matrix.system }})
+    needs: build
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 20
+    strategy:
+      # A failure on one system must not hide the result of another.
+      fail-fast: false
+      matrix:
+        include:
+          - system: linux-x64
+            runner: ubuntu-latest
+          - system: linux-arm64
+            runner: ubuntu-24.04-arm
+          - system: darwin-arm64
+            runner: macos-15
+          - system: darwin-x64
+            runner: macos-15-intel
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install just
+        uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 # v4.0.0
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+          cache: pnpm
+
+      # For a foreign archive the test skips every run and still passes, so a wrong runner would prove nothing.
+      - name: Confirm that the runner is ${{ matrix.system }}
+        env:
+          SYSTEM: ${{ matrix.system }}
+        run: |
+          actual=$(node -p 'process.platform + "-" + process.arch')
+          echo "This runner is $actual."
+          [ "$actual" = "$SYSTEM" ]
+
+      # For the test itself. The copy it runs brings its own packages.
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Download the archives and their checksums
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: archives
+          path: build/archives
+
+      # shasum is on both Linux and macOS.
+      - name: Verify the checksums
+        working-directory: build/archives
+        run: shasum -a 256 -c SHA256SUMS
+
+      - name: Test the archive
+        env:
+          SYSTEM: ${{ matrix.system }}
+        run: just bundle-test build/archives/sheetsmith-*-"$SYSTEM".tar.gz

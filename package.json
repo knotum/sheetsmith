@@ -17,11 +17,16 @@
     "smith": "./bin/sheetsmith.mjs"
   },
   "files": [
-    "README.md",
     "bin/",
     "locales/",
     "schema/",
     "src/",
+    "!src/**/*.test.ts",
+    "!src/bundle/",
+    "!src/generate-error-codes.ts",
+    "!src/math/probe/",
+    "!src/schema/field-reference.ts",
+    "!src/schema/generate.ts",
     "themes/",
     "!themes/_*",
     "toolchain.json",

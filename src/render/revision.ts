@@ -10,6 +10,8 @@
  * without a stamp, so a build never reads the clock and the same commit gives the same bytes.
  */
 import { spawnSync } from "node:child_process";
+import { existsSync, realpathSync } from "node:fs";
+import path from "node:path";
 
 import { SheetsmithError } from "../errors.ts";
 
@@ -62,11 +64,36 @@ export function revisionOf(
   return { revision, date, timestamp };
 }
 
+/**
+ * Whether `folder` or a folder above it holds `.git`: a folder, or the file of a linked work tree or a submodule. Like
+ * git, it looks from where the folder really is, with links followed.
+ */
+function isBelowGit(folder: string): boolean {
+  if (!existsSync(folder)) return false;
+  let dir = realpathSync(folder);
+  while (!existsSync(path.join(dir, ".git"))) {
+    const parent = path.dirname(dir);
+    if (parent === dir) return false;
+    dir = parent;
+  }
+  return true;
+}
+
 function gitRevision(folder: string): Revision | undefined {
+  // Elsewhere git would find nothing. On a Mac without the developer tools, starting it can open a dialog.
+  if (!isBelowGit(folder)) return undefined;
   const git = (...args: string[]) =>
     spawnSync("git", ["-C", folder, ...args], { encoding: "utf8" });
   const last = (...paths: string[]) => {
-    const log = git("log", "-1", "--format=%h %cs", "--", ...paths);
+    // Someone who signs commits can have `log.showSignature` set, which prints lines before the format.
+    const log = git(
+      "log",
+      "-1",
+      "--no-show-signature",
+      "--format=%h %cs",
+      "--",
+      ...paths,
+    );
     // Not a work tree, no commit at all, or no git: no stamp from git.
     if (log.error !== undefined || log.status !== 0) return undefined;
     const [hash = "", date = ""] = log.stdout.trim().split(" ");

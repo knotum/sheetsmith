@@ -78,8 +78,7 @@ their files only from the results of the current run.
 The runner uses only the release in [toolchain.json](../../toolchain.json).
 `setup` verifies its SHA-256 before extraction and caches it in `.cache/`.
 Typst runs without network access and uses packages in `vendor/`.
-A planned [installation without prerequisites](../specs/install.md) ships this release, already extracted, with Node
-and the tool.
+An [archive](#archives) ships this release, already extracted, with Node and the tool.
 
 `new` takes its starter from [starter.ts](../../src/new/starter.ts) and runs the same
 document check on it before [create.ts](../../src/new/create.ts) writes the first file.
@@ -282,10 +281,43 @@ validation and fallback behaviour. PDF creation dates use the stamp date,
 or 1970-01-01 without one, rather than the current clock. Identical inputs produce
 identical PDF bytes; the render suite checks this.
 
+## Archives
+
+An archive is the tool with its own Node and Typst, for a computer where nothing is set up.
+`install.sh`, which will install it, does not exist yet. To build the archive for Linux x64 and
+try it as a user would, run from the checkout:
+
+```sh
+just bundle linux-x64
+just bundle-test build/archives/sheetsmith-*-linux-x64.tar.gz
+mkdir build/try
+tar -xzf build/archives/sheetsmith-*-linux-x64.tar.gz -C build/try
+build/try/sheetsmith-*/bin/sheetsmith setup
+```
+
+The last command reports a complete copy and downloads nothing. Delete `build/try` afterwards, as it takes
+about 200 MB. If `build/archives/` also holds an archive of another version, write the file name in full.
+For another system, use its [name](../specs/install.md#decisions).
+
+Any system can build all four archives with `just bundle all`, but only a matching one can run the copy.
+The [bundle workflow](../../.github/workflows/bundle.yml) does both on a pull request that touches
+what goes into an archive.
+
+[contents.ts](../../src/bundle/contents.ts) decides what goes in and [run.ts](../../src/bundle/run.ts)
+writes the archive and `SHA256SUMS`. This code is not shipped. [launcher.sh](../../src/bundle/launcher.sh)
+becomes `bin/sheetsmith`. A new file below a folder that `files` in `package.json` names is shipped,
+so exclude a generator or test helper there. A new runtime package needs a licence file and has to be the
+same on every system, or the build stops. Name its licence in [E-15](../specs/core.md#decisions).
+
+An installed copy runs the same source as a checkout. [installed.ts](../../src/installed.ts) tells them
+apart by the list `files.sha256` at the top of the copy. The [rules](../specs/install.md#rules)
+say where the copy behaves differently. To move the Node it ships, see
+[the releasing guide](releasing.md#move-the-pinned-node).
+
 ## Current limits
 
-Only `worksheet` documents and the seven CLI commands `setup`, `new`, `list`, `check`, `build`,
-`watch` and `handout` are implemented. Theme functions and publishing remain planned work. Layout
+Only `worksheet` documents and the eight CLI commands `setup`, `new`, `list`, `check`, `build`,
+`watch`, `handout` and `inspect` are implemented. Theme functions and publishing remain planned work. Layout
 checks find words and formulas wider than their room in the body's text, captions included, and
 lines of code listings that are too wide. The footer has its own check. On each page the template
 measures up to four column arrangements. If none fits, the layout report records the page number

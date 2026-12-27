@@ -8,7 +8,7 @@ build/
 dist/
 /coverage/
 
-# the pinned Typst download (sheetsmith setup)
+# the pinned downloads: Typst (sheetsmith setup) and Node (just bundle)
 .cache/
 
 # local files

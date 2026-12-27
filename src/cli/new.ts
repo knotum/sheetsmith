@@ -6,6 +6,7 @@
  */
 import path from "node:path";
 
+import { isInstalled } from "../installed.ts";
 import { createDocument } from "../new/create.ts";
 import { starterLanguages } from "../new/starter.ts";
 import { idPattern } from "../schema/shared.ts";
@@ -103,8 +104,10 @@ function parseNewArgs(args: readonly string[]) {
 
 /**
  * How the user started Sheetsmith, so that printed commands work from the folder `cwd`, or without it from any folder.
+ * An installed copy is started by its link `sheetsmith`, whatever the launcher passes on.
  */
 export function invocation(cwd?: string): string {
+  if (isInstalled) return "sheetsmith";
   if (cwd !== undefined && process.env.npm_lifecycle_event === "sheetsmith") {
     return "pnpm sheetsmith";
   }

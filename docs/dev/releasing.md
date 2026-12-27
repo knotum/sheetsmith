@@ -54,6 +54,25 @@ A fixture without the marker keeps the old version, and `just check` fails on th
 `config/tool-version`. A test checks the marked examples in the first worksheet guide and the core spec
 against the same tool version.
 
+## Move the pinned Node
+
+The [archives](architecture.md#archives) ship the Node that [toolchain.json](../../toolchain.json) pins, so a security
+fix in Node reaches installed copies only with a release that has a newer pin. `renovate.json` in this repository has no
+rule for that file. Move the pin by hand after a security release of Node 22:
+
+1. Open `https://nodejs.org/dist/v<version>/SHASUMS256.txt` for the new version. Copy the SHA-256 of
+   `node-v<version>-<system>.tar.gz` for `darwin-arm64`, `darwin-x64`, `linux-arm64` and `linux-x64`.
+2. Set `node.version` and all four values under `node.sha256` in `toolchain.json`. A value that does not match its
+   download stops the build with `runner/checksum`. Look for the wrong version or line then, and never copy the value
+   from the error.
+3. Run `just bundle all` and [`just bundle-test`](../testing.md#commands) on the archive for your system. The pull
+   request runs the test on all four.
+4. Use `fix:` in the pull request title, so that a [release](#what-happens-on-its-own) follows.
+
+For another major version, also check the [limits](../specs/install.md#limits) and that this Node still runs TypeScript
+source without a flag. The Typst pin is also moved by hand. Its new version needs four new values in the same way and
+then [`just math-support`](architecture.md#math-support-list).
+
 ## If the documentation site was not told
 
 Start the workflow _Pin product release_ in knotum/docs by hand with the repository, the version without `v` and

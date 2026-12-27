@@ -525,7 +525,8 @@ export const errorCodes = {
 
   "runner/checksum": {
     section: "Decisions",
-    description: "The Typst release file does not match its pinned SHA-256.",
+    description:
+      "The Typst release file does not match its pinned SHA-256, or a file of an installed copy is missing or damaged.",
   },
   "runner/download": {
     section: "Decisions",

@@ -182,7 +182,7 @@ The last column links to the relevant specification.
 
 | Code | What is wrong | Spec |
 | --- | --- | --- |
-| `runner/checksum` | The Typst release file does not match its pinned SHA-256. | [Decisions](../specs/core.md#decisions) |
+| `runner/checksum` | The Typst release file does not match its pinned SHA-256, or a file of an installed copy is missing or damaged. | [Decisions](../specs/core.md#decisions) |
 | `runner/download` | Typst could not be downloaded. | [Decisions](../specs/core.md#decisions) |
 | `runner/exec` | The installed Typst could not be started, or was stopped. | [Decisions](../specs/core.md#decisions) |
 | `runner/extract` | The downloaded Typst could not be unpacked. | [Decisions](../specs/core.md#decisions) |

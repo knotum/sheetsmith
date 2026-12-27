@@ -21,8 +21,9 @@ import path from "node:path";
 import { Readable } from "node:stream";
 import { afterAll, describe, expect, it, vi } from "vitest";
 
+import type { Fetch } from "./download.ts";
 import { RunnerError, targetTriple } from "./toolchain.ts";
-import { ensureTypst, runTypst, type Fetch } from "./typst.ts";
+import { ensureTypst, runTypst } from "./typst.ts";
 
 const scratch = mkdtempSync(path.join(os.tmpdir(), "sheetsmith-runner-"));
 afterAll(() => {
@@ -108,6 +109,28 @@ describe("the pinned Typst runner", () => {
       else expect(existsSync(tarball)).toBe(true);
     },
   );
+
+  it("reports a download that breaks off and keeps nothing of it", async () => {
+    const { options, versionDir } = runner("broken", sha256(release), false);
+    const fetch: Fetch = (url) => {
+      const body = new ReadableStream<Uint8Array>({
+        start: (controller) => {
+          controller.enqueue(new Uint8Array(1000));
+        },
+        // As fetch does when the connection is lost.
+        pull: (controller) => {
+          const cause = new Error("other side closed");
+          controller.error(new TypeError("terminated", { cause }));
+        },
+      });
+      return Promise.resolve({ ok: true, status: 200, url, body });
+    };
+    await expect(ensureTypst({ ...options, fetch })).rejects.toMatchObject({
+      code: "runner/download",
+      message: expect.stringContaining("other side closed") as string,
+    });
+    expect(readdirSync(versionDir)).toEqual([]);
+  });
 
   it("runs the pinned binary, not a typst that comes first on the PATH", async () => {
     const { options } = runner("path", sha256(release), true);

@@ -1,6 +1,8 @@
-/** File system questions that several checks ask. */
-import { realpathSync, statSync } from "node:fs";
+/** File system questions that several modules ask. */
+import { createHash } from "node:crypto";
+import { createReadStream, realpathSync, statSync } from "node:fs";
 import path from "node:path";
+import { pipeline } from "node:stream/promises";
 
 /** Whether `file` exists and is a regular file (or a link to one), not a directory. */
 export const isFile = (file: string): boolean =>
@@ -23,4 +25,11 @@ function isOutside(root: string, target: string): boolean {
     relative.startsWith(`..${path.sep}`) ||
     path.isAbsolute(relative)
   );
+}
+
+/** The SHA-256 of `file`, in hex. */
+export async function sha256(file: string): Promise<string> {
+  const hash = createHash("sha256");
+  await pipeline(createReadStream(file), hash);
+  return hash.digest("hex");
 }

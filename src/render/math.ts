@@ -12,6 +12,7 @@
  *   by the font check that `sheetsmith check` runs too (`fonts.ts`).
  */
 import type { Diagnostic, SourceLocation } from "../errors.ts";
+import { repairHint } from "../installed.ts";
 import type { Ir } from "../ir/schema.ts";
 import { NO_EMPHASIS, walkIr, type Emphasis } from "../ir/walk.ts";
 import type { Path } from "../schema/validate.ts";
@@ -50,7 +51,7 @@ export function mathPackageDiagnostic(
   return {
     code: "render/missing-package",
     message: `formulas need the Typst package ${importSpec(MITEX)}, which is not vendored in ${vendoredDir(MITEX)}`,
-    hint: "Sheetsmith ships mitex in its vendor/ directory and never downloads it (sheetsmith setup installs only Typst): restore vendor/ from the tool's repository or reinstall the tool. Documents without formulas build without it.",
+    hint: `${repairHint("Sheetsmith ships mitex in its vendor/ directory and never downloads it (sheetsmith setup installs only Typst): restore vendor/ from the tool's repository.")} Documents without formulas build without it.`,
     location: locate(formula.path),
   };
 }
