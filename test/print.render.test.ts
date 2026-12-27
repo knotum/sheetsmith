@@ -3,7 +3,8 @@
  * with formulas has one rule below all of it (P-02). Read from the lines each PDF draws, on A4 and Letter. A heading
  * that cannot stay with its part's first unit fails the build, and one that is parted from it on purpose does not
  * (P-05). A short table stays on one page with its caption (P-07). A problem's source never runs into its title (P-08).
- * The footer prints every credit, name, stamp and page number or fails the build (P-09).
+ * The footer prints every credit, name, stamp and page number or fails the build (P-09). A heading, a running
+ * header or a key entry without room fails at the relevant field (P-10).
  *
  * The sheet for P-01 and P-02 is pairs of problems, each pair on a new page. The first problem of each pair is one line (7 mm) longer
  * than in the pair before, so its end moves past the foot of the page in steps smaller than the 10 mm above a
@@ -28,6 +29,7 @@ import { afterAll, afterEach, expect, it, vi } from "vitest";
 
 import { toolPaths } from "../src/paths.ts";
 import { buildContent } from "../src/render/build.ts";
+import type { Tokens } from "../src/theme/schema.ts";
 import { toolVersion } from "../src/version.ts";
 import { foundForms, horizontalRules, pdfBytes, textRuns } from "./pdf.ts";
 
@@ -302,6 +304,280 @@ it.each(["a4", "letter"] as const)(
     expect(words).toEqual(`${tall("s")} ${tall("t")}`.split(" "));
   },
 );
+
+/** A worksheet for the width checks. Each of the six common fields occupies one line. */
+function printExample(
+  content: string,
+  slug: string,
+  title: string,
+  body: string,
+  topic = "Measurements",
+) {
+  const folder = path.join(content, "documents", "physics", slug);
+  mkdirSync(folder, { recursive: true });
+  writeFileSync(
+    path.join(folder, "document.yaml"),
+    `schema: 1
+kind: worksheet
+title: ${title}
+subject: physics
+level: { from: 8 }
+topic: ${topic}
+${body}
+`,
+  );
+}
+
+it("an unbreakable heading fails at its field only in variants that print it", async () => {
+  const content = mkdtempSync(path.join(root, "headings-"));
+  cpSync(
+    path.join(toolPaths.themes, "../fixtures/content/sheetsmith.config.yaml"),
+    path.join(content, "sheetsmith.config.yaml"),
+  );
+  const word = "X".repeat(140);
+  printExample(
+    content,
+    "headings",
+    word,
+    `unit: ${word}
+problems:
+  - id: angles
+    title: ${word}
+    source: ${word}
+    items: [text: Read.]`,
+    word,
+  );
+  const report = await buildContent({
+    cwd: content,
+    variants: ["write", "key"],
+    png: false,
+  });
+  expect(
+    report.diagnostics.map(({ code, location }) => [code, location?.line]),
+  ).toEqual([3, 7, 10, 11, 6, 3, 6].map((line) => ["layout/oversize", line]));
+  expect(report.outputs).toHaveLength(0);
+});
+
+it("the running title wraps beside the logo and name or fails once at the title", async () => {
+  const content = mkdtempSync(path.join(root, "headers-"));
+  mkdirSync(path.join(content, "_test", "assets"), { recursive: true });
+  cpSync(
+    path.join(
+      toolPaths.themes,
+      "../fixtures/content/documents/physics/sketches/figures/bands.png",
+    ),
+    path.join(content, "_test", "assets", "mark.png"),
+  );
+  const tokens = path.join(content, "_test", "tokens.json");
+  writeFileSync(
+    tokens,
+    `{"extends":"default","page":{"margin":{"top":"24mm"}},"header":{"name":"Study group","tagline":"Revision series","logo":"mark.png","right":"title"},"problem":{"title":"pill"}}`,
+  );
+  writeFileSync(
+    path.join(content, "sheetsmith.config.yaml"),
+    `tool: ${toolVersion}\ntheme: ./_test\nsubjects: { physics: { en: Physics } }\n`,
+  );
+  for (const [slug, count] of [
+    ["fits", 9],
+    ["tall", 24],
+  ] as const) {
+    printExample(
+      content,
+      slug,
+      "Measuring angles ".repeat(count).trim(),
+      "problems: [{ id: angles, title: Full turn, items: [text: Read., break: [write], text: Draw.] }]",
+    );
+  }
+  // The text alone fits across the page, but the pill needs a further 1 em on either side.
+  printExample(
+    content,
+    "pill",
+    "Angles",
+    `problems:
+  - id: angles
+    title: ${"X".repeat(92)}
+    items: [text: Read.]`,
+  );
+  const { outputs, diagnostics } = await buildContent({
+    cwd: content,
+    variants: ["write"],
+    png: false,
+  });
+  expect(diagnostics).toMatchObject([
+    {
+      code: "layout/oversize",
+      location: { line: 9 },
+      message: expect.stringContaining("title of problem 1") as string,
+    },
+    {
+      code: "layout/oversize",
+      location: { line: 3 },
+      message: expect.stringContaining("running header") as string,
+    },
+  ]);
+  expect(outputs.map(({ slug }) => slug)).toEqual(["fits"]);
+  const runs = await textRuns(outputs[0]?.pdf ?? "");
+  for (const page of [1, 2]) {
+    const header = runs.filter(
+      (run) => run.page === page && run.y > ((297 - 24) * 72) / 25.4,
+    );
+    expect(
+      header
+        .map(({ str }) => str)
+        .join(" ")
+        .replaceAll(/\s/g, ""),
+    ).toBe("StudygroupRevisionseriesPhysics" + "Measuringangles".repeat(9));
+    expect(header.every(({ y }) => y < (297 * 72) / 25.4 - 7)).toBe(true);
+  }
+
+  // This name would fit alone. It leaves no room for the topic, so point to its theme token.
+  writeFileSync(
+    tokens,
+    `{"extends":"default","header":{"name":"${"X".repeat(80)}"}}`,
+  );
+  const named = await buildContent({
+    cwd: content,
+    slug: "fits",
+    variants: ["write"],
+    png: false,
+  });
+  expect(named.diagnostics).toMatchObject([
+    {
+      code: "layout/oversize",
+      location: { file: tokens },
+      message: expect.stringContaining("header.name") as string,
+    },
+  ]);
+
+  // A complete theme can omit the logo size. The square then takes its side from space.problem.
+  cpSync(path.join(toolPaths.themes, "default"), path.join(content, "_test"), {
+    recursive: true,
+  });
+  const theme = JSON.parse(readFileSync(tokens, "utf8")) as Tokens;
+  theme.header.logo = "mark.png";
+  delete theme.header["logo-size"];
+  theme.space.problem = "24mm";
+  const source = JSON.stringify(theme, null, 2);
+  writeFileSync(tokens, source);
+  const logo = await buildContent({
+    cwd: content,
+    slug: "fits",
+    variants: ["write"],
+    png: false,
+  });
+  const line =
+    source.split("\n").findIndex((row) => row.includes('"problem": "24mm"')) +
+    1;
+  expect(logo.diagnostics).toMatchObject([
+    {
+      code: "layout/oversize",
+      location: { file: tokens, line },
+      message: expect.stringContaining("space.problem") as string,
+      hint: expect.stringContaining("Set header.logo-size") as string,
+    },
+  ]);
+});
+
+it("narrow label gutters and oversized header bands point to the theme tokens that need changing", async () => {
+  const content = mkdtempSync(path.join(root, "gutter-"));
+  mkdirSync(path.join(content, "_test"));
+  const tokens = path.join(content, "_test", "tokens.json");
+  writeFileSync(
+    path.join(content, "sheetsmith.config.yaml"),
+    `tool: ${toolVersion}\ntheme: ./_test\nsubjects: { physics: { en: Physics } }\n`,
+  );
+  printExample(
+    content,
+    "turns",
+    "Angles",
+    `problems:
+  - id: turns
+    items:
+      - part: { id: half, prompt: Half a turn?, solution: Divide by two., result: 180 degrees }
+      - part: { id: full, prompt: A full turn?, solution: Twice a half turn., result: 360 degrees }`,
+  );
+  for (const [variant, right, height, line, field, at] of [
+    ["key", "title", "22mm", "0.5mm", "height", 6],
+    ["write", "inline", "1mm", "22mm", "line", 7],
+  ] as const) {
+    writeFileSync(
+      tokens,
+      `{
+  "extends":"default",
+  "space":{"label-gutter":"1mm"},
+  "page":{"margin":{"top":"24mm"}},
+  "header":{"right":"${right}","bar":{
+    "height":"${height}",
+    "line":"${line}",
+    "color":"#222222","line-colors":["#222222","#777777"]
+  }}
+}`,
+    );
+    const report = await buildContent({
+      cwd: content,
+      variants: [variant],
+      png: false,
+    });
+    expect(report.diagnostics).toMatchObject([
+      {
+        code: "layout/oversize",
+        location: { file: tokens, line: 3 },
+        hint: expect.stringContaining("Increase space.label-gutter") as string,
+      },
+      {
+        code: "layout/oversize",
+        location: { file: tokens, line: at },
+        hint: expect.stringContaining(`Reduce header.bar.${field}`) as string,
+      },
+    ]);
+  }
+  // The key gives the number and letter twice the label gutter, enough for both here.
+  writeFileSync(
+    tokens,
+    `{"extends":"default","space":{"label-gutter":"3.5mm"}}`,
+  );
+  const fitting = await buildContent({
+    cwd: content,
+    variants: ["key"],
+    png: false,
+  });
+  expect(fitting.diagnostics).toEqual([]);
+});
+
+it("the key reports wide gap answers, labelled table entries and correct choices at their fields", async () => {
+  const content = mkdtempSync(path.join(root, "key-"));
+  cpSync(
+    path.join(toolPaths.themes, "../fixtures/content/sheetsmith.config.yaml"),
+    path.join(content, "sheetsmith.config.yaml"),
+  );
+  const word = "X".repeat(90);
+  printExample(
+    content,
+    "answers",
+    "Measurements",
+    `items:
+  - text: 'First {{${word}}}.'
+  - part:
+      id: answers
+      prompt: Read.
+      work:
+        - choices:
+            - { text: ${word}, correct: true }
+            - { text: ${word} }
+        - table:
+            head: [Trial, ${"X".repeat(42)}]
+            rows:
+              - [East, '{{${"X".repeat(42)}}}']`,
+  );
+  const { diagnostics } = await buildContent({
+    cwd: content,
+    variants: ["key"],
+    png: false,
+  });
+  expect(
+    diagnostics.map(({ code, location }) => [code, location?.line]),
+  ).toEqual([8, 19, 14].map((line) => ["layout/oversize", line]));
+});
 
 // Two lines of the default footer fit above a margin of 18 mm, one above 12 mm.
 it.each([

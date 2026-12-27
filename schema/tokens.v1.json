@@ -348,7 +348,7 @@
           "description": "Small text below the name."
         },
         "right": {
-          "description": "Subject and topic on one line, or subject above the topic or title.",
+          "description": "Subject beside the topic or above the topic or title. Text can wrap within the top margin.",
           "type": "string",
           "enum": [
             "inline",

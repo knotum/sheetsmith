@@ -153,13 +153,19 @@ The larger top margin leaves space for the band and the heading.
 
 - The bar reaches both edges of the PDF. For edge-to-edge printing, use a printer with borderless mode.
   Use at least two colours for its gradient line. The mark under the title uses the same gradient,
-  or `color.accent` without a bar. Turn the band off with `"bar": null` and the mark with `"accent-mark": false`.
+  or `color.accent` without a bar. If the band leaves no room for the running header, reduce `header.bar.height`
+  or `header.bar.line`, or increase `page.margin.top`. Turn the band off with `"bar": null` and the mark with
+  `"accent-mark": false`.
 - For a logo add `"logo": "mark.png", "logo-size": "9mm"` inside `header`. Use a simple PNG file
   name with letters, digits, hyphens, underscores or dots. The image fits a rounded square.
+  If the theme neither sets nor inherits `header.logo-size`, the square takes its side length from
+  `space.problem`. Set `header.logo-size` to shrink the logo without changing the spacing between problems.
   Use `null` to remove the logo, name or tagline. The hairline below them follows `header.rule`.
 - `header.right` puts the subject above the document title (`title`) or a shorter running title
-  (`topic`). The default `inline` puts the subject and topic on one line. Keep the text short and
-  check the top margin on the [review pages](commands.md#build-pdfs).
+  (`topic`). The default `inline` puts the subject and topic side by side. The header can wrap
+  beside a logo and name. If `build` reports `layout/oversize` there, shorten the named field,
+  switch from `title` to `topic`, or increase `page.margin.top` to fit another line.
+  Check the top margin on the [review pages](commands.md#build-pdfs).
 - In the document, `eyebrow: Practice · Year six` replaces the usual kind, subject and unit.
   Teacher copies still show the variant. Set `title.eyebrow` to `false` to hide the line in every variant.
   `title.muted` uses `color.text-muted` for that line and a slightly larger lead.
@@ -169,6 +175,10 @@ The larger top margin leaves space for the band and the heading.
   heading. `problem.rule` controls the divider between problems.
 
 ## Writing space
+
+A part label such as “a)” needs room beside its prompt. The answer key uses twice `space.label-gutter`
+for the number and letter together. If a label crosses into the next column, `build` reports the
+minimum `space.label-gutter` for that variant.
 
 To use the space under the part label as well as under the prompt, add this to
 `tokens.json`. In [two columns](authoring.md#parts-in-columns) the writing area starts

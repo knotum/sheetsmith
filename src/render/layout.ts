@@ -36,10 +36,10 @@
  * breaker (`too-wide` in `markers.typ`) and reports it, and only it: a cell's end marker gives the piece's width, and
  * any other text gets a marker with its place in the IR. `widePieceDiagnostics` fails each with `layout/oversize` at
  * its cell or field, and so each line of a code listing (docs/specs/listings.md) wider than its frame leaves room for,
- * at that line of the file. Not checked (docs/specs/print.md, P-03) are the title block, a problem's header and the
- * running header, and in the key everything but the results: a piece wider than its room there still runs over without
- * an error. The package checks the footer's width and height itself and marks a page where it does not fit
- * (`footerDiagnostics`).
+ * at that line of the file. The title block, a problem's header and the key's entries use the same markers.
+ * A label that crosses into a prompt or key entry reports the minimum gutter (`gutterDiagnostics`).
+ * The package checks the running header's and footer's width and height itself and marks a page where one
+ * does not fit (`headerDiagnostics` and `footerDiagnostics`, docs/specs/print.md, P-09 and P-10).
  *
  * In a work field (docs/specs/lab.md, slice C1a) a line of a code field's starter, a graph's axis label and the cells
  * of a grid never break either: the package measures each and marks only one larger than its room, which
@@ -241,6 +241,23 @@ const layoutReportSchema = z.strictObject({
     bottom: z.number(),
     right: z.number(),
   }),
+  /** Minimum space.label-gutter in points when a part or key label crosses its column. Zero when all fit. */
+  gutter: z.number().nonnegative(),
+  /** The fields of running headers that do not fit (docs/specs/print.md, P-10). */
+  headers: z.array(
+    z.enum([
+      "title",
+      "topic",
+      "subject",
+      "header.name",
+      "header.tagline",
+      "header.logo-size",
+      "header.bar.height",
+      "header.bar.line",
+      "space.block",
+      "space.problem",
+    ]),
+  ),
   /** The pages whose footer has no arrangement that fits (docs/specs/print.md, P-09). */
   footers: z.array(z.int().min(1)),
   units: z.array(marker),
@@ -467,6 +484,63 @@ export function oversizeDiagnostics(
   return reported
     .filter(({ path }) => !reported.some((outer) => isInside(path, outer.path)))
     .map(({ diagnostic }) => diagnostic);
+}
+
+/** Every label uses the same theme token. Report only the width needed by the widest one. */
+export function gutterDiagnostics(
+  { gutter }: LayoutReport,
+  variant: Variant,
+  themeLocation: (path: Path) => SourceLocation,
+): Diagnostic[] {
+  if (gutter === 0) return [];
+  return [
+    {
+      code: "layout/oversize",
+      message: `a label runs into the ${variant === "key" ? "answer" : "prompt"} column in ${variant}`,
+      hint: `Increase space.label-gutter to at least ${tenths(gutter, Math.ceil)} mm in the theme.`,
+      location: themeLocation(["space", "label-gutter"]),
+    },
+  ];
+}
+
+/** The same header is repeated on every page. Point once to the document field or the theme that set it. */
+export function headerDiagnostics(
+  { headers: [field], pieces }: LayoutReport,
+  variant: Variant,
+  locate: (path: Path) => SourceLocation,
+  themeLocation: (path: Path) => SourceLocation,
+): Diagnostic[] {
+  if (
+    field === undefined ||
+    pieces.some(({ block, path }) => block.length === 0 && path[0] === field)
+  )
+    return [];
+  const band = field.startsWith("header.bar.");
+  const logoFallback = field === "space.problem";
+  const item = logoFallback ? "the logo sized by space.problem" : field;
+  const action = logoFallback
+    ? "Set header.logo-size to a value smaller than space.problem"
+    : band || field === "space.block" || field === "header.logo-size"
+      ? `Reduce ${field}`
+      : `Shorten ${field}`;
+  const hint =
+    field === "title"
+      ? " Use header.right: topic for a shorter running title."
+      : field === "subject"
+        ? " The subject name comes from subjects in the config."
+        : "";
+  return [
+    {
+      code: "layout/oversize",
+      message: band
+        ? `the band leaves no room for the running header in ${variant}`
+        : `the running header has too little room for ${item} in ${variant}`,
+      hint: `${action} or increase page.margin.top in the theme.${hint}`,
+      location: field.includes(".")
+        ? themeLocation(field.split("."))
+        : locate([field]),
+    },
+  ];
 }
 
 /**
@@ -963,6 +1037,31 @@ export function widePieceDiagnostics(
     const [problemIndex = -1, itemIndex = -1] = marker.block;
     const problem = ir.problems[problemIndex];
     const item = problem?.items[itemIndex];
+    const field = marker.path[0];
+    if (
+      item === undefined &&
+      marker.path.length === 1 &&
+      typeof field === "string" &&
+      ["title", "source", "eyebrow", "unit", "kind", "subject"].includes(field)
+    ) {
+      const where =
+        problem === undefined ? "the sheet" : `problem ${problem.number}`;
+      const path = problem === undefined ? [] : problemPath(ir, problemIndex);
+      const hint =
+        field === "kind"
+          ? "Reduce size.eyebrow in the theme to make room for this label."
+          : field === "subject"
+            ? "Shorten the subject name in the config under subjects."
+            : `Shorten the ${field} or add a space or hyphen where the word may break.`;
+      return [
+        {
+          code: "layout/oversize" as const,
+          message: `a word in the ${field} of ${where} is ${wider(marker.piece, marker.room)}, in ${variant}`,
+          hint,
+          location: locate([...path, field]),
+        },
+      ];
+    }
     if (item?.type === "wordbank") {
       // The entries are printed in another order than in the file, so the message quotes the entry.
       const entry = item.words[Number(marker.path[1])];
@@ -978,6 +1077,20 @@ export function widePieceDiagnostics(
     }
     const holder = item ?? problem ?? ir.meta;
     const { path, name, display } = markedText(ir, holder, marker);
+    if (variant === "key" && marker.path.at(-1) !== "result") {
+      // walkIr locates an option at its work field. The key can name the exact correct option.
+      const option = marker.path.indexOf("choices");
+      return oversize(
+        option < 0
+          ? "an answer key entry"
+          : "a correct option in the answer key",
+        marker,
+        path.includes("work") && path.includes("table")
+          ? "An arrow keeps a table label with its answer."
+          : "",
+        option < 0 ? path : [...path, ...marker.path.slice(option)],
+      );
+    }
     const remedy = display ? DISPLAY_HINT : PIECE_HINT;
     // The key has no columns: it lists the parts beside a figure like any other.
     if (item?.type === "side" && variant !== "key") {

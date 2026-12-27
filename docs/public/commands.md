@@ -579,9 +579,10 @@ axis label, a grid cell or a word of an option or statement without enough room.
 once. In text, notes, captions, table cells and word banks, across the page or in a column,
 they catch every
 [word, formula or inline code wider than its room](authoring.md#words-wider-than-their-column).
-A [footer](themes.md#footer) that does not fit fails too.
-The width checks skip the sheet's title, a problem's title and `source`, and the running header.
-In the body of `key` they cover results only. Look for overflow in gap answers and correct options.
+This includes the title, eyebrow, problem titles and sources, and the entries in `key`.
+A table label and answer joined by an arrow can be too wide together. Shorten either one.
+If a part label needs more room, use the [gutter width](themes.md#writing-space) given in the hint.
+A [running header](themes.md#header-and-title) or [footer](themes.md#footer) that does not fit fails too.
 
 Typst warnings fail the build as `typst/warning`; missing theme fonts are reported
 at their font tokens. Failed variants leave no PDF.

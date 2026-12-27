@@ -37,6 +37,9 @@
   )
 }
 
+/// The label as drawn and measured, before its box gives it the gutter's width.
+#let part-label(item, theme) = text(size: size(theme.size.label), weight: "semibold", item.printed_label)
+
 /// The prompt with its `printed_label` from the IR ("a)", composed in src/ir/references.ts from the locale's part form)
 /// in the gutter beside its first line. A prompt that starts with a paragraph gets the label at
 /// the start of that paragraph, moved back into the gutter, so the label sits on the first line's baseline even when
@@ -44,7 +47,7 @@
 /// cell of its own, the label stayed at the top of such a line). Any other prompt has the label beside its top.
 #let labelled(item, labels, theme) = {
   let gutter = size(theme.space.label-gutter)
-  let label = box(width: gutter, text(size: size(theme.size.label), weight: "semibold", item.printed_label))
+  let label = box(width: gutter, part-label(item, theme))
   let prompt = if item.prompt.children.first().type == "paragraph" {
     // Full width, as the grid column was: display math is centred on the column, not on the prompt's text.
     block(width: 100%, pad(left: gutter, text-blocks(item.prompt, theme, lead: h(-gutter) + label)))

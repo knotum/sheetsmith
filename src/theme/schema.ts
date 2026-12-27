@@ -185,7 +185,7 @@ export const tokensSchema = z
         .enum(["inline", "topic", "title"])
         .optional()
         .describe(
-          "Subject and topic on one line, or subject above the topic or title.",
+          "Subject beside the topic or above the topic or title. Text can wrap within the top margin.",
         ),
       rule: z.boolean().describe("A hairline below the header."),
       fields: z

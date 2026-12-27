@@ -23,8 +23,9 @@ column in a figure row, ran over the margin or the next caption while the build 
 | P-07 | **A short table block stays on one page with its caption.** Short means at most a quarter of the text area high, measured with the caption at the width of its column. This holds for normal and transposed tables, also in solutions. | Paired values are read against each other. Split over two pages, a table of four measurements makes students turn the sheet. | The page before can end with blank space, and a sheet can need one more page. The table takes its headings and short introduction along. | `short-share` in `typst/src/table.typ` |
 | P-08 | **A problem's source never runs into its title.** It stays at the right, beside the title, when the title fits there on one line, or when at least half of the text area is left for the title and each of its words fits. Else it goes below the title, still at the right. | A one-line source of ordinary length left a German compound no room. The two were printed over each other, and the build succeeded. | A long source beside a title of several lines now takes a line of its own, also where the two did not touch. That is often shorter in total, but page breaks can move. | `problem-header` in `typst/src/body.typ` |
 | P-09 | **The footer prints whole or fails the build.** The variant's name and the revision stay centred while everything fits. Else they move aside and the longer text gets the spare width. When no arrangement fits, the variant fails with `layout/oversize` at `authors`. Fitting means that no word leaves its column and that the text ends at least 3 mm above the paper's edge. | Three or four ordinary German credits lost their last names in `solution` and `key`, and the build succeeded. Many printers cannot print closer to the edge. | The stamp is not centred on every sheet. A sheet whose footer printed closer than 3 mm to the edge no longer builds. | `page-footer` in `typst/src/frame.typ` |
+| P-10 | **Headings, labels, the running header and key entries must fit.** A word or joined entry wider than its room fails with `layout/oversize` at its field or theme token. A running header may wrap within the top margin. | A title ran through the name beside a logo, and the first line could disappear above the paper. A table label joined to a short answer could cross the key's narrower margin. | A long running title can now take a second line. A variant that printed with clipped text can fail. | The heading checks in `widths.typ`, the entry check in `key.typ` and `page-header` in `frame.typ`. |
 
-No token, schema, IR or text changes. Results without a formula, gaps and the key look as before.
+The input format and IR stay the same. Results without a formula, gaps and the key look as before.
 
 ## How it is drawn
 
@@ -67,6 +68,20 @@ No token, schema, IR or text changes. Results without a formula, gaps and the ke
   measures its three texts and takes the first arrangement that fits. It tries the centred one, then the right text on
   one line, then the left text on one line, then widths by the length of both texts. The last can set “Page 1 / 1” on two
   lines. Text size, spacing and the footer's place never change. A marker on the page reports a footer that fits in none.
+- **P-10.** As in P-03, measure only what the variant prints. Check the title, its eyebrow and a problem's title
+  and source at full width after allowing for the inset of a pill. P-08 already moves the source down when needed.
+  In the key, measure the entries after the last line, with the same labels, nonbreaking arrows and separators the
+  key prints. A gap points to the field that contains it, even when the answer appears under a preceding part.
+  A label such as “a)” has one `space.label-gutter` beside a prompt. The key gives “1 a)” twice as much room.
+  If a label crosses into the next column, report the minimum gutter for the widest label once per variant.
+  The running header has the height Typst reserves above the text area, less the theme's band. If the band
+  leaves no height, report the larger of `header.bar.height` and `header.bar.line` where the theme sets it.
+  Keep the logo and rule at their sizes. If the logo does not fit, report `header.logo-size` or the
+  `space.problem` token that supplies its size when `header.logo-size` is absent.
+  Give the right column its natural width while the left fits.
+  Otherwise try the name at its natural width. If both sides need to wrap, halve the interval between these widths until the left has
+  just enough room, within 0.1 pt. A header that still does not fit fails once per variant at a document field or
+  the theme token that supplied the text, spacing or logo size.
 
 ## Limits
 
@@ -74,11 +89,8 @@ No token, schema, IR or text changes. Results without a formula, gaps and the ke
   and white printing should keep the underline.
 - The rule's distance is that of the deepest formula in the result, also when that formula is not in the last line.
 - A math gap's answer keeps its own underline below each formula.
-- P-03 does not check the title block, a problem's title and source, the running header, or in the key gap
-  answers, table labels and correct options. The key's column is narrower than the solution's, so an answer can fit in
-  `solution` and still run over in `key`.
-- The message of P-03 says "a word, formula, inline code or gap", as Typst does not say which piece it was. A label is
-  reported at its work field, as a gap in it is.
+- The message of P-03 says "a word, formula, inline code or gap", as Typst does not say which piece it was. A work
+  field's text label and any gap in it are reported at the field.
 - A change to an inset in the body's templates needs the same change in `typst/src/widths.typ`.
 - For P-04, Typst looks for missing glyphs only while it enforces PDF/UA-1. With `--pdf-standard none` it reports none
   (verified).
@@ -91,12 +103,13 @@ No token, schema, IR or text changes. Results without a formula, gaps and the ke
 - P-07 does not cover a table just above a quarter of the text area, which can still leave a single row on a page.
   Answers can make a table taller in `solution`, so it can split there and not in `write`. A prompt before a separate
   table block does not move with it. Tables to fill in under a part never split, as before.
-- P-08 cannot help a single word wider than the text area, in a title or a source. It still runs over the margin
-  without an error.
 - P-09 chooses for each page. The stamp can move when the page number gains a digit. Its width also depends on
   the revision and the `+` of uncommitted changes. A footer with little room to spare can fail after a new commit.
   The four arrangements do not try every possible width. The error points to `authors` when present, even if a
   theme's own template caused the overflow.
+- When several fields make a running header too tall, P-10 names the longest text on the side without room.
+  In a key table, a label and answer that fit separately can be too wide together. The error then points to
+  the answer. Shortening either text can help.
 
 ## Test
 
@@ -126,3 +139,10 @@ taller than a page, print every word once and in order above the bottom margin.
 For P-09 it tries one, four and eight German credits in every variant on both papers. The key has one page, the
 others ten. Each accepted page holds the whole footer clear of the edge and without overlaps. One credit leaves the
 stamp centred and four move it. Eight fail, as do four with a bottom margin of 12 mm on A4.
+
+For P-10, the width checks report an unbroken title, unit, topic, problem title and source only in variants
+that show them. A problem title that would fit without a pill fails with the pill. A running title wraps beside a logo
+and name on both pages or fails once at the title. An oversized name points to the theme. In the key, a gap
+before a part, a table label joined to its answer and a correct option fail at their fields. An equally wide
+incorrect option is absent from the key. A narrow gutter and a band taller than the header region fail at the theme
+tokens in both the key and the worksheet. A label that fits in the key's double gutter passes.

@@ -3,7 +3,7 @@
 // which variant follows the spec's table Output variants; the visual details that no token covers are listed in
 // the pull request that adds them and settled in the page review of phase C.
 
-#import "markers.typ": footer-marker, too-wide
+#import "markers.typ": footer-marker, header-marker, too-wide, width-tolerance
 #import "tokens.typ": paint, rule, size
 
 /// The subject's name in the document's language, which the CLI puts into the labels.
@@ -20,15 +20,24 @@
   ))
 }
 
-/// A name above a smaller tagline, or a subject above a short title.
-#let lockup(name, detail, theme, side) = {
+/// A name above a smaller tagline, or a subject above a short title. Keep each field for the line-break check.
+#let lockup-fields(theme, name, detail) = {
+  let fields = (:)
+  let (name-key, name) = name
+  let (detail-key, detail) = detail
+  if name != none {
+    let strong = text(font: theme.font.heading, weight: "bold", fill: paint(theme.color.text), size: 1.12em, name)
+    fields.insert(name-key, strong)
+  }
+  if detail != none {
+    fields.insert(detail-key, text(size: calc.max(7pt, 0.82 * size(theme.size.small)), detail))
+  }
+  fields
+}
+
+#let lockup(fields, side) = {
   set align(side)
-  stack(
-    dir: ttb,
-    spacing: 0.18em,
-    if name != none { text(font: theme.font.heading, weight: "bold", fill: paint(theme.color.text), size: 1.12em, name) },
-    if detail != none { text(size: calc.max(7pt, 0.82 * size(theme.size.small)), detail) },
-  )
+  stack(dir: ttb, spacing: 0.18em, ..fields.values())
 }
 
 #let custom-header(theme) = {
@@ -41,35 +50,102 @@
   let header = theme.header
   let subject = subject-name(ir)
   let topic = ir.meta.topic
-  if not custom-header(theme) {
-    align(right, subject + " · " + topic)
-    if header.rule {
-      v(-0.4em)
-      line(length: 100%, stroke: rule(theme.stroke.hairline, theme.color.line))
+  let inline = subject + " · " + topic
+  layout(region => {
+    // Typst aligns the header to the bottom of its region. An extra line can put the first one off the paper.
+    let bar = header.bar
+    let height = region.height - if bar == none { 0pt } else { size(bar.height) + size(bar.line) }
+    if bar != none and height <= 0pt {
+      header-marker(if size(bar.height) >= size(bar.line) { "header.bar.height" } else { "header.bar.line" })
+      return
     }
-    return
-  }
-  let style = header.at("right", default: "inline")
-  let logo = if header.logo != none {
-    let edge = size(header.at("logo-size", default: theme.space.problem))
-    box(width: edge, height: edge, radius: edge / 4, clip: true,
-      image(theme.logo, format: "png", width: edge, height: edge, fit: "contain", alt: header.name))
-  }
-  let gap = size(theme.space.block)
-  let left-side = lockup(header.name, header.tagline, theme, left)
-  let right-side = if style == "inline" { subject + " · " + topic } else {
-    lockup(subject, if style == "title" { ir.meta.title } else { topic }, theme, right)
-  }
-  grid(
-    columns: if logo == none { (1fr, auto) } else { (auto, 1fr, auto) },
-    column-gutter: gap,
-    align: (col, _) => horizon + if col == (if logo == none { 1 } else { 2 }) { right } else { left },
-    ..if logo == none { () } else { (logo,) },
-    left-side, right-side,
-  )
-  if header.rule {
-    block(above: gap, width: 100%, height: 0pt, stroke: (top: rule(theme.stroke.hairline, theme.color.line)))
-  }
+    let culprit(fields, width) = {
+      let wide = fields.keys().find(field => too-wide(fields.at(field), width) != none)
+      if wide != none { wide } else { fields.keys().sorted(key: field => measure(fields.at(field)).width).last() }
+    }
+    if not custom-header(theme) {
+      let body = {
+        align(right, inline)
+        if header.rule {
+          v(-0.4em)
+          line(length: 100%, stroke: rule(theme.stroke.hairline, theme.color.line))
+        }
+      }
+      if too-wide(inline, region.width) != none or measure(width: region.width, body).height > height {
+        header-marker(culprit((subject: subject, topic: topic), region.width))
+      }
+      body
+      return
+    }
+
+    let gap = size(theme.space.block)
+    let room = height - if header.rule { gap } else { 0pt }
+    let (logo-field, logo-size) = if "logo-size" in header {
+      ("header.logo-size", header.logo-size)
+    } else {
+      ("space.problem", theme.space.problem)
+    }
+    let edge = if header.logo == none { 0pt } else { size(logo-size) }
+    let free = region.width - gap - if header.logo == none { 0pt } else { edge + gap }
+    if room <= 0pt or free + edge <= 0pt {
+      header-marker("space.block")
+      return
+    }
+    if edge > room or free <= 0pt {
+      header-marker(logo-field)
+      return
+    }
+    let style = header.at("right", default: "inline")
+    let names = lockup-fields(theme, ("header.name", header.name), ("header.tagline", header.tagline))
+    let titles = if style == "inline" { (subject: subject, topic: topic) } else {
+      lockup-fields(theme, ("subject", subject), (style, ir.meta.at(style)))
+    }
+    let left-side = lockup(names, left)
+    let right-side = if style == "inline" { inline } else { lockup(titles, right) }
+    let fits(fields, side, width) = fields.len() == 0 or (
+      width > 0pt and fields.values().all(value => too-wide(value, width) == none)
+        and measure(width: width, side).height <= room
+    )
+
+    // Keep the right side at its natural width while the left fits. Otherwise try the name at full width.
+    // If both must wrap, find the least room the left needs without losing its first line above the page.
+    let start = calc.max(0pt, free - measure(right-side).width)
+    if not fits(names, left-side, start) {
+      let high = calc.min(free, measure(left-side).width)
+      if not fits(names, left-side, high) {
+        header-marker(culprit(names, high))
+        return
+      }
+      if not fits(titles, right-side, free - high) {
+        let low = start
+        while high - low > width-tolerance {
+          let middle = (low + high) / 2
+          if fits(names, left-side, middle) { high = middle } else { low = middle }
+        }
+      }
+      start = high
+    }
+    if not fits(titles, right-side, free - start) {
+      // When both fit alone, point to the side that needs over half the available width.
+      let left-limits = start > free / 2 and fits(titles, right-side, free)
+      header-marker(if left-limits { culprit(names, start) } else { culprit(titles, free - start) })
+      return
+    }
+    let logo = if header.logo != none {
+      box(width: edge, height: edge, radius: edge / 4, clip: true,
+        image(theme.logo, format: "png", width: edge, height: edge, fit: "contain", alt: header.name))
+    }
+    grid(
+      columns: if logo == none { (start, 1fr) } else { (edge, start, 1fr) },
+      column-gutter: gap,
+      align: (col, _) => horizon + if col == (if logo == none { 1 } else { 2 }) { right } else { left },
+      ..if logo == none { () } else { (logo,) },
+      left-side, right-side,
+    )
+    if header.rule {
+      block(above: gap, width: 100%, height: 0pt, stroke: (top: rule(theme.stroke.hairline, theme.color.line)))
+    }
+  })
 }
 
 /// An expanded token template (src/theme/template.ts): text segments and the two page counters.
@@ -146,36 +222,43 @@
   )
 }
 
-/// The title block: the eyebrow (kind · subject · unit, or the variant's name in solution and key) and the title.
-#let title-block(ir, mode, theme) = {
+/// Both texts of the title block, shared with the width check. Only the printed fields need room.
+#let title-headings(ir, mode, theme) = {
   let meta = ir.meta
-  if theme.title.eyebrow {
-    let eyebrow = if mode in ("solution", "key") {
-      (ir.labels.at("variant." + mode),)
-    } else if "eyebrow" in meta {
-      (meta.eyebrow,)
-    } else {
-      (ir.labels.at("kind." + meta.kind), subject-name(ir), meta.at("unit", default: none)).filter(part => part != none)
-    }
-    let muted = theme.title.at("muted", default: false)
-    block(
-      below: size(theme.space.paragraph),
-      text(
-        size: size(theme.size.eyebrow),
-        weight: if muted { "bold" } else { "semibold" },
-        tracking: if muted { 0.12em } else { 0pt },
-        fill: paint(if muted { theme.color.text-muted } else { theme.color.accent }),
-        upper(eyebrow.join(" · ")),
-      ),
-    )
+  let muted = theme.title.at("muted", default: false)
+  let title = {
+    // The title stays on the first page even when the body's first unit moves to the next one.
+    show heading: set block(sticky: false)
+    if muted {
+      show heading.where(level: 1): set text(tracking: -0.025em)
+      heading(level: 1, meta.title)
+    } else { heading(level: 1, meta.title) }
   }
-  // Not sticky, unlike other headings: the title stays on the first page, even when the body's first unit moves to
-  // the next one with the sticky blocks before it (problem header, given values, a short text).
-  show heading: set block(sticky: false)
-  if theme.title.at("muted", default: false) {
-    show heading.where(level: 1): set text(tracking: -0.025em)
-    heading(level: 1, meta.title)
-  } else { heading(level: 1, meta.title) }
+  let eyebrow = if theme.title.eyebrow {
+    let parts = if mode in ("solution", "key") {
+      (kind: ir.labels.at("variant." + mode))
+    } else if "eyebrow" in meta {
+      (eyebrow: meta.eyebrow)
+    } else {
+      (kind: ir.labels.at("kind." + meta.kind), subject: subject-name(ir), ..if "unit" in meta { (unit: meta.unit) })
+    }
+    let style(label) = text(
+      size: size(theme.size.eyebrow),
+      weight: if muted { "bold" } else { "semibold" },
+      tracking: if muted { 0.12em } else { 0pt },
+      fill: paint(if muted { theme.color.text-muted } else { theme.color.accent }),
+      upper(label),
+    )
+    (body: style(parts.values().join(" · ")), parts: parts.pairs().map(((key, label)) => (key, style(label))))
+  }
+  (title, eyebrow)
+}
+
+/// The title block: eyebrow, title and optional accent mark.
+#let title-block(ir, mode, theme) = {
+  let (title, eyebrow) = title-headings(ir, mode, theme)
+  if eyebrow != none { block(below: size(theme.space.paragraph), eyebrow.body) }
+  title
   let mark = theme.title.accent-mark
   if mark != false {
     let bar = theme.header.bar
