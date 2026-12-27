@@ -51,16 +51,50 @@ Formulas cannot define macros (`math/macro-definition`), contain comments
 (`math/style`). This includes colour commands, colour macros and size switches
 from `\tiny` to `\Huge`; the theme controls appearance.
 
-Text commands such as `\text`, `\textrm`, `\textbf` and `\emph` accept plain text:
-letters, digits, spaces and `. , ; : ! ? ( ) ' / + - =`. They cannot start with
-`= `, `- ` or `+ `, or contain commands, braces, `<`, `>`, `µ` or `\num`
-(`math/text`). Write `\text{if } x > 0`, keeping the math outside the text command.
+Text commands such as `\text`, `\textrm`, `\textbf` and `\textit` accept plain text:
+letters, digits, spaces and `. , ; : ! ? ( ) ' / + - =`. A heading or list marker
+at the start, such as `== `, `- `, `+ ` or `1. `, changes the printed text.
+Start with a word, as in `\text{if } x > 0`. Keep commands, braces, `<`, `>`,
+`µ` and `\num` outside the text command (`math/text`).
 
-Unsupported mitex constructs produce `math/unsupported`. Examples include
-`\href`, `\verb`, `\rule`, `\kern`, `\not`, `dcases`, switches such as `\bf`,
-and `\over` without a following operand in its group. Lengths in `\hspace` and
-`\raisebox` must use pt, mm, cm, in or em. `\mathscr` accepts letters only, and
-`array` needs at least one `l`, `c` or `r` column.
+Commands, environments and brackets that the print renderer does not set as written
+produce `math/unsupported`, even if KaTeX shows them. This table names common ones and
+what to write instead:
+
+| Refused | Write |
+| --- | --- |
+| `\not` | the negated symbol, such as `\neq` or `\notin` |
+| `\kern`, `\mkern`, `\hskip`, `\mskip` | `\,`, `\quad` or `\hspace{1em}` |
+| `\fbox`, `\hbox`, `\raisebox` | `\text{…}` for words, `\boxed{…}` for a frame around math |
+| `{a \atop b}` | `\substack{a \\ b}` |
+| `\emph`, `\bold`, `\frak` | `\textit`, `\mathbf`, `\mathfrak` |
+| `\xcancel`, `\overgroup` | `\cancel`, `\widehat` |
+| `\bigl\lfloor x \bigr\rfloor` | `\left\lfloor x \right\rfloor` |
+| `\left\lvert`, `\bigl\lvert` | use vertical bars as shown below |
+| `dcases` | `cases` |
+| `align`, `gather`, `equation` | `align*`, `gather*`, `equation*`: the print has no equation numbers |
+| `\hline`, or vertical rules between the columns of `array` | columns without lines, such as `{cc}` |
+| `{rcl}` for the columns of `array` | `aligned` for equations, or one array for each column with `\quad` in between |
+| `\xrightarrow[below]{above}` | `\underset{below}{\xrightarrow{above}}` |
+| `\\[1em]` | `\\` |
+
+For the absolute value of `x`, write `\left|x\right|`.
+Some relations and shapes are refused because the default math font has no glyph for
+them, such as `\Cup`, `\subseteqq` and `\bigstar`. The full list of results is
+[support.json](../../src/math/support.json).
+
+Switches such as `\bf` and `\over` need something after them in their group. The length
+in `\hspace` must use pt, mm, cm, in or em. Write `2mm` or `2.5mm` in place of `2.mm`. `\mathscr` accepts letters only.
+
+End a single row of several cells with `\\`, as in `\begin{array}{cc}1 & 2\\\end{array}`.
+Otherwise the renderer would stack the cells and `check` reports `math/unsupported`.
+For written addition, underline a row with `\underline{+\;45}`.
+
+For a matrix with a line, set two arrays next to each other:
+
+```latex
+\left(\begin{array}{cc} 1 & 2 \\ 3 & 4 \end{array}\middle|\begin{array}{c} 5 \\ 6 \end{array}\right)
+```
 
 ## Gaps and answers
 
