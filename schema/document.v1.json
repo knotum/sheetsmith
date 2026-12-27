@@ -1422,7 +1422,12 @@
               "type": "number",
               "exclusiveMinimum": 0,
               "maximum": 1000000,
-              "description": "The distance between two grid lines, in the axis's unit: a number above 0 with at most three decimals, such as 1 or 0.5. A cell of the grid is always square, one step wide and one step high."
+              "description": "The distance between two grid lines in this axis's unit. Use a positive number with at most three decimals, such as 1 or 0.5. Square cells can have different steps along x and y."
+            },
+            "unit": {
+              "description": "Use multiples of π for this axis's range, step and point coordinates. Functions still use the actual values in radians.",
+              "type": "string",
+              "const": "pi"
             },
             "label": {
               "description": "What the horizontal axis shows, such as $x$ or $t$ in s (inline text without a gap).",
@@ -1436,7 +1441,7 @@
             "step"
           ],
           "additionalProperties": false,
-          "description": "The horizontal axis: { from, to, step, label }, such as { from: -4, to: 6, step: 1, label: $x$ }. from and to are multiples of step, with at most 50 steps between them."
+          "description": "The horizontal axis: { from, to, step, unit, label }, such as { from: -4, to: 6, step: 1, label: $x$ }. from and to are multiples of step, with at most 50 steps between them."
         },
         "y": {
           "type": "object",
@@ -1457,7 +1462,12 @@
               "type": "number",
               "exclusiveMinimum": 0,
               "maximum": 1000000,
-              "description": "The distance between two grid lines, in the axis's unit: a number above 0 with at most three decimals, such as 1 or 0.5. A cell of the grid is always square, one step wide and one step high."
+              "description": "The distance between two grid lines in this axis's unit. Use a positive number with at most three decimals, such as 1 or 0.5. Square cells can have different steps along x and y."
+            },
+            "unit": {
+              "description": "Use multiples of π for this axis's range, step and point coordinates. Functions still use the actual values in radians.",
+              "type": "string",
+              "const": "pi"
             },
             "label": {
               "description": "What the vertical axis shows, such as $y$ or $v$ in m/s (inline text without a gap).",
@@ -1471,11 +1481,11 @@
             "step"
           ],
           "additionalProperties": false,
-          "description": "The vertical axis: { from, to, step, label }, such as { from: -4, to: 6, step: 1, label: $y$ }. from and to are multiples of step, with at most 50 steps between them."
+          "description": "The vertical axis: { from, to, step, unit, label }, such as { from: -4, to: 6, step: 1, label: $y$ }. from and to are multiples of step, with at most 50 steps between them."
         },
         "lines": {
           "default": [],
-          "description": "Up to six lines, each { slope, intercept }, { through: [[x, y], [x, y]] } or { connect: [[x, y], …] }, optionally with a label. The theme gives each its colour and dashes, in this order.",
+          "description": "Up to six lines, each { slope, intercept }, { through: [[x, y], [x, y]] }, { connect: [[x, y], …] } or { function: 'sin(x)' }, optionally with a label. The theme gives each its colour and dashes, in this order.",
           "maxItems": 6,
           "type": "array",
           "items": {
@@ -1520,7 +1530,7 @@
         "y"
       ],
       "additionalProperties": false,
-      "description": "A coordinate system drawn from numbers, in place of an image file: { x, y, lines, points }; x and y are { from, to, step, label }."
+      "description": "A coordinate system drawn from numbers or functions, in place of an image file. In { x, y, lines, points }, x and y are { from, to, step, unit, label }."
     },
     "plot_line": {
       "type": "object",
@@ -1565,6 +1575,11 @@
           },
           "description": "Two to 50 points joined in this order, such as measured values: [[0, 1.2], [1, 1.9], [2, 3.1]]. It ends at its first and last point; every point lies in the plot."
         },
+        "function": {
+          "type": "string",
+          "minLength": 1,
+          "description": "A curve such as `2*sin(x)` or `x^2/4 - 1` in at most 192 characters. Use x, decimal numbers, parentheses, +, -, *, / by a nonzero constant, ^ with an integer from 0 to 8, sin and cos. Only the graph is printed."
+        },
         "intercept": {
           "description": "Where the line crosses the vertical axis, the value at x = 0, such as -1. Required with slope.",
           "type": "number",
@@ -1593,6 +1608,11 @@
           "required": [
             "connect"
           ]
+        },
+        {
+          "required": [
+            "function"
+          ]
         }
       ],
       "dependentRequired": {
@@ -1603,7 +1623,7 @@
           "slope"
         ]
       },
-      "description": "A line: { slope, intercept }, { through: [[x, y], [x, y]] } or { connect: [[x, y], …] }, optionally with a label."
+      "description": "A line: { slope, intercept }, { through: [[x, y], [x, y]] }, { connect: [[x, y], …] } or { function: 'sin(x)' }, optionally with a label."
     },
     "solution_item": {
       "type": "object",

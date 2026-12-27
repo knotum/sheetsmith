@@ -38,7 +38,7 @@ mode can read the same documents without a format change.
   parameters (later phases).
 - A WYSIWYG editor. Authors edit YAML; an AI assistant or a person writes it.
 - Pixel-exact visual regression tests. The look is the maintainer's manual check (E-19).
-- Chemistry notation (`\ce`) and declarative plots without Python.
+- Chemistry notation (`\ce`) and declarative plots beyond the [plot amendment](plots.md).
 
 ## Decisions
 
@@ -50,7 +50,7 @@ All decided by the maintainer on 2026-12-15.
 | E-02 | **Parse once.** Only the normaliser (Node) reads YAML (YAML 1.2, with source positions). Typst reads only the IR, through `json()`. |
 | E-03 | **Vocabulary.** A document has **problems** ("Problem 1"); a problem has **parts** (a, b, c). Variants are `write`, `compact`, `solution`, `key`. |
 | E-04 | **Versioned format.** `schema: 1` is required in every document. The schema grows per slice and is frozen as v1 at the end of phase D; from then on every bump ships `sheetsmith migrate`. |
-| E-05 | **Closed text grammar.** A small Markdown subset with LaTeX math and gaps, parsed into an AST by the normaliser. No raw Typst, no HTML. |
+| E-05 | **Closed text grammar.** The normaliser parses a small Markdown subset with LaTeX math and gaps into an AST. Text is never evaluated. Only a plot line's `function` field has a separate [arithmetic grammar](plots.md#function-grammar) for computing the drawing. No raw Typst or HTML. |
 | E-06 | **Math is LaTeX.** Rendered in Typst by vendored `mitex`; every formula is linted with KaTeX in strict mode. Native Typst math is not used in content, so a browser renderer (KaTeX) can show the same strings later. |
 | E-07 | **Gaps are resolved by the normaliser.** `{{answer}}` in text, `\gap{answer}` in math. Student variants receive gap-free data; no macro ever decides whether an answer is printed. `[[name]]` is reserved for parameters. |
 | E-08 | **No text wrap.** A figure beside text is a two-column `side` block. |

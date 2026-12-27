@@ -1126,8 +1126,8 @@ it("an oversize part or gap fails with layout/oversize at its place", async () =
     ),
     // In plots (docs/specs/plots.md): cells too small, a point's label wider than the grid, an axis label of one word
     // wider than the figure, and an axis with room for one number; in a figure row at the plot's own keys. Then a line
-    // between two others too close for its label, whose neighbours' labels stand on their free sides. Last a vertical
-    // line, drawn downwards, that is a piece of a longer one: its name could be read as the longer one's.
+    // between two others too close for its label, whose neighbours' labels stand on their free sides. A vertical
+    // line is a piece of a longer one. A densely sampled arc runs close to its chord but bends away from it.
     ...["write", "compact", "solution"].flatMap((variant) =>
       [
         ["12:39", "the cells of the grid in figure 1 would be"],
@@ -1136,6 +1136,7 @@ it("an oversize part or gap fails with layout/oversize at its place", async () =
         ["30:52", "a number of the x axis in figure 4 is"],
         ["40:48", "the label of line 2 in figure 5 has no place"],
         ["50:58", "the label of line 2 in figure 6 has no place"],
+        ["59:46", "the label of line 1 in figure 7 has no place"],
       ].map(([at, message]) => ({
         code: "layout/oversize",
         message: expect.stringMatching(

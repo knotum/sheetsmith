@@ -257,8 +257,9 @@ the worked drawing goes into the `solution`:
           width: 80mm
 ```
 
-`plot` works as in a [figure](plots.md). Copy it into the solution and add the answer there;
-if you change the axes, change both. `width` is a share of the column or a length.
+`plot` works as in a [figure](plots.md), including [function curves](plots.md#functions).
+Copy it into the solution and add the answer there. If you change the axes,
+change both. `width` is a share of the column or a length.
 The [theme](themes.md#coordinate-systems) sets the default (normally 0.6) and
 can place numbers at the axes to leave the full width for the grid.
 Cells are square, so the width also sets the height. A length wider than the column,
@@ -283,9 +284,10 @@ An image that would be wider than the column at this height fails with `layout/o
 which names a height that fits, or tells you to crop a very long image. `styled` and the removal of
 [private data from photos](figures.md#photos-and-private-data) work as for figures.
 
-**Everything in a canvas is printed for students**, `alt` and the plot's `lines` and `points`
-included. Give a line there only when it is part of the task, such as one to mirror. Keep the
-answer in `solution`, also as an image: use one file without it and one with it.
+**Students get the drawing and its alt text.** A function prints as a curve,
+with any label you give it. Include a line only when it is part of the task,
+such as one to mirror. Keep the answer in `solution`. For an image, use one
+file without the answer and one with it.
 
 Only `write` prints a canvas. In `compact`, students draw on their own paper, so say in the
 prompt what to draw and which range the axes have. The solution prints your worked drawing in

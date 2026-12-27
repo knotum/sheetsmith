@@ -283,6 +283,6 @@ create a new handout.
 | Words to choose from | [Word bank](authoring.md#word-bank) |
 | A value table or a measurement table | [Tables to fill in](authoring.md#tables-to-fill-in) |
 | A printed program or its output | [Code listings](authoring.md#code-listings) |
-| A printed graph | [Plots](plots.md) |
+| A printed graph or function curve | [Plots](plots.md) and [functions](plots.md#functions) |
 | Formulas, units and gaps | [Text and math](text-math.md) |
 | Any key, its values and its default | [Field reference](fields.md) |

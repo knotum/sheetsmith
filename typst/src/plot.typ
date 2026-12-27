@@ -36,14 +36,23 @@
 /// Whether a tall one has room beside it is told in `drawing`.
 #let beside-share = 1 / 8
 
-/// Of every how many grid lines one has a number, so that neighbours that need `needed` each do not touch.
-#let intervals = (1, 2, 5, 10, 20, 50)
-#let thinning(needed, cell) = intervals.find(every => every * cell >= needed)
+/// Prefer half and whole multiples of π when the grid permits. A short range can still show smaller fractions.
+#let intervals(axis) = {
+  let usual = (1, 2, 5, 10, 20, 50)
+  if "major" not in axis { return usual }
+  let major = (1, 2, 4, 8, 16, 32).map(n => n * axis.major)
+  major.filter(n => n <= axis.cells) + usual
+}
 
 /// The grid lines of `axis` that have a number, when every `every`-th step from 0 has one.
 #let numbered(axis, every) = if every == none { () } else {
   range(axis.cells + 1).filter(index => calc.rem-euclid(axis.first + index, every) == 0)
 }
+
+/// Of every how many grid lines one has a number, so that neighbours that need `needed` each do not touch.
+#let thinning(axis, needed, cell) = intervals(axis).find(every => (
+  every * cell >= needed and ("major" not in axis or numbered(axis, every).len() >= 2)
+))
 
 /// The grid line where the other axis crosses `axis`: at 0, or where 0 is not in its range, at its first one, beside
 /// the numbers.
@@ -54,7 +63,7 @@
 /// Measure only the numbers that will be printed: intermediate steps can be much wider than whole ones.
 #let axis-ticks(axis, cell, horizontal) = {
   let compact = ()
-  for every in intervals {
+  for every in intervals(axis) {
     let indices = numbered(axis, every).filter(i => i > 0 and i < axis.cells and i != crossing(axis))
     if indices.len() < 2 { continue }
     let ticks = indices.map(i => {
@@ -114,11 +123,17 @@
 #let grown(box, by) = (box.at(0) - by, box.at(1) - by, box.at(2) + by, box.at(3) + by)
 
 /// The corners `path` without those a straight stretch only passes through, and without repeated ones.
-#let bends(path) = {
+#let bends(path, sampled: false) = {
   let on((x, y), (ax, ay), (bx, by)) = {
     let across = (bx - ax) * (y - ay) - (by - ay) * (x - ax)
     let between = (x - ax) * (x - bx) + (y - ay) * (y - by)
     calc.abs(across) <= 0.01 * (calc.abs(bx - ax) + calc.abs(by - ay)) and between <= 0.01
+  }
+  // The curved functions already share a sampling grid. A tolerance applied one point at a time
+  // could flatten a shallow curve. Only reduce a sampled piece if every point lies on its chord.
+  if sampled {
+    let (a, b) = (path.first(), path.last())
+    return if path.all(point => on(point, a, b)) { (a, b) } else { path }
   }
   let kept = ()
   for corner in path {
@@ -133,21 +148,23 @@
 /// other, do not.
 #let coincide(one, other) = {
   let same(a, b) = a.zip(b).all((((ax, ay), (bx, by))) => calc.abs(ax - bx) <= 0.01 and calc.abs(ay - by) <= 0.01)
-  one.len() == other.len() and (same(one, other) or same(one, other.rev()))
+  one.len() == other.len() and one.zip(other).all(((a, b)) => (
+    a.len() == b.len() and (same(a, b) or same(a, b.rev()))
+  ))
 }
 
 /// A line's label stands `label-gap` from a spot on its line at most, and `clearance` from every other line at least.
 #let label-gap = 4
 #let clearance = 6
 
-/// The cost of a place that is too close to another line, above the sum of all others that can meet in one place.
-#let ambiguous = 1000
+/// The cost of a place too close to another line, above all other costs together.
+#let ambiguous = 100000
 
 /// The place of a label among `places`, the first of the least cost, as `(cost, box)`: too close to one of `others`,
 /// the segments of the lines it must not be read with, costs most (`ambiguous`), then outside the grid (`width` by `height`), then on
 /// another label or a point, then close to one of `rivals`, then on a line, then on an axis. `taken` are the boxes of
 /// labels and points, `rivals` those it could be read with: for a point's label the other points, for a line's the
-/// other labels. `lines` (for a line's label its own) and `axes` are segments. Eight places in turn lie around one spot (`places-around`), so only the lines near it
+/// other labels. `lines` groups segments by line (for a line's label its own). Eight places in turn lie around one spot (`places-around`), so only the lines near it
 /// are held against them: a plot with many points and labels would take several times as long otherwise.
 #let best-place(places, label, width, height, taken, rivals, lines, others, axes) = {
   let best = none
@@ -167,14 +184,22 @@
         and (ay <= bottom or by <= bottom)
     ))
     let around = (west, north, east, south)
-    let near-lines = near(lines, around)
+    let near-lines = lines.map(line => (line.sampled, near(line.parts, around)))
     let near-others = near(others, grown(around, clearance))
     for ((x, y), box) in spot.zip(boxes) {
       let cost = if box.at(0) != x or box.at(1) != y { 20 } else { 0 }
       cost += 10 * taken.filter(other => overlap(box, other)).len()
       if best == none or cost < best.cost {
         cost += 5 * rivals.filter(other => overlap(grown(box, label-gap), other)).len()
-        cost += 4 * near-lines.filter(((a, b)) => meets(box, a, b)).len()
+        // A denser sample of the same curve must not outweigh a point or another label.
+        for (sampled, parts) in near-lines {
+          let hit((a, b)) = meets(box, a, b)
+          if sampled {
+            if parts.any(hit) { cost += 4 }
+          } else {
+            cost += 4 * parts.filter(hit).len()
+          }
+        }
         cost += axes.filter(((a, b)) => meets(box, a, b)).len()
       }
       if best == none or cost < best.cost {
@@ -190,11 +215,11 @@
 /// The segments of the corners `path`.
 #let segments(path) = path.slice(0, -1).zip(path.slice(1))
 
-/// The point at the share `t` along the corners `path`, counted in segments.
-#let along(path, t) = {
-  let at = t * (path.len() - 1)
-  let index = calc.min(calc.floor(at), path.len() - 2)
-  let ((ax, ay), (bx, by)) = (path.at(index), path.at(index + 1))
+/// The point at the share `t` along the visible segments. Gaps between pieces have no segment.
+#let along(parts, t) = {
+  let at = t * parts.len()
+  let index = calc.min(calc.floor(at), parts.len() - 1)
+  let ((ax, ay), (bx, by)) = parts.at(index)
   (ax + (at - index) * (bx - ax), ay + (at - index) * (by - ay))
 }
 
@@ -329,8 +354,8 @@
   // With white between them: numbers that only just do not touch are hard to read.
   let x-needed = widest(x-numbers) + 0.6em.to-absolute()
   let y-needed = line-height + gap
-  let x-shown = numbered(item.x, thinning(x-needed, cell))
-  let y-shown = numbered(item.y, thinning(y-needed, cell))
+  let x-shown = numbered(item.x, thinning(item.x, x-needed, cell))
+  let y-shown = numbered(item.y, thinning(item.y, y-needed, cell))
   // One number alone gives no scale.
   if not on-axes and x-shown.len() < 2 { plot-misfit(at, "x-numbers", x-needed, cell) }
   if not on-axes and y-shown.len() < 2 { plot-misfit(at, "y-numbers", y-needed, cell, side: "height") }
@@ -339,10 +364,17 @@
   let unit = cell / 1pt
   let place-of((x, y)) = (x * unit, (rows - y) * unit)
   let (w, h) = (grid-width / 1pt, grid-height / 1pt)
-  let paths = item.lines.map(line => line.path.map(place-of))
+  let paths = item.lines.map(line => (
+    (line.path,) + line.at("pieces", default: ())
+  ).map(path => path.map(place-of)))
   let marks = item.points.map(point => place-of(point.at))
-  let line-segments = paths.map(segments)
-  let line-bends = paths.map(bends)
+  let line-segments = paths.map(pieces => pieces.map(segments).join())
+  let obstacles = item.lines.zip(line-segments).map(((line, parts)) => (
+    sampled: "pieces" in line, parts: parts,
+  ))
+  let line-bends = paths.zip(obstacles).map(((pieces, line)) => (
+    pieces.map(path => bends(path, sampled: line.sampled))
+  ))
   let all-but(entries, nth) = entries.slice(0, nth) + entries.slice(nth + 1)
   let axes = (
     ((0, origin-y / 1pt), (w, origin-y / 1pt)),
@@ -360,18 +392,18 @@
     root: point.at("label", default: none),
     places: label => places-around(mark, label.width, label.height, r + 2),
     rivals: all-but(taken, index),
-    lines: line-segments.join(default: ()),
+    lines: obstacles,
     others: (),
   ))
-  wanted += item.lines.zip(paths).enumerate().map(((index, (line, path))) => (
+  wanted += item.lines.zip(line-segments).enumerate().map(((index, (line, parts))) => (
     what: "line",
     nth: index + 1,
     root: line.at("label", default: none),
     places: label => (0.93, 0.07, 0.8, 0.2, 0.65, 0.35, 0.5, 0.97, 0.03)
-      .map(t => places-around(along(path, t), label.width, label.height, label-gap))
+      .map(t => places-around(along(parts, t), label.width, label.height, label-gap))
       .join(),
     rivals: (),
-    lines: line-segments.at(index),
+    lines: (obstacles.at(index),),
     others: line-segments
       .zip(line-bends)
       .filter(((_, other)) => not coincide(line-bends.at(index), other))
@@ -391,7 +423,7 @@
       plot-misfit(at, "line-place", clearance * 1pt, 0pt, nth: nth)
     }
     taken.push(box)
-    labels.push((box: box, body: label.body, straight: what == "line" and lines.len() == 1))
+    labels.push((box: box, body: label.body, straight: what == "line" and lines.first().parts.len() == 1))
   }
 
   block(width: width, height: north + grid-height + south, {
@@ -466,9 +498,12 @@
 
       let series = theme.color.figure-series
       let thickness = line-weight * size(theme.figure.stroke)
-      for (index, path) in paths.enumerate() {
+      for (index, pieces) in paths.enumerate() {
         let dash = dashes.at(calc.rem(index, dashes.len()))
-        let (first, ..others) = path.map(((x, y)) => (x * 1pt, y * 1pt))
+        let moves = pieces.map(path => {
+          let (first, ..others) = path.map(((x, y)) => (x * 1pt, y * 1pt))
+          (curve.move(first), ..others.map(corner => curve.line(corner)))
+        }).join()
         put(0pt, 0pt, curve(
           stroke: (
             paint: paint(series.at(calc.rem(index, series.len()))),
@@ -476,8 +511,7 @@
             join: "round",
             dash: if dash != none { (array: dash.map(length => length * thickness), phase: 0pt) },
           ),
-          curve.move(first),
-          ..others.map(corner => curve.line(corner)),
+          ..moves,
         ))
       }
       backing(labels.filter(label => label.straight))

@@ -215,13 +215,16 @@ function drawing({ x, y, lines, points }: PlotDrawing) {
   const labelled = ({ label }: { label?: InlineRoot | undefined }) =>
     label === undefined ? {} : { label: inline(label) };
   const axis = (from: IrPlot["x"]) => ({
-    ...pick(from, ["first", "cells", "numbers"]),
+    ...pick(from, ["first", "cells", "numbers", "major"]),
     ...labelled(from),
   });
   return {
     x: axis(x),
     y: axis(y),
-    lines: lines.map((line) => ({ path: line.path, ...labelled(line) })),
+    lines: lines.map((line) => ({
+      ...pick(line, ["path", "pieces"]),
+      ...labelled(line),
+    })),
     points: points.map((point) => ({ at: point.at, ...labelled(point) })),
   };
 }

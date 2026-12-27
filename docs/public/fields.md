@@ -290,7 +290,7 @@ More in the [guide](authoring.md#documents-problems-and-parts).
 | `styled` | only with `src` | `true` or `false` | Whether the figure takes the theme's colours and fonts (true, the default). false allows other colours; sentinel colours are still replaced. |
 | `source` | only with `src` | string | Where the figure comes from (attribution). Required unless a script with the same name and .py lies beside src. |
 | `license` | only with `src` | string | The figure's licence: an SPDX id such as CC-BY-4.0, or proprietary. Required unless a script with the same name and .py lies beside src. |
-| `plot` | choose one | [Plot](#plot) | A coordinate system drawn from numbers, in place of an image file: `{ x, y, lines, points }`; x and y are `{ from, to, step, label }`. |
+| `plot` | choose one | [Plot](#plot) | A coordinate system drawn from numbers or functions, in place of an image file. In `{ x, y, lines, points }`, x and y are `{ from, to, step, unit, label }`. |
 | `id` | optional | string | A stable key such as pendulum or part-b: lower case letters, digits and single hyphens, starting with a letter; unique in the document. main is reserved. |
 | `alt` | required | string | What the figure shows, for screen readers and the PDF's text layer. It is printed into student sheets, so it must not state an answer. |
 | `caption` | optional | string | The caption below the figure (inline text). |
@@ -302,9 +302,9 @@ More in the [guide](figures.md).
 
 | Field | Use | Value | Meaning |
 | --- | --- | --- | --- |
-| `x` | required | [Horizontal axis](#horizontal-axis) | The horizontal axis: `{ from, to, step, label }`, such as `{ from: -4, to: 6, step: 1, label: $x$ }`. from and to are multiples of step, with at most 50 steps between them. |
-| `y` | required | [Vertical axis](#vertical-axis) | The vertical axis: `{ from, to, step, label }`, such as `{ from: -4, to: 6, step: 1, label: $y$ }`. from and to are multiples of step, with at most 50 steps between them. |
-| `lines` | default `[]` | list (at most 6) of [Plot line](#plot-line) | Up to six lines, each `{ slope, intercept }`, `{ through: [[x, y], [x, y]] }` or `{ connect: [[x, y], …] }`, optionally with a label. The theme gives each its colour and dashes, in this order. |
+| `x` | required | [Horizontal axis](#horizontal-axis) | The horizontal axis: `{ from, to, step, unit, label }`, such as `{ from: -4, to: 6, step: 1, label: $x$ }`. from and to are multiples of step, with at most 50 steps between them. |
+| `y` | required | [Vertical axis](#vertical-axis) | The vertical axis: `{ from, to, step, unit, label }`, such as `{ from: -4, to: 6, step: 1, label: $y$ }`. from and to are multiples of step, with at most 50 steps between them. |
+| `lines` | default `[]` | list (at most 6) of [Plot line](#plot-line) | Up to six lines, each `{ slope, intercept }`, `{ through: [[x, y], [x, y]] }`, `{ connect: [[x, y], …] }` or `{ function: 'sin(x)' }`, optionally with a label. The theme gives each its colour and dashes, in this order. |
 | `points` | default `[]` | list (at most 50) of [Plot point](#plot-point) | Up to 50 marked points, each `{ at: [x, y], label }`; the label is optional. |
 
 More in the [guide](plots.md).
@@ -315,7 +315,8 @@ More in the [guide](plots.md).
 | --- | --- | --- | --- |
 | `from` | required | number (-1000000 to 1000000) | The value at the axis's first grid line: a multiple of step, such as -4. |
 | `to` | required | number (-1000000 to 1000000) | The value at the axis's last grid line: a multiple of step above from, such as 6. |
-| `step` | required | number (above 0, at most 1000000) | The distance between two grid lines, in the axis's unit: a number above 0 with at most three decimals, such as 1 or 0.5. A cell of the grid is always square, one step wide and one step high. |
+| `step` | required | number (above 0, at most 1000000) | The distance between two grid lines in this axis's unit. Use a positive number with at most three decimals, such as 1 or 0.5. Square cells can have different steps along x and y. |
+| `unit` | optional | `pi` | Use multiples of π for this axis's range, step and point coordinates. Functions still use the actual values in radians. |
 | `label` | optional | string | What the horizontal axis shows, such as `$x$` or `$t$` in s (inline text without a gap). |
 
 More in the [guide](plots.md#axes).
@@ -338,6 +339,7 @@ More in the [guide](plots.md#axes).
 | `intercept` | required with `slope` | number (-1000000 to 1000000) | Where the line crosses the vertical axis, the value at x = 0, such as -1. Required with slope. |
 | `through` | choose one | list (2) of list (2) of number (-1000000 to 1000000) | Two different points of a straight line, [[x, y], [x, y]]. It is drawn from edge to edge of the plot; a vertical line has two points with the same x. A point [x, y] in the units of the axes. Numbers take a decimal point in every language: [2.5, -1], not [2,5, -1]. |
 | `connect` | choose one | list (2 to 50) of list (2) of number (-1000000 to 1000000) | Two to 50 points joined in this order, such as measured values: [[0, 1.2], [1, 1.9], [2, 3.1]]. It ends at its first and last point; every point lies in the plot. A point [x, y] in the units of the axes. Numbers take a decimal point in every language: [2.5, -1], not [2,5, -1]. |
+| `function` | choose one | string | A curve such as `2*sin(x)` or `x^2/4 - 1` in at most 192 characters. Use x, decimal numbers, parentheses, +, -, *, / by a nonzero constant, ^ with an integer from 0 to 8, sin and cos. Only the graph is printed. |
 | `label` | optional | string | The line's name, such as `$g$`, printed beside it (inline text without a gap). |
 
 More in the [guide](plots.md#lines).
