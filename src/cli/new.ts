@@ -13,9 +13,6 @@ import { displayPath, formatDiagnostic } from "./report.ts";
 import { shellWord } from "./shell.ts";
 import { parseCommandLine, UsageError } from "./usage.ts";
 
-/** Names that match `idPattern` but that `build/` uses itself (`src/render/stage.ts`). */
-const RESERVED_SLUGS: readonly string[] = ["theme-assets"];
-
 /** @returns the process exit code */
 export function newDocument(
   args: readonly string[],
@@ -82,9 +79,6 @@ function parseNewArgs(args: readonly string[]) {
     throw new UsageError(
       `"${target}" is not <subject>/<slug>, such as maths/adding-fractions: each name has lower-case letters a-z, digits and single hyphens, and starts with a letter`,
     );
-  }
-  if (RESERVED_SLUGS.includes(slug)) {
-    throw new UsageError(`the slug "${slug}" is reserved, choose another`);
   }
   const { from } = values;
   if (from === "") throw new UsageError("--from is empty");

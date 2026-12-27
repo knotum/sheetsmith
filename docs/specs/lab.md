@@ -145,7 +145,7 @@ Order: C1a → C2 → C3 → C1b. C3 depends on none of the others. Shared by th
 
 - _Technique:_ `src/theme/load.ts` follows `extends`, validates each file as a closed partial schema and the merge as
   the complete one (deep merge, arrays and `null` replace), and remembers which file set each token; fonts come from
-  every theme of the chain, nearest first; `build/theme.json` holds the merged tokens with `extends: null`;
+  every theme of the chain, nearest first; `build/.sheetsmith/theme.json` holds the merged tokens with `extends: null`;
   `schema/tokens.v1.json` from `just schema` (the partial form, as it sees one file: only the tool knows whether a chain
   is complete); the print lint in `src/theme/` (L-09); `themes/_test` shrinks to what
   differs from `default`. Letter needs no renderer change: the package already maps `letter`.

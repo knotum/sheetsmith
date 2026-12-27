@@ -41,7 +41,7 @@ export const TOKENS_FILE = "tokens.json";
 
 /** A loaded theme: its tokens and the directories a render reads. */
 export interface Theme {
-  /** The merged tokens, complete: what Typst receives as `build/theme.json`. */
+  /** The merged tokens, complete: what Typst receives as `build/.sheetsmith/theme.json`. */
   readonly tokens: Tokens;
   /** The place of a token in the `tokens.json` that set it, so an error about it, such as Typst's about a font, names its line. */
   readonly locate: (token: Path) => SourceLocation;

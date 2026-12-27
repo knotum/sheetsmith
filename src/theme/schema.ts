@@ -1,7 +1,7 @@
 /**
  * The design tokens of a theme (spec: _Theme_, _Default theme_): `tokens.json` is the single source of colours,
  * fonts, sizes, spacing and strokes for Typst (and, from phase D, for figure scripts). Typst reads the tokens
- * from the staged `build/theme.json` and copies no value.
+ * from the staged `build/.sheetsmith/theme.json` and copies no value.
  *
  * The schema is closed, so an unknown key is an error at every level. `tokensSchema` is complete: it holds for a theme
  * that extends nothing and for the merged tokens. `extendingSchema` is the same with every token optional, for a theme

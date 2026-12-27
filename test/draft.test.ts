@@ -8,6 +8,7 @@ import {
   mkdirSync,
   mkdtempSync,
   readdirSync,
+  readFileSync,
   renameSync,
   rmSync,
   writeFileSync,
@@ -94,6 +95,51 @@ it("a missing document clears its IR on check and its old outputs on build", asy
   expect(await build([], root)).toBe(1);
   expect(readdirSync(built)).toEqual([]);
   expect(readdirSync(other)).toEqual(["notes.pdf"]);
+});
+
+it.each(["theme.json", "Theme-Assets", "_packages"])(
+  "a worksheet named %s leaves old shared inputs intact",
+  async (slug) => {
+    const folder = path.join(root, "documents/physics", slug);
+    const buildDir = path.join(root, "build");
+    const dir = path.join(buildDir, slug);
+    mkdirSync(folder);
+    mkdirSync(buildDir);
+    const asset = slug === "theme.json" ? slug : path.join(slug, "logo.png");
+    if (slug !== "theme.json") mkdirSync(dir);
+    writeFileSync(path.join(buildDir, asset), "old");
+    const file = path.join(folder, "document.yaml");
+    writeFileSync(file, "title: [\n");
+    expect(await build([slug], root)).toBe(1);
+    expect(readFileSync(path.join(buildDir, asset), "utf8")).toBe("old");
+
+    cpSync(path.join(root, "documents/physics/ramp/document.yaml"), file);
+    expect(run(slug).status).toBe(0);
+    const saved = readdirSync(buildDir).filter((name) =>
+      name.startsWith(".sheetsmith-legacy-"),
+    );
+    expect(
+      saved.map((dir) => readFileSync(path.join(buildDir, dir, asset), "utf8")),
+    ).toEqual(["old"]);
+    expect(existsSync(path.join(dir, "ir.json"))).toBe(true);
+  },
+);
+
+it("an earlier worksheet with a different case keeps its mixed folder", () => {
+  const slug = "theme-assets";
+  renameSync(
+    path.join(root, "documents/physics/ramp"),
+    path.join(root, "documents/physics", slug),
+  );
+  const folder = path.join(root, "build", slug);
+  mkdirSync(folder, { recursive: true });
+  writeFileSync(
+    path.join(folder, "ir.student.json"),
+    JSON.stringify({ ir: 1, form: "student", slug: "Theme-Assets" }),
+  );
+  writeFileSync(path.join(folder, "ir.json"), "old asset");
+  expect(run(slug).errors).toEqual(["build/output-names null"]);
+  expect(readFileSync(path.join(folder, "ir.json"), "utf8")).toBe("old asset");
 });
 
 it("a differently named draft, a misplaced file alone and an unknown name keep earlier output", async () => {

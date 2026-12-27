@@ -5,7 +5,7 @@
  * `src/render/fonts.ts`), as `sheetsmith build` does before Typst runs. Every error found is collected, so one run
  * reports all of them. The check reads files only and never runs Typst.
  */
-import { lstatSync, readFileSync } from "node:fs";
+import { lstatSync } from "node:fs";
 import path from "node:path";
 
 import { SheetsmithError, type Diagnostic } from "./errors.ts";
@@ -19,7 +19,12 @@ import {
 import { CONFIG_FILE, loadConfig } from "./config/load.ts";
 import { loadDocument, type DocumentContext } from "./document/load.ts";
 import type { Ir } from "./ir/schema.ts";
-import { buildDir } from "./ir/write.ts";
+import {
+  buildDir,
+  irOwner,
+  legacySharedName,
+  worksheetMarker,
+} from "./ir/write.ts";
 import { fontCheck } from "./render/fonts.ts";
 import type { PageBudget } from "./schema/document.ts";
 import { placeIn, type Validated } from "./schema/validate.ts";
@@ -185,32 +190,13 @@ export function cleanupSlugs(
   if (!lstatSync(build, { throwIfNoEntry: false })?.isDirectory()) return [];
   const found = new Set(documents.map(({ slug }) => slug));
   return folderSlugs.filter((slug) => {
-    if (["_packages", "theme-assets"].includes(slug.toLowerCase())) {
-      return false;
-    }
     const dir = buildDir(root, slug);
     if (!lstatSync(dir, { throwIfNoEntry: false })?.isDirectory()) return false;
-    if (found.has(slug)) return true;
-
-    // A check writes only the full IR. A build also stages the student IR, which survives
-    // a failed check. Its slug is exact even where Ramp and ramp open the same directory.
-    const file = path.join(
-      dir,
-      form === "full" ? "ir.json" : "ir.student.json",
-    );
-    if (!lstatSync(file, { throwIfNoEntry: false })?.isFile()) return false;
-    const source = readFileSync(file, "utf8");
-    try {
-      const ir = JSON.parse(source) as {
-        ir: number;
-        form: string;
-        slug: string;
-      } | null;
-      return ir?.ir === 1 && ir.form === form && ir.slug === slug;
-    } catch (error) {
-      if (error instanceof SyntaxError) return false;
-      throw error;
-    }
+    // An old build could mix output and assets even beside a valid IR.
+    if (legacySharedName(slug)) {
+      if (worksheetMarker(dir, slug) !== "match") return false;
+    } else if (found.has(slug)) return true;
+    return irOwner(dir, form) === slug;
   });
 }
 

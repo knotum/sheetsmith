@@ -111,6 +111,25 @@ it("an output that cannot be replaced leaves other variants in the report", asyn
   expect(existsSync(blocked)).toBe(true);
 });
 
+it("a blocked shared theme leaves the occupant intact and reports no fresh PDF", async () => {
+  const args = ["rope", "--format", "json", "--variant", "write"];
+  expect((await run(...args)).code).toBe(0);
+  const tokens = path.join(scratch, "sheets/build/.sheetsmith/theme.json");
+  rmSync(tokens);
+  mkdirSync(tokens);
+  const file = path.join(tokens, "keep");
+  writeFileSync(file, "old");
+  expect(await run(...args)).toMatchObject({
+    code: 1,
+    json: {
+      documents: [{ variants: [{ pdf: null }] }],
+      errors: [{ code: "build/output-names" }],
+    },
+  });
+  expect(printed).toContain("theme.json");
+  expect(readFileSync(file, "utf8")).toBe("old");
+});
+
 it("a partial build retires renamed outputs even when student and teacher names trade places", async () => {
   const dir = path.join(scratch, "sheets/build/rope");
   const config = path.join(scratch, "sheets/sheetsmith.config.yaml");
