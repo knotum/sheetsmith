@@ -1,6 +1,6 @@
 /**
  * Contract (docs/public/commands.md): `<command> --help` prints that command's help and does nothing else. Text the user
- * gives as a value is never taken for a request for help.
+ * gives as a value is never taken for a request for help. An empty `--root` is a usage error.
  */
 import { mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -76,4 +76,13 @@ it.each([
   expect(stdout).not.toContain("Usage:");
   if (status === 2) expect(stderr).toContain(`sheetsmith ${argv[0] ?? ""}: `);
   expect(readdirSync(dir)).toEqual([]);
+});
+
+it("rejects an empty --root before writing in the current content root", async () => {
+  expect(await main(["new", "maths/sums", "--root", "."])).toBe(0);
+  stdout = "";
+  expect(await main(["check", "--root=", "--format", "json"])).toBe(2);
+  expect(stderr).toContain("--root is empty");
+  expect(stdout).toBe("");
+  expect(readdirSync(dir)).not.toContain("build");
 });

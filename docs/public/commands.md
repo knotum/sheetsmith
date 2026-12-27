@@ -179,6 +179,9 @@ Without `--root`, Sheetsmith searches upward for the nearest
 `sheetsmith.config.yaml`. Without a slug, it checks every document. A slug selects
 one document. See [what else can stop it](#unfinished-worksheets-beside-it).
 
+Use `--root .` to choose the current folder. An empty value such as `--root ""` stops the command
+with status 2 before it reads or writes a worksheet. Omit the option for automatic root discovery.
+
 Diagnostics use `path:line:col code message`, followed by a `hint:` line.
 Look up the code in the [error reference](error-codes.md) for the rule that applies.
 If an unknown key looks like a typo of one allowed key, the hint starts with a suggestion.

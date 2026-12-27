@@ -86,8 +86,6 @@ function parseNewArgs(args: readonly string[]) {
   if (RESERVED_SLUGS.includes(slug)) {
     throw new UsageError(`the slug "${slug}" is reserved, choose another`);
   }
-  // An unset shell variable must not turn into the current folder.
-  if (values.root === "") throw new UsageError("--root is empty");
   const { from } = values;
   if (from === "") throw new UsageError("--from is empty");
   for (const name of ["title", "lang"] as const) {

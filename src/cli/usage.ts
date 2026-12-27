@@ -35,15 +35,16 @@ export function stopForHelp(
 
 /**
  * @throws {HelpRequest} as `stopForHelp` does
- * @throws {UsageError} for an unknown option or one without its value
+ * @throws {UsageError} for an unknown option, a missing value or an empty content root
  */
 export function parseCommandLine<const T extends ParseArgsOptionsConfig>(
   args: readonly string[],
   options: T,
 ) {
   stopForHelp(args, options);
+  let parsed;
   try {
-    return parseArgs({
+    parsed = parseArgs({
       args: [...args],
       options,
       allowPositionals: true,
@@ -53,4 +54,9 @@ export function parseCommandLine<const T extends ParseArgsOptionsConfig>(
     // Node's message goes on about `--`; its first sentence names the problem.
     throw new UsageError((error as Error).message.split(". ", 1)[0] ?? "");
   }
+  // An unset shell variable must not turn into the current folder.
+  if ("root" in parsed.values && parsed.values.root === "") {
+    throw new UsageError("--root is empty");
+  }
+  return parsed;
 }
