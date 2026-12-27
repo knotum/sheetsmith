@@ -1,6 +1,6 @@
 // The body of a sheet in write, compact and solution: the lead, the given values and the problems with their items.
-// By default problem content is inset by space.label-gutter. Part labels sit in that inset and problem headers
-// start at the edge. With field.align set to page, introductions start at the edge too. The key has no body (key.typ).
+// Each problem starts at the left edge. Only parts and what follows them need the label gutter.
+// The key has no body (key.typ).
 //
 // Tables and notes (slice B4) are drawn by table.typ and note.typ, figures, figure rows and side blocks (slice B5) by
 // figure.typ. Each item gets its place in the IR, `(problem index, item index)`, which names its layout markers
@@ -18,18 +18,31 @@
 #import "listing.typ": listing-block
 #import "markers.typ": introduction-marker, too-wide
 
-/// "Given  Wavelength: 600 nm   Slit width: 0.1 mm": the given values of the document or of a problem, indented by
-/// `indent`. Like every block that introduces what follows, it is sticky: it moves to the next page with the next
-/// block instead of staying alone at the foot of a page (spec: Page breaking).
-#let given-row(given, ir, theme, indent: 0pt) = block(
+/// The given values of the document or of a problem start at the margin and move with the next block.
+#let given-row(given, ir, theme) = block(
   above: size(theme.space.block),
   sticky: true,
-  pad(left: indent, [
+  [
     #text(weight: "semibold", ir.labels.given)
     #h(size(theme.space.paragraph))
     #given.map(entry => box[#inline-text(entry.label, theme, boxed: true): #inline-text(entry.value, theme, boxed: true)]).join(h(size(theme.space.block)))
-  ]),
+  ],
 )
+
+/// Drawing, page breaking and width checks share the same left edges. A part beside a figure also ends
+/// the opening for the items below the figure. A page break or a heading never starts a new opening.
+#let item-insets(items, theme, opening: true) = {
+  let insets = ()
+  for item in items {
+    let aligned = item.type in ("text", "heading", "table", "figure", "figures", "plot")
+    let left = if opening { 0pt } else if aligned { content-inset(theme) } else { size(theme.space.label-gutter) }
+    insets.push((left: left, opening: opening))
+    if item.type == "part" or (item.type == "side" and item.items.any(entry => entry.type == "part")) {
+      opening = false
+    }
+  }
+  insets
+}
 
 /// Short texts keep to the block after them while they are together at most this share of the text area high
 /// (`sticky-items`).
@@ -40,9 +53,9 @@
 #let heading-above(theme) = size(theme.space.part) + size(theme.space.paragraph)
 
 /// A text item and a heading item as they are set, without the space above them.
-#let text-body(item, theme) = pad(left: content-inset(theme), text-blocks(item.content, theme))
-#let heading-body(item, level, theme) = pad(
-  left: content-inset(theme),
+#let text-body(item, theme, indent) = pad(left: indent, text-blocks(item.content, theme))
+#let heading-body(item, level, theme, indent) = pad(
+  left: indent,
   sub-heading(level, item.content, theme),
 )
 
@@ -56,7 +69,7 @@
 /// sticky blocks that does not fit on a page of its own, which would part a prompt from its options too. Heights are
 /// measured at the width of the text area, each item once, from the last to the first. A word bank introduces the
 /// exercise after it and counts as a text (docs/specs/wordbank.md). Needs a context.
-#let sticky-items(items, ir, mode, theme) = {
+#let sticky-items(items, ir, mode, theme, insets) = {
   let area = text-area(theme)
   let limit = area.height * sticky-share
   let height-of(body) = measure(width: area.width, body).height
@@ -65,15 +78,16 @@
   let sticky = ()
   // The last sticky word bank in the run: its index in `sticky`, and the run's height from it on.
   let bank = none
-  for item in items.rev() {
+  for (index, item) in items.enumerate().rev() {
+    let indent = insets.at(index).left
     if item.type == "heading" {
       // The level changes nothing in how a heading looks (text.typ, `sub-heading`).
-      run += height-of(heading-body(item, 2, theme)) + heading-above(theme)
+      run += height-of(heading-body(item, 2, theme, indent)) + heading-above(theme)
       sticky.push(true)
     } else if item.type in ("text", "wordbank") {
-      let height = height-of(if item.type == "text" { text-body(item, theme) } else {
+      let height = height-of(if item.type == "text" { text-body(item, theme, indent) } else {
         // Its place names only markers, which measuring leaves out.
-        wordbank-body(item, ir, theme, (), size(theme.space.label-gutter))
+        wordbank-body(item, ir, theme, (), indent)
       })
       let short = height <= limit
       if bank != none and short and height + run > limit {
@@ -114,25 +128,26 @@
 /// `levels` are the outline levels of headings at its place (`levels-after`), `sticky` is whether a text or word bank
 /// keeps to the item after it (`sticky-items`; no matter in a side block, which never breaks), `before` is what
 /// introduces a part (`introduction`).
-#let problem-item(item, ir, mode, theme, at, figure-bytes, levels, sticky: false, before: () => none) = {
-  let gutter = size(theme.space.label-gutter)
+#let problem-item(item, ir, mode, theme, at, figure-bytes, levels, inset, sticky: false, before: () => none) = {
+  let indent = inset.left
   if item.type == "text" {
     // Full width: without it, display math in a text item was centred over the width of the item's text rather than
     // over the column, as it is in prompts and solutions (seen in the review pages of slice B1).
-    block(width: 100%, above: text-above(theme), sticky: sticky, text-body(item, theme))
+    block(width: 100%, above: text-above(theme), sticky: sticky, text-body(item, theme, indent))
   } else if item.type == "heading" {
     // A heading introduces the parts after it: more space above it than below, so it sits closer to what follows.
     // The heading's own stickiness ends at the pad around it, so the wrapping block carries it.
-    block(above: heading-above(theme), sticky: true, heading-body(item, levels.item, theme))
+    block(above: heading-above(theme), sticky: true, heading-body(item, levels.item, theme, indent))
   } else if item.type == "break" {
     if mode in item.variants { pagebreak(weak: true) }
   } else if item.type == "part" {
     part(item, ir, mode, theme, at, figure-bytes, levels.solution, before)
   } else if item.type in ("figure", "plot") {
-    figure-block(item, theme, at, figure-bytes, size(theme.space.block), indent: content-inset(theme))
+    figure-block(item, theme, at, figure-bytes, size(theme.space.block), indent: indent)
   } else if item.type == "figures" {
-    figure-row(item, theme, at, figure-bytes, size(theme.space.block), indent: content-inset(theme))
+    figure-row(item, theme, at, figure-bytes, size(theme.space.block), indent: indent)
   } else if item.type == "side" {
+    let nested = item-insets(item.items, theme, opening: inset.opening)
     let draw-item(entry, index) = problem-item(
       entry,
       ir,
@@ -141,16 +156,17 @@
       at + (index,),
       figure-bytes,
       levels-after(levels, item.items.slice(0, index)),
+      nested.at(index),
     )
-    side-block(item, theme, at, figure-bytes, draw-item)
+    side-block(item, theme, at, figure-bytes, draw-item, indent)
   } else if item.type == "table" {
-    pad(left: content-inset(theme), table-with-caption(item, theme, at, size(theme.space.block)))
+    pad(left: indent, table-with-caption(item, theme, at, size(theme.space.block)))
   } else if item.type == "note" {
-    note-block(item, ir, theme, at, size(theme.space.block), indent: gutter)
+    note-block(item, ir, theme, at, size(theme.space.block), indent: indent)
   } else if item.type == "wordbank" {
-    wordbank-block(item, ir, theme, at, text-above(theme), indent: gutter, sticky: sticky)
+    wordbank-block(item, ir, theme, at, text-above(theme), indent: indent, sticky: sticky)
   } else if item.type == "code" {
-    listing-block(item, theme, at, size(theme.space.block), indent: gutter)
+    listing-block(item, theme, at, size(theme.space.block), indent: indent)
   } else {
     not-implemented(item.type)
   }
@@ -273,23 +289,21 @@
     }
   }
   let given = if "given" in meta { given-row(meta.given, ir, theme) }
-  // The introduction of the first problem starts with these given values.
-  context introduces(ir.problems.first().items, 0, mode, sticky-items(ir.problems.first().items, ir, mode, theme))
-  given
   let first-space = v(size(theme.space.problem), weak: true)
   for (index, problem) in ir.problems.enumerate() {
-    if index > 0 and ends-page(ir.problems.at(index - 1), mode) {
-      // The next problem starts at the top of a page.
-    } else if index > 0 {
-      divider(theme)
-    } else {
+    if index > 0 and not ends-page(ir.problems.at(index - 1), mode) { divider(theme) }
+    let insets = item-insets(problem.items, theme)
+    let keeps() = sticky-items(problem.items, ir, mode, theme, insets)
+    // The first problem's introduction includes the document's given values.
+    context introduces(problem.items, 0, mode, keeps())
+    if index == 0 {
+      given
       first-space
     }
     let header = {
       if not meta.shorthand { problem-header(problem, theme) }
-      if "given" in problem { given-row(problem.given, ir, theme, indent: content-inset(theme)) }
+      if "given" in problem { given-row(problem.given, ir, theme) }
     }
-    if index > 0 { context introduces(problem.items, 0, mode, sticky-items(problem.items, ir, mode, theme)) }
     header
     // The document's given values are sticky too, so they move with the first problem.
     let opening = if index == 0 and given != none { given + first-space + header } else { header }
@@ -298,10 +312,10 @@
     let first = if meta.shorthand { 2 } else { 3 }
     let draw(item, item-index, ..before) = {
       let levels = levels-after((item: first, solution: first), problem.items.slice(0, item-index))
-      problem-item(item, ir, mode, theme, (index, item-index), figure-bytes, levels, ..before)
+      problem-item(item, ir, mode, theme, (index, item-index), figure-bytes, levels, insets.at(item-index), ..before)
     }
     context {
-      let sticky = sticky-items(problem.items, ir, mode, theme)
+      let sticky = keeps()
       let skip = false
       for (item-index, item) in problem.items.enumerate() {
         if skip {

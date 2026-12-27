@@ -489,8 +489,19 @@ one gap renders as an empty cell; other gaps in a cell render inline. A head hol
 | Header fields | "Name ___ Date ___ Class ___" on page 1 |
 | Title block | Eyebrow (localised kind · subject · unit); title; optional accent mark; optional lead. In `solution` and `key` the eyebrow is the variant name |
 | Problem header | Localised "Problem n", optional title, `source` right-aligned in muted text; space and a hairline between problems |
+| Problem introduction | Given values and all blocks before the first part use the full column. Smaller figures stay centred in it. |
 | Parts | Prompts and solutions start after `space.label-gutter`. Part labels occupy that inset. The [writing area](#parts-in-columns) may use it too. |
 | Footer | Token templates (see Theme); revision stamp; variant name in `solution` and `key` |
+
+Only a part needs room for a label. Giving that space to the introduction lines up a rule box with
+the title and leaves more room for diagrams. Relative widths can make a figure taller and change a
+page break. Apply the rule afresh to each problem, including the single problem written with `items`.
+A page break keeps the current alignment. The renderer measures text and page breaks at the printed width.
+
+In a `side` block, the first part ends the introduction both beside and below the figure. An opening
+figure on the left starts at the margin. Apply `ratio` to the column width less one label gutter
+throughout the problem. This keeps the figure size stable and gives any extra room to the items
+beside it. A larger figure could crowd out an existing writing area or an unbreakable word.
 
 The implementer decides visual details that no token covers. Flag choices that need the maintainer's
 attention at the page review.
@@ -515,8 +526,9 @@ than a page fails with `layout/oversize` at its first part. The build checks tex
 `field.align` starts writing areas at the prompt text (`text`, the default) or at the left margin of their
 column (`page`). Using the gutter gives more room to write, at the cost of the original shared edge with the
 prompt. Lines, boxes, dots, squares, graphs, canvases and tables to fill in use this alignment in each variant
-that shows them. Problem text, headings, given values, figures and tables follow it so a printed diagram can share the
-width of the area to draw on. Prompts and worked solutions keep the label gutter.
+that shows them. After the first part, problem text, headings, figures and tables follow it so a diagram
+can share the width of the area to draw on. Prompts, worked solutions, notes, word banks and code listings
+keep the label gutter there. The [problem introduction](#structure) uses the full column in either setting.
 The first field clears the prompt by at least the greater of `space.paragraph` and half the body size.
 The final paragraph or list item reserves extra depth for its deepest inline formula, as a fraction can
 extend below its line box. This can add space even when the fraction ends on an earlier line.

@@ -42,7 +42,10 @@ or labels as well as colour so the figure still works in greyscale.
 width equally, align at the bottom, and each has a caption below.
 
 `side` takes `figure` and `items`. Items can be `text`, `heading` or `part`.
-`ratio` sets the figure column's share, from 0.2 to 0.8 (default 0.35);
+`ratio` sets the figure column's share, from 0.2 to 0.8 (default 0.35).
+The figure uses the same width before and after the first part. In the introduction,
+the space normally reserved for the [part label](themes.md#writing-space) goes to the items.
+
 `position` is `right` (default) or `left`. Reading order is left column first,
 including part numbering and gap ownership. The figure's caption cannot contain a
 gap (`lint/gap-in-side-caption`), because its owner would change with `position`.

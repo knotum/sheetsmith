@@ -83,7 +83,7 @@
 }
 #let clearance(theme) = calc.max(size(theme.space.paragraph), size(theme.size.body) / 2)
 
-/// With page alignment, introductory text, figures, tables and writing areas use the whole column.
+/// With page alignment, text, figures and tables after a part use the whole column, as do writing areas.
 /// Worked solutions, code, options and matching keep their inset.
 #let content-inset(theme) = if theme.field.at("align", default: "text") == "page" {
   0pt

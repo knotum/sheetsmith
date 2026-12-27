@@ -193,11 +193,15 @@ default theme's 10 mm.
 }
 ```
 
-The setting applies to lines, boxes, dots, squares, graphs, canvases and tables to fill in.
-Problem text, headings, given values, figures and tables use the same edge. Prompts and worked
-solutions stay indented. Use `"align": "text"` (the default) to line up writing areas
-with the prompt instead. The first work field starts at least half the body font size
-below the prompt, even with tighter paragraph spacing.
+The [start of each problem](authoring.md#documents-problems-and-parts) always uses the
+full width, including its given values. From the first part onwards, `field.align` sets
+the left edge of lines, boxes, dots, squares, graphs, canvases and tables to fill in.
+Text, headings, figures and tables after a part follow the same setting. Prompts, worked
+solutions, notes, word banks and code listings keep their indent.
+
+Use `"align": "text"` (the default) to line up writing areas with the prompt. The first
+work field starts at least half the body font size below the prompt, even with tighter
+paragraph spacing.
 
 ## Footer
 

@@ -41,6 +41,11 @@ Use `problems` for numbered problems. Each has an `id` and `items`, with optiona
 a problem header. Items appear in order; each has one block key: `text`, `heading`,
 `break`, `part`, `figure`, `figures`, `side`, `table`, `note`, `wordbank` or `code`.
 
+Everything before the first `part` uses the full width of its column. For example, a rule
+box lines up with the problem title and a smaller figure is centred between the margins.
+This starts again with each problem. A part [beside a figure](figures.md#rows-and-side-blocks)
+counts too. The theme sets the [alignment after a part](themes.md#writing-space).
+
 A short `source` is printed at the right of the problem's title. One that would leave the
 title too little room goes below it. If a word in the title or source is still too wide,
 `build` reports `layout/oversize` at that field. Shorten the word or add a hyphen where

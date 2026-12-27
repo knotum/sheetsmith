@@ -14,13 +14,12 @@
 // fit. Each column of a row or a side block is marked with its width, so the CLI fails a gap wider than its column.
 //
 // Visual details no token covers (decided in slice B5, settled in the phase C page review): a figure stands centred
-// in the column after the label gutter, a block's space above it; its caption is centred below it, a paragraph's space
+// in its column, a block's space above it; its caption is centred below it, a paragraph's space
 // apart, in size.caption: "Figure n" semibold, then the caption, as above a table. A numbered figure without a caption
 // still shows "Figure n", so a reference to it can be followed; a figure in a solution shows its caption only. A row
 // gives each figure an equal share of the width, a block's space apart, its figures standing on one line at their
 // bottom edge and the captions in a second row, each at the top of its cell. A side block sets its figure column
-// (`ratio` of the width after the label gutter) a block's space from the items column, both starting at the top; the
-// items keep the label gutter of a problem, so a part's label stands beside its prompt as elsewhere. A width given as a
+// a block's space from the items column, both starting at the top. A width given as a
 // length that is wider than its column is set to the column's width: a figure is made smaller, never cut off.
 
 #import "tokens.typ": size
@@ -111,10 +110,9 @@
   )))
 }
 
-/// A side block as one unit: its figure in a column of `ratio` of the width after the label gutter, on the side
-/// `position` names, its items in the other column, each drawn by `draw-item(entry, index)` as in a problem. The
-/// figure column starts after the gutter when it is on the left, so it lines up with the problem's content.
-#let side-block(item, theme, at, figure-bytes, draw-item) = unit(
+/// A side block as one unit. Keep the same figure width on either side of the first part so that
+/// removing the opening indent gives the extra space to the adjacent text or writing area.
+#let side-block(item, theme, at, figure-bytes, draw-item, indent) = unit(
   (block: at),
   above: size(theme.space.part),
   layout(region => {
@@ -132,7 +130,7 @@
     })
     if item.position == "left" {
       grid(
-        columns: (gutter, figure-width, 1fr),
+        columns: (indent, figure-width, 1fr),
         column-gutter: (0pt, space),
         align: top,
         [], figure, items,

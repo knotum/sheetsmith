@@ -242,7 +242,7 @@ export const tokensSchema = z
         .enum(["text", "page"])
         .optional()
         .describe(
-          "Start writing areas and problem introductions at the prompt text (text, the default) or at the left margin of their column (page).",
+          "Align writing areas and the text, headings, figures and tables after a part with the prompt (text, the default) or the column margin (page). Each problem starts at the margin.",
         ),
       "line-pitch": pitch,
       grid: pitch,
