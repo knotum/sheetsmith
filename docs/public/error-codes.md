@@ -194,6 +194,7 @@ The last column links to the relevant specification.
 | Code | What is wrong | Spec |
 | --- | --- | --- |
 | `build/busy` | Another command holds the content root’s build lock, or a lock remains from a previous run. | [Build and handout folders](../specs/core.md#build-and-handout-folders) |
+| `build/cleanup-skipped` | A symbolic link at `build/` prevented cleanup after a content error. Earlier files may remain. | [build-report · Decisions](../specs/build-report.md#decisions) |
 | `build/lock` | The build lock could not be created. | [Build and handout folders](../specs/core.md#build-and-handout-folders) |
 | `build/output-names` | Sheetsmith could not update a build output or the record of its file names. | [build-report · Decisions](../specs/build-report.md#decisions) |
 

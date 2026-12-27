@@ -52,7 +52,7 @@ export interface CheckReport {
   readonly diagnostics: readonly Diagnostic[];
   /**
    * What fails nothing: with a `slug`, documents missing elsewhere in the content root; then, once the theme is loaded,
-   * its accepted print-safety findings.
+   * its accepted print-safety findings. The CLI adds a note if a linked build folder prevents cleanup.
    */
   readonly notes: readonly Diagnostic[];
 }
@@ -174,6 +174,21 @@ export function normaliseContent(
     ],
     notes: discovered.diagnostics.filter(isNote),
   };
+}
+
+/** Report a skipped cleanup once, even when a build needs to clear both forms of the IR. */
+export function cleanupNotes({ root, folderSlugs }: CheckReport): Diagnostic[] {
+  if (folderSlugs.length === 0) return [];
+  const build = lstatSync(path.join(root, "build"), { throwIfNoEntry: false });
+  if (!build?.isSymbolicLink()) return [];
+  return [
+    {
+      code: "build/cleanup-skipped",
+      message:
+        "cleanup skipped because build/ is a symbolic link. Earlier output may be out of date.",
+      hint: "Fix the errors and run the command again. Keep build/ private and share only fresh student handouts.",
+    },
+  ];
 }
 
 /** A missing source can name an unrelated folder. Look for its earlier IR before clearing anything. */

@@ -10,6 +10,7 @@ import {
   readdirSync,
   renameSync,
   rmSync,
+  symlinkSync,
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
@@ -70,6 +71,42 @@ it("a failed cleanup keeps the worksheet and its original diagnostic in the buil
     ],
     errors: [{ code: "yaml/syntax" }, { code: "build/output-names" }],
   });
+});
+
+it("a failed check or build reports skipped cleanup once for a linked build folder", async () => {
+  const saved = path.join(root, "saved");
+  mkdirSync(saved);
+  symlinkSync(saved, path.join(root, "build"), "dir");
+  rmSync(path.join(root, "documents/mathe/fit-probe"), { recursive: true });
+  expect(run("ramp")).toEqual({ status: 0, errors: [], notes: [] });
+  const earlier = path.join(saved, "ramp");
+  writeFileSync(path.join(earlier, "ramp.pdf"), "old");
+  writeFileSync(
+    path.join(root, "documents/physics/ramp/document.yaml"),
+    "title: [\n",
+  );
+
+  const error = {
+    errors: [{ code: "yaml/syntax" }],
+    notes: [{ code: "build/cleanup-skipped", file: null }],
+  };
+  stdout = "";
+  expect(check(["ramp", "--format", "json"], root)).toBe(1);
+  expect(JSON.parse(stdout)).toMatchObject({
+    ...error,
+    documents: [{ slug: "ramp", ir: null }],
+  });
+  stdout = "";
+  expect(
+    await build(["ramp", "--variant", "write", "--format", "json"], root),
+  ).toBe(1);
+  expect(JSON.parse(stdout)).toMatchObject({
+    ...error,
+    documents: [
+      { slug: "ramp", variants: [{ variant: "write", pdf: null, pngs: [] }] },
+    ],
+  });
+  expect(readdirSync(earlier).sort()).toEqual(["ir.json", "ramp.pdf"]);
 });
 
 it("a missing document clears its IR on check and its old outputs on build", async () => {

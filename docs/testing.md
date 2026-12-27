@@ -131,6 +131,8 @@ and [lab amendment](specs/lab.md) describe the behaviour these tests guard.
     A missing source clears earlier output identified by the IR. An unrelated directory stays intact.
     A cleanup error leaves the original error and the selected variants in the JSON report. See
     [the user guide](public/commands.md#unfinished-worksheets-beside-it).
+    A link at `build/` leaves earlier output intact on a content error and adds one note to
+    each [check or build report](public/commands.md#check-content).
   - **Output names** (`src/render/outputs.test.ts`). An invalid record cannot justify deleting
     an unselected PDF. This covers broken JSON, duplicate suffixes and an invalid path.
   - **Finding worksheets** (`test/list.test.ts`): `list` prints a worksheet's metadata and no other content. It names what

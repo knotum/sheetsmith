@@ -6,11 +6,16 @@
  *
  * Checking is the normalise step of the render pipeline, so a clean check writes its output: the IR of each checked
  * document to `build/<slug>/ir.json`, for tools that read the IR without rendering. Only a check without any error
- * writes; a check with errors removes the IR an earlier run left for each checked document, so no IR ever sits next
- * to an error report. It holds the content root's lock (`src/lock.ts`) meanwhile, so it never touches the IR of a
+ * writes. A failed check clears earlier IR where it can identify the output and notes skipped cleanup at a linked
+ * build folder. It holds the content root's lock (`src/lock.ts`) meanwhile, so it never touches the IR of a
  * running build; when a build holds it, the check reports `build/busy` like any other error.
  */
-import { checkContent, cleanupSlugs, type CheckReport } from "../check.ts";
+import {
+  checkContent,
+  cleanupNotes,
+  cleanupSlugs,
+  type CheckReport,
+} from "../check.ts";
 import { findRoot } from "../config/discover.ts";
 import { SheetsmithError, type Diagnostic } from "../errors.ts";
 import { removeIr, writeIr } from "../ir/write.ts";
@@ -98,10 +103,11 @@ function checkAndWrite(
     const written = new Map<string, string>();
     if (report.diagnostics.length === 0) {
       for (const ir of report.irs) written.set(ir.slug, writeIr(root, ir));
-    } else {
-      for (const slug of cleanupSlugs(report, "full")) removeIr(root, slug);
+      return { report, written };
     }
-    return { report, written };
+    const notes = [...report.notes, ...cleanupNotes(report)];
+    for (const slug of cleanupSlugs(report, "full")) removeIr(root, slug);
+    return { report: { ...report, notes }, written };
   } finally {
     release();
   }
