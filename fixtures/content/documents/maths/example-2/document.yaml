@@ -1,0 +1,57 @@
+# yaml-language-server: $schema=../../../../../schema/document.v1.json
+schema: 1
+kind: worksheet
+lang: en
+title: How wide is the arch?
+subject: maths
+topic: Quadratic functions
+level: { from: 9, to: 10 }
+duration: 15
+license: MIT
+lead: |
+  A model arch has height $h(x) = 4 - x^2$ for $-2 \le x \le 2$.
+  Measure $x$ horizontally from the centre. Both distances are in centimetres.
+items:
+  - part:
+      id: heights
+      prompt: Complete the table of heights.
+      work:
+        table:
+          head: [$x$, '$-2$', '$-1$', '$0$', '$1$', '$2$']
+          rows:
+            - [$h(x)$, '{{0}}', '{{3}}', '{{4}}', '{{3}}', '{{0}}']
+      solution: |
+        Square the position before subtracting. For example, $h(-1) = 4 - (-1)^2 = 3$.
+  - part:
+      id: draw
+      prompt: Sketch the arch through the five points. Mark its highest point.
+      work:
+        canvas:
+          plot:
+            x: { from: -3, to: 3, step: 1, label: $x$ }
+            y: { from: 0, to: 5, step: 1, label: $h$ }
+          alt: Blank grid with x from minus three to three and h from zero to five.
+          width: 76mm
+      solution:
+        - figure:
+            plot:
+              x: { from: -3, to: 3, step: 1, label: $x$ }
+              y: { from: 0, to: 5, step: 1, label: $h$ }
+              lines:
+                - { function: '4 - x^2' }
+              points:
+                - { at: [0, 4], label: V }
+            alt: The arch rises from minus two, zero to its vertex V at zero, four and falls to two, zero.
+            width: 0.45
+      result: Downward parabola from $(-2, 0)$ to $(2, 0)$ with vertex $(0, 4)$.
+  - part:
+      id: width
+      prompt: Find the exact width of the opening at a height of 2 cm. Show your working.
+      work: { squares: 35mm }
+      solution: |
+        Set the height equal to 2 and solve for both ends of the horizontal segment.
+
+        $$4 - x^2 = 2 \quad \Rightarrow \quad x = \pm\sqrt{2}$$
+
+        Subtract the left position from the right one.
+      result: '$\sqrt{2} - (-\sqrt{2}) = 2\sqrt{2}$ cm'
