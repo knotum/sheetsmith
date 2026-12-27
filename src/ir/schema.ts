@@ -128,9 +128,8 @@ function blocksOf<
   const entry = z.strictObject({ text: inlineRoot, ...entryAnswer });
 
   /**
-   * A table as the renderer reads it: every head entry and cell parsed, `align` given for every head entry. `widths`
-   * stays absent where the author left it out: every column is then as wide as its widest cell, or in the table of
-   * a part's work as the others.
+   * Every head entry and cell is parsed. A work table can take its alignment from the theme. With no `widths`,
+   * a table block sizes columns to their contents and a work table gives equal widths to its value columns.
    */
   const tableKeys = {
     type: z.literal("table"),
@@ -261,6 +260,11 @@ function blocksOf<
     }),
     z.strictObject({
       ...tableKeys,
+      align: tableKeys.align
+        .optional()
+        .describe(
+          "Per head entry. If absent, use the theme's alignment for work tables.",
+        ),
       rows: z
         .union([openRows, tableRows])
         .describe(

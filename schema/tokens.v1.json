@@ -258,20 +258,98 @@
       "type": "object",
       "properties": {
         "bar": {
-          "type": "null",
-          "description": "A coloured bar above the header: null (drawn from phase C on)."
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "height": {
+                  "type": "string",
+                  "pattern": "^\\d+(?:\\.\\d+)?(?:pt|mm|cm)$",
+                  "description": "A length in pt, mm or cm, such as 11pt or 3mm."
+                },
+                "color": {
+                  "type": "string",
+                  "pattern": "^#[0-9a-f]{6}(?:[0-9a-f]{2})?$",
+                  "description": "A colour as #rrggbb, or #rrggbbaa with an alpha channel, in lower case."
+                },
+                "line": {
+                  "type": "string",
+                  "pattern": "^\\d+(?:\\.\\d+)?(?:pt|mm|cm)$",
+                  "description": "A length in pt, mm or cm, such as 11pt or 3mm."
+                },
+                "line-colors": {
+                  "minItems": 2,
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "pattern": "^#[0-9a-f]{6}(?:[0-9a-f]{2})?$",
+                    "description": "A colour as #rrggbb, or #rrggbbaa with an alpha channel, in lower case."
+                  }
+                }
+              },
+              "required": [
+                "height",
+                "color",
+                "line",
+                "line-colors"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "A full-width band at the top of each page, with a gradient line underneath."
         },
         "logo": {
-          "type": "null",
-          "description": "A logo in the header: null (drawn from phase C on)."
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[a-zA-Z0-9_-]+[a-zA-Z0-9_.-]*\\.png$"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "A PNG file in the theme's assets folder."
+        },
+        "logo-size": {
+          "description": "Side of the square containing the logo.",
+          "type": "string",
+          "pattern": "^\\d+(?:\\.\\d+)?(?:pt|mm|cm)$"
         },
         "name": {
-          "type": "null",
-          "description": "A name at the left of the header: null (drawn from phase C on)."
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The name at the left of the header."
         },
         "tagline": {
-          "type": "null",
-          "description": "A tagline below the name: null (drawn from phase C on)."
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Small text below the name."
+        },
+        "right": {
+          "description": "Subject and topic on one line, or subject above the topic or title.",
+          "type": "string",
+          "enum": [
+            "inline",
+            "topic",
+            "title"
+          ]
         },
         "rule": {
           "type": "boolean",
@@ -296,13 +374,71 @@
       "type": "object",
       "properties": {
         "accent-mark": {
-          "type": "boolean",
-          "const": false,
-          "description": "A mark beside the title: false (drawn from phase C on)."
+          "anyOf": [
+            {
+              "type": "boolean",
+              "const": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "width": {
+                  "type": "string",
+                  "pattern": "^\\d+(?:\\.\\d+)?(?:pt|mm|cm)$",
+                  "description": "A length in pt, mm or cm, such as 11pt or 3mm."
+                },
+                "height": {
+                  "type": "string",
+                  "pattern": "^\\d+(?:\\.\\d+)?(?:pt|mm|cm)$",
+                  "description": "A length in pt, mm or cm, such as 11pt or 3mm."
+                }
+              },
+              "required": [
+                "width",
+                "height"
+              ],
+              "additionalProperties": false
+            }
+          ],
+          "description": "Rounded mark under the title, using the bar gradient or the accent colour."
+        },
+        "weight": {
+          "type": "integer",
+          "minimum": 100,
+          "maximum": 900,
+          "description": "Font weight, for example 700 for bold."
+        },
+        "muted": {
+          "description": "Set the eyebrow and lead in muted text and enlarge the lead.",
+          "type": "boolean"
         },
         "eyebrow": {
           "type": "boolean",
-          "description": "The line above the title: kind · subject · unit."
+          "description": "Show the document's eyebrow or the kind, subject and unit above the title."
+        }
+      },
+      "additionalProperties": false
+    },
+    "problem": {
+      "type": "object",
+      "properties": {
+        "weight": {
+          "type": "integer",
+          "minimum": 100,
+          "maximum": 900,
+          "description": "Font weight, for example 700 for bold."
+        },
+        "rule": {
+          "description": "Draw the hairline between problems.",
+          "type": "boolean"
+        },
+        "title": {
+          "description": "Place the title beside the number or in a pill at the right.",
+          "type": "string",
+          "enum": [
+            "inline",
+            "pill"
+          ]
         }
       },
       "additionalProperties": false
@@ -312,13 +448,11 @@
       "properties": {
         "left": {
           "type": "string",
-          "minLength": 1,
-          "description": "A token template: text with {page}, {pages}, {title}, {topic}, {subject}, {license}, {authors}, {variant} and {t.<locale key>}; an empty value removes its placeholder and an adjacent ' · '."
+          "description": "A footer template, empty to leave this side blank, or text with {page}, {pages}, {title}, {topic}, {subject}, {license}, {authors}, {source}, {variant} and {t.<locale key>}; an empty value removes its placeholder and an adjacent ' · '."
         },
         "right": {
           "type": "string",
-          "minLength": 1,
-          "description": "A token template: text with {page}, {pages}, {title}, {topic}, {subject}, {license}, {authors}, {variant} and {t.<locale key>}; an empty value removes its placeholder and an adjacent ' · '."
+          "description": "A footer template, empty to leave this side blank, or text with {page}, {pages}, {title}, {topic}, {subject}, {license}, {authors}, {source}, {variant} and {t.<locale key>}; an empty value removes its placeholder and an adjacent ' · '."
         },
         "revision": {
           "type": "boolean",
@@ -350,6 +484,28 @@
           "type": "string",
           "pattern": "^\\d+(?:\\.\\d+)?(?:pt|mm|cm)$",
           "description": "A length in pt, mm or cm, such as 11pt or 3mm."
+        },
+        "table-style": {
+          "description": "Tables to fill in use a full grid by default. With inner, draw only the lines between cells, round the header and centre cells without an explicit alignment.",
+          "type": "string",
+          "enum": [
+            "grid",
+            "inner"
+          ]
+        },
+        "table-head-width": {
+          "description": "Width of the left header in a transposed table to fill in, as a share of the column between 0 and 1, exclusive. The default auto fits the labels.",
+          "anyOf": [
+            {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "exclusiveMaximum": 1
+            },
+            {
+              "type": "string",
+              "const": "auto"
+            }
+          ]
         },
         "gap-s": {
           "type": "string",

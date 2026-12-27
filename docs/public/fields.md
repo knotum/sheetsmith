@@ -90,6 +90,8 @@ The file `documents/<subject>/<slug>/document.yaml`. `level`, `difficulty`, `dur
 | `title` | required | string | The title, printed as written; also the PDF's title. |
 | `subject` | required | string | The subject: a key of the config's subjects, equal to the subject folder the document lies in. |
 | `level` | required | [Level](#level) or `uni` | The target level: `{ from: 9 }`, `{ from: 9, to: 10, school: … }` in school years, or uni. |
+| `eyebrow` | optional | string | Text above the title on student copies, replacing kind, subject and unit. |
+| `source` | optional | string | Public attribution for the footer's `{source}` placeholder. |
 | `topic` | required | string | The topic, printed in the running header. |
 | `unit` | optional | string | An optional third eyebrow segment, such as "Optics". |
 | `difficulty` | optional | `basic`, `standard` or `advanced` | For filtering: basic, standard or advanced. |
@@ -137,7 +139,7 @@ More in the [guide](authoring.md#documents-problems-and-parts).
 | Field | Use | Value | Meaning |
 | --- | --- | --- | --- |
 | `id` | required | string | The problem's stable key: lower case letters, digits and single hyphens, unique in the document. main is reserved. |
-| `title` | optional | string | Shown after the number: "Problem 1 · Rod pendulum". |
+| `title` | optional | string | Shown after the number or in a pill on the right, as the theme sets it. |
 | `source` | optional | string | Attribution, right-aligned in the problem header (printed as written). |
 | `given` | optional | list of [Given value](#given-value) | Given values: a list of `{ label, value }` (inline text each). |
 | `items` | required | list (at least 1) of [Item](#item) | Blocks and parts in reading order: text, heading, break, part, figure, figures, side, table, note, wordbank, code. Context between two parts is a text item between them. |
@@ -229,7 +231,7 @@ With a number for `rows`, `write` prints the head and all empty rows, `compact` 
 | --- | --- | --- | --- |
 | `head` | required | list (at least 1) of string | The column heads, one per column (inline text each); with transpose, the label of each row. A column's head (inline text); with transpose, a row's label. A head holds no gap. |
 | `rows` | required | whole number (1 to 20) or list (at least 1) of list (at least 1) of string (may be empty) | The rows: a whole number from 1 to 20 for that many empty rows (rows: 3; with transpose, empty columns), or a list of rows with one cell per head entry. A row may mix given values, written as strings ('1.0'), gaps to fill in, `{{answer}}`, and '', a cell that stays empty in every variant, for an observation without a fixed answer. |
-| `align` | optional | list of `left`, `center`, `right` or `decimal` | Per head entry: left (the default), center, right, or decimal (the cells align on their first . or ,). With transpose it still refers to head entries, which are then rows. |
+| `align` | optional | list of `left`, `center`, `right` or `decimal` | Per head entry: left, center, right or decimal (align on the first . or ,). The default is left for a full grid and center for inner lines only. With transpose, labels stay on the left and align applies to the values of each row. |
 | `widths` | optional | list of number (above 0, at most 1) or `auto` | Per column: a share of the text column above 0 up to 1, or auto (as wide as its widest cell). The shares add up to at most 1. Without widths, the columns are equal and as wide as the text column together. Not with transpose. |
 | `transpose` | default `false` | `true` or `false` | true prints each head entry as a row label with its values across, for a measurement series. Default false. |
 

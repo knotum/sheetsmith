@@ -32,7 +32,9 @@ Unknown keys are errors, including in nested objects.
 Every document needs `schema: 1`, `kind: worksheet`, `title`, `subject`, `level`,
 `topic`, and either `problems` or `items`. Use `level: { from: 9 }`, a range such as
 `{ from: 9, to: 10 }`, or `uni`. The [document fields](fields.md#document) list the
-optional metadata and defaults.
+optional metadata and defaults. Set `eyebrow: Practice · Year six` for the line above
+the title, or `source: Practice collection` for the [footer](themes.md#footer).
+Both are plain text visible to students. A theme can [change the heading](themes.md#header-and-title).
 
 Use `problems` for numbered problems. Each has an `id` and `items`, with optional
 `title`, `source` and `given`. Use top-level `items` for a single problem without
@@ -543,6 +545,28 @@ The table is as wide as the text and its columns are equal; `widths` gives a col
 remarks more room. With `transpose`, `rows: 3` gives three empty columns, and there is room
 for about eight. There is no `id`, number or `caption`; use `label`, which holds no gap
 (`lint/gap-in-table-label`).
+
+For a column of headers on the left, write `transpose: true`. Each list in `rows`
+then makes one column of values. Here the two trials stand side by side, with
+space for a calculation below the table.
+
+```yaml
+- part:
+    id: difference
+    prompt: How much longer did trial B take?
+    work:
+      - table:
+          head: [Trial, Time in seconds]
+          transpose: true
+          rows: [[A, '7'], [B, '12']]
+      - lines: 2
+    solution: Subtract 7 seconds from 12 seconds.
+    result: 5 seconds
+```
+
+The [theme](themes.md#tables-to-fill-in) sets the width of the left header and
+can remove the outer frame. It centres cells with inner lines only, unless you
+set `align`. With either style the left header stays left-aligned.
 
 The table never splits across pages, and as the first field it stays with the prompt. Split a
 long one into two fields. See [walk](../../fixtures/content/documents/physics/walk/document.yaml)

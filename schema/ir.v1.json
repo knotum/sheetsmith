@@ -73,6 +73,16 @@
               ],
               "description": "The target level: { from: 9 }, { from: 9, to: 10, school: … } in school years, or uni."
             },
+            "eyebrow": {
+              "description": "Text above the title on student copies, replacing kind, subject and unit.",
+              "type": "string",
+              "minLength": 1
+            },
+            "source": {
+              "description": "Public attribution for the footer's {source} placeholder.",
+              "type": "string",
+              "minLength": 1
+            },
             "topic": {
               "type": "string",
               "minLength": 1,
@@ -759,6 +769,16 @@
                 }
               ],
               "description": "The target level: { from: 9 }, { from: 9, to: 10, school: … } in school years, or uni."
+            },
+            "eyebrow": {
+              "description": "Text above the title on student copies, replacing kind, subject and unit.",
+              "type": "string",
+              "minLength": 1
+            },
+            "source": {
+              "description": "Public attribution for the footer's {source} placeholder.",
+              "type": "string",
+              "minLength": 1
             },
             "topic": {
               "type": "string",
@@ -2248,6 +2268,7 @@
                     }
                   },
                   "align": {
+                    "description": "Per head entry. If absent, use the theme's alignment for work tables.",
                     "minItems": 1,
                     "type": "array",
                     "items": {
@@ -2258,8 +2279,7 @@
                         "right",
                         "decimal"
                       ]
-                    },
-                    "description": "Per head entry; left where the author gave none."
+                    }
                   },
                   "widths": {
                     "description": "Per column: a share of the text column above 0 up to 1, or auto (as wide as its widest cell, the default). The shares add up to at most 1. Not with transpose.",
@@ -2321,7 +2341,6 @@
                 "required": [
                   "type",
                   "head",
-                  "align",
                   "transpose",
                   "rows"
                 ],
@@ -4408,6 +4427,7 @@
                     }
                   },
                   "align": {
+                    "description": "Per head entry. If absent, use the theme's alignment for work tables.",
                     "minItems": 1,
                     "type": "array",
                     "items": {
@@ -4418,8 +4438,7 @@
                         "right",
                         "decimal"
                       ]
-                    },
-                    "description": "Per head entry; left where the author gave none."
+                    }
                   },
                   "widths": {
                     "description": "Per column: a share of the text column above 0 up to 1, or auto (as wide as its widest cell, the default). The shares add up to at most 1. Not with transpose.",
@@ -4481,7 +4500,6 @@
                 "required": [
                   "type",
                   "head",
-                  "align",
                   "transpose",
                   "rows"
                 ],
