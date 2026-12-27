@@ -172,6 +172,10 @@ pages on A4 and four on Letter. `widerstand` in `compact` needed two pages inste
 Layouts and the answer key need separate checks. In particular, the German key leaves less space for
 credits. The [footer](public/themes.md#footer) now tries to fit them before refusing a page that would cut them off.
 
+After revising `lineare-funktionen` and `widerstand`, we rebuilt both lessons on A4 and Letter with
+the `default` and `_test` themes. All 32 PDFs fit the original page limits. In every build, `write` and
+`solution` took two pages each. Both `compact` and `key` fit on one page. We inspected all 48 preview pages.
+
 A short table now moves with its caption. In a separate page-break trial, 14 of 136 ordinary and 6 of 48
 transposed examples split before the change. None of those split afterwards. This can leave extra white
 space. Compared with the earlier review at `f94782a`, the A4 writing copies of both spring pendulum examples
