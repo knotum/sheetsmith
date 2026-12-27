@@ -65,8 +65,9 @@ Use synthetic content only. The maintainer is the owner in `.github/CODEOWNERS`.
 
 ## When GitHub work is requested
 
-- Pushes, issue changes, PRs, comments and CI reruns each need explicit authorisation in the session.
-  Follow the [shared workflow][workflow] for the requested steps only. Run `just verify` before pushing.
+- Issue changes, PRs, comments and CI reruns each need explicit authorisation in the session.
+  A request for a PR includes pushing its working branch. Run `just verify` before pushing.
+  Follow the [shared workflow][workflow] for the requested steps only.
 - Use the [PR template][template] for a draft. Give it a Conventional Commit title, a real issue line
   (`Part of #n` or `Fixes #n`). Use `Review: deep` whenever [independent review](#review-and-hand-off) is
   required. Reserve `Review: evidence` for small, low-risk changes.
