@@ -78,6 +78,8 @@ their files only from the results of the current run.
 The runner uses only the release in [toolchain.json](../../toolchain.json).
 `setup` verifies its SHA-256 before extraction and caches it in `.cache/`.
 Typst runs without network access and uses packages in `vendor/`.
+A planned [installation without prerequisites](../specs/install.md) ships this release, already extracted, with Node
+and the tool.
 
 `new` takes its starter from [starter.ts](../../src/new/starter.ts) and runs the same
 document check on it before [create.ts](../../src/new/create.ts) writes the first file.
@@ -86,6 +88,8 @@ The reasons are in the [authoring specification](../specs/authoring.md).
 
 `list` loads each worksheet as `check` does, but without the theme. It prints
 [only the metadata](../specs/list.md) and writes nothing.
+`inspect` reads one PDF with [pdf.ts](../../src/pdf.ts), which the render tests share. It loads that
+module, and with it `unpdf`, only when it runs.
 `<command> --help` is answered in [main.ts](../../src/cli/main.ts) and runs no command.
 
 ## Schemas and field reference
