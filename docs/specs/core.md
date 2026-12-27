@@ -152,7 +152,7 @@ publish: [write, compact]
 header_fields: [name, date]
 subjects:
   physics: { en: Physics, de: Physik }
-# suffixes: one per variant, each different
+# suffixes: one per variant, all distinct even when compared without case
 suffixes: { write: '', compact: -compact, solution: -solution, key: -key }
 ```
 
@@ -232,7 +232,7 @@ completion.
 | `publish` | list of variants | no | Variants copied to the publish directory; default from config; `[]` publishes nothing |
 | `default_variant` | `write` or `compact` | no | Which student variant the download page offers first; default `write` |
 | `header_fields` | list of `name`, `date`, `class` | no | Fill-in line on page 1; document, else config, else theme token `header.fields` |
-| `max_pages` | map variant → integer | no | Page budget; exceeding it fails with `layout/page-budget` (slice C2) |
+| `max_pages` | map variant → integer | no | Page budget; exceeding it fails with `layout/page-budget` |
 | `params` | map name → `{ value: string, unit?: string }` | no | Named values for figure scripts and lint (decimal strings keep their digits); text interpolation comes later |
 | `lead` | text | no | Intro paragraph |
 | `given` | list of `{ label, value }` | no | Given values for the whole document |
@@ -304,6 +304,8 @@ Lint reads the YAML syntax tree. Errors:
 | `yaml/anchor-or-tag` | Any anchor, alias or tag |
 | `yaml/control-character` | Any control character other than a line feed, and a tab outside a block scalar |
 
+A file that cannot be read is `yaml/unreadable`.
+
 Use a literal block scalar (`|`) when a line break starts a new paragraph, list item or display formula.
 If YAML folding would silently change the text structure, `text/folded-scalar` points to the affected line.
 [Code listings and starters](listings.md#contract) preserve every line.
@@ -318,8 +320,10 @@ linting (KaTeX strict rejects them, verified).
 - **text** (paragraphs, lists, display math allowed): `text` item, `prompt`, `solution`, `lead`, note `text`.
 - **inline** (one paragraph, no list, no display math): `result`, captions, table heads and cells, field labels,
   choice texts, `given` labels and values, `heading`, graph `x` and `y`, note `title`.
-- **string** (never parsed): `title`, `topic`, `unit`, problem `title`, `source`, `alt`, `tags`, `authors`, code
-  `body`, `starter`.
+- **string** (never parsed): `title`, `topic`, `eyebrow`, `unit`, `level.school`, problem `title`, `source`, `alt`,
+  `tags`, `authors`, code `body`, `language` and `starter`. A gap here would print its answer as written.
+  `{{` or `\gap` followed by an opening brace or bracket (with optional whitespace after `\gap`) produces
+  `lint/gap-in-string`. This includes [literal code in solutions](listings.md#contract).
 
 ### Grammar (closed)
 
@@ -337,7 +341,9 @@ linting (KaTeX strict rejects them, verified).
 
 Escapes follow CommonMark: a backslash before any ASCII punctuation character makes it literal (`\$`, `\*`, `\{`,
 `` \` ``, `\\`). Every unescaped `$` delimits math; an unpaired one is an error. Anything outside the grammar
-(headings, HTML, tables, images, raw Typst) is an error in text. Quotes are printed as typed.
+(headings, HTML, tables, images, raw Typst) is an error in text. So are a text, list
+item, formula or inline code that holds only whitespace, a gap without an answer, a link without text and `****` within
+a line (`text/empty`). Quotes are printed as typed.
 
 ### Math
 
@@ -371,9 +377,11 @@ Escapes follow CommonMark: a backslash before any ASCII punctuation character ma
   (`math/gap-width`). Paragraphs containing gaps use a line pitch of at least 8 mm. Math slots are
   at least `field.gap-math-min` (12 × 8 mm) and keep that size in exponents and fractions (verified).
 - **Ownership.** A gap belongs to the nearest preceding part of the same problem in document order; a part inside
-  `side.items` counts. Gaps before the first part belong to the problem. The caption of a side block's figure holds
-  no gap (`lint/gap-in-side-caption`): its owner, the parts beside it or the part before the block, would change
-  with `position` alone, and a refusal can be lifted later without breaking a document.
+  `side.items` counts. Gaps before the first part belong to the problem. The document's `lead` and `given` values
+  belong to no problem, so the key could list no answer for them: a gap there is an error
+  (`lint/gap-outside-problem`). The caption of a side block's figure holds no gap (`lint/gap-in-side-caption`): its
+  owner, the parts beside it or the part before the block, would change with `position` alone, and a refusal can be
+  lifted later without breaking a document.
 - **Alt text.** Equation alt text is `tex_blank` in `write` and `compact`, and `tex` otherwise (PDF/UA-1 requires
   alt text on every equation, verified).
 
@@ -608,6 +616,10 @@ the IR's `printed` and `printed_label` (_IR v1_). Typst reads the other strings 
 - Lint rejects colours or font families other than sentinels unless `styled: false`; with `styled: false`, present
   sentinels are still replaced. Besides sentinels, `none` and `#ffffff`, a styled SVG may use `inherit` and
   `url(#id)`; a gradient's stops and the fallback colour after `url()` are linted.
+- `lint/figure-file` covers a mismatch between file content and extension, an external file in an SVG and a JPEG
+  whose [private metadata](photos.md#decisions) cannot be removed.
+- A figure file that Typst cannot read, such as an SVG that is not well-formed, fails the build
+  (`render/figure-file`), at the place Typst names in the SVG or else at `src`.
 - Smooth gradients are embedded as raster (at least 15 px/mm) inside the SVG; many-stop SVG gradients render
   unreliably in PDF viewers.
 - Phase D: `sheetsmith_figures` (matplotlib, schemdraw) writes sentinel SVGs with `svg.fonttype: none`, a fixed
@@ -628,10 +640,22 @@ the IR's `printed` and `printed_label` (_IR v1_). Typst reads the other strings 
 | `sheetsmith migrate` | Upgrade documents to the current schema (phase D; a no-op for v1) |
 | `sheetsmith figures [slug]` | Re-run figure scripts (phase D) |
 
+### Build and handout folders
+
+`build`, `check` and `handout` share a [lock per content root](../dev/architecture.md#one-writer-per-content-root).
+Creating the lock can fail (`build/lock`). A second writer stops with `build/busy`.
+
+A handout holds only freshly built student PDFs. With `--out`, its parent must exist and the destination must
+be new (`handout/exists`). Keep it outside `build/`, `documents/` and existing handouts. The root's `handout/`
+itself is reserved for the collection. An unsuitable location fails with `handout/folder`, a write failure with
+`handout/write`. See [folder and file names](../public/handout.md#folder-and-file-names).
+
 ### Error codes
 
 Every code the CLI can report has an entry in the [registry](../../src/error-codes.ts) with a short description
 and the spec section that explains the rule. Add new codes as `<area>/<name>` and document the behaviour they cover.
+Run `just error-codes` to update the [error reference](../public/error-codes.md). The verification step checks
+both the generated page and every linked section.
 
 A negative fixture is `fixtures/invalid/<name>.yaml` whose first line is `# expect: <code> <line>:<column>`. A
 config or discovery error needs a whole content root: `fixtures/invalid/config/<name>/`, with the expect line in the
@@ -816,8 +840,7 @@ Every accepted IR node has a renderer. Each slice adds its fixtures under
 - **D1 - `sheetsmith_figures`.**
 - **D2 - Publish directory, manifest, thumbnails.**
 - **D3 - Template content repository**, `Dockerfile`, `new`, `watch`, `migrate`, incremental and parallel builds.
-- **D4 - Authoring guide** (generated field reference, error reference generated from the registry
-  `src/error-codes.ts`, examples) and reference example 2 as a fixture.
+- **D4 - Authoring guide** (generated field reference, [error reference](../public/error-codes.md) from the registry, examples) and reference example 2 as a fixture.
 
 The [command guide](../public/commands.md) covers the implemented `new`, `watch`, `list` and `handout`
 commands. The [field reference](../public/fields.md) is generated. The remaining publishing, figure tooling

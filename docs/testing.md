@@ -7,10 +7,11 @@ and [lab amendment](specs/lab.md) describe the behaviour these tests guard.
 
 | Command | Runs | When |
 | --- | --- | --- |
-| `just verify` | format check, lint, typecheck, generated schemas and field reference, versions and font behind the math support list, `sheetsmith check` of `fixtures/content/`, logic tests | before each push |
+| `just verify` | format check, lint, typecheck, generated schemas, field and error references, versions and font behind the math support list, `sheetsmith check` of `fixtures/content/`, logic tests | before each push |
 | `just check` | `verify` plus the render tests | before integrating code and in CI on every pull request and on `main` |
 | `just format` | Prettier on code, JSON and YAML | after editing |
 | `just schema` | regenerates `schema/*.json` and the [field reference](public/fields.md) from the zod schemas (`verify` fails while one differs, on a `$defs` entry without a name of its own, and on a key the reference cannot describe) | after changing a schema or a description |
+| `just error-codes` | regenerates the [error reference](public/error-codes.md) from the [registry](../src/error-codes.ts) and checks the linked spec sections | after changing an error code or its description |
 | `just math-support` | probes the commands, environments and delimiters KaTeX defines with the pinned Typst and regenerates [support.json](../src/math/support.json) | after updating KaTeX, mitex, Typst or the default math font, or changing [the probe](../src/math/probe/run.ts) |
 
 ## Layers

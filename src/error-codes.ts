@@ -339,7 +339,7 @@ export const errorCodes = {
     description: "Two pairs have the same prompt or the same answer.",
   },
   "lint/figure-file": {
-    section: "Blocks",
+    section: "Figures",
     description:
       "A figure has the wrong format, an SVG refers to another file, or JPEG metadata cannot be removed.",
   },
@@ -550,14 +550,12 @@ export const errorCodes = {
   },
 
   "build/busy": {
-    spec: "lab",
-    section: "Second lab run",
+    section: "Build and handout folders",
     description:
       "Another command holds the content root’s build lock, or a lock remains from a previous run.",
   },
   "build/lock": {
-    spec: "lab",
-    section: "Second lab run",
+    section: "Build and handout folders",
     description: "The build lock could not be created.",
   },
   "build/output-names": {
@@ -568,19 +566,16 @@ export const errorCodes = {
   },
 
   "handout/exists": {
-    spec: "lab",
-    section: "Second lab run",
+    section: "Build and handout folders",
     description: "The path given with `--out` already exists.",
   },
   "handout/folder": {
-    spec: "lab",
-    section: "Second lab run",
+    section: "Build and handout folders",
     description:
       "The handout destination is unsafe or its parent folder is missing.",
   },
   "handout/write": {
-    spec: "lab",
-    section: "Second lab run",
+    section: "Build and handout folders",
     description: "Sheetsmith could not write the handout.",
   },
 

@@ -130,6 +130,7 @@ The worked `solution` appears in `pendulum-solution.pdf`, and the short `result`
 - [Build your first worksheet](docs/public/index.md) in a separate folder.
 - [Rebuild after every save](docs/public/commands.md#rebuild-while-you-edit) while you edit.
 - [Look up a key](docs/public/fields.md) in the field reference.
+- [Look up an error code](docs/public/error-codes.md) and find the rule behind it.
 
 ## Documentation
 

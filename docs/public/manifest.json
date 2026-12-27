@@ -16,7 +16,7 @@
     },
     {
       "group": "Reference",
-      "pages": ["commands.md", "fields.md"]
+      "pages": ["commands.md", "fields.md", "error-codes.md"]
     }
   ]
 }
