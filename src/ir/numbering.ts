@@ -19,7 +19,7 @@
  * references are identical in all four variants by construction.
  *
  * Slices that add numbered or referable items add them to `numberDocument`, in document order. Notes and code
- * listings join the id space but are no targets: a reference to one is `lint/unknown-reference` (`references.ts`),
+ * listings are in the id space but are no targets: a reference to one is `lint/unknown-reference` (`references.ts`),
  * so they are never added here.
  */
 import type { NormalisedDocument } from "../document/normalise.ts";

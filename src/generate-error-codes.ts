@@ -1,9 +1,9 @@
 /**
- * Generates `docs/specs/error-codes.md` from the registry (`error-codes.ts`): every code with what is wrong and a
+ * Generates `docs/public/error-codes.md` from the registry (`error-codes.ts`): every code with what is wrong and a
  * link to the section of the spec whose rule it enforces.
  *
  * `pnpm error-codes` writes the file; `pnpm error-codes:check` (part of `just verify`) fails when the committed file
- * differs. Both fail on an entry whose section is no heading of `docs/specs/core.md`.
+ * differs. Both verify each reference against the headings of the relevant spec in `docs/specs/`.
  */
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
@@ -12,14 +12,17 @@ import { errorCodes, type ErrorCodeEntry } from "./error-codes.ts";
 import { toolDir } from "./paths.ts";
 
 const specsDir = path.join(toolDir, "docs", "specs");
-const listFile = path.join(specsDir, "error-codes.md");
+const listFile = path.join(toolDir, "docs", "public", "error-codes.md");
 
 const INTRO = `# Error codes
 
-<!-- Generated from src/error-codes.ts by \`just error-codes\`: edit the registry, not this file. -->
+<!-- Regenerate this page from src/error-codes.ts with \`just error-codes\`. -->
 
-Every code \`sheetsmith\` can report, by area, with the section of the [spec](core.md) whose rule it enforces. How a
-code is added is in the spec's section [Error codes](core.md#error-codes).
+A code starts the message or follows the file name, line and column.
+Read the hint below it for a fix that fits your worksheet.
+See [commands and output](commands.md#check-content) for how to read a report
+and [handout errors](handout.md#when-it-fails) for help sharing student copies.
+The last column links to the relevant specification.
 `;
 
 /** The anchor GitHub gives a heading: lower case, without punctuation, hyphens for spaces. */
@@ -39,29 +42,60 @@ function errorCodeList(): string {
     const area = code.slice(0, code.indexOf("/"));
     const rows = areas.get(area) ?? [];
     areas.set(area, rows);
+    const spec = entry.spec ?? "core";
+    const label =
+      entry.spec === undefined ? entry.section : `${spec} · ${entry.section}`;
     rows.push(
-      `| \`${code}\` | ${cell(entry.description)} | [${entry.section}](core.md#${anchor(entry.section)}) |`,
+      `| \`${code}\` | ${cell(entry.description)} | [${cell(label)}](../specs/${spec}.md#${anchor(entry.section)}) |`,
     );
   }
   const tables = [...areas].map(
     ([area, rows]) =>
       `\n## ${area}\n\n| Code | What is wrong | Spec |\n| --- | --- | --- |\n${rows.join("\n")}\n`,
   );
-  return INTRO + tables.join("");
+  const contents = [...areas.keys()]
+    .map((area) => `[${area}](#${area})`)
+    .join(" · ");
+  return `${INTRO}\n${contents}\n${tables.join("")}`;
 }
 
 /** The entries whose section the spec does not have. */
 function unknownSections(): string[] {
-  const spec = readFileSync(path.join(specsDir, "core.md"), "utf8");
-  const headings = new Set(
-    [...spec.matchAll(/^#{2,4} (.+)$/gm)].map(([, heading]) => heading),
-  );
-  return Object.entries<ErrorCodeEntry>(errorCodes)
-    .filter(([, { section }]) => !headings.has(section))
-    .map(
-      ([code, { section }]) =>
-        `${code}: docs/specs/core.md has no section "${section}"; correct it in src/error-codes.ts.`,
-    );
+  const sections = new Map<string, string[]>();
+  const problems: string[] = [];
+  for (const [
+    code,
+    { spec = "core", section },
+  ] of Object.entries<ErrorCodeEntry>(errorCodes)) {
+    const file = path.join(specsDir, `${spec}.md`);
+    if (!/^[a-z][a-z0-9-]*$/.test(spec) || !existsSync(file)) {
+      problems.push(`${code}: unknown spec "${spec}" in src/error-codes.ts`);
+      continue;
+    }
+    let headings = sections.get(spec);
+    if (headings === undefined) {
+      const markdown = readFileSync(file, "utf8").replace(
+        /^`{3}[^\n]*\n[\s\S]*?^`{3}\s*$/gm,
+        "",
+      );
+      headings = [...markdown.matchAll(/^#{2,4} (.+)$/gm)].map(
+        ([, heading]) => heading ?? "",
+      );
+      sections.set(spec, headings);
+    }
+    if (!headings.includes(section)) {
+      problems.push(
+        `${code}: docs/specs/${spec}.md has no section "${section}". Correct the entry in src/error-codes.ts.`,
+      );
+    } else if (
+      headings.filter((title) => anchor(title) === anchor(section)).length > 1
+    ) {
+      problems.push(
+        `${code}: docs/specs/${spec}.md has an ambiguous heading "${section}". Give it a distinct name.`,
+      );
+    }
+  }
+  return problems;
 }
 
 /** Writes the file, or with `check` compares it. @returns the process exit code */
@@ -69,9 +103,12 @@ function run(check: boolean): number {
   const problems = unknownSections();
   const text = errorCodeList();
   if (problems.length === 0 && !check) writeFileSync(listFile, text);
-  if (!existsSync(listFile) || readFileSync(listFile, "utf8") !== text) {
+  if (
+    problems.length === 0 &&
+    (!existsSync(listFile) || readFileSync(listFile, "utf8") !== text)
+  ) {
     problems.push(
-      "docs/specs/error-codes.md is out of date with src/error-codes.ts. Run `pnpm error-codes` and commit the result.",
+      "docs/public/error-codes.md is out of date with src/error-codes.ts. Run `pnpm error-codes` and commit the result.",
     );
   }
   for (const problem of problems) process.stderr.write(`${problem}\n`);

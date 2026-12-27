@@ -1,0 +1,15 @@
+# expect: text/empty 13:13
+schema: 1
+kind: worksheet
+title: A pendulum
+subject: physics
+level: { from: 9 }
+topic: Oscillations
+items:
+  - table:
+      head: [Length, Remark]
+      rows:
+        - - long
+          - |
+        - - short
+          - ''

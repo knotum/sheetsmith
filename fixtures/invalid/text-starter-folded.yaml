@@ -1,0 +1,20 @@
+# expect: text/folded-scalar 19:13
+schema: 1
+kind: worksheet
+title: Colour names
+subject: computing
+level: { from: 9 }
+topic: Variables
+items:
+  - part:
+      id: colours
+      prompt: Print the colours in each program.
+      work:
+        - code: 2
+          starter: a = "green"
+        - code: 4
+          starter: >
+
+            a = "red"
+            b = "blue"
+      solution: Use `print(a)` in the first program and `print(a, b)` in the second.

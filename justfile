@@ -14,14 +14,14 @@ lint:
 typecheck:
     pnpm typecheck
 
-# The JSON Schemas in schema/ are generated from the zod schemas: `just schema` writes them, `schema-check` compares.
+# The JSON Schemas in schema/ and docs/public/fields.md are generated from the zod schemas: `just schema` writes them, `schema-check` compares.
 schema:
     pnpm schema
 
 schema-check:
     pnpm schema:check
 
-# docs/specs/error-codes.md is generated from src/error-codes.ts: `just error-codes` writes it, `error-codes-check` compares.
+# docs/public/error-codes.md is generated from src/error-codes.ts: `just error-codes` writes it, `error-codes-check` compares.
 error-codes:
     pnpm error-codes
 

@@ -1,6 +1,6 @@
 /**
  * Token templates (spec: _Theme_): strings such as the footer's `"{t.page} {page} / {pages}"`. A template may hold
- * the placeholders `{page}`, `{pages}`, `{title}`, `{topic}`, `{subject}`, `{license}`, `{authors}`, `{variant}` and
+ * the placeholders `{page}`, `{pages}`, `{title}`, `{topic}`, `{subject}`, `{license}`, `{authors}`, `{source}`, `{variant}` and
  * `{t.<locale key>}`; a locale string may hold the same ones, one level deep, so `{t.…}` inside a locale string is
  * not allowed. An unknown placeholder is an error, found when the theme or the locale is loaded, so a build never
  * starts with one.
@@ -24,6 +24,7 @@ export const TEMPLATE_FIELDS = [
   "subject",
   "license",
   "authors",
+  "source",
   "variant",
 ] as const;
 export type TemplateField = (typeof TEMPLATE_FIELDS)[number];

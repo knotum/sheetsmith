@@ -20,6 +20,7 @@ const values: TemplateValues = {
   subject: "Physics",
   license: "",
   authors: "",
+  source: "",
   variant: "",
 };
 

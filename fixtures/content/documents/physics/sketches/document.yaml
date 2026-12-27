@@ -4,7 +4,8 @@
 # restyles them; plain.svg keeps its own (styled: false). Figures are numbered in document order, also in rows and
 # side blocks, and the parts beside a side block's figure own the gaps in them as any part does, also a gap after the
 # block; the caption of a side block's figure holds none (lint/gap-in-side-caption). The slit in the row and the photo on the left take the width
-# of a figure in a row or a side block by default, their whole column.
+# of a figure in a row or a side block by default, their whole column. The text beside the spring is a paragraph with a
+# list right after it, a gap in each: the two gaps stand one gap line pitch apart (#34).
 schema: 1
 kind: worksheet
 title: Sketches of oscillations
@@ -18,8 +19,8 @@ problems:
       - figure:
           id: pendulum-sketch
           src: figures/pendulum.svg
-          alt: A mass on a string hangs from a ceiling, pulled to the right by a small angle.
-          caption: A pendulum of length l with a mass m.
+          alt: A bob on a string hangs from a ceiling, pulled to the right by a small angle. The letter l stands beside the string and the letter m beside the bob.
+          caption: A pendulum pulled to one side.
           width: 0.45
           source: Drawn for the Sheetsmith fixtures
           license: MIT
@@ -82,24 +83,31 @@ problems:
             license: MIT
           items:
             - text: |
-                The block in [@spring-beside] is pulled down and let go.
+                The block in [@spring-beside] is pulled down and let go. Its motion is called an
+                {{oscillation | width=s}}.
+
+                1. It first moves {{upwards | width=s}}.
+                2. Then it passes its rest position and turns back.
             - part:
                 id: motion
                 prompt: |
-                  The block moves {{up and down}} about its rest position.
-                work: { lines: 2, label: 'Why:' }
+                  The block moves {{up and down}} about its rest position. Why does it come back?
+                work: { lines: 2 }
                 solution: |
-                  The spring pulls it back towards the rest position, and it overshoots.
-                result: up and down
+                  Below the rest position the spring pulls harder than the weight of the block.
+                  Above it the weight wins.
+                result: The net force points back towards the rest position.
       - text: |
-          Let go, the block rises past its rest position and turns back at its {{highest point | width=s}}.
+          The block rises past its rest position and turns back at its {{highest point}}.
       - side:
           position: left
           ratio: 0.3
           figure:
             id: bands-photo
             src: figures/bands.png
-            alt: A bright band in the middle and weaker bands on both sides.
+            alt: >-
+              The vertical bands have peak brightness values of 45, 165, 255, 165 and 45 from left to right
+              on a scale from 0 (dark) to 255 (light).
             caption: Bands of light on a screen.
             source: Drawn for the Sheetsmith fixtures
             license: MIT
@@ -114,7 +122,8 @@ problems:
       - part:
           id: after
           prompt: |
-            Draw a pendulum beside [@pendulum-sketch] that swings twice as slowly as the block of [@motion].
+            Like the block in [@motion], a pendulum has a rest position. Sketch a pendulum whose full swing takes
+            twice as long as that of the pendulum in [@pendulum-sketch]. Label its string with a multiple of l.
           work: { box: 30mm }
           solution: |
-            A pendulum four times as long swings twice as slowly.
+            The string is labelled 4 l. For small swings, a pendulum four times as long takes twice as long.

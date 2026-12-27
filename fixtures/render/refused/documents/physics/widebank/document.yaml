@@ -1,0 +1,24 @@
+# Word banks that do not fit (docs/specs/wordbank.md): an entry with a word wider than the box, and a box taller than a
+# page. A long phrase that wraps is fine.
+schema: 1
+kind: worksheet
+title: Banks without room
+subject: physics
+level: { from: 9 }
+topic: Oscillations
+items:
+  - wordbank:
+      words:
+        - the time that a pendulum takes to swing from one side to the other side and then all the way back to where it started
+        - The Schwingungsdauermessgerätehalterungsschraubenschlüsselaufbewahrungskastendeckelscharnierbefestigung
+        - amplitude
+  - wordbank:
+      words:
+        - '$\begin{pmatrix} 1 \\ 1 \\ 1 \\ 1 \\ 1 \\ 1 \\ 1 \\ 1 \\ 1 \\ 1 \\ 1 \\ 1 \\ 1 \\ 1 \\ 1 \\ 1 \\ 1 \\ 1 \\ 1 \\ 1 \\ 1 \\ 1 \\ 1 \\ 1 \\ 1 \\ 1 \\ 1 \\ 1 \\ 1 \\ 1 \\ 1 \\ 1 \\ 1 \\ 1 \\ 1 \\ 1 \\ 1 \\ 1 \\ 1 \\ 1 \\ 1 \\ 1 \\ 1 \\ 1 \\ 1 \\ 1 \\ 1 \\ 1 \\ 1 \\ 1 \\ 1 \\ 1 \\ 1 \\ 1 \\ 1 \\ 1 \\ 1 \\ 1 \\ 1 \\ 1 \\ 1 \\ 1 \\ 1 \\ 1 \\ 1 \\ 1 \\ 1 \\ 1 \\ 1 \\ 1 \\ 1 \\ 1 \\ 1 \\ 1 \\ 1 \\ 1 \\ 1 \\ 1 \\ 1 \\ 1 \end{pmatrix}$'
+        - period
+  - part:
+      id: name
+      prompt: |
+        Name the longest swing.
+      solution: |
+        The first one.

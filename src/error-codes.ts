@@ -8,7 +8,9 @@
 
 /** What the registry says about a code. */
 export interface ErrorCodeEntry {
-  /** The heading in `docs/specs/core.md` whose rule the code enforces. */
+  /** The file stem in `docs/specs/` when the rule is in an amendment. Defaults to `core`. */
+  readonly spec?: string;
+  /** The heading whose rule the code enforces. */
   readonly section: string;
   /** What is wrong, in one line of Markdown. */
   readonly description: string;
@@ -47,7 +49,7 @@ export const errorCodes = {
   },
   "config/duplicate-suffix": {
     section: "Config",
-    description: "Two variants share a file name suffix.",
+    description: "Two file name suffixes are identical when case is ignored.",
   },
   "config/missing-document": {
     section: "Config",
@@ -83,10 +85,15 @@ export const errorCodes = {
     description:
       "A table's row, `align` or `widths` has another number of entries than its head.",
   },
+  "schema/listing-too-long": {
+    spec: "listings",
+    section: "Contract",
+    description: "A code listing has more lines than a single listing allows.",
+  },
   "schema/misplaced-fill": {
     section: "Work fields",
     description:
-      "A field of size `fill` that is not the last field of its part.",
+      "A `fill` field sits inside a side block or before another field in its part.",
   },
   "schema/missing-field": {
     section: "Document format",
@@ -94,7 +101,26 @@ export const errorCodes = {
   },
   "schema/not-in-this-slice": {
     section: "Requirements",
-    description: "A key that a later version adds.",
+    description:
+      "A key or value reserved for a later version, such as `ruling: mm`.",
+  },
+  "schema/outside-plot": {
+    spec: "plots",
+    section: "Contract",
+    description:
+      "A point is outside the axes, or a line has no visible segment in the plot.",
+  },
+  "schema/plot-axis": {
+    spec: "plots",
+    section: "Contract",
+    description:
+      "An axis runs backwards, has zero length, has too many steps or ends between steps.",
+  },
+  "schema/plot-expression": {
+    spec: "plots",
+    section: "Function grammar",
+    description:
+      "The function uses an unsupported expression or needs too many samples to draw.",
   },
   "schema/problems-and-items": {
     section: "Document fields",
@@ -102,7 +128,13 @@ export const errorCodes = {
   },
   "schema/several-types": {
     section: "Work fields",
-    description: "An item or a work field with more than one type key.",
+    description:
+      "A single item, work field, figure or plot line has more than one type key.",
+  },
+  "schema/starter-too-long": {
+    spec: "lab",
+    section: "Requirements",
+    description: "The starter has more lines than the code field has rows.",
   },
   "schema/unknown-key": {
     section: "Document format",
@@ -135,13 +167,18 @@ export const errorCodes = {
       "A text, a list item, a formula or inline code of only whitespace, a gap without an answer, or a link or strong text without content.",
   },
   "text/folded-scalar": {
-    section: "Grammar (closed)",
+    section: "YAML conventions",
     description:
       "A line break that YAML folds away, so the line would not print as written.",
   },
   "text/gap-answer": {
     section: "Gaps",
     description: "A gap or a `$` in the answer of a text gap.",
+  },
+  "text/gap-in-code": {
+    spec: "listings",
+    section: "Contract",
+    description: "A gap in inline code would print its answer.",
   },
   "text/gap-in-math": {
     section: "Gaps",
@@ -289,17 +326,43 @@ export const errorCodes = {
   "math/unsupported": {
     section: "Math",
     description:
-      "A command or an environment that the print renderer cannot set.",
+      "A command, environment, delimiter or argument that the print renderer cannot set.",
   },
 
   "lint/duplicate-id": {
     section: "Ids and references",
     description: "An id that is used twice or reserved.",
   },
+  "lint/duplicate-match": {
+    spec: "matching",
+    section: "Contract",
+    description: "Two pairs have the same prompt or the same answer.",
+  },
   "lint/figure-file": {
-    section: "Blocks",
+    spec: "photos",
+    section: "Decisions",
     description:
-      "A figure file whose content is not what its extension names, or an SVG that refers to another file.",
+      "A figure has the wrong format, an SVG refers to another file, or JPEG metadata cannot be removed.",
+  },
+  "lint/gap-in-axis-label": {
+    spec: "lab",
+    section: "Requirements",
+    description: "A graph axis label contains a gap.",
+  },
+  "lint/gap-in-choice": {
+    spec: "lab",
+    section: "Requirements",
+    description: "A choice or true/false field contains a gap.",
+  },
+  "lint/gap-in-matching": {
+    spec: "matching",
+    section: "Contract",
+    description: "A matching field contains a gap.",
+  },
+  "lint/gap-in-plot": {
+    spec: "plots",
+    section: "Contract",
+    description: "A plot label contains a gap.",
   },
   "lint/gap-in-side-caption": {
     section: "Gaps",
@@ -317,6 +380,16 @@ export const errorCodes = {
     section: "Blocks",
     description: "A gap in a table's head.",
   },
+  "lint/gap-in-table-label": {
+    spec: "tables",
+    section: "Contract",
+    description: "A fill-in table label contains a gap.",
+  },
+  "lint/gap-in-wordbank": {
+    spec: "wordbank",
+    section: "Contract",
+    description: "A word bank entry contains a gap.",
+  },
   "lint/gap-outside-problem": {
     section: "Gaps",
     description: "A gap in the document's `lead` or `given` values.",
@@ -326,9 +399,15 @@ export const errorCodes = {
     description:
       "A figure file that does not exist or lies outside the content root.",
   },
+  "lint/missing-key-entry": {
+    spec: "key-coverage",
+    section: "Decisions",
+    description: "With `--require-key`, a part has no answer key entry.",
+  },
   "lint/missing-solution": {
     section: "Part fields (`part:` item)",
-    description: "A part with neither a solution nor a gap.",
+    description:
+      "A part has no solution, gap or field that supplies an answer.",
   },
   "lint/sentinel": {
     section: "Figures",
@@ -352,13 +431,25 @@ export const errorCodes = {
     description: "A subject that the config does not list.",
   },
 
+  "theme/extends-cycle": {
+    spec: "lab",
+    section: "Requirements",
+    description:
+      "The chain of themes in `extends` returns to a theme it has already loaded.",
+  },
   "theme/missing-field": {
     section: "Theme",
     description: "The theme lacks a token.",
   },
   "theme/not-found": {
     section: "Theme",
-    description: "The config names a theme that does not exist.",
+    description:
+      "A theme in the chain cannot be found or lies outside the allowed folders.",
+  },
+  "theme/print-safety": {
+    section: "Default theme",
+    description:
+      "A theme setting can make the print hard to read. An allowed finding is a note.",
   },
   "theme/syntax": {
     section: "Theme",
@@ -400,15 +491,12 @@ export const errorCodes = {
   },
   "render/missing-font": {
     section: "CLI",
-    description: "The theme's `fonts/` lacks a font that the document needs.",
+    description:
+      "A required font is missing or the selected math font lacks an OpenType MATH table.",
   },
   "render/missing-package": {
     section: "Math",
     description: "The vendored Typst package that sets formulas is missing.",
-  },
-  "render/not-implemented": {
-    section: "Requirements",
-    description: "An element that this version checks but cannot draw yet.",
   },
   "render/revision": {
     section: "Revision stamp",
@@ -419,7 +507,12 @@ export const errorCodes = {
   "layout/oversize": {
     section: "Page breaking",
     description:
-      "A unit taller than a page, or a gap or a table column that does not fit its place.",
+      "An element is too wide or tall for the space available on the page.",
+  },
+  "layout/page-budget": {
+    spec: "build-report",
+    section: "Decisions",
+    description: "A variant has more pages than its `max_pages` limit.",
   },
 
   "typst/error": {
@@ -431,7 +524,6 @@ export const errorCodes = {
     description: "Typst printed a warning.",
   },
 
-  // The pinned Typst runner: the tool's setup, not an author's file.
   "runner/checksum": {
     section: "Decisions",
     description: "The Typst release file does not match its pinned SHA-256.",
@@ -456,6 +548,110 @@ export const errorCodes = {
     section: "Decisions",
     description:
       "The pin in `toolchain.json` is broken, or the installed Typst does not match it.",
+  },
+
+  "build/busy": {
+    section: "Build and handout folders",
+    description:
+      "Another command holds the content root’s build lock, or a lock remains from a previous run.",
+  },
+  "build/lock": {
+    section: "Build and handout folders",
+    description: "The build lock could not be created.",
+  },
+  "build/output-names": {
+    spec: "build-report",
+    section: "Decisions",
+    description:
+      "Sheetsmith could not update a build output or the record of its file names.",
+  },
+
+  "handout/exists": {
+    section: "Build and handout folders",
+    description: "The path given with `--out` already exists.",
+  },
+  "handout/folder": {
+    section: "Build and handout folders",
+    description:
+      "The handout destination is unsafe or its parent folder is missing.",
+  },
+  "handout/write": {
+    section: "Build and handout folders",
+    description: "Sheetsmith could not write the handout.",
+  },
+
+  "list/invalid-document": {
+    spec: "list",
+    section: "Decisions",
+    description:
+      "A worksheet failed validation. Run `check` on its slug for details that may include answers.",
+  },
+
+  "new/exists": {
+    spec: "authoring",
+    section: "Rules",
+    description: "The destination worksheet folder already exists.",
+  },
+  "new/from-figure": {
+    spec: "authoring",
+    section: "Copying a worksheet",
+    description:
+      "An image cannot be copied or its path depends on the original worksheet folder.",
+  },
+  "new/from-file": {
+    spec: "authoring",
+    section: "Copying a worksheet",
+    description:
+      "`--from` does not point to a worksheet’s `document.yaml` in a content root.",
+  },
+  "new/from-language": {
+    spec: "authoring",
+    section: "Copying a worksheet",
+    description: "Copying the worksheet would change its inherited language.",
+  },
+  "new/from-subject": {
+    spec: "authoring",
+    section: "Copying a worksheet",
+    description:
+      "The target subject differs from that of the source worksheet.",
+  },
+  "new/nested-root": {
+    spec: "authoring",
+    section: "Decisions",
+    description: "The proposed content root is inside an existing one.",
+  },
+  "new/no-starter": {
+    spec: "authoring",
+    section: "Decisions",
+    description: "There is no starter for the configured language.",
+  },
+  "new/not-a-folder": {
+    spec: "authoring",
+    section: "Rules",
+    description:
+      "A required folder is a file, a broken link or a link where a real folder is required.",
+  },
+  "new/not-empty": {
+    spec: "authoring",
+    section: "Decisions",
+    description:
+      "Files in the destination conflict with creating a content root there.",
+  },
+  "new/title": {
+    spec: "authoring",
+    section: "Rules",
+    description: "The proposed worksheet title is invalid.",
+  },
+  "new/tool-folder": {
+    spec: "authoring",
+    section: "Decisions",
+    description:
+      "The proposed content root belongs to the Sheetsmith installation.",
+  },
+  "new/write-failed": {
+    spec: "authoring",
+    section: "Rules",
+    description: "Sheetsmith could not create the worksheet or its files.",
   },
 } as const satisfies Readonly<Record<`${string}/${string}`, ErrorCodeEntry>>;
 

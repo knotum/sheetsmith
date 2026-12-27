@@ -26,16 +26,16 @@ problems:
             - note:
                 kind: example
                 text: |
-                  Divide the time of ten swings by ten.
+                  Divide the time of ten swings by ten, here for the length 1.00 m.
             - table:
                 head: [Swings, Time in s]
                 align: [right, decimal]
                 rows:
                   - ['10', '20.1']
-          result: 2.01 s
+          result: 2.01 s for the length 1.00 m
       - table:
           id: timings
-          caption: Ten swings take {{20.1 s}}
+          caption: At a length of 1.00 m, ten swings take {{20.1 s}}
           head: [Length in m, Ten swings in s, Period in s]
           align: [decimal, decimal, left]
           rows:

@@ -1,0 +1,20 @@
+# expect: schema/misplaced-fill 18:30
+schema: 1
+kind: worksheet
+title: A single slit
+subject: physics
+level: { from: 9 }
+topic: Waves
+items:
+  - side:
+      figure:
+        src: figures/slit.svg
+        alt: A wall with one slit.
+      items:
+        - part:
+            id: pattern
+            prompt: |
+              Describe the pattern behind the slit.
+            work: { squares: fill }
+            solution: |
+              It is widest in the middle.

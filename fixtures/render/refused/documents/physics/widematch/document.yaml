@@ -1,0 +1,29 @@
+# Pairs to match that do not fit (docs/specs/matching.md): a word too wide for its column on either side, and pairs taller
+# than a page, which never split. Longer text that wraps is fine.
+schema: 1
+kind: worksheet
+title: Pairs without room
+subject: physics
+level: { from: 9 }
+topic: Oscillations
+items:
+  - part:
+      id: words
+      prompt: |
+        Match each device with what it does.
+      work:
+        - { lines: 1 }
+        - matching:
+            - [A stopwatch, It measures the time of a swing from one side to the other and back.]
+            - [The Schwingungsdauermessgerätehalterungsschraube, It holds the clock.]
+            - [A ruler, It is a Fadenpendellängenmessungsgenauigkeitsverbesserung.]
+  - part:
+      id: tall
+      prompt: |
+        Match each formula with its name.
+      work:
+        matching:
+          - ['$\begin{pmatrix} 1 \\ 1 \\ 1 \\ 1 \\ 1 \\ 1 \\ 1 \\ 1 \\ 1 \\ 1 \\ 1 \\ 1 \\ 1 \\ 1 \\ 1 \\ 1 \\ 1 \\ 1 \end{pmatrix}$', one]
+          - ['$\begin{pmatrix} 2 \\ 2 \\ 2 \\ 2 \\ 2 \\ 2 \\ 2 \\ 2 \\ 2 \\ 2 \\ 2 \\ 2 \\ 2 \\ 2 \\ 2 \\ 2 \\ 2 \\ 2 \end{pmatrix}$', two]
+          - ['$\begin{pmatrix} 3 \\ 3 \\ 3 \\ 3 \\ 3 \\ 3 \\ 3 \\ 3 \\ 3 \\ 3 \\ 3 \\ 3 \\ 3 \\ 3 \\ 3 \\ 3 \\ 3 \\ 3 \end{pmatrix}$', three]
+          - ['$\begin{pmatrix} 4 \\ 4 \\ 4 \\ 4 \\ 4 \\ 4 \\ 4 \\ 4 \\ 4 \\ 4 \\ 4 \\ 4 \\ 4 \\ 4 \\ 4 \\ 4 \\ 4 \\ 4 \end{pmatrix}$', four]

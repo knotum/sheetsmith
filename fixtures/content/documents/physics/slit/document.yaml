@@ -22,7 +22,7 @@ problems:
       - figure:
           id: slit-sketch
           src: figures/slit.svg
-          alt: A wall with a narrow slit, a screen behind it and a ray of light coming from the left.
+          alt: A wall with a narrow slit and a screen behind it. A line from the left through the slit to the screen marks the direction of the light.
           caption: A slit in front of a screen.
           width: 0.5
           source: Drawn for the Sheetsmith fixtures
@@ -30,7 +30,7 @@ problems:
       - part:
           id: spread
           prompt: |
-            Look at [@slit-sketch]. Name what the light does when it passes the edges of the slit.
+            The line in [@slit-sketch] marks the central ray. Predict how the beam changes beyond the slit.
           work: { lines: 2, label: 'Answer:' }
           solution: |
             It bends round the edges and spreads out behind the slit.
@@ -53,7 +53,7 @@ problems:
       - part:
           id: narrower
           prompt: |
-            Describe what happens to the middle band when the slit gets narrower.
+            Describe what happens to the middle band when the slit gets narrower. A sketch may help.
           work:
             - lines: 3
             - box: 30mm
@@ -61,35 +61,39 @@ problems:
           solution:
             - heading: A narrower slit
             - text: |
-                The middle band gets wider and its edges move apart.
+                The middle band gets wider and its edges move apart. For comparison, the sketch shows the
+                slit at its original width.
             - figure:
                 src: figures/slit.svg
-                alt: A narrower slit with a wider band of light on the screen.
+                alt: The wall, the slit at its original width and the screen.
                 source: Drawn for the Sheetsmith fixtures
                 license: MIT
           page_break: [compact]
-      - heading: Going further
       - break: [write]
+      - heading: Going further
       # Figure 3 (slice B3): the figure without an id above counts, the one in the solution of narrower does not.
       - figure:
           id: narrow-slit
           src: figures/slit.svg
-          alt: A wall with a narrower slit and a screen behind it.
-          caption: A narrower slit.
+          alt: The wall, the slit at its original width and the screen, with a line marking the direction of the light.
+          caption: The set-up before the slit is changed.
           source: Drawn for the Sheetsmith fixtures
           license: MIT
       - part:
           id: explain
           prompt: |
-            Explain the change in your own words, using [@narrow-slit].
+            Compare a narrower slit with the one in [@narrow-slit]. Explain the change in the middle band in your
+            own words.
           work: { box: 4cm }
           solution: |
-            A narrower slit spreads the light over a wider angle.
+            A narrower slit spreads the light over a wider angle, so the middle band covers more of the screen.
   # Slice B5: a figure row and two side blocks, one with its figure on the right (the default), one on the left. The
   # SVGs hold no text, so every variant's PDF is compared word by word, in the order the columns are read.
   - id: beside
     title: Beside the sketch
     items:
+      - text: |
+          The diagrams use colour to show brightness. All the bands have the same wavelength.
       - figures:
           - src: figures/slit.svg
             alt: The wall with its slit and the screen, seen from above.
@@ -98,7 +102,7 @@ problems:
             source: Drawn for the Sheetsmith fixtures
             license: MIT
           - src: figures/screen.svg
-            alt: The screen from the front, with a bright band in the middle.
+            alt: Light bands on the screen, from left to right — narrow, wide, narrow.
             caption: From the front.
             width: 0.6
             source: Drawn for the Sheetsmith fixtures
@@ -106,7 +110,7 @@ problems:
       - side:
           figure:
             src: figures/screen.svg
-            alt: The screen from the front, drawn next to the question.
+            alt: Light bands on the screen, from left to right — narrow, wide, narrow.
             caption: The bands on the screen.
             width: 0.8
             source: Drawn for the Sheetsmith fixtures
@@ -117,7 +121,7 @@ problems:
             - part:
                 id: count
                 prompt: |
-                  Count the bright bands on the screen.
+                  Count the bands of light on the screen.
                 work: { lines: 2, label: 'Count:' }
                 solution: |
                   One bright band in the middle and two weaker ones.
