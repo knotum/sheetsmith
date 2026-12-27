@@ -8,7 +8,7 @@ See [commands and output](commands.md#check-content) for how to read a report
 and [handout errors](handout.md#when-it-fails) for help sharing student copies.
 The last column links to the relevant specification.
 
-[yaml](#yaml) · [config](#config) · [schema](#schema) · [text](#text) · [math](#math) · [lint](#lint) · [theme](#theme) · [locale](#locale) · [render](#render) · [layout](#layout) · [typst](#typst) · [runner](#runner) · [build](#build) · [handout](#handout) · [list](#list) · [new](#new)
+[yaml](#yaml) · [config](#config) · [schema](#schema) · [text](#text) · [math](#math) · [lint](#lint) · [theme](#theme) · [locale](#locale) · [render](#render) · [layout](#layout) · [typst](#typst) · [runner](#runner) · [build](#build) · [handout](#handout) · [inspect](#inspect) · [list](#list) · [new](#new)
 
 ## yaml
 
@@ -205,6 +205,12 @@ The last column links to the relevant specification.
 | `handout/exists` | The path given with `--out` already exists. | [Build and handout folders](../specs/core.md#build-and-handout-folders) |
 | `handout/folder` | The handout destination is unsafe or its parent folder is missing. | [Build and handout folders](../specs/core.md#build-and-handout-folders) |
 | `handout/write` | Sheetsmith could not write the handout. | [Build and handout folders](../specs/core.md#build-and-handout-folders) |
+
+## inspect
+
+| Code | What is wrong | Spec |
+| --- | --- | --- |
+| `inspect/unreadable` | The file is missing, is not a complete PDF or needs a password. | [CLI](../specs/core.md#cli) |
 
 ## list
 

@@ -20,7 +20,7 @@ Open the PDF in the folder it names and read every page. Then [inspect the file]
 For this first handout, run
 
 ```sh
-pnpm inspect:pdf fixtures/content/handout/pendulum/pendulum.pdf
+pnpm sheetsmith inspect fixtures/content/handout/pendulum/pendulum.pdf
 ```
 
 Compare the page text, alt texts and metadata with the teacher's copy before sharing. The report
@@ -178,11 +178,10 @@ holds half a handout.
 
 ## Read what is inside the PDF
 
-A PDF also holds text you do not see on the page. In a source checkout, print it for one
-of your own files:
+A PDF also holds text you do not see on the page. Print it for one of your own files:
 
 ```sh
-pnpm inspect:pdf fixtures/content/handout/pendulum/pendulum.pdf
+pnpm sheetsmith inspect fixtures/content/handout/pendulum/pendulum.pdf
 ```
 
 The report starts with the file and its page count, then lists:
@@ -215,14 +214,13 @@ they speak formulas, tables and replacement texts. The report shows the characte
 lists replacement texts separately. It does not show headings, lists or table structure. To know how
 a sheet sounds, listen to it with the student's own software.
 
-Add `--format json` for a script, and call `pnpm --silent inspect:pdf` to keep pnpm's own
+Add `--format json` for a script, and call `pnpm --silent sheetsmith inspect` to keep pnpm's own
 line out of the output. In JSON, `readingOrder` is `null` for a PDF without tags.
 
-The command reads one local file and writes no files. It is not part of the `sheetsmith`
-command and needs the checkout's development dependencies (`pnpm install`). Exit status 0
-only means that the report was printed. Status 1 means the file could not be read, for
+The command reads one local file and writes no files. Exit status 0 only means that the
+report was printed. Status 1 with `inspect/unreadable` means the file could not be read, for
 example because it is missing, damaged or needs a password. Status 2 means invalid usage,
-such as a URL or two files. Both errors print to standard error only.
+such as a URL or two files. Both errors print to standard error only, also with `--format json`.
 
 ## What it cannot check
 

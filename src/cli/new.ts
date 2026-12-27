@@ -101,14 +101,16 @@ function parseNewArgs(args: readonly string[]) {
   return { subject, slug, root: values.root, language, title, from };
 }
 
-/** How the user started Sheetsmith, so that the printed commands work from the same folder. */
-export function invocation(cwd: string): string {
-  if (process.env.npm_lifecycle_event === "sheetsmith") {
+/**
+ * How the user started Sheetsmith, so that printed commands work from the folder `cwd`, or without it from any folder.
+ */
+export function invocation(cwd?: string): string {
+  if (cwd !== undefined && process.env.npm_lifecycle_event === "sheetsmith") {
     return "pnpm sheetsmith";
   }
   const script = process.argv[1] ?? "";
   return script.endsWith("sheetsmith.mjs")
-    ? `node ${shellWord(displayPath(cwd, script))}`
+    ? `node ${shellWord(cwd === undefined ? script : displayPath(cwd, script))}`
     : "sheetsmith";
 }
 

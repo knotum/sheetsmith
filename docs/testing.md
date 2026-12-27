@@ -149,7 +149,9 @@ to enforce budgets. All other build errors stop the review before an index is wr
     An image path that needs the original slug fails only for a copy. A matching draft blocks creation.
   - **Tool version** (`test/help.test.ts`): `--version` prints the config pin in an empty folder without setup.
   - **Command help** (`test/help.test.ts`): `--help` and `-h` after each command print its help with status 0 and
-    write nothing. The same text as an option's value or after `--` is not a request for help.
+    write nothing. The same text as an option's value or after `--` is not a request for help. The printed examples of
+    `new`, `list` and `check` run as they are, in this order from an empty folder. `test/help.render.test.ts` pastes those of
+    the other commands into a shell. A control character quoted in an error is written out, as text and as JSON.
   - **Unfinished drafts** (`test/draft.test.ts`): a folder without a `document.yaml` fails a check of the whole root and
     of its own slug. For another slug it is only a note. A slug used twice fails every check.
     A missing source clears earlier output identified by the IR. An unrelated directory stays intact.
@@ -164,9 +166,10 @@ to enforce budgets. All other build errors stop the review before an index is wr
     it could not search, whatever the query, and changes nothing, also while another command holds the lock.
   - **The lock** (`test/lock.test.ts`): while a second process holds a root, `check` and `build` report `build/busy` under
     every path to it and change nothing. The lock of a killed holder is cleared. One that may still be held stays.
-  - **PDF inspection** (`test/inspect-pdf.test.ts`): `pnpm inspect:pdf` on small PDFs written by hand shows custom metadata,
+  - **PDF inspection** (`test/inspect.test.ts`): `sheetsmith inspect` on small PDFs written by hand shows custom metadata,
     hidden notes, attachments and alt texts, and says when tags are missing. A tagged paragraph stays whole around
-    nested content. A file it cannot read gives an error and no report.
+    nested content. A file it cannot read gives an error and no report. A control character in the PDF, the file name or
+    an argument is written out, and escaped in JSON.
   - **Photos** (`test/photos.test.ts`): what a cleaned JPEG keeps, byte for byte, and which files are refused, also inside
     an SVG.
   - **Typst's messages** (`src/render/diagnostics.test.ts`): one row per form of line that Typst prints. A character
@@ -262,8 +265,8 @@ to enforce budgets. All other build errors stop the review before an index is wr
     refusal. The _Tests_ section of each [spec](specs/) names them. The letters of `match` are pinned by hand, so a sheet
     that is already printed keeps its order.
 - **Render** (Vitest with the pinned Typst, `*.render.test.ts`): builds fixture documents and reads the PDFs back -
-  text, bytes, fonts and layout markers - with `unpdf` (`test/pdf.ts`; the text as the PDF maps it, without pdf.js's
-  Unicode normalisation, which would read µ as μ; fonts by the `/FontName` of their descriptors, as `pdffonts` would
+  text, bytes, fonts and layout markers - with `unpdf` (`test/pdf.ts`, and `src/pdf.ts` for the readers that
+  `inspect` uses; the text as the PDF maps it, without pdf.js's Unicode normalisation, which would read µ as μ; fonts by the `/FontName` of their descriptors, as `pdffonts` would
   list them, since poppler is no dependency). Never pixels: the look is checked by hand
   (E-19). Run `pnpm sheetsmith setup` once first. Render tests then run offline: the runner gives Typst no network,
   so a package that is not in `vendor/` fails instead of being downloaded.
@@ -541,6 +544,7 @@ What users rely on, and what costs rights or data when wrong:
 | Contract | Layer |
 | --- | --- |
 | Every author error names file, line, column, code and hint | Logic (Vitest): negative fixtures |
+| No error sends a control character from a file or an argument to the terminal | Logic: an argument, as text and as JSON |
 | No answer in a student variant (text, alt text, PDF bytes); no solution in `key` | Render (Vitest + pinned Typst): leak test with sentinels; mutation probe |
 | The PDF shows the document's text in order | Render: tree-equals-PDF |
 | Same input, same bytes | Render: two builds |
@@ -564,8 +568,9 @@ What users rely on, and what costs rights or data when wrong:
 | `list` prints metadata only, names what it skipped and writes nothing | Logic: a temporary root with a held lock |
 | `watch` ends with a build of the latest sources and leaves no lock | Render: a real `watch` process, and a simulated interruption |
 | `--version` prints the exact tool pin and `<command> --help` prints help and does nothing else; a value is never taken for it | Logic: every command in an empty folder |
+| The examples in `<command> --help` run as printed, starting from an empty folder | Logic: `new`, `list` and `check`; Render: the other commands, in a shell |
 | A handout is a new folder with student PDFs only, also with `--png`, or nothing is created | Render: the command on the leak fixture |
-| `pnpm inspect:pdf` shows what a PDF holds and names what it could not read | Logic: hand-written PDFs, one without tags and one with nested marked content; Render: a teacher PDF and a handout of the leak fixture |
+| `sheetsmith inspect` shows what a PDF holds and names what it could not read | Logic: hand-written PDFs, one without tags and one with nested marked content; Render: a teacher PDF and a handout of the leak fixture |
 | `build --format json` names exactly the files its own run wrote, and every error | Render: a budget failure and a killed Typst |
 | The pinned runner never uses another Typst | Logic |
 | One writer per content root: overlapping commands never damage a build, a crash does not block the next command, and a lock that may be held is never removed | Logic: a second process; render: overlapping builds |

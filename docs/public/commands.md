@@ -2,7 +2,7 @@
 
 Run the examples from the tool checkout after the [quickstart setup](../../README.md#quickstart).
 `pnpm sheetsmith --help` lists the implemented commands: `setup`, `new`, `list`, `check`,
-`build`, `watch` and `handout`. There is no publishing command yet.
+`build`, `watch`, `handout` and `inspect`. There is no publishing command yet.
 
 For one command, add `--help` or `-h`:
 
@@ -13,6 +13,10 @@ pnpm sheetsmith check --help
 This prints the command's usage, options, defaults and examples to copy. It runs nothing else, even if other
 arguments are wrong, and the exit status is 0. To use the text `--help` as a value, attach it with `=`, as in
 `--title='--help'`. After a separate `--`, it is an ordinary argument.
+
+The examples follow one worksheet, `class-trip`, in a folder of your own. Start in an empty folder with the
+first example of `new --help`. Those of the other commands then work there as printed.
+`inspect` reads the PDF that the first example of `handout --help` creates, so run that one before it.
 
 Right after an option that lacks its value, as in `build --variant --help`, the request is ambiguous. It may
 still end as a usage error with status 2. Give the value or leave the option out.
@@ -455,6 +459,20 @@ never `build/`. With `--png` the same build also writes
 [private review images](handout.md#review-images), which stay in `build/<slug>/`.
 [Hand out student copies](handout.md) has the options, the folder names, the
 errors and what to check before you share.
+
+## Read what a PDF holds
+
+```sh
+pnpm sheetsmith inspect fixtures/content/handout/pendulum/pendulum.pdf
+```
+
+`inspect <file.pdf>` prints the text, reading order, alt texts, metadata, links and attachments of one
+local PDF, such as the handout from the example above. Compare them with your answers before you share the
+file. `--format json` prints the same report for tools. The command writes nothing and needs no content root.
+
+It does not search for answers. The report of a solution or key contains them, so do not share it.
+If the file cannot be read, the command ends with `inspect/unreadable` and status 1.
+[Read what is inside the PDF](handout.md#read-what-is-inside-the-pdf) explains each section and its limits.
 
 ## Page budgets and the page report
 

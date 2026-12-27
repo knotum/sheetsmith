@@ -585,6 +585,12 @@ export const errorCodes = {
     description: "Sheetsmith could not write the handout.",
   },
 
+  "inspect/unreadable": {
+    section: "CLI",
+    description:
+      "The file is missing, is not a complete PDF or needs a password.",
+  },
+
   "list/invalid-document": {
     spec: "list",
     section: "Decisions",

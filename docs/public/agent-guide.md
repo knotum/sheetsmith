@@ -262,7 +262,7 @@ also after a build of student copies only.
 the handout. Look at each one, or at the PDF in the new folder. Then print what it holds, with the path the command named:
 
 ```sh
-pnpm inspect:pdf ../my-sheets/handout/spring/spring.pdf
+pnpm sheetsmith inspect ../my-sheets/handout/spring/spring.pdf
 ```
 
 Compare the title, page text, reading order, alt texts and metadata with your answers. The report finds
