@@ -171,6 +171,7 @@ More in the [guide](authoring.md#documents-problems-and-parts).
 | --- | --- | --- | --- |
 | `id` | required | string | The part's stable key, never its label letter: the letters follow the order of the parts. Lower case letters, digits and single hyphens, unique in the document. |
 | `prompt` | required | string | The task text; it may hold gaps (`{{answer}}`). Write it as a block scalar (prompt: \|). |
+| `marks` | optional | whole number (above 0) | Marks available for this part. The number appears beside the prompt in write, compact and solution. |
 | `work` | optional | [Work field](#work-field) or list (at least 1) of [Work field](#work-field) | Writing space of the part: one field such as `{ lines: 4 }` or `{ squares: 40mm }`, or a list of them. Only the last may be fill. |
 | `solution` | optional | string or list (at least 1) of [Solution block](#solution-block) | The worked solution, shown only in the solution variant: text (solution: \|) or a list of text, heading, figure, figures, table, note and code blocks. Required unless the part has a gap or a choices, truefalse or matching field. |
 | `result` | optional | string | The final line, highlighted in the solution variant and listed in the key (inline text). |

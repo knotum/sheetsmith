@@ -531,8 +531,8 @@ problems:
     columns: 2
     items:
       - part: { id: whole, span: full, prompt: Draw a square., work: { squares: 140mm }, solution: Four equal sides and four right angles. }
-      - part: { id: small, prompt: 'Double $\dfrac{1}{7}$.', work: { dots: 20mm }, solution: Two sevenths. }
-      - part: { id: large, prompt: Draw the result., work: { dots: 80mm }, solution: Shade two of seven equal parts. }
+      - part: { id: small, marks: 1, prompt: 'Double $\dfrac{1}{7}$.', work: { dots: 20mm }, solution: Two sevenths. }
+      - part: { id: large, marks: 2, prompt: Draw the result., work: { dots: 80mm }, solution: Shade two of seven equal parts. }
 `,
   );
   const report = await buildContent({
@@ -556,6 +556,16 @@ problems:
   const top = grids[2]?.y ?? 0;
   expect(grids[4]?.y).toBeCloseTo(top);
   const runs = await textRuns(write.pdf);
+  // Each number and its unit end at the right edge of that part's column.
+  const marks = runs.flatMap(({ str, x, width }, i) =>
+    /^marks?$/.test(str)
+      ? [[runs[i - 1]?.str, str, Math.round((x + width) / mm)]]
+      : [],
+  );
+  expect(marks).toEqual([
+    ["1", "mark", 102],
+    ["2", "marks", 192],
+  ]);
   const denominator = runs.find(({ str }) => str === "7");
   expect(denominator?.page).toBe(2);
   // PDF baselines count from the foot of the page, layout positions from the top.

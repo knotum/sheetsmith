@@ -16,7 +16,7 @@
 // The part label sits in the gutter (space.label-gutter) beside the prompt; fields, solution and result sit in the
 // column beside the gutter unless the theme moves writing space to the margin.
 
-#import "tokens.typ": rule, size, text-area
+#import "tokens.typ": paint, rule, size, text-area
 #import "text.typ": block-node, inline-text, inlines, not-implemented, sub-heading, text-blocks
 #import "fields.typ": field-parts, is-fill, label-above, starter-block
 #import "choices.typ": is-ticked
@@ -27,20 +27,33 @@
 #import "figure.typ": figure-block, figure-row
 #import "listing.typ": listing-block
 
+/// The marks and the space before them form one box. The width check reserves exactly the same space.
+#let mark-label(item, labels, theme) = if "marks" in item {
+  let unit = labels.at(if item.marks == 1 { "marks.one" } else { "marks.other" })
+  let label = str(item.marks) + "\u{a0}" + unit
+  box(
+    inset: (left: size(theme.space.paragraph)),
+    text(size: size(theme.size.small), fill: paint(theme.color.text-muted), label),
+  )
+}
+
 /// The prompt with its `printed_label` from the IR ("a)", composed in src/ir/references.ts from the locale's part form)
 /// in the gutter beside its first line. A prompt that starts with a paragraph gets the label at
 /// the start of that paragraph, moved back into the gutter, so the label sits on the first line's baseline even when
 /// the line is taller than the text, as one with a math gap's slot or a fraction is (decided in slice B2: in a grid
 /// cell of its own, the label stayed at the top of such a line). Any other prompt has the label beside its top.
-#let labelled(item, theme) = {
+#let labelled(item, labels, theme) = {
   let gutter = size(theme.space.label-gutter)
   let label = box(width: gutter, text(size: size(theme.size.label), weight: "semibold", item.printed_label))
-  if item.prompt.children.first().type == "paragraph" {
+  let prompt = if item.prompt.children.first().type == "paragraph" {
     // Full width, as the grid column was: display math is centred on the column, not on the prompt's text.
     block(width: 100%, pad(left: gutter, text-blocks(item.prompt, theme, lead: h(-gutter) + label)))
   } else {
     grid(columns: (gutter, 1fr), label, text-blocks(item.prompt, theme))
   }
+  if "marks" in item {
+    grid(columns: (1fr, auto), align: top, prompt, mark-label(item, labels, theme))
+  } else { prompt }
 }
 
 /// An inline formula can reach below its line box by part of the leading (P-02). Reserve that depth once
@@ -57,8 +70,8 @@
 
 /// A prompt above a field, measured at the same width as it is drawn. In a row both columns use the
 /// same total height with any field labels so the writing areas line up. Even with very tight paragraph spacing leave half an em.
-#let before-field(item, theme) = {
-  let body = labelled(item, theme)
+#let before-field(item, labels, theme) = {
+  let body = labelled(item, labels, theme)
   if "prompt-height" in item {
     block(width: 100%, height: item.prompt-height, body)
   } else {
@@ -87,7 +100,7 @@
 /// 30 mm), every further field up to 120 mm another (spec: Page breaking). `parts` are the fields as `field-parts`
 /// returns them. Of a last field of size `fill`, `filled`, only the minimum is set here, a unit at any height. `before`
 /// is what introduces the part (`write-part`).
-#let field-units(item, parts, theme, before, filled: false) = {
+#let field-units(item, parts, labels, theme, before, filled: false) = {
   let space = size(theme.space.paragraph)
   for (index, (head, tail)) in parts.enumerate() {
     let key = (part: item.id, field: index)
@@ -96,7 +109,7 @@
     let fills = filled and index == parts.len() - 1
     if index == 0 {
       work-unit(item, key, before: before, above: size(theme.space.part), below: below, {
-        before-field(item, theme)
+        before-field(item, labels, theme)
         block(above: clearance(theme), writing(field, theme, head))
       })
     } else if tail == none or fills {
@@ -111,9 +124,9 @@
 }
 
 /// The prompt and the fields `parts` as they follow each other, a last field of size `fill` with its minimum only.
-#let whole-part(item, parts, theme) = {
+#let whole-part(item, parts, labels, theme) = {
   let space = size(theme.space.paragraph)
-  before-field(item, theme)
+  before-field(item, labels, theme)
   for (index, (head, tail)) in parts.enumerate() {
     let field = item.work.at(index)
     block(
@@ -138,7 +151,7 @@
 #let write-part(item, labels, theme, figure-bytes, before) = {
   let fields = item.work
   if fields.len() == 0 {
-    block(above: size(theme.space.part), labelled(item, theme))
+    block(above: size(theme.space.part), labelled(item, labels, theme))
     return
   }
   let parts = fields
@@ -147,17 +160,17 @@
       field-parts(field, (part: item.id, field: index), labels, theme, figure-bytes: figure-bytes)
     })
   if not is-fill(fields.last()) {
-    field-units(item, parts, theme, before)
+    field-units(item, parts, labels, theme, before)
     return
   }
   context {
     let area = text-area(theme)
-    let whole = whole-part(item, parts, theme)
+    let whole = whole-part(item, parts, labels, theme)
     let introduced = { before(); block(above: size(theme.space.part), whole) }
     if measure(width: area.width, introduced).height <= area.height {
       unit((part: item.id, field: 0), above: size(theme.space.part), below: 0pt, whole)
     } else {
-      field-units(item, parts, theme, before, filled: true)
+      field-units(item, parts, labels, theme, before, filled: true)
     }
   }
   let (_, rest) = parts.last()
@@ -190,7 +203,7 @@
   let space = size(theme.space.paragraph)
   if prompted {
     work-unit(item, (..key, prompt: true), before: before, above: size(theme.space.part), sticky: sticky, {
-      before-field(item, theme)
+      before-field(item, labels, theme)
       block(above: clearance(theme), writing(field, theme, head))
     })
   } else {
@@ -204,7 +217,7 @@
 #let prompt-with(item, index, labels, theme, before, sticky: false) = if index != none {
   kept-field(item, index, labels, theme, prompted: true, before: before, sticky: sticky)
 } else {
-  block(above: size(theme.space.part), sticky: sticky, labelled(item, theme))
+  block(above: size(theme.space.part), sticky: sticky, labelled(item, labels, theme))
 }
 
 /// The first of these fields, even a label with a gap or a starter, determines the offset in a pair.
@@ -403,7 +416,7 @@
     }
     let offsets = items.map(label-height)
     let total = calc.max(..items.enumerate().map(((index, item)) => {
-      measure(width: width, before-field(item, theme)).height + offsets.at(index)
+      measure(width: width, before-field(item, labels, theme)).height + offsets.at(index)
     }))
     let cell(index, item) = block(width: 100%, {
       place(top + left, column-marker((at.first(), at.last() + index), "part"))

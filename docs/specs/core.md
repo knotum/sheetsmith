@@ -259,6 +259,7 @@ Part labels restart in every problem. Context text between two parts is a `text`
 | --- | --- | --- | --- |
 | `id` | id | yes | Stable key, never the label letter |
 | `prompt` | text | yes | Task text, may contain gaps |
+| `marks` | positive integer | no | Marks available for the part, printed beside the prompt |
 | `work` | field or list of fields | no | Writing space |
 | `solution` | text or list of items | see below | Worked solution; items inside a solution take no `id` and no number |
 | `result` | inline text | no | Final line, highlighted |
@@ -270,6 +271,15 @@ Part labels restart in every problem. Context text between two parts is a `text`
 `solution` may be omitted when the part owns at least one gap or has a `choices`, `truefalse` or `matching` field;
 otherwise `lint/missing-solution`. Gaps inside `solution`, `result`, `hints` or `mistakes` are errors
 (`lint/gap-in-solution`).
+
+Both forms of the IR keep `marks` as a number. The key name distinguishes marks for a part from the `points`
+of a plot. They belong to the question, so they appear wherever the prompt does, including beside a figure.
+They have no effect on a reference, a key entry or the check for a complete key.
+
+The number and its unit (`marks.one` for one, `marks.other` otherwise) stay together at the right edge of the
+part, in `size.small` and `color.text-muted`. The prompt gives up that width plus `space.paragraph` on every
+line. This can add a line but keeps text and gaps clear of the marks. Writing space and worked solutions
+keep their usual width.
 
 ### Ids and references
 
@@ -422,6 +432,7 @@ one gap renders as an empty cell; other gaps in a cell render inline. A head hol
 | Element | `write` | `compact` | `solution` | `key` |
 | --- | --- | --- | --- | --- |
 | Title block, lead, given, blocks, prompts | yes | yes | yes | title block only |
+| Marks per part | yes | yes | yes | no |
 | Writing-space fields (`lines`, `dots`, `squares`, `graph`, `box`, `canvas`, `code`) and their labels | yes | no | removed | no |
 | Open table head | yes | yes, one empty row | yes | no |
 | Choices, true/false, matching | yes | yes | correct marked | correct texts only |

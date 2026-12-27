@@ -299,6 +299,7 @@ and [lab amendment](specs/lab.md) describe the behaviour these tests guard.
     In `test/print.render.test.ts`, a starter in `compact` lines up with a gap label even when
     a labelled table follows. In `write`, a shorter exercise would fit alone. It moves to the next page
     with the part beside it. Both grids begin level below a fraction and use the label gutter.
+    The marks and their singular or plural units end at each column's right edge.
   - **A part's result stays with the end of its solution** (same file, the same table): in `ramp`'s `solution`, the
     last paragraph of the solution of 2 b) and the first and last sentences of its four-line result are on page 2.
     Only the paragraph and the first two lines of the result would fit at the foot of page 1.

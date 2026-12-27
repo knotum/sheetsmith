@@ -545,6 +545,7 @@ class IrBuilder {
       printed_label: this.printed.partLabel(target),
       printed: this.printed.target(target),
       ...optional("span", part.span),
+      ...optional("marks", part.marks),
       prompt: this.textOf(part.prompt, [...at, "prompt"], gaps),
       work: workFields(part.work).map((field, index) =>
         this.field(

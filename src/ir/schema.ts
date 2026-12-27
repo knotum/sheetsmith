@@ -457,6 +457,7 @@ function blocksOf<
         'The part as the key prints it: "1 a)", or "a)" in a document written with items',
       ),
       span: partSchema.shape.span,
+      marks: partSchema.shape.marks,
       prompt: textRoot,
       work: z.array(workField),
       page_break: z.array(variant),
