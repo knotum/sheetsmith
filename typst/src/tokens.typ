@@ -1,5 +1,5 @@
 // Design tokens as Typst values. The theme's tokens.json is the one source of every colour, font, size and space
-// (staged as build/theme.json); its values are JSON strings, and these helpers convert them where they are used, so
+// (staged as build/.sheetsmith/theme.json); its values are JSON strings, and these helpers convert them where they are used, so
 // no token value is ever written into Typst code.
 
 /// A token length such as "11pt", "3mm" or "1.5cm".

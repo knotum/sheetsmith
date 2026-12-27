@@ -64,7 +64,7 @@ The original is only read. The target goes through the same checks, exclusive wr
 - **Stay inside.** Both names match the id pattern, so they hold no `/`, `.` or `..`. `documents` and the subject folder
   must be real folders. The document search does not follow a linked subject folder. It does follow a linked
   `documents`, so `new` is stricter there than `check` and `build`: it writes nothing outside the content root.
-  `theme-assets` is refused as a slug, because `build/` uses that name.
+  The [shared build inputs](core.md#render-pipeline) are hidden, so `theme-assets` is a valid slug.
 - **Print commands that work.** They repeat the caller's `--root`, quoted for a POSIX shell, and the way Sheetsmith was
   started: `pnpm sheetsmith`, `node <path>` or `sheetsmith`.
 

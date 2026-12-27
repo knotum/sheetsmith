@@ -43,9 +43,14 @@ earlier IR. The full IR identifies the check output. The student IR identifies t
 and survives a failed check. A running [watch](../specs/watch.md) also remembers the name
 it discovered, so moving a folder away after a partial build can clear the surviving PDFs.
 
-`build` stages inputs beneath the content root's `build/`: the local Typst package,
-`theme.json`, each document's full and student IR, expanded footer and processed
-figures. The package reads staged inputs only and calls `sheet` to render them.
+`build` stages the local Typst package, merged theme and assets in `build/.sheetsmith/`.
+Only a real folder with its `.sheetsmith-stage-v1` marker can be reused. Each worksheet keeps its full
+and student IR, expanded footer and processed figures in `build/<slug>/`. At the three
+[former shared paths](../specs/core.md#build-and-handout-folders), even a matching IR cannot
+identify the rest of the folder. The first write sets the old path aside and puts the exact
+slug in `.sheetsmith-worksheet-v1` in the fresh folder. Cleanup requires both that marker
+and the matching IR form. The package reads staged inputs
+only and calls `sheet` to render them.
 Each variant is evaluated for layout markers before it is compiled; the same
 evaluation counts its pages for `max_pages` and `pages.json`. `max_pages` is not part
 of the IR: the document loader hands it to the build beside the IR. See

@@ -129,6 +129,7 @@ and [lab amendment](specs/lab.md) describe the behaviour these tests guard.
   - **Unfinished drafts** (`test/draft.test.ts`): a folder without a `document.yaml` fails a check of the whole root and
     of its own slug. For another slug it is only a note. A slug used twice fails every check.
     A missing source clears earlier output identified by the IR. An unrelated directory stays intact.
+    A worksheet that takes a former shared name preserves the older files, including on a failed build.
     A cleanup error leaves the original error and the selected variants in the JSON report. See
     [the user guide](public/commands.md#unfinished-worksheets-beside-it).
   - **Output names** (`src/render/outputs.test.ts`). An invalid record cannot justify deleting
@@ -413,6 +414,13 @@ and [lab amendment](specs/lab.md) describe the behaviour these tests guard.
     variants built clears their PDFs. Stopping leaves no lock.
   - **Overlapping builds** (`test/lock.render.test.ts`): a second `build` or `check` is refused, and the first still writes
     every PDF. If a variant throws, the lock is released only after the others have finished.
+  - **Shared build files** (`test/lock.render.test.ts`). A second build preserves the PDF of the
+    `theme-assets` worksheet. A failed check leaves the theme intact and a failed build removes
+    the worksheet's PDF. An old folder with IRs, a PDF and unrelated assets stays intact
+    on a failed check or build and moves to a private backup on the first write.
+    A link cannot redirect shared files into a worksheet.
+    An occupied theme path leaves the occupant intact and reports no fresh PDF
+    (`test/build-report.render.test.ts`).
   - **New worksheets** (`test/new.render.test.ts`): the English and German samples of `sheetsmith new`, created in a
     fresh folder with a space in its path, build in every variant on one page of A4 and Letter. No answer is in the
     student copies or the student IR, and the solution and key show theirs.

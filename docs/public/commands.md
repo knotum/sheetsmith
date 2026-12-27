@@ -293,6 +293,12 @@ old `build/` folder in a separate private location. It may contain answers under
 want for students. Give all four variants distinct suffixes even when lowercased, then
 rebuild all four in the content root. Inspect a fresh handout before sharing.
 
+Sheetsmith keeps the shared theme and Typst package in `build/.sheetsmith/`.
+For a worksheet named `theme.json`, `theme-assets` or `_packages`, the first check or build
+that writes the worksheet after upgrading moves the entire old path into a new
+`build/.sheetsmith-legacy-*/` folder. This includes earlier PDFs. Rebuild all four variants
+once to get them back in the worksheet folder. Keep the backup private.
+
 If `build/output-names` appears, check permissions and whether a folder is in the way.
 Close open PDFs and rebuild all variants.
 Use [`handout`](handout.md) to get fresh student copies in a separate folder.

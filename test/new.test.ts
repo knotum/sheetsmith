@@ -78,9 +78,15 @@ it.each([
 });
 
 it("prints commands for a root with a space and a quote", () => {
-  expect(newDocument(["maths/sums", "--root", "Kim's sheets"], dir)).toBe(0);
-  expect(stdout).toContain(" build sums --root 'Kim'\\''s sheets'\n");
-  expect(stdout).toContain("Kim's sheets/build/sums/sums.pdf");
+  expect(
+    newDocument(["maths/theme-assets", "--root", "Teacher's sheets"], dir),
+  ).toBe(0);
+  expect(stdout).toContain(
+    " build theme-assets --root 'Teacher'\\''s sheets'\n",
+  );
+  expect(stdout).toContain(
+    "Teacher's sheets/build/theme-assets/theme-assets.pdf",
+  );
 });
 
 it.each([
@@ -495,7 +501,6 @@ it.each([
   ["/maths/sums"],
   ["Maths/sums"],
   ["maths/sums", "more"],
-  ["maths/theme-assets"],
   ["maths/sums", "--lang", "fr"],
   ["maths/sums", "--root", ""],
   ["maths/sums", "--title", "a\nb"],

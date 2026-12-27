@@ -2,12 +2,12 @@
  * Build staging (spec: _Render pipeline_, step 2). Typst reads nothing outside its `--root` (the content root), so
  * everything a render needs is written below the content root's `build/` first:
  *
- * - `build/_packages/local/sheetsmith/<version>/`: a copy of the tool's `typst/` package with a generated
+ * - `build/.sheetsmith/packages/local/sheetsmith/<version>/`: a copy of the tool's `typst/` package with a generated
  *   `typst.toml`, whose version is the tool's (`package.json` is its one source), and `math.json`, what formulas
  *   need from the normaliser's side: the import spec of the vendored mitex (`packages.ts`), the shared macros and
  *   those of the gaps as LaTeX definitions, and the Typst functions the gap macros are carried by
  *   (`src/math/latex.ts`), so none of it is written twice;
- * - `build/theme.json`: the theme's tokens; `build/theme-assets/`: its `assets/`;
+ * - `build/.sheetsmith/theme.json`: the theme's tokens; `build/.sheetsmith/theme-assets/`: its `assets/`;
  * - per document, in `build/<slug>/`: `ir.json` (the full IR, written by the check step), `ir.student.json` (the
  *   student form for `write` and `compact`, E-07), `footer.json` (the footer's token templates expanded per
  *   variant), `figures/` (its figures with the theme's values in place of their sentinels, `figures.ts`) and
@@ -20,6 +20,7 @@
 import {
   cpSync,
   existsSync,
+  lstatSync,
   mkdirSync,
   readdirSync,
   rmSync,
@@ -27,6 +28,7 @@ import {
 } from "node:fs";
 import path from "node:path";
 
+import { SheetsmithError } from "../errors.ts";
 import type { Ir } from "../ir/schema.ts";
 import { GAP_CARRIERS, newcommands } from "../math/latex.ts";
 import { studentIr } from "../ir/student.ts";
@@ -47,19 +49,62 @@ const PACKAGE = { namespace: "local", name: "sheetsmith" } as const;
 /** The package as Typst imports it: `@local/sheetsmith:<tool version>`. */
 export const packageSpec = `@${PACKAGE.namespace}/${PACKAGE.name}:${toolVersion}`;
 
+/** Discovery ignores dot folders, so no worksheet can share the renderer's files. */
+const SHARED = ".sheetsmith";
+
 /** The directory given to Typst as `--package-path`. */
 export const packagesDir = (root: string): string =>
-  path.join(root, "build", "_packages");
+  path.join(root, "build", SHARED, "packages");
 
-/** Stages the Typst package and the theme; once per build, for every document. */
+/** Stages the Typst package and the theme once per build, for every document. */
 export function stageShared(root: string, theme: Theme): void {
+  updateOutputFiles(SHARED, () => {
+    writeShared(root, theme);
+  });
+}
+
+function writeShared(root: string, theme: Theme): void {
+  const shared = path.join(root, "build", SHARED);
+  const marker = path.join(shared, ".sheetsmith-stage-v1");
+  const tokens = path.join(shared, "theme.json");
+  const assets = path.join(shared, "theme-assets");
+  const packages = packagesDir(root);
+  const blocked = (entry: string) =>
+    new SheetsmithError(
+      "build/output-names",
+      `${path.relative(root, entry)} is in the way of the shared build files`,
+      "Keep that file or folder in a separate private location and build again.",
+    );
+  // Check all three entries before replacing any of them. A link could point
+  // into a worksheet, even when the target also has a staging marker.
+  const old = lstatSync(shared, { throwIfNoEntry: false });
+  if (old) {
+    if (
+      !old.isDirectory() ||
+      !lstatSync(marker, { throwIfNoEntry: false })?.isFile()
+    ) {
+      throw blocked(shared);
+    }
+    if (lstatSync(tokens, { throwIfNoEntry: false })?.isFile() === false)
+      throw blocked(tokens);
+    for (const dir of [packages, assets]) {
+      if (lstatSync(dir, { throwIfNoEntry: false })?.isDirectory() === false)
+        throw blocked(dir);
+    }
+  } else {
+    mkdirSync(shared, { recursive: true });
+    writeFileSync(marker, "", { flag: "wx" });
+  }
+  rmSync(tokens, { force: true });
+  for (const dir of [packages, assets]) {
+    rmSync(dir, { recursive: true, force: true });
+  }
   const packageDir = path.join(
-    packagesDir(root),
+    packages,
     PACKAGE.namespace,
     PACKAGE.name,
     toolVersion,
   );
-  rmSync(packageDir, { recursive: true, force: true });
   cpSync(toolPaths.typst, packageDir, { recursive: true });
   writeFileSync(
     path.join(packageDir, "typst.toml"),
@@ -76,12 +121,7 @@ export function stageShared(root: string, theme: Theme): void {
     `${JSON.stringify({ package: importSpec(MITEX), macros: newcommands(), gaps: GAP_CARRIERS }, null, 2)}\n`,
   );
 
-  writeFileSync(
-    path.join(root, "build", "theme.json"),
-    `${JSON.stringify(theme.tokens, null, 2)}\n`,
-  );
-  const assets = path.join(root, "build", "theme-assets");
-  rmSync(assets, { recursive: true, force: true });
+  writeFileSync(tokens, `${JSON.stringify(theme.tokens, null, 2)}\n`);
   mkdirSync(assets, { recursive: true });
   if (theme.assetDir !== undefined) {
     cpSync(theme.assetDir, assets, { recursive: true });
@@ -216,8 +256,8 @@ function renderTypst(): string {
     `#import "${packageSpec}": sheet`,
     "",
     "#let mode = sys.inputs.mode",
-    '#let theme = json("/build/theme.json")',
-    '#let theme = if theme.header.logo == none { theme } else { theme + (logo: read("/build/theme-assets/" + theme.header.logo, encoding: none)) }',
+    `#let theme = json("/build/${SHARED}/theme.json")`,
+    `#let theme = if theme.header.logo == none { theme } else { theme + (logo: read("/build/${SHARED}/theme-assets/" + theme.header.logo, encoding: none)) }`,
     "// The footer's token templates, expanded by the CLI for this variant: text and page counters.",
     '#let theme = theme + (footer: theme.footer + json("footer.json").at(mode))',
     "// A figure by its path from the content root, staged below this folder with the theme's values in its SVG.",

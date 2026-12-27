@@ -165,12 +165,14 @@ The config follows the same YAML conventions as a document (_YAML conventions_),
 1. **Normalise.** Parse YAML with positions; YAML lint; validate against the schema; expand shorthands and
    defaults; check ids and references; assign every number; parse every text field into the AST; resolve gaps and
    their owners; lint every formula with KaTeX strict; resolve file paths. Output: `build/<slug>/ir.json`.
-2. **Stage.** Typst cannot read outside `--root` (verified), so per document the CLI writes into the content root:
-   `build/<slug>/render.typ`, `build/<slug>/ir.student.json` (the student form of the IR, see _IR v1_),
-   `build/<slug>/footer.json` (the footer's token templates expanded per variant),
-   `build/_packages/local/sheetsmith/<version>/` (a copy of `typst/`), `build/theme.json` (merged tokens of the
-   theme and every theme it extends) and `build/theme-assets/`.
-3. **Render.** Typst compiles `render.typ` with `--root <content root>`, `--package-path build/_packages`,
+2. **Stage.** Typst reads only files under `--root`. For each document the CLI writes `render.typ`,
+   `ir.student.json` (see _IR v1_), `footer.json` (the expanded footer for each variant) and staged
+   figures in `build/<slug>/`. Once per build it stages the shared files under `build/.sheetsmith/`.
+   These are `packages/local/sheetsmith/<version>/` (a copy of `typst/`), `theme.json` (the merged
+   theme tokens) and `theme-assets/`. Discovery skips dot folders, so refreshing the theme can never
+   clear a worksheet named `theme-assets`. This keeps worksheet paths stable at the cost of a new
+   path for tools that inspect the staged inputs. See [older builds](#build-and-handout-folders).
+3. **Render.** Typst compiles `render.typ` with `--root <content root>`, `--package-path build/.sheetsmith/packages`,
    `--package-cache-path <tool>/vendor`, `--ignore-system-fonts`, `--ignore-embedded-fonts`, `--font-path` for the
    fonts of the theme chain, `--creation-timestamp`, `--pdf-standard ua-1` (every PDF is held to PDF/UA-1 unless the
    build is told `--pdf-standard none`), and the inputs `ir`, `mode`, `paper`, `revision`, `date`.
@@ -644,6 +646,18 @@ the IR's `printed` and `printed_label` (_IR v1_). Typst reads the other strings 
 
 `build`, `check` and `handout` share a [lock per content root](../dev/architecture.md#one-writer-per-content-root).
 Creating the lock can fail (`build/lock`). A second writer stops with `build/busy`.
+
+Older builds put `theme.json`, `theme-assets` and `_packages` directly under `build/`. A worksheet
+could share its folder with arbitrary theme assets, even beside a valid IR. Before the first
+write for one of these names, move the entire old path into a fresh `build/.sheetsmith-legacy-*/`
+folder in one rename. Create a new worksheet folder marked with its exact slug. Cleanup skips
+unmarked paths, including when a check fails. A linked output folder, conflicting marker or IR
+of another worksheet stops the write with `build/output-names`. Compare the three names without
+regard to case, but require the slug in the marker and IR to match exactly.
+
+This preserves all older files without guessing which were assets. After a partial rebuild,
+variants left out of that first build are available only in the private backup. A later partial
+build in the marked folder keeps the other variants as usual.
 
 A handout holds only freshly built student PDFs. With `--out`, its parent must exist and the destination must
 be new (`handout/exists`). Keep it outside `build/`, `documents/` and existing handouts. The root's `handout/`

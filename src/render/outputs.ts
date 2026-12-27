@@ -31,6 +31,7 @@ export function updateOutputFiles(slug: string, update: () => void): void {
   try {
     update();
   } catch (error) {
+    if (error instanceof SheetsmithError) throw error;
     const { code, path: file } = error as NodeJS.ErrnoException;
     if (typeof code !== "string") throw error;
     const blocked = file === undefined ? "" : ` at ${path.basename(file)}`;
