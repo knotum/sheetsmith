@@ -155,7 +155,7 @@ belong on the student sheet.
   the remaining 27 pages for `slit`, `spring` and `stretch` on A4 with the `_test` theme. We rebuilt all
   27 documents and inspected the 11 changed examples again on both papers and in both themes. For
   the other 16, the text and its position, tagged reading order, alt texts and replacements matched
-  the earlier review aside from revision stamps. The table covers the latest 653 pages.
+  the earlier review aside from revision stamps. The table records the 653 pages from that trial.
 - The normal build refused five PDFs. To see the affected pages, we raised only their page limits in
   a disposable copy. The checked-in limits stayed in place.
 
@@ -168,7 +168,10 @@ belong on the student sheet.
 
 The wider monospaced test font pushed `lineare-funktionen` in `write` from its two-page limit to three
 pages on A4 and four on Letter. `widerstand` in `compact` needed two pages instead of one on both papers.
-`brueche-addieren` in `write` needed two instead of one on Letter. A theme change calls for another build.
+`brueche-addieren` in `write` needed two instead of one on Letter. After we shortened the wording,
+that worksheet fit on one Letter page in both themes with the same writing space.
+
+A theme change calls for another build.
 Layouts and the answer key need separate checks. In particular, the German key leaves less space for
 credits. The [footer](public/themes.md#footer) now tries to fit them before refusing a page that would cut them off.
 

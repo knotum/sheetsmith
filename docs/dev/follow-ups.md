@@ -46,6 +46,7 @@ The [tracking issue](https://github.com/knotum/sheetsmith/issues/75) shows the c
 | --- | --- |
 | [Reference set](https://github.com/knotum/sheetsmith/issues/76) | Compare all four variants under both themes on A4 and Letter. |
 | [Build folders](https://github.com/knotum/sheetsmith/issues/77) | A later build preserves another worksheet's PDF, including one named `theme-assets`. |
+| [Linked build folder](https://github.com/knotum/sheetsmith/issues/87) | A failed check reports skipped cleanup when `build/` is a symbolic link. |
 | [Root selection](https://github.com/knotum/sheetsmith/issues/78) | An empty `--root` leaves the current folder untouched. |
 | [Print limits](https://github.com/knotum/sheetsmith/issues/79) | Long headings, running headers and keys either fit or identify what needs shortening. |
 | [Lesson layouts](https://github.com/knotum/sheetsmith/issues/80) | Inspect the tariff comparison in `lineare-funktionen` and the graph in `widerstand` under `_test`. |
