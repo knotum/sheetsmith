@@ -80,14 +80,19 @@
 
     let gap = size(theme.space.block)
     let room = height - if header.rule { gap } else { 0pt }
-    let edge = if header.logo == none { 0pt } else { size(header.at("logo-size", default: theme.space.problem)) }
+    let (logo-field, logo-size) = if "logo-size" in header {
+      ("header.logo-size", header.logo-size)
+    } else {
+      ("space.problem", theme.space.problem)
+    }
+    let edge = if header.logo == none { 0pt } else { size(logo-size) }
     let free = region.width - gap - if header.logo == none { 0pt } else { edge + gap }
     if room <= 0pt or free + edge <= 0pt {
       header-marker("space.block")
       return
     }
     if edge > room or free <= 0pt {
-      header-marker("header.logo-size")
+      header-marker(logo-field)
       return
     }
     let style = header.at("right", default: "inline")

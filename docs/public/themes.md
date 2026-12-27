@@ -158,6 +158,8 @@ The larger top margin leaves space for the band and the heading.
   `"accent-mark": false`.
 - For a logo add `"logo": "mark.png", "logo-size": "9mm"` inside `header`. Use a simple PNG file
   name with letters, digits, hyphens, underscores or dots. The image fits a rounded square.
+  If the theme neither sets nor inherits `header.logo-size`, the square takes its side length from
+  `space.problem`. Set `header.logo-size` to shrink the logo without changing the spacing between problems.
   Use `null` to remove the logo, name or tagline. The hairline below them follows `header.rule`.
 - `header.right` puts the subject above the document title (`title`) or a shorter running title
   (`topic`). The default `inline` puts the subject and topic side by side. The header can wrap

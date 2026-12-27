@@ -255,6 +255,7 @@ const layoutReportSchema = z.strictObject({
       "header.bar.height",
       "header.bar.line",
       "space.block",
+      "space.problem",
     ]),
   ),
   /** The pages whose footer has no arrangement that fits (docs/specs/print.md, P-09). */
@@ -515,10 +516,13 @@ export function headerDiagnostics(
   )
     return [];
   const band = field.startsWith("header.bar.");
-  const action =
-    band || field === "space.block" || field === "header.logo-size"
-      ? "Reduce"
-      : "Shorten";
+  const logoFallback = field === "space.problem";
+  const item = logoFallback ? "the logo sized by space.problem" : field;
+  const action = logoFallback
+    ? "Set header.logo-size to a value smaller than space.problem"
+    : band || field === "space.block" || field === "header.logo-size"
+      ? `Reduce ${field}`
+      : `Shorten ${field}`;
   const hint =
     field === "title"
       ? " Use header.right: topic for a shorter running title."
@@ -530,8 +534,8 @@ export function headerDiagnostics(
       code: "layout/oversize",
       message: band
         ? `the band leaves no room for the running header in ${variant}`
-        : `the running header has too little room for ${field} in ${variant}`,
-      hint: `${action} ${field} or increase page.margin.top in the theme.${hint}`,
+        : `the running header has too little room for ${item} in ${variant}`,
+      hint: `${action} or increase page.margin.top in the theme.${hint}`,
       location: field.includes(".")
         ? themeLocation(field.split("."))
         : locate([field]),

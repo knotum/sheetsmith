@@ -395,6 +395,7 @@ and [lab amendment](specs/lab.md) describe the behaviour these tests guard.
   - **Headings and key entries** (same file, P-10): a title, unit, topic, problem title or source wider than its room
     fails at its field where printed. This includes the inset of a title in a pill. A running title wraps beside
     a logo and name on two pages. A taller one fails once. A name without room points to the theme.
+    An oversized logo without a `header.logo-size` points to the line that sets `space.problem`.
     In `key`, wide gap answers, a table label joined to its answer and a correct option fail at their fields.
     The incorrect option has no effect. A narrow label gutter and an oversized header band point to the
     corresponding theme tokens in `write` and `key`. A key label that fits the double gutter passes.

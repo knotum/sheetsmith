@@ -76,7 +76,9 @@ The input format and IR stay the same. Results without a formula, gaps and the k
   If a label crosses into the next column, report the minimum gutter for the widest label once per variant.
   The running header has the height Typst reserves above the text area, less the theme's band. If the band
   leaves no height, report the larger of `header.bar.height` and `header.bar.line` where the theme sets it.
-  Keep the logo and rule at their sizes. Give the right column its natural width while the left fits.
+  Keep the logo and rule at their sizes. If the logo does not fit, report `header.logo-size` or the
+  `space.problem` token that supplies its size when `header.logo-size` is absent.
+  Give the right column its natural width while the left fits.
   Otherwise try the name at its natural width. If both sides need to wrap, halve the interval between these widths until the left has
   just enough room, within 0.1 pt. A header that still does not fit fails once per variant at a document field or
   the theme token that supplied the text, spacing or logo size.

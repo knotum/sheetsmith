@@ -29,6 +29,7 @@ import { afterAll, afterEach, expect, it, vi } from "vitest";
 
 import { toolPaths } from "../src/paths.ts";
 import { buildContent } from "../src/render/build.ts";
+import type { Tokens } from "../src/theme/schema.ts";
 import { toolVersion } from "../src/version.ts";
 import { foundForms, horizontalRules, pdfBytes, textRuns } from "./pdf.ts";
 
@@ -445,6 +446,34 @@ it("the running title wraps beside the logo and name or fails once at the title"
       code: "layout/oversize",
       location: { file: tokens },
       message: expect.stringContaining("header.name") as string,
+    },
+  ]);
+
+  // A complete theme can omit the logo size. The square then takes its side from space.problem.
+  cpSync(path.join(toolPaths.themes, "default"), path.join(content, "_test"), {
+    recursive: true,
+  });
+  const theme = JSON.parse(readFileSync(tokens, "utf8")) as Tokens;
+  theme.header.logo = "mark.png";
+  delete theme.header["logo-size"];
+  theme.space.problem = "24mm";
+  const source = JSON.stringify(theme, null, 2);
+  writeFileSync(tokens, source);
+  const logo = await buildContent({
+    cwd: content,
+    slug: "fits",
+    variants: ["write"],
+    png: false,
+  });
+  const line =
+    source.split("\n").findIndex((row) => row.includes('"problem": "24mm"')) +
+    1;
+  expect(logo.diagnostics).toMatchObject([
+    {
+      code: "layout/oversize",
+      location: { file: tokens, line },
+      message: expect.stringContaining("space.problem") as string,
+      hint: expect.stringContaining("Set header.logo-size") as string,
     },
   ]);
 });
