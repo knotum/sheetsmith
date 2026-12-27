@@ -213,9 +213,15 @@ Exit status is 0 for success, 1 for content or build errors, and 2 for invalid u
 
 A successful check writes `build/<slug>/ir.json` under the content root, and prints
 the file's path if it checked one document. This is
-the parsed document with defaults and numbering, including answers. A failed check
-removes stale IR for the checked documents. The [IR schema](../../schema/ir.v1.json)
-describes this internal format; it is not a stable interface before the web phase.
+the parsed document with defaults and numbering, including answers. The
+[IR schema](../../schema/ir.v1.json) describes this internal format.
+It can change before the web phase.
+
+A failed check normally removes stale IR for the checked documents. If `build/` is a
+symbolic link, `check` and `build` report `build/cleanup-skipped` when a content error
+prevents them from updating a selected worksheet. Old files, including PDFs with
+answers, can remain behind the link. Keep them private. Fix the errors and use only
+files named by a successful run. Use a regular `build/` folder for automatic cleanup.
 
 Checks cover schemas, text and math syntax, unique ids, references, figure files
 and attribution, and missing solutions. A part needs a solution unless it has a gap or a
@@ -244,7 +250,7 @@ before the first part belongs to the problem and does not count for any part.
 Add a `result` with the final answer. For an open task, give the expected points or a sample answer.
 Without the option, `check` accepts such parts, and `build` never reports them. The option does not
 judge whether an entry is correct or answers the whole part, so still read the printed key.
-As with any error, the exit status is 1 and the checked documents' `ir.json` is removed.
+The exit status is 1 and the usual [cleanup rules](#check-content) apply.
 The [design notes](../specs/key-coverage.md) give the reasons.
 
 ### Accepted findings
@@ -271,8 +277,9 @@ these four commands.
 If `document.yaml` goes missing from a selected worksheet folder, `check` removes its earlier
 `ir.json`. A build also clears its previous PDFs, PNGs and page report. Sheetsmith uses the
 [staged files](../dev/architecture.md#pipeline-and-intermediate-representation) to identify that output.
-If those files are missing or damaged, or the whole folder is gone before a new command starts,
-old files can remain. Treat only the files named by a successful build as current.
+Old files can remain if those files are missing or damaged, the whole folder is gone before a
+new command starts or [`build/` is a symbolic link](#check-content). Treat only the files named
+by a successful build as current.
 
 ## Build PDFs
 
@@ -352,8 +359,9 @@ Open the PDF in a viewer that reloads changed files. `watch` opens nothing itsel
 `--root`, `--variant`, `--paper` and `--png` as [`build`](#build-pdfs) does, with the same
 defaults. One variant is the quickest.
 
-- **After an error,** correct the file and save. As with `build`, a variant that fails has no
-  PDF until then, and some viewers need the file opened again.
+- **After an error,** correct the file and save. A failed variant produces no new PDF.
+  If you see [`build/cleanup-skipped`](#check-content), an older PDF can still be there.
+  Some viewers need the file opened again after the next successful build.
 - **If the worksheet is still a [draft](#unfinished-worksheets-beside-it),** such as a folder
   without a `document.yaml`, `watch` reports `config/missing-document` and builds once the file
   is in place. If an empty folder in another subject has the same name, removing it
@@ -473,8 +481,9 @@ variants can remain if their [suffixes](#build-pdfs) stayed the same.
 `built` is `true` when the build wrote the variant's PDF, and its PNGs
 with `--png`. It is `false` when the variant failed after layout, for example over
 budget or with `layout/oversize`. A variant that Typst could not lay out is missing.
-A document that is not rendered, for example because it fails the check, keeps neither
-report nor PDFs.
+A document that fails the check normally loses its earlier report and PDFs.
+If [cleanup was skipped](#check-content), use the [current build report](#machine-readable-build-report)
+to see which files were written.
 
 ### How much is too much
 
@@ -585,7 +594,7 @@ If a part label needs more room, use the [gutter width](themes.md#writing-space)
 A [running header](themes.md#header-and-title) or [footer](themes.md#footer) that does not fit fails too.
 
 Typst warnings fail the build as `typst/warning`; missing theme fonts are reported
-at their font tokens. Failed variants leave no PDF.
+at their font tokens. A failed variant produces no new PDF.
 
 ### Characters the theme cannot print
 

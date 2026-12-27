@@ -554,6 +554,12 @@ export const errorCodes = {
     description:
       "Another command holds the content root’s build lock, or a lock remains from a previous run.",
   },
+  "build/cleanup-skipped": {
+    spec: "build-report",
+    section: "Decisions",
+    description:
+      "A symbolic link at `build/` prevented cleanup after a content error. Earlier files may remain.",
+  },
   "build/lock": {
     section: "Build and handout folders",
     description: "The build lock could not be created.",

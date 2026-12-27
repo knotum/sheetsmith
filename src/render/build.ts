@@ -15,9 +15,9 @@
  * (`typst/warning`), that has a unit taller than a page, a gap wider than the text column, a word or formula wider
  * than its table or side column or a starter line or axis label that does not fit its field (`layout/oversize`) or more pages than its budget (`layout/page-budget`, `pages.ts`),
  * fails on its own, and the other documents still build. Any other check error or a broken theme stops the build
- * before anything is rendered. A variant whose render failed leaves no PDF behind, and a document that is not rendered
- * at all (a check error, a broken theme, a missing font) keeps no staged file, PDF, PNG or page report of an
- * earlier build. The page report, `build/<slug>/pages.json`, lists every variant this build laid out, also one that
+ * before anything is rendered. A variant whose render failed leaves no PDF behind. A document that fails the
+ * content check normally loses earlier output. A link at `build/` blocks that cleanup and adds a note.
+ * The page report, `build/<slug>/pages.json`, lists every variant this build laid out, also one that
  * failed. With `png`, a variant that failed only for its page count leaves two pages for review apart from the output,
  * in `build/<slug>/overflow/<variant>/` (`pages.ts`). `BuildReport.documents` covers every requested variant, from this build's own results and never from the
  * files in `build/`.
@@ -25,7 +25,12 @@
 import { readdirSync, rmSync } from "node:fs";
 import path from "node:path";
 
-import { cleanupSlugs, contentTheme, normaliseContent } from "../check.ts";
+import {
+  cleanupNotes,
+  cleanupSlugs,
+  contentTheme,
+  normaliseContent,
+} from "../check.ts";
 import type { DocumentEntry } from "../config/discover.ts";
 import type { Config } from "../config/schema.ts";
 import {
@@ -218,6 +223,7 @@ export async function buildContent(
   const diagnostics = [...report.diagnostics];
   try {
     if (diagnostics.length > 0 || config === undefined || theme === undefined) {
+      notes.push(...cleanupNotes(report));
       for (const slug of cleanupSlugs(report, "full")) removeIr(root, slug);
       for (const slug of cleanupSlugs(report, "student")) {
         removeRendered(root, slug);
