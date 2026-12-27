@@ -5,35 +5,15 @@
  *
  * - exactly one type key, plus the kind's options (`label` on a field): none is `schema/missing-field`, two are
  *   `schema/several-types` at the one written second (usually an item that lost its `- `);
- * - the type keys of later slices are listed in `laterKeys`, so the validator reports them as
- *   `schema/not-in-this-slice` instead of `schema/unknown-key`. A slice enables a type by moving it from `later` to
- *   `types` where the kind is defined; nothing else changes;
  * - an option of one type only (`ticks` of a `graph`) is listed in `own` under that type: beside another type it is
  *   `schema/unknown-key`.
  *
  * The generated JSON Schema states the rule as `oneOf` (one `required` key each), so an editor flags a second type
- * key too. A later type key is simply not allowed there: in this version of the format it does not exist.
+ * key too.
  */
 import { z } from "zod";
 
 import type { RefinementParams } from "./validate.ts";
-
-/** A key that a later slice of the spec adds. */
-export interface LaterKey {
-  /** The slice that adds it, such as `B4`. */
-  readonly slice: string;
-  /** What it is, for the message: "tables". */
-  readonly what: string;
-}
-
-/**
- * The object schemas whose unknown keys may be keys of later slices, with those keys. The validator looks the object
- * schema up here (`src/schema/validate.ts`).
- */
-export const laterKeys = new WeakMap<
-  z.ZodType,
-  Readonly<Record<string, LaterKey>>
->();
 
 /** The object schemas that refuse some keys for a reason, with the hint for each (`refuseKeys`). */
 export const refusedKeys = new WeakMap<
@@ -86,14 +66,12 @@ export interface OneKeySpec<
 > {
   /** The kind in messages: "item", "work field". */
   readonly noun: string;
-  /** The type keys of this slice and their values. */
+  /** The type keys and their values. */
   readonly types: Types;
   /** Keys every type may carry, such as a field's `label`; a key whose schema is not optional is required with each. */
   readonly options: Options;
   /** Keys only one type may carry, by that type's key; each schema is already optional and has no default. */
   readonly own?: Own;
-  /** The type keys of later slices. */
-  readonly later: Readonly<Record<string, LaterKey>>;
   /** The editor documentation of the map, and the hint of errors about it. */
   readonly description: string;
   /** How to write two of them, where a list allows it: added to the hint of `schema/several-types`. */
@@ -183,7 +161,7 @@ export function oneKeyObject<
           }
         }
       },
-      // Only a map whose keys are all known and valid: an unknown or later key already has its own error.
+      // Only a map whose keys are all known and valid: an unknown key already has its own error.
       { when: (payload) => payload.issues.length === 0 },
     )
     .meta({
@@ -197,10 +175,8 @@ export function oneKeyObject<
           }),
     })
     .describe(spec.description);
-  // `meta` returns a new schema, so the one the validator meets is the one registered in `laterKeys`.
   const schema =
     spec.id === undefined ? described : described.meta({ id: spec.id });
-  laterKeys.set(schema, spec.later);
   // The refinement guarantees exactly one type key, which the object's own type cannot express.
   return schema as unknown as z.ZodType<
     OneKey<Types, Options, Own>,

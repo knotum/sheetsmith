@@ -77,5 +77,4 @@ export const figureKinds = {
       license: figureShape.license,
     },
   },
-  later: {},
 };

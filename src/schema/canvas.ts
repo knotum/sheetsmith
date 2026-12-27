@@ -37,7 +37,6 @@ export const canvas = oneKeyObject({
         ),
     },
   },
-  later: {},
   description:
     "What students draw on, all of it printed for them: { plot, alt, width } for a coordinate system with numbered axes, or { src, height, alt, source, license, styled } for an image. The worked drawing is a figure in the part's solution.",
 })

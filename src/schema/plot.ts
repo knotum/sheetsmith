@@ -126,7 +126,6 @@ const plotLine = oneKeyObject({
         ),
     },
   },
-  later: {},
   description:
     "A line: { slope, intercept }, { through: [[x, y], [x, y]] }, { connect: [[x, y], …] } or { function: 'sin(x)' }, optionally with a label.",
   twoOfThem: 'Two lines are two entries of the list, each starting with "- ".',

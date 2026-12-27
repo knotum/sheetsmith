@@ -674,7 +674,9 @@ that receives only `/out`.
 
 ## Requirements
 
-The schema grows per slice. A key or value reserved for a later slice fails with `schema/not-in-this-slice`.
+A key or value reserved for a later slice fails with `schema/not-in-this-slice`. All item and work field
+types now have renderers. Only the graph's [`ruling: mm`](lab.md#decisions) still needs this diagnostic.
+Its field checks the value directly so the other types need no registry of future keys.
 Every accepted IR node has a renderer. Each slice adds its fixtures under
 `fixtures/content/documents/` and `fixtures/invalid/`.
 

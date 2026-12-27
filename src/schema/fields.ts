@@ -147,7 +147,7 @@ const ruling = z
     error: '"mm" is not available in this version of Sheetsmith',
     params: {
       code: "schema/not-in-this-slice",
-      hint: "Millimetre ruling is planned with the remaining work fields. Leave ruling out: the theme sets the grid.",
+      hint: "Leave ruling out to use the theme's grid, or set ruling to squares.",
     } satisfies RefinementParams,
   })
   .meta({ enum: ["squares"] })
@@ -226,8 +226,6 @@ export const workField = oneKeyObject({
         ),
     },
   },
-  // Every field type of the spec exists.
-  later: {},
   description:
     "A writing space: { lines: 4 }, { box: 40mm }, { dots: 40mm }, { squares: 40mm }, { graph: 80mm } or { code: 6 }, a coordinate system or an image to draw on: { canvas: { plot, alt } } or { canvas: { src, height, alt } }, a table to fill in: { table: { head: [Time, Distance], rows: 3 } }, boxes to tick: choices or truefalse with a list of { text, correct }, or pairs to match: { matching: [[Slope, $m$], …] }. Optionally with a label. Only the last field of a part may be fill.",
   twoOfThem: "Two fields are a list: work: [{ lines: 3 }, { box: 40mm }].",

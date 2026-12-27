@@ -17,7 +17,7 @@ import {
 } from "../errors.ts";
 import { loadYamlFile, type YamlFile, type YamlResult } from "../yaml/load.ts";
 import { sourceOffset } from "../yaml/scalar.ts";
-import { laterKeys, listOf, refusedKeys } from "./one-key.ts";
+import { listOf, refusedKeys } from "./one-key.ts";
 
 export type Validated<T> =
   | { readonly ok: true; readonly value: T }
@@ -51,9 +51,8 @@ export interface RefinementParams {
 
 /**
  * Validates `yaml` against `schema`. Errors are `<area>/unknown-key`, `<area>/missing-field` or `<area>/wrong-type`
- * (a value of the wrong type, outside an enumeration, or of the wrong form), and `schema/not-in-this-slice` for a
- * key that a later slice adds (`one-key.ts`; only the document schema has such keys). A refinement may name its own
- * code in its issue's `params` (`RefinementParams`).
+ * (a value of the wrong type, outside an enumeration, or of the wrong form). A refinement may name its own code in
+ * its issue's `params` (`RefinementParams`).
  */
 export function validate<Schema extends z.ZodType>(
   schema: Schema,
@@ -160,25 +159,6 @@ function describeIssue(
     const target = objectAt(schema, path);
     const map = nodeAt(yaml, path);
     const allowed = allowedKeys(target);
-    // A key of a later slice is reported as such; the other unknown keys of the same map are then most likely that
-    // type's options, so they are left out rather than reported as typos.
-    const later = target === undefined ? undefined : laterKeys.get(target);
-    const laterFound = issue.keys.flatMap((key) => {
-      const entry = later?.[key];
-      return entry === undefined || !Object.hasOwn(later ?? {}, key)
-        ? []
-        : [{ key, ...entry }];
-    });
-    if (laterFound.length > 0) {
-      return laterFound.map(({ key, slice, what }) =>
-        at(
-          keyNode(map, key),
-          "schema/not-in-this-slice",
-          `"${key}" is not available in this version of Sheetsmith`,
-          `It is planned with ${what} (slice ${slice} of docs/specs/core.md). Remove it for now; the keys allowed here are: ${allowed.join(", ")}.`,
-        ),
-      );
-    }
     // A key that is refused for a reason, such as `auto` of a word bank, says so.
     const reasons = new Map(
       Object.entries((target && refusedKeys.get(target)) ?? {}),
