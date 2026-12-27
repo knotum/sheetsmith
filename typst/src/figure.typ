@@ -1,6 +1,6 @@
 // Figures (docs/specs/core.md, Blocks, Figures; slice B5): a numbered figure, centred, with its caption below it; a
 // row of two or three figures side by side; and a side block, a figure in one column beside items in the other (E-08:
-// no text wrap; E-18: two columns only inside these blocks).
+// no text wrap; E-18: parts can also form pairs).
 //
 // The package cannot read a file of the document it renders, so `sheet` receives `figure-bytes`, a function of the
 // staged render.typ that reads a figure by its path from the content root (src/render/stage.ts). The CLI has staged
@@ -44,6 +44,9 @@
 /// height, or a plot whose `width` is a length wider than the column, is reported, not just made smaller: the student
 /// would get less room to draw than the author asked for.
 #let canvas-area(item, key, theme, figure-bytes) = layout(region => align(left, if item.type == "plot" {
+  let item = if "width" in item { item } else {
+    (..item, width: theme.field.at("canvas-width", default: 0.6))
+  }
   if type(item.width) == str { misfit-marker(key, "plot", size(item.width), region.width) }
   figure-image(item, theme, figure-bytes, key)
 } else {

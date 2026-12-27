@@ -12,6 +12,17 @@
 /// Whole cells of `pitch` in `extent`, at least `least`; a hair for lengths that divide evenly but for rounding.
 #let cells(extent, pitch, least: 1) = calc.max(least, calc.floor(extent / pitch + 0.0001))
 
+/// Plot grids have their own pitch and paint, but the same dots at every intersection.
+#let dotted-line(width, pitch, thickness, colour) = {
+  let dash = 0.01pt
+  line(length: width + dash, stroke: (
+    paint: colour,
+    thickness: 3 * thickness,
+    cap: "round",
+    dash: (array: (dash, pitch - dash), phase: 0pt),
+  ))
+}
+
 /// One horizontal grid line of `kind` (dots or squares), `width` long. A row of dots is a dashed line with round ends
 /// and dashes of almost no length, one shape instead of one per dot; the line is a hair longer for the last dot.
 #let grid-line(kind, width, theme) = {
@@ -20,13 +31,7 @@
   if kind == "squares" {
     return line(length: width, stroke: (paint: colour, thickness: thickness, cap: "square"))
   }
-  let (dash, pitch) = (0.01pt, size(theme.field.grid))
-  line(length: width + dash, stroke: (
-    paint: colour,
-    thickness: 3 * thickness,
-    cap: "round",
-    dash: (array: (dash, pitch - dash), phase: 0pt),
-  ))
+  dotted-line(width, size(theme.field.grid), thickness, colour)
 }
 
 /// The vertical grid lines of squares, `height` long; dots have none.
@@ -159,5 +164,7 @@
 /// unbreakable block, however tall: a plot in two pieces is of no use.
 #let graph-area(field, key, theme) = {
   let rows = cells(size(field.graph), size(theme.field.grid), least: 2)
-  ruled-area("squares", rows, key, theme, least: 2, over: columns => axes(field, columns, rows, key, theme))
+  let dots = "ruling" not in field and theme.figure.at("grid-style", default: "lines") == "dots"
+  let kind = if dots { "dots" } else { "squares" }
+  ruled-area(kind, rows, key, theme, least: 2, over: columns => axes(field, columns, rows, key, theme))
 }

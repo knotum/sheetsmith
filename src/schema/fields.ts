@@ -54,7 +54,7 @@ export const dotsHeight = gridHeight("A dotted area");
 export const squaresHeight = gridHeight("A squared area");
 
 export const graphHeight = ruledHeight.describe(
-  `A squared grid with two axes to plot on: its height as a length such as 80mm, at most ${MAX_HEIGHT}mm, rounded down to whole cells of the theme's grid (at least two). It is never split across pages and cannot be fill.`,
+  `A grid with two axes to plot on: its height as a length such as 80mm, at most ${MAX_HEIGHT}mm, rounded down to whole cells of the theme's grid (at least two). It is never split across pages and cannot be fill.`,
 );
 
 export const codeRows = z
@@ -148,11 +148,13 @@ const ruling = z
     error: '"mm" is not available in this version of Sheetsmith',
     params: {
       code: "not-in-this-slice",
-      hint: "Millimetre ruling is planned with the remaining work fields. Leave ruling out: a graph has squares by default.",
+      hint: "Millimetre ruling is planned with the remaining work fields. Leave ruling out: the theme sets the grid.",
     } satisfies RefinementParams,
   })
   .meta({ enum: ["squares"] })
-  .describe("The graph's ruling: squares, the default and only one so far.");
+  .describe(
+    "Use squares to require grid lines. If omitted, the theme chooses lines or dots.",
+  );
 
 export const workField = oneKeyObject({
   noun: "work field",

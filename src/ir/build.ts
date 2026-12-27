@@ -50,8 +50,8 @@
  *   to one in the solution, and the gap would go with it. A gap in such a table's cells belongs to the part.
  *
  * Tables and notes (slice B4) are blocks like a text item: their cells, captions, titles and text take the gap policy
- * of where they stand, and in a solution they refuse gaps like every solution block. A table's `align` is written out
- * for every head entry, so the renderer reads one form. So are the figures of rows and side blocks (slice B5): a
+ * of where they stand, and in a solution they refuse gaps like every solution block. A table block defaults to left
+ * alignment. A work table leaves the default to the theme. For figures in rows and side blocks (slice B5), a
  * caption in a row takes the gap policy of where it stands, one in a side block refuses gaps; a side block's `ratio`
  * and `position` are written out.
  */
@@ -64,7 +64,6 @@ import { localeFor, nameIn } from "../locale/tag.ts";
 import type { Diagnostic, Finding, SourceLocation } from "../errors.ts";
 import type { Canvas } from "../schema/canvas.ts";
 import type { Problem } from "../schema/document.ts";
-import { DEFAULT_WIDTH } from "../schema/figure.ts";
 import { starterLines, workFields, type WorkField } from "../schema/fields.ts";
 import type {
   Figure,
@@ -602,6 +601,7 @@ class IrBuilder {
       const tableAt = [...at, "table"];
       return {
         ...this.tableKeys(table, tableAt, gaps),
+        ...optional("align", table.align),
         rows:
           typeof rows === "number" ? rows : this.tableRows(rows, tableAt, gaps),
         ...label,
@@ -643,7 +643,7 @@ class IrBuilder {
         graph,
         ...optional("x", x && this.inlineOf(x, [...at, "x"], IN_AXIS_LABEL)),
         ...optional("y", y && this.inlineOf(y, [...at, "y"], IN_AXIS_LABEL)),
-        ruling: "squares",
+        ...optional("ruling", field.ruling),
         origin,
         ticks,
         ...label,
@@ -673,7 +673,7 @@ class IrBuilder {
       return {
         type: "plot",
         alt,
-        width: canvas.width ?? DEFAULT_WIDTH.alone,
+        ...optional("width", canvas.width),
         ...this.plot(
           canvas.plot,
           [...at, "plot"],
@@ -858,6 +858,7 @@ class IrBuilder {
   ): Extract<IrSolutionItem, { type: "table" }> {
     return {
       ...this.tableKeys(table, at, gaps),
+      align: table.align ?? table.head.map(() => DEFAULT_ALIGN),
       rows: this.tableRows(table.rows, at, gaps),
       ...optional(
         "caption",
@@ -871,13 +872,15 @@ class IrBuilder {
     table: Omit<WorkTable, "rows">,
     at: Path,
     gaps: GapPolicy,
-  ): Omit<Extract<IrSolutionItem, { type: "table" }>, "rows" | "caption"> {
+  ): Omit<
+    Extract<IrSolutionItem, { type: "table" }>,
+    "rows" | "caption" | "align"
+  > {
     return {
       type: "table",
       head: table.head.map((entry, index) =>
         this.inlineOf(entry, [...at, "head", index], inTableHead(gaps)),
       ),
-      align: table.align ?? table.head.map(() => DEFAULT_ALIGN),
       ...optional("widths", table.widths),
       transpose: table.transpose,
     };

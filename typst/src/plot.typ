@@ -3,7 +3,8 @@
 // every place in cells from the lower left corner of the grid, every line cut to the grid and every number as printed.
 // Here it is only scaled to the width of the figure, and the labels find their places, which needs measured text.
 //
-// The numbers stand outside the grid, below and left of it, so no line ever runs through one. A cell is square. All
+// By default the numbers stand below and left of the grid. A theme can instead put them at the axes, leaving
+// the whole width for the grid, and can replace grid lines with dots. A cell is square. All
 // colours, strokes and text sizes are tokens: the grid is figure.grid with stroke.hairline, the axes are color.text
 // with stroke.rule, lines take figure.stroke and the colours of color.figure-series in turn, text figure.font-size.
 //
@@ -11,6 +12,7 @@
 // author describes it, not a heap of numbers.
 
 #import "tokens.typ": paint, rule, size
+#import "ruled.typ": dotted-line
 #import "text.typ": inline-text, measurable
 #import "markers.typ": plot-misfit, too-wide
 
@@ -35,7 +37,8 @@
 #let beside-share = 1 / 8
 
 /// Of every how many grid lines one has a number, so that neighbours that need `needed` each do not touch.
-#let thinning(needed, cell) = (1, 2, 5, 10, 20, 50).find(every => every * cell >= needed)
+#let intervals = (1, 2, 5, 10, 20, 50)
+#let thinning(needed, cell) = intervals.find(every => every * cell >= needed)
 
 /// The grid lines of `axis` that have a number, when every `every`-th step from 0 has one.
 #let numbered(axis, every) = if every == none { () } else {
@@ -45,6 +48,32 @@
 /// The grid line where the other axis crosses `axis`: at 0, or where 0 is not in its range, at its first one, beside
 /// the numbers.
 #let crossing(axis) = if axis.first <= 0 and -axis.first <= axis.cells { -axis.first } else { 0 }
+
+/// Numbered ticks inside the grid. Leave the crossing and the edges free for the axes and their arrows.
+/// Prefer room to write between numbers. A short axis can have closer neighbours if they still fit.
+/// Measure only the numbers that will be printed: intermediate steps can be much wider than whole ones.
+#let axis-ticks(axis, cell, horizontal) = {
+  let compact = ()
+  for every in intervals {
+    let indices = numbered(axis, every).filter(i => i > 0 and i < axis.cells and i != crossing(axis))
+    if indices.len() < 2 { continue }
+    let ticks = indices.map(i => {
+      let number = axis.numbers.at(i).replace(regex("[,.]0+$"), "")
+      let (width, height) = measure(number)
+      (i: i, number: number, width: width, height: height)
+    })
+    let room = every * cell
+    let extent = calc.max(..ticks.map(tick => if horizontal { tick.width } else { tick.height }))
+    if extent + 2 * gap > room { continue }
+    if ticks.any(tick => {
+      let free = calc.min(tick.i, axis.cells - tick.i, calc.abs(tick.i - crossing(axis))) * cell
+      free < (if horizontal { tick.width } else { tick.height }) / 2 + gap
+    }) { continue }
+    if room >= 2.25em.to-absolute() { return ticks }
+    if compact.len() == 0 { compact = ticks }
+  }
+  compact
+}
 
 // Boxes are `(left, top, right, bottom)` and points `(x, y)`, in points (1pt) from the upper left corner of the grid.
 
@@ -169,6 +198,72 @@
   (ax + (at - index) * (bx - ax), ay + (at - index) * (by - ay))
 }
 
+/// A scale inside the grid. Numbers sit below x and left of y where possible, on the other side at an
+/// edge or near a marked point. If neither side has room the outer scales keep the numbers legible.
+/// Short axis names can sit across the arrow. Leave a line beyond the grid for a longer name.
+#let inside-scales(item, width, x-label, y-label, radius, theme) = {
+  if theme.figure.at("numbers", default: "outside") != "axes" { return none }
+  // If both arrows point at the same corner, each needs its own space beyond the grid.
+  if crossing(item.x) == item.x.cells and crossing(item.y) == item.y.cells { return none }
+  let cell = width / item.x.cells
+  let height = cell * item.y.cells
+  let across = axis-ticks(item.x, cell, true)
+  let up = axis-ticks(item.y, cell, false)
+  if across.len() == 0 or up.len() == 0 { return none }
+  let (x, y) = (cell * crossing(item.x), height - cell * crossing(item.y))
+  let marks = item.points.map(point => {
+    let (a, b) = (point.at.first() * cell, height - point.at.last() * cell)
+    grown((a / 1pt, b / 1pt, a / 1pt, b / 1pt), radius / 1pt)
+  })
+  let clear(label, others) = {
+    let (l, t, r, b) = label.box
+    let halo = grown(label.box, gap / 1pt)
+    (
+      l >= 0 and t >= 0 and r <= width / 1pt and b <= height / 1pt
+      and not marks.any(mark => overlap(halo, mark))
+      and not others.any(other => overlap(halo, other.box))
+    )
+  }
+  // White behind the writing keeps it legible where a line crosses it.
+  let badge(x, y, item, body) = (
+    box: (x / 1pt, y / 1pt, (x + item.width) / 1pt, (y + item.height) / 1pt),
+    body: box(fill: white, outset: gap / 3, radius: gap / 2, body),
+  )
+  // Keep the halo strictly outside a point on the tick, even after converting lengths to points.
+  let offset = calc.max(2.5 * gap, radius + gap + 0.1pt)
+  let muted(tick) = text(fill: paint(theme.color.text-muted), tick.number)
+  for below in (true, false) {
+    let horizontal = across.map(tick => badge(
+      tick.i * cell - tick.width / 2,
+      if below { y + offset } else { y - offset - tick.height },
+      tick, muted(tick),
+    ))
+    if not horizontal.all(entry => clear(entry, ())) { continue }
+    for to-left in (true, false) {
+      let vertical = up.map(tick => badge(
+        if to-left { x - offset - tick.width } else { x + offset },
+        height - tick.i * cell - tick.height / 2,
+        tick, muted(tick),
+      ))
+      if not vertical.all(entry => clear(entry, horizontal)) { continue }
+      let labels = horizontal + vertical
+      let inside-x = false
+      let inside-y = false
+      if x-label != none and x-label.width <= width * beside-share and width - x >= x-label.width + 3 * gap {
+        let name = badge(width - gap - x-label.width, y - 2 * gap - x-label.height, x-label, x-label.body)
+        inside-x = clear(name, labels)
+        if inside-x { labels.push(name) }
+      }
+      if y-label != none and y-label.width <= width * beside-share and y >= y-label.height + 3 * gap {
+        let name = badge(x + 2 * gap, gap, y-label, y-label.body)
+        inside-y = clear(name, labels)
+        if inside-y { labels.push(name) }
+      }
+      return (across: across, up: up, labels: labels, x: inside-x, y: inside-y)
+    }
+  }
+}
+
 /// The drawing of the plot `item`, `width` wide, without its alt text and caption. `at` names the figure in the
 /// layout markers (markers.typ, `plot-misfit`). Needs a context.
 #let drawing(item, width, theme, at) = {
@@ -198,6 +293,11 @@
   let numbers(axis) = axis.numbers.map(number => measure(number))
   let (x-numbers, y-numbers) = (numbers(item.x), numbers(item.y))
   let (x-label, y-label) = (axis-label("x"), axis-label("y"))
+  let (columns, rows) = (item.x.cells, item.y.cells)
+  let scales = inside-scales(item, width, x-label, y-label, radius, theme)
+  let on-axes = scales != none
+  let inside-x = on-axes and scales.x
+  let inside-y = on-axes and scales.y
   let widest(sizes) = calc.max(..sizes.map(size => size.width))
   let line-height = calc.max(..x-numbers.map(size => size.height))
 
@@ -215,10 +315,14 @@
   let north = head + if y-label != none { y-label.height + gap }
   let south = 2.5 * gap + line-height + if x-label != none and not beside { gap + x-label.height }
 
+  if on-axes {
+    (west, east) = (0pt, 0pt)
+    north = if y-label != none and not inside-y { y-label.height + gap } else { 0pt }
+    south = if x-label != none and not inside-x { x-label.height + gap } else { 0pt }
+  }
   let room = (width - west - east) / item.x.cells
   if room < least-cell { plot-misfit(at, "cell", least-cell, calc.max(room, 0pt)) }
   let cell = calc.max(room, least-cell)
-  let (columns, rows) = (item.x.cells, item.y.cells)
   let (grid-width, grid-height) = (columns * cell, rows * cell)
   let (origin-x, origin-y) = (crossing(item.x) * cell, grid-height - crossing(item.y) * cell)
 
@@ -228,8 +332,8 @@
   let x-shown = numbered(item.x, thinning(x-needed, cell))
   let y-shown = numbered(item.y, thinning(y-needed, cell))
   // One number alone gives no scale.
-  if x-shown.len() < 2 { plot-misfit(at, "x-numbers", x-needed, cell) }
-  if y-shown.len() < 2 { plot-misfit(at, "y-numbers", y-needed, cell, side: "height") }
+  if not on-axes and x-shown.len() < 2 { plot-misfit(at, "x-numbers", x-needed, cell) }
+  if not on-axes and y-shown.len() < 2 { plot-misfit(at, "y-numbers", y-needed, cell, side: "height") }
 
   // Places in points, for the search of the labels' places.
   let unit = cell / 1pt
@@ -246,6 +350,8 @@
   )
   let r = radius / 1pt
   let taken = marks.map(((x, y)) => (x - r, y - r, x + r, y + r))
+  // Reserve the scales before placing the names of points and lines.
+  if on-axes { taken += scales.labels.map(entry => grown(entry.box, gap / 1pt)) }
   let labels = ()
   // The points' labels first: a line's label has the whole line to choose from.
   let wanted = item.points.zip(marks).enumerate().map(((index, (point, mark))) => (
@@ -291,10 +397,15 @@
   block(width: width, height: north + grid-height + south, {
     let put(x, y, body) = place(top + left, dx: x, dy: y, body)
     place(top + left, dx: west, dy: north, block(width: grid-width, height: grid-height, {
-      for column in range(columns + 1) {
-        put(column * cell, 0pt, line(angle: 90deg, length: grid-height, stroke: grid-stroke))
+      if theme.figure.at("grid-style", default: "lines") == "dots" {
+        let dots = dotted-line(grid-width, cell, size(theme.stroke.hairline), paint(theme.figure.grid))
+        for row in range(rows + 1) { put(0pt, row * cell, dots) }
+      } else {
+        for column in range(columns + 1) {
+          put(column * cell, 0pt, line(angle: 90deg, length: grid-height, stroke: grid-stroke))
+        }
+        for row in range(rows + 1) { put(0pt, row * cell, line(length: grid-width, stroke: grid-stroke)) }
       }
-      for row in range(rows + 1) { put(0pt, row * cell, line(length: grid-width, stroke: grid-stroke)) }
       // The labels stand on white, so no grid line runs through them, but below the lines and the axes, which they
       // never hide where the plot is too crowded for a free place. Only the name of a straight line may interrupt it:
       // it is never on another line but one that lies on its own, and a straight line has no corner to lose.
@@ -303,28 +414,55 @@
         put(x0 * 1pt, y0 * 1pt, rect(width: (x1 - x0) * 1pt, height: (y1 - y0) * 1pt, fill: white))
       }
       backing(labels.filter(label => not label.straight))
-
-      for index in x-shown {
-        put(index * cell, grid-height, line(angle: 90deg, length: gap, stroke: grid-stroke))
-        let number = x-numbers.at(index)
-        put(index * cell - number.width / 2, grid-height + 2.5 * gap, box(item.x.numbers.at(index)))
+      // Clear grid dots beside the digits without hiding any more of the plotted curves.
+      if on-axes and theme.figure.at("grid-style", default: "lines") == "dots" {
+        // A rectangle can end in the middle of a dot. Move that edge just past the dot.
+        let pitch = cell / 1pt
+        let dot = (1.5 * size(theme.stroke.hairline) + 0.1pt) / 1pt
+        let low(v) = calc.min(v, calc.ceil((v - dot) / pitch) * pitch - dot)
+        backing(scales.labels.map(label => {
+          let (l, t, r, b) = grown(label.box, gap / 1pt)
+          (box: (low(l), low(t), -low(-r), -low(-b)))
+        }))
       }
-      for index in y-shown {
-        let y = grid-height - index * cell
-        put(-gap, y, line(length: gap, stroke: grid-stroke))
-        let number = y-numbers.at(index)
-        put(-2 * gap - number.width, y - number.height / 2, box(item.y.numbers.at(index)))
+
+      if on-axes {
+        for tick in scales.across {
+          put(tick.i * cell, origin-y - gap, line(angle: 90deg, length: 2 * gap, stroke: axis-stroke))
+        }
+        for tick in scales.up {
+          put(origin-x - gap, grid-height - tick.i * cell, line(length: 2 * gap, stroke: axis-stroke))
+        }
+      } else {
+        for index in x-shown {
+          put(index * cell, grid-height, line(angle: 90deg, length: gap, stroke: grid-stroke))
+          let number = x-numbers.at(index)
+          put(index * cell - number.width / 2, grid-height + 2.5 * gap, box(item.x.numbers.at(index)))
+        }
+        for index in y-shown {
+          let y = grid-height - index * cell
+          put(-gap, y, line(length: gap, stroke: grid-stroke))
+          let number = y-numbers.at(index)
+          put(-2 * gap - number.width, y - number.height / 2, box(item.y.numbers.at(index)))
+        }
       }
 
-      put(0pt, 0pt, line(start: (0pt, origin-y), end: (grid-width, origin-y), stroke: axis-stroke))
-      put(0pt, 0pt, line(start: (origin-x, grid-height), end: (origin-x, 0pt), stroke: axis-stroke))
+      let right-tip = if on-axes { grid-width } else { grid-width + head }
+      let top-tip = if on-axes { 0pt } else { -head }
+      put(0pt, 0pt, line(start: (0pt, origin-y), end: (right-tip - head, origin-y), stroke: axis-stroke))
+      put(0pt, 0pt, line(start: (origin-x, grid-height), end: (origin-x, top-tip + head), stroke: axis-stroke))
       put(0pt, 0pt, polygon(
         fill: ink,
-        (grid-width + head, origin-y),
-        (grid-width, origin-y - half),
-        (grid-width, origin-y + half),
+        (right-tip, origin-y),
+        (right-tip - head, origin-y - half),
+        (right-tip - head, origin-y + half),
       ))
-      put(0pt, 0pt, polygon(fill: ink, (origin-x, -head), (origin-x - half, 0pt), (origin-x + half, 0pt)))
+      put(0pt, 0pt, polygon(
+        fill: ink,
+        (origin-x, top-tip),
+        (origin-x - half, top-tip + head),
+        (origin-x + half, top-tip + head),
+      ))
 
       let series = theme.color.figure-series
       let thickness = line-weight * size(theme.figure.stroke)
@@ -343,17 +481,20 @@
         ))
       }
       backing(labels.filter(label => label.straight))
+      if on-axes {
+        for (box, body) in scales.labels { put(box.at(0) * 1pt, box.at(1) * 1pt, body) }
+      }
       for (x, y) in marks { put(x * 1pt - radius, y * 1pt - radius, circle(radius: radius, fill: ink)) }
       for (box, body, ..) in labels { put(box.at(0) * 1pt, box.at(1) * 1pt, body) }
     }))
 
-    if y-label != none {
+    if y-label != none and not inside-y {
       let centred = west + origin-x - y-label.width / 2
       put(calc.max(0pt, calc.min(centred, width - y-label.width)), 0pt, y-label.body)
     }
-    if beside {
+    if beside and not on-axes {
       put(west + grid-width + head + gap, north + origin-y - x-label.height / 2, x-label.body)
-    } else if x-label != none {
+    } else if x-label != none and not inside-x {
       put(
         calc.max(0pt, west + grid-width - x-label.width),
         north + grid-height + south - x-label.height,

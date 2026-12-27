@@ -220,20 +220,29 @@
   block(above: size(theme.space.part), sticky: sticky, labelled(item, labels, theme))
 }
 
+/// The first of these fields, even a label with a gap or a starter, determines the offset in a pair.
+#let compact-field(field) = "starter" in field or is-kept(field) or keeps-label(field)
+
 /// compact: the prompt, then the kept fields, the kept labels and the starter of each code field, below its label; the
 /// prompt keeps to the first of them across a page break, and a label to its starter.
 #let compact-part(item, labels, theme, before) = {
   let item = with-open-rows(item, 1)
   let is-unit(field) = is-kept(field) or keeps-label(field)
-  let drawn = item.work.enumerate().filter(((index, field)) => "starter" in field or is-unit(field))
+  let drawn = item.work.enumerate().filter(((index, field)) => compact-field(field))
   let joined = if drawn.len() > 0 and is-unit(drawn.first().last()) { drawn.first().first() }
   let sticky = if joined == none { drawn.len() > 0 } else { "starter" in item.work.at(joined) }
-  prompt-with(item, joined, labels, theme, before, sticky: sticky)
+  let prompt = prompt-with(item, joined, labels, theme, before, sticky: sticky)
+  // When the starter is first there is no kept field to reserve the shared prompt height.
+  let first-starter = if joined == none and drawn.len() > 0 and "prompt-height" in item { drawn.first().first() }
+  if first-starter != none {
+    block(width: 100%, height: item.prompt-height, prompt)
+  } else { prompt }
   for (index, field) in drawn {
     if is-unit(field) and index != joined { kept-field(item, index, labels, theme, sticky: "starter" in field) }
     if "starter" in field {
       let key = (part: item.id, field: index)
-      block(above: size(theme.space.paragraph), in-column(theme, starter-block(field, key, theme)))
+      let space = if index == first-starter { clearance(theme) } else { size(theme.space.paragraph) }
+      block(above: space, in-column(theme, starter-block(field, key, theme)))
     }
   }
 }
@@ -392,9 +401,11 @@
     // A label above the writing area takes room. A short label on a writing line takes none.
     // Ask the field itself so this stays true if a label wraps or moves off the line.
     let label-height(item) = {
-      let work = if mode == "write" { item.work } else { item.work.filter(is-kept) }
+      let work = if mode == "write" { item.work } else { item.work.filter(compact-field) }
       let field = work.first(default: none)
       if field == none or "label" not in field { return 0pt }
+      // A standalone label with a gap or a starter is itself the first thing to align.
+      if mode == "compact" and not is-kept(field) { return 0pt }
       let head-height(field) = {
         let key = (part: item.id, field: 0)
         let head = field-parts(field, key, labels, theme, figure-bytes: figure-bytes).first()

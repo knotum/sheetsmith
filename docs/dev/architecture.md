@@ -179,7 +179,7 @@ for body text; it extends `default` and has no fonts of its own.
 Typst sees only the fonts of the theme chain, nearest first, and missing families fail the build.
 
 Footer templates support `{page}`, `{pages}`, `{title}`, `{topic}`, `{subject}`,
-`{license}`, `{authors}`, `{variant}` and `{t.<key>}` locale strings. Unknown
+`{license}`, `{authors}`, `{source}`, `{variant}` and `{t.<key>}` locale strings. Unknown
 placeholders fail the build. Figure copies substitute theme values for
 [SVG sentinels](../public/figures.md#svg-styling).
 

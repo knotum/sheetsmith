@@ -458,7 +458,7 @@ The number holds for this variant, paper size and theme only. Before you use it,
 - **Steps:** squares and dots shrink by whole cells, writing lines and code rows by whole rows. The hint
   gives both sizes from the theme. Shorter text helps only when a printed line goes.
 - **`fill`:** a `fill` field at the end counts at its least height, so shorten what comes before it.
-- **Side blocks:** only the taller column counts.
+- In a side block or a pair of parts, only the taller column counts.
 - **Other variants:** less writing space does not shorten `compact`, `solution` or `key`.
 
 Before taking space away from students, look for a `label` on a line of its own.

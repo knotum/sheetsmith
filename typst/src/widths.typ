@@ -8,7 +8,7 @@
 // it stays behind where a block breaks before its first line. The price is that the widths below repeat the insets of
 // body.typ, part.typ, note.typ, figure.typ, listing.typ and key.typ; a change there needs one here.
 
-#import "tokens.typ": size, text-area
+#import "tokens.typ": lead-size, size, text-area
 #import "text.typ": block-pieces, heading-pieces, inline-text, measurable
 #import "gaps.typ": highlighted-result
 #import "figure.typ": figure-caption
@@ -66,7 +66,10 @@
   }
 
   if mode != "key" {
-    if "lead" in ir.meta { blocks(placed(ir.meta.lead, (), path: ("lead",)), area) }
+    if "lead" in ir.meta {
+      set text(size: lead-size(theme))
+      context blocks(placed(ir.meta.lead, (), path: ("lead",)), area)
+    }
     given(placed(ir.meta.at("given", default: ()), (), path: ("given",)), area)
   }
   for (index, problem) in ir.problems.enumerate() {
@@ -83,7 +86,7 @@
       } else if item.type == "part" {
         part(item, if in-row(item, problem, mode) { column-width(area, theme) } else { area })
       } else {
-        let full = item.type in ("text", "table", "figure", "figures", "plot")
+        let full = item.type in ("text", "heading", "table", "figure", "figures", "plot")
         entry(item, area - if full { content-inset(theme) } else { gutter })
       }
     }

@@ -90,6 +90,8 @@ The file `documents/<subject>/<slug>/document.yaml`. `level`, `difficulty`, `dur
 | `title` | required | string | The title, printed as written; also the PDF's title. |
 | `subject` | required | string | The subject: a key of the config's subjects, equal to the subject folder the document lies in. |
 | `level` | required | [Level](#level) or `uni` | The target level: `{ from: 9 }`, `{ from: 9, to: 10, school: … }` in school years, or uni. |
+| `eyebrow` | optional | string | Text above the title on student copies, replacing kind, subject and unit. |
+| `source` | optional | string | Public attribution for the footer's `{source}` placeholder. |
 | `topic` | required | string | The topic, printed in the running header. |
 | `unit` | optional | string | An optional third eyebrow segment, such as "Optics". |
 | `difficulty` | optional | `basic`, `standard` or `advanced` | For filtering: basic, standard or advanced. |
@@ -137,7 +139,7 @@ More in the [guide](authoring.md#documents-problems-and-parts).
 | Field | Use | Value | Meaning |
 | --- | --- | --- | --- |
 | `id` | required | string | The problem's stable key: lower case letters, digits and single hyphens, unique in the document. main is reserved. |
-| `title` | optional | string | Shown after the number: "Problem 1 · Rod pendulum". |
+| `title` | optional | string | Shown after the number or in a pill on the right, as the theme sets it. |
 | `source` | optional | string | Attribution, right-aligned in the problem header (printed as written). |
 | `columns` | optional | whole number (1 to 2) | Use 2 to pair consecutive parts in write and compact. The default is 1. Solution and key always use one column. |
 | `given` | optional | list of [Given value](#given-value) | Given values: a list of `{ label, value }` (inline text each). |
@@ -189,10 +191,10 @@ More in the [guide](authoring.md#documents-problems-and-parts).
 | `box` | choose one | length or `fill` | An empty box: its height as a length such as 40mm or 4cm, or fill to reach the bottom margin. |
 | `dots` | choose one | length or `fill` | A dotted area: its height as a length such as 40mm, at most 2000mm, rounded down to whole cells of the theme's grid (at least one), or fill to reach the bottom margin. |
 | `squares` | choose one | length or `fill` | A squared area: its height as a length such as 40mm, at most 2000mm, rounded down to whole cells of the theme's grid (at least one), or fill to reach the bottom margin. |
-| `graph` | choose one | length | A squared grid with two axes to plot on: its height as a length such as 80mm, at most 2000mm, rounded down to whole cells of the theme's grid (at least two). It is never split across pages and cannot be fill. |
+| `graph` | choose one | length | A grid with two axes to plot on: its height as a length such as 80mm, at most 2000mm, rounded down to whole cells of the theme's grid (at least two). It is never split across pages and cannot be fill. |
 | `x` | only with `graph` | string | The label at the arrow of the horizontal axis (inline text without a gap), such as `$t$` in s. |
 | `y` | only with `graph` | string | The label at the arrow of the vertical axis (inline text without a gap), such as `$v$` in m/s. |
-| `ruling` | only with `graph` | `squares` | The graph's ruling: squares, the default and only one so far. |
+| `ruling` | only with `graph` | `squares` | Use squares to require grid lines. If omitted, the theme chooses lines or dots. |
 | `origin` | only with `graph` | `bottom-left` or `center` | Where the axes cross: bottom-left (the default), one cell in from the left and the bottom edge, or center. |
 | `ticks` | only with `graph` | `true` or `false` | Whether both axes have a tick at every grid line, without numbers. Default false. |
 | `canvas` | choose one | [Canvas](#canvas) | What students draw on, all of it printed for them: `{ plot, alt, width }` for a coordinate system with numbered axes, or `{ src, height, alt, source, license, styled }` for an image. The worked drawing is a figure in the part's solution. |
@@ -219,7 +221,7 @@ Like [Figure](#figure) without `id` or `caption`, except for:
 | Field | Use | Value | Meaning |
 | --- | --- | --- | --- |
 | `height` | required with `src` | length | The height of the image, as a length such as 70mm: the space to draw in. Required with src; the image keeps its proportions. |
-| `width` | only with `plot` | number (above 0, at most 1) or length | The width of the coordinate system with its numbers: a fraction of the column above 0 up to 1, or a length such as 90mm. Default 0.6. Its cells are square, so this sets its height too. |
+| `width` | only with `plot` | number (above 0, at most 1) or length | The width of the coordinate system with its numbers: a fraction of the column above 0 up to 1, or a length such as 90mm. The theme sets the default (field.canvas-width, normally 0.6). Its cells are square, so this sets its height too. |
 | `alt` | required | string | What is printed to draw on, for screen readers and the PDF's text layer. It is in the student sheet, so it must not state what to draw. |
 
 More in the [guide](authoring.md#canvases-to-draw-on).
@@ -232,7 +234,7 @@ With a number for `rows`, `write` prints the head and all empty rows, `compact` 
 | --- | --- | --- | --- |
 | `head` | required | list (at least 1) of string | The column heads, one per column (inline text each); with transpose, the label of each row. A column's head (inline text); with transpose, a row's label. A head holds no gap. |
 | `rows` | required | whole number (1 to 20) or list (at least 1) of list (at least 1) of string (may be empty) | The rows: a whole number from 1 to 20 for that many empty rows (rows: 3; with transpose, empty columns), or a list of rows with one cell per head entry. A row may mix given values, written as strings ('1.0'), gaps to fill in, `{{answer}}`, and '', a cell that stays empty in every variant, for an observation without a fixed answer. |
-| `align` | optional | list of `left`, `center`, `right` or `decimal` | Per head entry: left (the default), center, right, or decimal (the cells align on their first . or ,). With transpose it still refers to head entries, which are then rows. |
+| `align` | optional | list of `left`, `center`, `right` or `decimal` | Per head entry: left, center, right or decimal (align on the first . or ,). The default is left for a full grid and center for inner lines only. With transpose, labels stay on the left and align applies to the values of each row. |
 | `widths` | optional | list of number (above 0, at most 1) or `auto` | Per column: a share of the text column above 0 up to 1, or auto (as wide as its widest cell). The shares add up to at most 1. Without widths, the columns are equal and as wide as the text column together. Not with transpose. |
 | `transpose` | default `false` | `true` or `false` | true prints each head entry as a row label with its values across, for a measurement series. Default false. |
 

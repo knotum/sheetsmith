@@ -32,7 +32,9 @@ export const problem = z
     ),
     title: plain
       .optional()
-      .describe('Shown after the number: "Problem 1 · Rod pendulum".'),
+      .describe(
+        "Shown after the number or in a pill on the right, as the theme sets it.",
+      ),
     source: plain
       .optional()
       .describe(
@@ -136,6 +138,14 @@ export const documentFields = {
       "The subject: a key of the config's subjects, equal to the subject folder the document lies in.",
     ),
   level,
+  eyebrow: plain
+    .optional()
+    .describe(
+      "Text above the title on student copies, replacing kind, subject and unit.",
+    ),
+  source: plain
+    .optional()
+    .describe("Public attribution for the footer's {source} placeholder."),
   topic: plain.describe("The topic, printed in the running header."),
   unit: plain
     .optional()
