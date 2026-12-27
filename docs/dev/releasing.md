@@ -36,7 +36,9 @@ The workflow then opens the release pull request for that version.
 
 ## Keep a version in step
 
-A content repository pins the exact tool version, so every place that names it must change with a release.
+A content repository pins the exact tool version. A release updates this checkout's marked examples.
+Each content repository chooses when to [adopt the new pin](../public/commands.md#check-the-tool-version)
+and rebuild its worksheets.
 The release pull request only changes lines that carry a marker.
 
 - A fixture config writes its pin as `tool: '0.0.0' # x-release-please-version`. The quotes are needed: a comment

@@ -17,6 +17,28 @@ arguments are wrong, and the exit status is 0. To use the text `--help` as a val
 Right after an option that lacks its value, as in `build --variant --help`, the request is ambiguous. It may
 still end as a usage error with status 2. Give the value or leave the option out.
 
+## Check the tool version
+
+```sh
+pnpm sheetsmith --version
+```
+
+This prints the exact version for `tool` in `sheetsmith.config.yaml`. It needs no content root or Typst.
+While several development commits share a version, record the checkout commit too (`git rev-parse HEAD`).
+
+If `config/tool-version` stops a build, use the checkout that matches the pin. To try an upgrade,
+work on a copy or branch of your content repository. Change only `tool` to the printed version.
+Keep the worksheets' `schema` unchanged. From the new checkout, after [setup](../../README.md#quickstart),
+check and rebuild the whole collection.
+
+```sh
+pnpm sheetsmith check --root ../my-sheets
+pnpm sheetsmith build --root ../my-sheets --png
+```
+
+Review the page counts, breaks and answer keys before adopting the new pin. Existing handouts keep
+their old PDFs. Make a fresh [handout](handout.md) for anything you want to share.
+
 ## Create a worksheet
 
 ```sh
