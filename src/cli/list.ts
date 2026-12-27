@@ -14,7 +14,7 @@ import {
   printJson,
 } from "./report.ts";
 import { shellPath } from "./shell.ts";
-import { parseCommandLine, UsageError } from "./usage.ts";
+import { parseCommandLine } from "./usage.ts";
 
 /** @returns the process exit code */
 export function list(
@@ -126,8 +126,6 @@ function parseListArgs(args: readonly string[]) {
     root: { type: "string" },
     format: { type: "string", default: "text" },
   });
-  // An unset shell variable must not turn into the current folder.
-  if (values.root === "") throw new UsageError("--root is empty");
   return {
     // Words with and without quotes around them all mean the same query.
     query: oneLine(positionals.join(" ")),

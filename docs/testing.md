@@ -511,6 +511,7 @@ What users rely on, and what costs rights or data when wrong:
 | Each gap is named in the tags of a student PDF, never with its answer | Render: tagged reading order; mutation probe |
 | No private metadata of a photo reaches a PDF | Logic: cleaned bytes; Render: PDF bytes |
 | `check --require-key` reports exactly the parts missing from the printed key | Render: the key's text |
+| An empty `--root` stops the command with status 2 before any writes | Logic: command line inside a content root |
 | `sheetsmith new` creates a worksheet that builds, or changes nothing | Logic: temporary folders; Render: both samples |
 | `new --from` copies the text and named images unchanged, or creates nothing | Logic: temporary folders |
 | An unfinished draft stops the whole root and its own slug, never another worksheet | Logic: `check`; Render: `handout` |
