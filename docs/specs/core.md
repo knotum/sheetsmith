@@ -232,7 +232,7 @@ completion.
 | `publish` | list of variants | no | Variants copied to the publish directory; default from config; `[]` publishes nothing |
 | `default_variant` | `write` or `compact` | no | Which student variant the download page offers first; default `write` |
 | `header_fields` | list of `name`, `date`, `class` | no | Fill-in line on page 1; document, else config, else theme token `header.fields` |
-| `max_pages` | map variant → integer | no | Page budget; exceeding it fails with `layout/page-budget` (slice C2) |
+| `max_pages` | map variant → integer | no | Page budget; exceeding it fails with `layout/page-budget` |
 | `params` | map name → `{ value: string, unit?: string }` | no | Named values for figure scripts and lint (decimal strings keep their digits); text interpolation comes later |
 | `lead` | text | no | Intro paragraph |
 | `given` | list of `{ label, value }` | no | Given values for the whole document |
@@ -616,6 +616,8 @@ the IR's `printed` and `printed_label` (_IR v1_). Typst reads the other strings 
 - Lint rejects colours or font families other than sentinels unless `styled: false`; with `styled: false`, present
   sentinels are still replaced. Besides sentinels, `none` and `#ffffff`, a styled SVG may use `inherit` and
   `url(#id)`; a gradient's stops and the fallback colour after `url()` are linted.
+- `lint/figure-file` covers a mismatch between file content and extension, an external file in an SVG and a JPEG
+  whose [private metadata](photos.md#decisions) cannot be removed.
 - A figure file that Typst cannot read, such as an SVG that is not well-formed, fails the build
   (`render/figure-file`), at the place Typst names in the SVG or else at `src`.
 - Smooth gradients are embedded as raster (at least 15 px/mm) inside the SVG; many-stop SVG gradients render

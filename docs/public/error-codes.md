@@ -112,7 +112,7 @@ The last column links to the relevant specification.
 | --- | --- | --- |
 | `lint/duplicate-id` | An id that is used twice or reserved. | [Ids and references](../specs/core.md#ids-and-references) |
 | `lint/duplicate-match` | Two pairs have the same prompt or the same answer. | [matching · Contract](../specs/matching.md#contract) |
-| `lint/figure-file` | A figure has the wrong format, an SVG refers to another file, or JPEG metadata cannot be removed. | [photos · Decisions](../specs/photos.md#decisions) |
+| `lint/figure-file` | A figure has the wrong format, an SVG refers to another file, or JPEG metadata cannot be removed. | [Figures](../specs/core.md#figures) |
 | `lint/gap-in-axis-label` | A graph axis label contains a gap. | [lab · Requirements](../specs/lab.md#requirements) |
 | `lint/gap-in-choice` | A choice or true/false field contains a gap. | [lab · Requirements](../specs/lab.md#requirements) |
 | `lint/gap-in-matching` | A matching field contains a gap. | [matching · Contract](../specs/matching.md#contract) |

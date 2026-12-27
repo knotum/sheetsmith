@@ -157,9 +157,12 @@ out. Fix the error at the place it names and run the command again.
 | Code | What to do |
 | --- | --- |
 | `build/busy` | Another `build`, `check` or `handout` uses this content root. Wait until it has finished |
+| `build/lock` | Make sure `build/` is a folder you can write to, then run `handout` again |
 | `handout/exists` | Choose a new name for `--out`, or leave it out |
 | `handout/folder` | Create the folder above the one in `--out`, or choose a place outside `build/`, `documents/` and earlier handouts |
 | `handout/write` | Check permissions and free space where the handout goes |
+
+Look up other diagnostics in the [error reference](error-codes.md).
 
 The command builds in `build/<slug>/` like `build` with the same variants. It replaces those PDFs
 and `pages.json` there and removes the variants' earlier PNGs. With `--png` it writes new ones, or the

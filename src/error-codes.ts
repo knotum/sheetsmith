@@ -339,8 +339,7 @@ export const errorCodes = {
     description: "Two pairs have the same prompt or the same answer.",
   },
   "lint/figure-file": {
-    spec: "photos",
-    section: "Decisions",
+    section: "Figures",
     description:
       "A figure has the wrong format, an SVG refers to another file, or JPEG metadata cannot be removed.",
   },
