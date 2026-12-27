@@ -9,12 +9,12 @@
 // body.typ, part.typ, note.typ, figure.typ, listing.typ and key.typ; a change there needs one here.
 
 #import "frame.typ": title-headings
-#import "body.typ": pill-inset, problem-headings
+#import "body.typ": item-insets, pill-inset, problem-headings
 #import "tokens.typ": lead-size, size, text-area
 #import "text.typ": block-pieces, heading-pieces, inline-text, measurable
 #import "gaps.typ": highlighted-result
 #import "figure.typ": figure-caption
-#import "part.typ": column-width, content-inset, field-inset, in-row, is-kept, keeps-label, mark-label, part-label, stays-in-solution
+#import "part.typ": column-width, field-inset, in-row, is-kept, keeps-label, mark-label, part-label, stays-in-solution
 #import "markers.typ": gutter-marker, placed, wide-piece
 
 /// The markers of the texts of `ir` that hold a piece wider than their room in the variant `mode`.
@@ -90,7 +90,8 @@
       heading("title", badge, block: (index,), width: area - 2 * pill-inset.to-absolute())
       heading("source", source, block: (index,))
     }
-    given(placed(problem.at("given", default: ()), (index,), path: ("given",)), area - content-inset(theme))
+    given(placed(problem.at("given", default: ()), (index,), path: ("given",)), area)
+    let insets = item-insets(problem.items, theme)
     for (item-index, item) in problem.items.enumerate() {
       let item = placed(item, (index, item-index))
       // Each part label has the same gutter, including beside a side block's figure.
@@ -100,8 +101,7 @@
       if item.type == "part" {
         part(item, if in-row(item, problem, mode) { column-width(area, theme) } else { area })
       } else {
-        let full = item.type in ("text", "heading", "table", "figure", "figures", "plot")
-        entry(item, area - if full { content-inset(theme) } else { gutter })
+        entry(item, area - insets.at(item-index).left)
       }
     }
   }

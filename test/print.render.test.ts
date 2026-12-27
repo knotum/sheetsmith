@@ -328,6 +328,73 @@ ${body}
   );
 }
 
+// The code is 165.6 mm wide. It fits the full 170 mm on A4, but would fail a width check
+// that still deducted the 8 mm label gutter. A note keeps its own 3 mm of padding.
+it("each problem uses the full width until its first part, even beside a figure", async () => {
+  const content = mkdtempSync(path.join(root, "introductions-"));
+  cpSync(
+    path.join(toolPaths.themes, "../fixtures/content/sheetsmith.config.yaml"),
+    path.join(content, "sheetsmith.config.yaml"),
+  );
+  const code = "X".repeat(79);
+  const axis = "{ from: -2, to: 2, step: 1 }";
+  printExample(
+    content,
+    "introductions",
+    "Grids",
+    `problems:
+  - id: read
+    items:
+      - side:
+          position: left
+          ratio: 0.3
+          figure: { alt: First grid, plot: { x: ${axis}, y: ${axis} } }
+          items: [{ text: Read. }]
+      - side:
+          ratio: 0.4
+          figure: { alt: Second grid, plot: { x: ${axis}, y: ${axis} } }
+          items:
+            - heading: Coordinates
+            - part: { id: origin, prompt: Locate., solution: Centre. }
+            - text: Inside.
+      - text: Outside.
+  - id: draw
+    given: [{ label: Step, value: One }]
+    items:
+      - text: '\`${code}\`'
+      - note: { kind: rule, text: Count. }
+      - part: { id: copy, prompt: Draw., work: { squares: 20mm }, solution: Copy. }
+      - heading: Check`,
+  );
+  const report = await buildContent({
+    cwd: content,
+    variants: ["write"],
+    png: false,
+  });
+  expect(report.diagnostics).toEqual([]);
+  const [write] = report.outputs;
+  if (!write) throw new Error("Missing writing copy");
+  const runs = await textRuns(write.pdf);
+  const x = (word: string) => runs.find(({ str }) => str === word)?.x;
+  const mm = 72 / 25.4;
+  for (const word of ["Coordinates", "Given", code]) {
+    expect(x(word), word).toBeCloseTo(22 * mm);
+  }
+  expect(x("Count.")).toBeCloseTo(25 * mm);
+  for (const word of ["Locate.", "Inside.", "Outside.", "Draw.", "Check"]) {
+    expect(x(word), word).toBeCloseTo(30 * mm);
+  }
+  expect(write.layout.grids[0]?.x).toBeCloseTo(30 * mm);
+  const [left, right] = write.layout.columns.filter(
+    ({ column }) => column === "figure",
+  );
+  expect(left?.x).toBeCloseTo(22 * mm);
+  // Both figures keep their width. The first leaves 5 mm before the text beside it.
+  expect(left?.room).toBeCloseTo(0.3 * 162 * mm);
+  expect(x("Read.")).toBeCloseTo((22 + 0.3 * 162 + 5) * mm);
+  expect(right?.room).toBeCloseTo(0.4 * 162 * mm);
+});
+
 it("an unbreakable heading fails at its field only in variants that print it", async () => {
   const content = mkdtempSync(path.join(root, "headings-"));
   cpSync(

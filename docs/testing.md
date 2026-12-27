@@ -411,6 +411,10 @@ to enforce budgets. All other build errors stop the review before an index is wr
     without them, and does not leave them on a page of their own. After a long run of short texts (L-20), only the last
     ones move to page 2 with a part, whose options (`compact`) or `fill` field (`write`) stay with it. That no hairline
     opens a page after a `fill` field, and that the field shows no seam at its minimum, is checked by hand.
+  - **Problem introductions** (`test/print.render.test.ts`, [page structure](specs/core.md#structure)):
+    on A4, a figure, heading, given values and note start at the margin. A word wider than the space after
+    the label fits before the first part. A part beside a figure keeps room for its label and ends the
+    introduction inside and below the block. The next problem starts at the margin again.
   - **Dividers, results, introductions, short tables and sources** (`test/print.render.test.ts`, [print details](specs/print.md)):
     in `solution` on A4 and Letter, no hairline opens or closes a page, wherever a problem ends, and one rule underlines a
     whole result with formulas. A part that would leave its heading alone on a page fails with `layout/oversize`. A `page_break`, a

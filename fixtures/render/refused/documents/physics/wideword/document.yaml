@@ -16,7 +16,7 @@ items:
       widths: [0.2, 0.2, auto]
       rows:
         - [Länge des Fadens in Metern, 'von der Fadenlängenabhängigkeit', kurz]
-        - ['$T = a + b + c + d + e + f + g + h$', '$\frac{a + b + c + d + e + f + g + h}{2}$', kurz]
+        - ['$T = a + b + c + d + e + f + g + h$', '$\frac{a + b + c + d + e + f + g + h + i + j}{2}$', kurz]
         - ['eine Schwingung hin und her', 'mit `mittlere_schwingungsdauer`', kurz]
         - ['{{Schwingungsdauerverlängerung | width=s}}', 'zwei Schwingungen hin und her', kurz]
   - side:

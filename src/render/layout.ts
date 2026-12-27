@@ -1555,6 +1555,8 @@ export function wideGapDiagnostics(
     }),
   );
   const columns = columnBoxes(report, ir);
+  const hint =
+    "A gap must fit on one line in the space available. Make it narrower or write width=line for the rest of the line.";
   return boxes.flatMap((box, index) => {
     const at = paths[index];
     if (at === undefined) throw new Error(`no gap at ${index}`);
@@ -1572,7 +1574,7 @@ export function wideGapDiagnostics(
         return {
           code: "layout/oversize",
           message: `${width} runs past its column (${mm(column.right - column.left)} mm) in ${variant}`,
-          hint: `A gap is never broken across lines, so it must fit the column it stands in, less the space of a part's label: make it narrower, or write width=line for the rest of the line. ${column.hint}`,
+          hint: `${hint} ${column.hint}`,
           location: locate(at),
         };
       }
@@ -1582,7 +1584,7 @@ export function wideGapDiagnostics(
       return {
         code: "layout/oversize",
         message: `${width} runs off the right edge of the page in ${variant}`,
-        hint: "A gap is never broken across lines, so it must fit the text column, less the space of a part's label: make it narrower, or write width=line for the rest of the line.",
+        hint,
         location: locate(at),
       };
     }
