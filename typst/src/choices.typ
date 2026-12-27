@@ -189,9 +189,11 @@
 /// What the key lists for `field` (L-16): the text of each correct option, the statements' words as one entry, or each
 /// prompt's number and letter as one entry, "1: C, 2: A" (docs/specs/matching.md, M-05).
 #let correct-entries(field, labels, theme) = if field.type == "choices" {
-  field.choices.filter(entry => entry.correct).map(entry => inline-text(entry.text, theme))
+  field.choices.filter(entry => entry.correct).map(entry => (root: entry.text, body: inline-text(entry.text, theme)))
 } else if field.type == "matching" {
-  (field.prompts.map(prompt => str(prompt.number) + ":" + sym.space.nobreak + prompt.match).join(", "),)
+  let pairs = field.prompts.map(prompt => str(prompt.number) + ":" + sym.space.nobreak + prompt.match)
+  ((root: field.prompts.first().text, body: pairs.join(", ")),)
 } else {
-  (field.truefalse.map(entry => labels.at(if entry.correct { "choice.true" } else { "choice.false" })).join(", "),)
+  let words = field.truefalse.map(entry => labels.at(if entry.correct { "choice.true" } else { "choice.false" }))
+  ((root: field.truefalse.first().text, body: words.join(", ")),)
 }

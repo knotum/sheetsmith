@@ -156,6 +156,21 @@
   }
 }
 
+/// The three texts of a problem header, also measured in widths.typ before a pill gets its inset.
+#let pill-inset = 1em
+#let problem-headings(problem, theme) = {
+  let pill = "title" in problem and theme.at("problem", default: (:)).at("title", default: "inline") == "pill"
+  let title = heading(level: 2)[
+    #problem.printed#if not pill and "title" in problem [ · #text(weight: "regular", problem.title)]
+  ]
+  // A pill uses the space reserved for the source. When both are present the source follows on its own line.
+  let badge = if pill { text(size: size(theme.size.small), weight: "bold", problem.title) }
+  let attribution = if "source" in problem {
+    text(size: size(theme.size.small), fill: paint(theme.color.text-muted), problem.source)
+  }
+  (title, badge, attribution)
+}
+
 /// "Problem 1 · Title" with the source right-aligned in muted text: the problem's `printed` form from the IR
 /// (composed in src/ir/references.ts, as a reference to the problem prints it), then its title; no header in a
 /// document written with items, whose problem carries no printed form.
@@ -165,23 +180,11 @@
 /// page with the problem's first unit instead of staying alone at the foot of a page. It does not break, so a source
 /// below stays with its title, unless it is taller than a page: Typst would cut off the rest without a warning.
 #let problem-header(problem, theme) = context {
-  let pill = "title" in problem and theme.at("problem", default: (:)).at("title", default: "inline") == "pill"
-  let title = heading(level: 2)[
-    #problem.printed#if not pill and "title" in problem [ · #text(weight: "regular", problem.title)]
-  ]
-  // A pill uses the space reserved for the source. When both are present the source follows on its own line.
-  let badge = if pill {
-    block(
-      fill: paint(theme.color.surface),
-      radius: 50%,
-      inset: (x: 1em, y: 0.4em),
-      text(size: size(theme.size.small), weight: "bold", problem.title),
-    )
-  }
-  let attribution = if "source" in problem {
-    text(size: size(theme.size.small), fill: paint(theme.color.text-muted), problem.source)
-  }
-  let source = if pill { badge } else { attribution }
+  let (title, badge, attribution) = problem-headings(problem, theme)
+  let pill = badge != none
+  let source = if pill {
+    block(fill: paint(theme.color.surface), radius: 50%, inset: (x: pill-inset, y: 0.4em), badge)
+  } else { attribution }
   let gutter = size(theme.space.block)
   let (width, height) = text-area(theme)
   let room = width - gutter - measure(source).width

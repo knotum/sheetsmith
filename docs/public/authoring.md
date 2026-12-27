@@ -42,9 +42,9 @@ a problem header. Items appear in order; each has one block key: `text`, `headin
 `break`, `part`, `figure`, `figures`, `side`, `table`, `note`, `wordbank` or `code`.
 
 A short `source` is printed at the right of the problem's title. One that would leave the
-title too little room goes below it. Titles and sources break only between words and after a
-hyphen, and `build` does not report a single word wider than the page. Shorten such a word or
-write a hyphen where it may break. A title or source taller than a page continues on the next
+title too little room goes below it. If a word in the title or source is still too wide,
+`build` reports `layout/oversize` at that field. Shorten the word or add a hyphen where
+it may break. A title or source taller than a page continues on the next
 one, or fails as `layout/oversize` when a part follows it. Shorten it in both cases.
 
 In the default theme, `authors` share the left part of the [footer](themes.md#footer) with the licence.

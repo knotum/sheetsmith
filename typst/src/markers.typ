@@ -135,6 +135,13 @@
   place(top + left, layout(region => wide-piece(root, body, region.width, ..args)))
 }
 
+/// The minimum space.label-gutter, in points, for a label that runs into the next column.
+/// The key gives the number and letter two gutters. A problem in the items shorthand has an empty label.
+#let gutter-marker(label, room, gutters: 1) = {
+  let piece = if room <= 0pt { measure(label).width } else { too-wide(label, room) }
+  if piece != none and piece > 0pt [#metadata(piece / gutters / 1pt)<sheetsmith-gutter>]
+}
+
 /// A corner of the ruled area, or of a `fill` area of any type, of the work field `key` (`(part: id, field: n)`, as for
 /// `unit`), placed there: `edge` is "start" (top left), "end" (bottom right) or, in a graph, "origin", where the axes
 /// cross. Tests read the grid from them.
@@ -175,6 +182,9 @@
   ))<sheetsmith-area>
 ]
 
+/// The document field or theme token that needs room in the running header (frame.typ).
+#let header-marker(field) = place(top + left, [#metadata(field)<sheetsmith-header>])
+
 /// On a page whose footer has no safe arrangement (frame.typ, `page-footer`), for the CLI (layout/oversize).
 #let footer-marker = place(top + left, [#metadata(none)<sheetsmith-footer>])
 
@@ -186,9 +196,12 @@
 /// after a page break or a `fill` field), the text area's edges, every unit marker with its page and its distance from
 /// the left and the top of the page, every gap marker (gaps.typ: the top left and bottom right corner of each blank and
 /// slot, in document order), every piece marker (also listing.typ's), every column marker and every grid marker with
-/// its page and position, and every misfit marker of a work field and of a plot, in points. `footers` lists the pages
-/// whose footer does not fit.
+/// its page and position, and every misfit marker of a work field and of a plot, in points. `headers` lists the fields that
+/// need room in the running header, `footers` the pages whose footer does not fit. `gutter` is the minimum
+/// label gutter in points if a label overflows, otherwise zero.
 #let layout-report() = (
+  gutter: query(<sheetsmith-gutter>).fold(0, (minimum, marker) => calc.max(minimum, marker.value)),
+  headers: query(<sheetsmith-header>).map(marker => marker.value),
   footers: query(<sheetsmith-footer>).map(marker => marker.location().page()),
   pages: query(<sheetsmith-end>).first().location().page(),
   end: query(<sheetsmith-end>).first().location().position().y / 1pt,

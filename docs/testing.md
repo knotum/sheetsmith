@@ -390,8 +390,14 @@ and [lab amendment](specs/lab.md) describe the behaviour these tests guard.
     also transposed in a solution, and a long one splits and repeats its head. Not covered are a table just above a
     quarter of the text area, and a heading before a tall figure, note or side block.
     In `write` on both papers, a long source stands below its problem's title and a short one beside it. A title or
-    source taller than a page prints every word once and in order. Not covered are a title of several lines beside its
-    source, and a single word wider than the text area, which `build` does not report.
+    source taller than a page prints every word once and in order. A title of several lines beside its source is
+    still checked by hand.
+  - **Headings and key entries** (same file, P-10): a title, unit, topic, problem title or source wider than its room
+    fails at its field where printed. This includes the inset of a title in a pill. A running title wraps beside
+    a logo and name on two pages. A taller one fails once. A name without room points to the theme.
+    In `key`, wide gap answers, a table label joined to its answer and a correct option fail at their fields.
+    The incorrect option has no effect. A narrow label gutter and an oversized header band point to the
+    corresponding theme tokens in `write` and `key`. A key label that fits the double gutter passes.
   - **Footers** (same file, P-09): read the text and positions on each accepted page, including the tenth page
     of the longer copies. The credits, revision, variant where printed and page numbers fit or the build reports
     `layout/oversize`. The trials cover both papers and a smaller bottom margin on A4.

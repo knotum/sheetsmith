@@ -15,7 +15,8 @@
 // on a new page, also when that part has no line of its own. A break before a problem's first gap of its own starts
 // the problem's line on a new page.
 
-#import "tokens.typ": size
+#import "tokens.typ": size, text-area
+#import "markers.typ": gutter-marker, placed, wide-piece, too-wide
 #import "text.typ": inline-text
 #import "math.typ": formula
 #import "choices.typ": correct-entries, is-ticked
@@ -40,7 +41,7 @@
 }
 
 /// The answers of a part's work table by printed row (docs/specs/key-coverage.md, K-06 to K-09): for each row with gaps
-/// `(row: label, answers: ((label, gap), …))`, or `none` when the table's labels cannot name every answer.
+/// `(row: label, answers: ((label, cell), …))`, or `none` when the table's labels cannot name every answer.
 /// Several rows with all their answers in one column give one such group instead, named by that column, with the
 /// corner as `corner` when it can be a label (K-09). The answers keep their order: there is one per row.
 /// `printed` is the table as it is printed, so its first row and column are the labels, transposed or not.
@@ -59,13 +60,13 @@
     return ((
       row: columns.at(index),
       ..if label-text(corner) != none { (corner: corner) },
-      answers: answered.map(row => (row.first(), row.at(index + 1).children.first())),
+      answers: answered.map(row => (row.first(), row.at(index + 1))),
     ),)
   }
   rows
     .map(((label, ..cells)) => {
       let answers = columns.zip(cells).filter(((_, cell)) => is-gap-cell(cell))
-      (row: label, answers: answers.map(((column, cell)) => (column, cell.children.first())))
+      (row: label, answers: answers)
     })
     .filter(row => row.answers.len() > 0)
 }
@@ -76,18 +77,20 @@
 /// them meets the gaps as the document has them; a table is walked as it is printed, a side block as it is read.
 /// Answers sit only where gaps are allowed: the normaliser refuses a gap in a solution, a result, hints or mistakes.
 /// `in-work` is whether `value` is a part's work, the only place where a table's answers are grouped.
-#let gap-answers(value, found: (:), in-work: false) = {
+#let gap-answers(value, found: (:), in-work: false, root: none) = {
   let add(found, owner, answer) = {
     found.insert(owner, found.at(owner, default: ()) + (answer,))
     found
   }
   if type(value) == array {
-    for entry in value { found = gap-answers(entry, found: found, in-work: in-work) }
+    for entry in value { found = gap-answers(entry, found: found, in-work: in-work, root: root) }
   } else if type(value) == dictionary {
+    // A gap can stand in a text following its owner. Keep its actual field for the width check.
+    if "place" in value { root = value }
     if value.at("type", default: none) == "gap" {
-      found = add(found, value.owner, (text: value.answer))
+      found = add(found, value.owner, (root: root, text: value.answer))
     } else if value.at("type", default: none) in ("math", "math_display") {
-      for gap in value.at("gaps", default: ()) { found = add(found, gap.owner, (tex: gap.answer)) }
+      for gap in value.at("gaps", default: ()) { found = add(found, gap.owner, (root: root, tex: gap.answer)) }
     } else if value.at("type", default: none) == "table" {
       // As the table is printed (src/ir/walk.ts): its caption above it first, then its cells row by row; transposed,
       // each head entry's values. The head holds no gap (lint/gap-in-table-head).
@@ -98,7 +101,7 @@
       } else { (value.head, ..rows) }
       let grouped = if in-work { answers-by-row(printed) }
       if grouped != none {
-        for row in grouped { found = add(found, row.answers.first().last().owner, row) }
+        for row in grouped { found = add(found, row.answers.first().last().children.first().owner, row) }
       } else {
         found = gap-answers((value.at("caption", default: ()), printed), found: found)
       }
@@ -106,37 +109,59 @@
       // As the block is read (src/ir/walk.ts): the left column first, so the figure after the items by default.
       found = gap-answers(reading-order(value), found: found)
     } else {
-      for (key, entry) in value { found = gap-answers(entry, found: found, in-work: key == "work") }
+      for (key, entry) in value { found = gap-answers(entry, found: found, in-work: key == "work", root: root) }
     }
   }
   found
 }
 
-/// What a part's line shows, joined: entries by semicolons, a row of a work table, `(row: …)`, on a line of its own.
+/// Keep the separator with its entry when measuring: the semicolon can be the last glyph over the margin.
+/// A row of a work table occupies a line of its own.
 #let joined(shown) = {
-  let is-row(entry) = type(entry) == dictionary
+  let pieces = ()
   for (index, entry) in shown.enumerate() {
-    if index > 0 { if is-row(entry) or is-row(shown.at(index - 1)) { linebreak() } else { "; " } }
-    if is-row(entry) { entry.row } else { entry }
+    let next = shown.at(index + 1, default: none)
+    let separate = next != none and ("row" in next or "row" in entry)
+    if "row" in entry {
+      pieces += entry.row
+    } else {
+      let suffix = if next != none and not separate { "; " } else { "" }
+      pieces.push((root: entry.root, body: entry.body + suffix))
+    }
+    if separate { pieces.push((body: linebreak())) }
   }
+  pieces
 }
 
-/// The key's lines, as `(label, shown, new-page)`: what a line shows, and whether it starts a new page.
+/// The key's lines, as (label, shown, new-page). Each piece keeps the text root it came from.
 #let key-lines(ir, theme) = {
-  let answers = gap-answers(ir.problems)
+  let problems = ir.problems.enumerate().map(((index, problem)) => (
+    ..problem,
+    given: placed(problem.at("given", default: ()), (index,), path: ("given",)),
+    items: problem.items.enumerate().map(((i, item)) => placed(item, (index, i))),
+  ))
+  let answers = gap-answers(problems)
   let row-content(group) = {
     let arrow = sym.space.nobreak + "→" + sym.space.nobreak
-    let entry((label, gap)) = inline-text(label, theme) + arrow + gap.answer
-    if "corner" in group { inline-text(group.corner, theme) + arrow }
-    inline-text(group.row, theme) + ": " + group.answers.map(entry).join("; ")
+    let pair(label, root, value) = {
+      let prefix = if label != none { inline-text(label, theme) + arrow }
+      (root: root, label: label, prefix: prefix, body: prefix + value)
+    }
+    let heading = pair(group.at("corner", default: none), group.row, inline-text(group.row, theme) + ": ")
+    let pieces = (heading,)
+    for (index, (label, cell)) in group.answers.enumerate() {
+      let suffix = if index + 1 < group.answers.len() { "; " } else { "" }
+      pieces.push(pair(label, cell, cell.children.first().answer + suffix))
+    }
+    pieces
   }
-  let answer-content(answer) = if "row" in answer { (row: row-content(answer)) } else if "tex" in answer {
-    formula(answer, theme)
-  } else { answer.text }
+  let answer-content(answer) = if "row" in answer { (row: row-content(answer)) } else {
+    (root: answer.root, body: if "tex" in answer { formula(answer, theme) } else { answer.text })
+  }
   let lines = ()
   // A break waiting for the next line: the page_break of a part without a line is not lost.
   let pending = false
-  for problem in ir.problems {
+  for problem in problems {
     let owned = answers.at(problem.id, default: ())
     // The items before the problem's first gap of its own: their breaks come before the problem's line.
     let before = 0
@@ -149,7 +174,7 @@
         }
       }
       let label = if ir.meta.shorthand { [] } else { str(problem.number) }
-      lines.push((label: label, shown: owned.map(answer-content), new-page: pending))
+      lines.push((label: label, shown: joined(owned.map(answer-content)), new-page: pending))
       pending = false
     }
     for item in flat-items(problem.items).slice(before) {
@@ -157,11 +182,11 @@
         if "key" in item.variants { pending = true }
       } else if item.type == "part" {
         if "key" in item.page_break { pending = true }
-        let shown = if "result" in item { (inline-text(item.result, theme),) } else { () }
+        let shown = if "result" in item { ((root: item.result, body: inline-text(item.result, theme)),) } else { () }
         shown += answers.at(item.id, default: ()).map(answer-content)
         shown += item.work.filter(is-ticked).map(field => correct-entries(field, ir.labels, theme)).join(default: ())
         if shown.len() > 0 {
-          lines.push((label: item.printed, shown: shown, new-page: pending))
+          lines.push((label: item.printed, shown: joined(shown), new-page: pending))
           pending = false
         }
       }
@@ -173,14 +198,32 @@
 /// The key's lines; the labels take a column twice the label gutter wide. The first line keeps the space of a block
 /// from the title, the others that of a paragraph from each other.
 #let key(ir, theme) = {
-  for (index, line) in key-lines(ir, theme).enumerate() {
+  let lines = key-lines(ir, theme)
+  let gutters = 2
+  let gutter = gutters * size(theme.space.label-gutter)
+  let label = text.with(weight: "semibold")
+  for (index, line) in lines.enumerate() {
     if line.new-page { pagebreak(weak: true) }
     block(
       above: size(if index == 0 { theme.space.block } else { theme.space.paragraph }),
       grid(
-        columns: (2 * size(theme.space.label-gutter), 1fr),
-        text(weight: "semibold", line.label), joined(line.shown),
+        columns: (gutter, 1fr),
+        label(line.label), line.shown.map(entry => entry.body).join(),
       ),
     )
+  }
+  // Measure after the last line so no marker can affect a page break (P-03). A table's arrow joins its
+  // label to its answer. Name the label when that alone is too wide.
+  context {
+    let room = text-area(theme).width - gutter
+    for line in lines {
+      gutter-marker(label(line.label), gutter, gutters: gutters)
+      for entry in line.shown {
+        if "root" not in entry { continue }
+        let label = entry.at("label", default: none)
+        let root = if label != none and too-wide(entry.prefix, room) != none { label } else { entry.root }
+        wide-piece(root, entry.body, room)
+      }
+    }
   }
 }
