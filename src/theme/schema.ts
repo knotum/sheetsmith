@@ -235,6 +235,18 @@ export const tokensSchema = z
       "line-pitch": pitch,
       grid: pitch,
       "table-row": length,
+      "table-style": z
+        .enum(["grid", "inner"])
+        .optional()
+        .describe(
+          "Tables to fill in use a full grid by default. With inner, draw only the lines between cells, round the header and centre cells without an explicit alignment.",
+        ),
+      "table-head-width": z
+        .union([z.number().gt(0).lt(1), z.literal("auto")])
+        .optional()
+        .describe(
+          "Width of the left header in a transposed table to fill in, as a share of the column between 0 and 1, exclusive. The default auto fits the labels.",
+        ),
       "gap-s": length,
       "gap-m": length,
       "gap-l": length,

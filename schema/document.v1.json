@@ -1029,7 +1029,7 @@
               "description": "The rows: a whole number from 1 to 20 for that many empty rows (rows: 3; with transpose, empty columns), or a list of rows with one cell per head entry. A row may mix given values, written as strings ('1.0'), gaps to fill in, {{answer}}, and '', a cell that stays empty in every variant, for an observation without a fixed answer."
             },
             "align": {
-              "description": "Per head entry: left (the default), center, right, or decimal (the cells align on their first . or ,). With transpose it still refers to head entries, which are then rows.",
+              "description": "Per head entry: left, center, right or decimal (align on the first . or ,). The default is left for a full grid and center for inner lines only. With transpose, labels stay on the left and align applies to the values of each row.",
               "type": "array",
               "items": {
                 "type": "string",

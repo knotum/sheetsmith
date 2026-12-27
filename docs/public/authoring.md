@@ -543,6 +543,28 @@ remarks more room. With `transpose`, `rows: 3` gives three empty columns, and th
 for about eight. There is no `id`, number or `caption`; use `label`, which holds no gap
 (`lint/gap-in-table-label`).
 
+For a column of headers on the left, write `transpose: true`. Each list in `rows`
+then makes one column of values. Here the two trials stand side by side, with
+space for a calculation below the table.
+
+```yaml
+- part:
+    id: difference
+    prompt: How much longer did trial B take?
+    work:
+      - table:
+          head: [Trial, Time in seconds]
+          transpose: true
+          rows: [[A, '7'], [B, '12']]
+      - lines: 2
+    solution: Subtract 7 seconds from 12 seconds.
+    result: 5 seconds
+```
+
+The [theme](themes.md#tables-to-fill-in) sets the width of the left header and
+can remove the outer frame. It centres cells with inner lines only, unless you
+set `align`. With either style the left header stays left-aligned.
+
 The table never splits across pages, and as the first field it stays with the prompt. Split a
 long one into two fields. See [walk](../../fixtures/content/documents/physics/walk/document.yaml)
 for a complete sheet.

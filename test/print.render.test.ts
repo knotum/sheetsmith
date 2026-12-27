@@ -177,6 +177,67 @@ it("a short table keeps to its caption and heading on one page, a long one split
   expect(runs.filter(({ str }) => str === "long-head")).toHaveLength(2);
 });
 
+// T-10 and T-11. The header gets half the width. A value that fitted beside a short auto
+// header must fail at its cell if reserving half the width leaves it too little room.
+it("a work table with inner lines centres values beside a wide header and rejects overflow", async () => {
+  const content = mkdtempSync(path.join(root, "inner-"));
+  mkdirSync(path.join(content, "_test"));
+  writeFileSync(
+    path.join(content, "_test", "tokens.json"),
+    `{"extends":"default","header":{"rule":false,"fields":[]},"field":{"table-style":"inner","table-head-width":0.5}}`,
+  );
+  writeFileSync(
+    path.join(content, "sheetsmith.config.yaml"),
+    `tool: ${toolVersion}\ntheme: ./_test\nsubjects: { physics: { en: Physics } }\n`,
+  );
+  for (const [slug, value] of [
+    ["fits", "A"],
+    ["wide", "X".repeat(25)],
+  ] as const) {
+    const folder = path.join(content, "documents", "physics", slug);
+    mkdirSync(folder, { recursive: true });
+    writeFileSync(
+      path.join(folder, "document.yaml"),
+      `schema: 1
+kind: worksheet
+title: Timer
+subject: physics
+level: { from: 6 }
+topic: Measurements
+items:
+  - part:
+      id: runs
+      prompt: Trial B took twice as long as trial A. Complete the table.
+      work:
+        table:
+          head: [Trial, Time]
+          transpose: true
+          rows: [[${value}, '1 s'], [B, '{{2 s}}']]
+`,
+    );
+  }
+  const { outputs, diagnostics } = await buildContent({
+    cwd: content,
+    variants: ["write"],
+    png: false,
+  });
+  expect(
+    diagnostics.map(({ code, location }) => [code, location?.line]),
+  ).toEqual([["layout/oversize", 15]]);
+  expect(outputs.map(({ slug }) => slug)).toEqual(["fits"]);
+  const pdf = outputs[0]?.pdf ?? "";
+  const rules = await horizontalRules(pdf);
+  expect(rules).toHaveLength(1);
+  const { x = 0, width = 0 } = rules[0] ?? {};
+  const runs = (await textRuns(pdf)).filter(
+    ({ str }) => str === "A" || str === "B",
+  );
+  // Two equal columns in the right half have their centres at 5/8 and 7/8 of the rule.
+  expect(
+    runs.map(({ x: start, width: length }) => (start + length / 2 - x) / width),
+  ).toEqual([expect.closeTo(5 / 8, 2), expect.closeTo(7 / 8, 2)]);
+});
+
 it.each(["a4", "letter"] as const)(
   "%s: a long source stands below the problem's title, a short one beside it",
   async (paper) => {

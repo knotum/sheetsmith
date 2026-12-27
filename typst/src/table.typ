@@ -10,7 +10,7 @@
 // layout check, once per page.
 //
 // A `blank` cell (docs/specs/tables.md) is empty in every variant and as high and wide as one to write in. The table of
-// a part's work is drawn here too (`work-table`), with a grid around its cells and columns of equal width; one whose
+// a part's work is drawn here too (`work-table`), with a grid or inner lines and equal value columns by default. One whose
 // `rows` is a number, an open table, has as many blank rows. part.typ keeps it on one page.
 //
 // Page breaking (spec): a table breaks between rows, never inside one, and a short table block not at all
@@ -79,16 +79,18 @@
 #let alignments = (left: left, center: center, right: right, decimal: center)
 
 /// The table `item` (an item, a solution block or a part's work field); `key` names it in the layout markers (markers.typ).
-/// `grid` is the stroke around every cell of a table to fill in, none for a table block.
+/// `grid` is the stroke between cells of a table to fill in, none for a table block.
 #let table-block(item, theme, key, grid: none) = context {
+  let inner = grid != none and theme.field.at("table-style", default: "grid") == "inner"
   let inset = (x: size(theme.space.paragraph), y: size(theme.space.paragraph) / 2)
   let gap-height = size(theme.field.table-row) - 2 * inset.y
   let entries = range(item.head.len())
   let rows = if type(item.rows) == int { (item.head.map(_ => (type: "blank")),) * item.rows } else { item.rows }
   let values(entry) = rows.map(row => row.at(entry))
+  let aligns = item.at("align", default: entries.map(_ => if inner { "center" } else { "left" }))
 
   // Per decimal head entry, the widest part before and after the separator among its plain cells.
-  let decimal = entries.map(entry => if item.align.at(entry) == "decimal" {
+  let decimal = entries.map(entry => if aligns.at(entry) == "decimal" {
     let parts = values(entry).filter(is-plain).map(split-decimal)
     let widest(index) = calc.max(0pt, ..parts.map(part => measure(part.at(index)).width))
     (before: widest(0), after: widest(1))
@@ -125,7 +127,8 @@
     )
   }
   let head(entry) = {
-    let body = text(weight: "semibold", inline-text(item.head.at(entry), theme, boxed: true))
+    let label = inline-text(item.head.at(entry), theme, boxed: true)
+    let body = if inner { text(size: size(theme.size.small), weight: "bold", label) } else { text(weight: "semibold", label) }
     (body: body, pieces: body)
   }
 
@@ -135,13 +138,24 @@
   } else {
     (entries.map(head),) + rows.map(row => row.enumerate().map(((entry, cell)) => value(entry, cell)))
   }
+  // With inner lines only, keep every row at least as high as a writing row, including the header
+  // and a row of given values. One cell sets that minimum. Longer content can still grow the row.
+  let padded(column, body) = {
+    let cell = pad(..inset, body)
+    if inner and column == 0 {
+      layout(region => {
+        let extra = size(theme.field.table-row) - measure(width: region.width, cell).height
+        pad(y: calc.max(0pt, extra / 2), cell)
+      })
+    } else { cell }
+  }
   let cells = printed
     .enumerate()
     .map(((index, row)) => row
       .enumerate()
       .map(((column, cell)) => unit(
         (..key, row: index),
-        pad(..inset, cell.body),
+        padded(column, cell.body),
         column: column,
         inset: inset.x,
         least: cell.at("least", default: none),
@@ -151,7 +165,8 @@
   // A table to fill in keeps its columns in every variant, whatever stands in them.
   let column = if grid != none { 1fr } else { auto }
   let columns = if item.transpose {
-    (auto,) + (column,) * rows.len()
+    let share = if grid != none { theme.field.at("table-head-width", default: "auto") } else { "auto" }
+    (if share == "auto" { auto } else { share * 100% },) + (column,) * rows.len()
   } else if "widths" in item {
     item.widths.map(width => if width == "auto" { auto } else { width * 100% })
   } else {
@@ -161,19 +176,31 @@
   let hairline = rule(theme.stroke.hairline, theme.color.line)
 
   set table.cell(breakable: false)
-  table(
+  let body = table(
     columns: columns,
     inset: 0pt,
     align: (x, y) => horizon + if item.transpose {
-      if x == 0 { left } else { alignments.at(item.align.at(y)) }
-    } else { alignments.at(item.align.at(x)) },
+      if x == 0 { left } else { alignments.at(aligns.at(y)) }
+    } else { alignments.at(aligns.at(x)) },
     fill: (x, y) => if in-head(x, y) { paint(theme.color.surface) },
-    stroke: (x, y) => if grid != none { grid } else { (
+    stroke: (x, y) => if inner { (
+      top: if y > 0 { grid },
+      left: if x > 0 { grid },
+    ) } else if grid != none { grid } else { (
       top: if y == 0 and item.transpose { hairline },
       bottom: if y == 0 and not item.transpose { rule(theme.stroke.rule, theme.color.line) } else { hairline },
     ) },
     ..if item.transpose { cells.flatten() } else { (table.header(..cells.first()), ..cells.slice(1).flatten()) },
   )
+  if inner {
+    // The whole work table stays on one page. Round just the two outside corners of its header,
+    // with the radius limited to the inset so all cell content stays visible.
+    let radius = calc.min(size(theme.radius.box), inset.x)
+    let corners = if item.transpose { (top-left: radius, bottom-left: radius) } else {
+      (top-left: radius, top-right: radius)
+    }
+    block(breakable: false, radius: corners, clip: true, body)
+  } else { body }
 }
 
 /// "Table 1" and the caption above the table: "Table n" only for a numbered table (an item), the caption if any.
