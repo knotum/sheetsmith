@@ -32,10 +32,12 @@ Unknown keys are errors, including in nested objects.
 Every document needs `schema: 1`, `kind: worksheet`, `title`, `subject`, `level`,
 `topic`, and either `problems` or `items`. Use `level: { from: 9 }`, a range such as
 `{ from: 9, to: 10 }`, or `uni`. The [document fields](fields.md#document) list the
-optional metadata and defaults.
+optional metadata and defaults. Set `eyebrow: Practice · Year six` for the line above
+the title, or `source: Practice collection` for the [footer](themes.md#footer).
+Both are plain text visible to students. A theme can [change the heading](themes.md#header-and-title).
 
 Use `problems` for numbered problems. Each has an `id` and `items`, with optional
-`title`, `source` and `given`. Use top-level `items` for a single problem without
+`title`, `source`, `columns` and `given`. Use top-level `items` for a single problem without
 a problem header. Items appear in order; each has one block key: `text`, `heading`,
 `break`, `part`, `figure`, `figures`, `side`, `table`, `note`, `wordbank` or `code`.
 
@@ -50,7 +52,7 @@ A longer list can take a second line and move the revision stamp to the right. C
 Its variant name takes up space that the student copies leave free. If the footer fails with
 `layout/oversize`, shorten the names or increase the theme's bottom margin.
 
-A part has `id` and `prompt`, and may have `work`, `solution` and `result`.
+A part has `id` and `prompt`, and may have `marks`, `work`, `solution` and `result`.
 Each part needs a solution unless it owns a gap or has [boxes to tick](#choices-and-truefalse-statements)
 or [pairs to match](#matching). A solution is text or a list of
 `text`, `heading`, `figure`, `figures`, `table`, `note` and `code` blocks. Solution blocks
@@ -60,6 +62,54 @@ printed. See [output variants](commands.md#variants).
 
 `lead` introduces the document. Document and problem `given` values are lists of
 `{ label, value }`. Both label and value use inline text.
+
+To show how much a part is worth, add a positive whole number such as `marks: 2`.
+It prints as “2 marks” in English or “2 BE” in German, at the right of the prompt.
+A long prompt wraps before the marks. The writing space keeps its width.
+
+### Parts in columns
+
+For two short calculations side by side, set `columns: 2` on a numbered problem.
+In this fragment of `document.yaml`, a) and b) share a row. Part c) uses the whole width.
+
+```yaml
+problems:
+  - id: sums
+    columns: 2
+    items:
+      - part:
+          id: first
+          prompt: Add 9 and 6.
+          marks: 1
+          work: { dots: 20mm }
+          solution: Start at 9 and count on six.
+          result: '15'
+      - part:
+          id: second
+          prompt: Add 8 and 7.
+          marks: 1
+          work: { dots: 20mm }
+          solution: Start at 8 and count on seven.
+          result: '15'
+      - part:
+          id: compare
+          span: full
+          prompt: Explain why the two sums agree.
+          marks: 2
+          work: { lines: 2 }
+          solution: Moving one from the first number to the second keeps the total.
+          result: One addend loses what the other gains.
+```
+
+`write` and `compact` pair consecutive parts from left to right. A new row starts
+after a text, figure or other block and when a part starts a new page. One part
+left over stays on the left. A part with `span: full` or `fill` always gets the full
+width. `solution` and `key` keep one column.
+
+A row stays on one page, with the first writing areas level below both prompts and any labels.
+If it is too tall or something is too wide, `build` reports `layout/oversize`.
+Use `span: full` on the longer part or shorten the exercise.
+The [theme](themes.md#writing-space) sets the gap between columns and the left edge of the writing space.
 
 ## Editor completion
 
@@ -113,7 +163,8 @@ label, and later labels with a gap come after it. Put instructions such as “Ex
 
 Squares, dots and graphs consist of whole cells of the theme's grid (5 mm by default),
 so a height is rounded down: `dots: 62mm` gives 12 rows. The limit is `2000mm`.
-Areas and rows taller than 120 mm can break across pages, a graph or canvas never does.
+Outside [paired parts](#parts-in-columns), areas and rows taller than 120 mm can
+break across pages. A graph or canvas never breaks.
 
 A graph takes these options:
 
@@ -545,6 +596,28 @@ The table is as wide as the text and its columns are equal; `widths` gives a col
 remarks more room. With `transpose`, `rows: 3` gives three empty columns, and there is room
 for about eight. There is no `id`, number or `caption`; use `label`, which holds no gap
 (`lint/gap-in-table-label`).
+
+For a column of headers on the left, write `transpose: true`. Each list in `rows`
+then makes one column of values. Here the two trials stand side by side, with
+space for a calculation below the table.
+
+```yaml
+- part:
+    id: difference
+    prompt: How much longer did trial B take?
+    work:
+      - table:
+          head: [Trial, Time in seconds]
+          transpose: true
+          rows: [[A, '7'], [B, '12']]
+      - lines: 2
+    solution: Subtract 7 seconds from 12 seconds.
+    result: 5 seconds
+```
+
+The [theme](themes.md#tables-to-fill-in) sets the width of the left header and
+can remove the outer frame. It centres cells with inner lines only, unless you
+set `align`. With either style the left header stays left-aligned.
 
 The table never splits across pages, and as the first field it stays with the prompt. Split a
 long one into two fields. See [walk](../../fixtures/content/documents/physics/walk/document.yaml)

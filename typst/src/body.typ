@@ -1,16 +1,16 @@
 // The body of a sheet in write, compact and solution: the lead, the given values and the problems with their items.
-// Problem content is inset by the token space.label-gutter; part labels sit in that inset, problem headers start at
-// the edge. The key has no body (key.typ).
+// By default problem content is inset by space.label-gutter. Part labels sit in that inset and problem headers
+// start at the edge. With field.align set to page, introductions start at the edge too. The key has no body (key.typ).
 //
 // Tables and notes (slice B4) are drawn by table.typ and note.typ, figures, figure rows and side blocks (slice B5) by
 // figure.typ. Each item gets its place in the IR, `(problem index, item index)`, which names its layout markers
 // (markers.typ), so the CLI can report a block that does not fit at its place in the document. A side block's items
 // are drawn as a problem's are, in their column, each with its index among them after the block's place.
 
-#import "tokens.typ": paint, rule, size, text-area
+#import "tokens.typ": lead-size, paint, rule, size, text-area
 #import "text.typ": inline-text, not-implemented, sub-heading, text-blocks
 #import "fields.typ": is-fill
-#import "part.typ": part
+#import "part.typ": content-inset, in-row, part, part-row
 #import "table.typ": table-with-caption
 #import "note.typ": note-block
 #import "figure.typ": figure-block, figure-row, side-block
@@ -40,9 +40,9 @@
 #let heading-above(theme) = size(theme.space.part) + size(theme.space.paragraph)
 
 /// A text item and a heading item as they are set, without the space above them.
-#let text-body(item, theme) = pad(left: size(theme.space.label-gutter), text-blocks(item.content, theme))
+#let text-body(item, theme) = pad(left: content-inset(theme), text-blocks(item.content, theme))
 #let heading-body(item, level, theme) = pad(
-  left: size(theme.space.label-gutter),
+  left: content-inset(theme),
   sub-heading(level, item.content, theme),
 )
 
@@ -129,9 +129,9 @@
   } else if item.type == "part" {
     part(item, ir, mode, theme, at, figure-bytes, levels.solution, before)
   } else if item.type in ("figure", "plot") {
-    figure-block(item, theme, at, figure-bytes, size(theme.space.block), indent: gutter)
+    figure-block(item, theme, at, figure-bytes, size(theme.space.block), indent: content-inset(theme))
   } else if item.type == "figures" {
-    figure-row(item, theme, at, figure-bytes, size(theme.space.block), indent: gutter)
+    figure-row(item, theme, at, figure-bytes, size(theme.space.block), indent: content-inset(theme))
   } else if item.type == "side" {
     let draw-item(entry, index) = problem-item(
       entry,
@@ -144,7 +144,7 @@
     )
     side-block(item, theme, at, figure-bytes, draw-item)
   } else if item.type == "table" {
-    pad(left: gutter, table-with-caption(item, theme, at, size(theme.space.block)))
+    pad(left: content-inset(theme), table-with-caption(item, theme, at, size(theme.space.block)))
   } else if item.type == "note" {
     note-block(item, ir, theme, at, size(theme.space.block), indent: gutter)
   } else if item.type == "wordbank" {
@@ -165,23 +165,38 @@
 /// page with the problem's first unit instead of staying alone at the foot of a page. It does not break, so a source
 /// below stays with its title, unless it is taller than a page: Typst would cut off the rest without a warning.
 #let problem-header(problem, theme) = context {
+  let pill = "title" in problem and theme.at("problem", default: (:)).at("title", default: "inline") == "pill"
   let title = heading(level: 2)[
-    #problem.printed#if "title" in problem [ · #text(weight: "regular", problem.title)]
+    #problem.printed#if not pill and "title" in problem [ · #text(weight: "regular", problem.title)]
   ]
-  let source = if "source" in problem {
+  // A pill uses the space reserved for the source. When both are present the source follows on its own line.
+  let badge = if pill {
+    block(
+      fill: paint(theme.color.surface),
+      radius: 50%,
+      inset: (x: 1em, y: 0.4em),
+      text(size: size(theme.size.small), weight: "bold", problem.title),
+    )
+  }
+  let attribution = if "source" in problem {
     text(size: size(theme.size.small), fill: paint(theme.color.text-muted), problem.source)
   }
+  let source = if pill { badge } else { attribution }
   let gutter = size(theme.space.block)
   let (width, height) = text-area(theme)
   let room = width - gutter - measure(source).width
   let beside = source == none or measure(title).width <= room or (room >= width / 2 and too-wide(title, room) == none)
+  let middle = if pill { horizon } else { bottom }
   let header = grid(
     columns: if beside { (1fr, auto) } else { 1fr },
     column-gutter: gutter,
     row-gutter: size(theme.space.paragraph) / 2,
-    align: if beside { (left + bottom, right + bottom) } else { (_, row) => if row == 0 { left } else { right } },
+    align: if beside { (left + middle, right + middle) } else { (_, row) => if row == 0 { left } else { right } },
     title,
     source,
+    ..if pill and attribution != none {
+      (grid.cell(colspan: if beside { 2 } else { 1 }, align: right, attribution),)
+    },
   )
   let tall = measure(width: width, header).height > height
   // Typst cuts off a sticky block that breaks in a grid cell, so a tall title must not be one.
@@ -224,6 +239,9 @@
 /// room of its own, so whether it is drawn moves nothing and the layout settles, however many problems a sheet has.
 #let divider(theme) = {
   let space = size(theme.space.problem)
+  if not theme.at("problem", default: (:)).at("rule", default: true) {
+    return v(space, weak: true)
+  }
   // The space the problem's last block wants below it would push the anchor away from the problem's end.
   v(0pt, weak: true)
   block(width: 100%, height: 0pt, above: 0pt, below: space + size(theme.space.block), place(
@@ -244,7 +262,12 @@
 #let body(ir, mode, theme, figure-bytes) = {
   let meta = ir.meta
   if "lead" in meta {
-    block(above: size(theme.space.block), text-blocks(meta.lead, theme))
+    if theme.title.at("muted", default: false) {
+      set text(size: lead-size(theme), fill: paint(theme.color.text-muted))
+      block(above: size(theme.space.part), text-blocks(meta.lead, theme))
+    } else {
+      block(above: size(theme.space.block), text-blocks(meta.lead, theme))
+    }
   }
   let given = if "given" in meta { given-row(meta.given, ir, theme) }
   // The introduction of the first problem starts with these given values.
@@ -261,7 +284,7 @@
     }
     let header = {
       if not meta.shorthand { problem-header(problem, theme) }
-      if "given" in problem { given-row(problem.given, ir, theme, indent: size(theme.space.label-gutter)) }
+      if "given" in problem { given-row(problem.given, ir, theme, indent: content-inset(theme)) }
     }
     if index > 0 { context introduces(problem.items, 0, mode, sticky-items(problem.items, ir, mode, theme)) }
     header
@@ -276,12 +299,24 @@
     }
     context {
       let sticky = sticky-items(problem.items, ir, mode, theme)
+      let skip = false
       for (item-index, item) in problem.items.enumerate() {
+        if skip {
+          skip = false
+          continue
+        }
         let before() = introduction(problem.items, item-index, opening, draw, sticky)
         if item-index > 0 and sticky.at(item-index) and not sticky.at(item-index - 1) {
           introduces(problem.items, item-index, mode, sticky)
         }
-        draw(item, item-index, sticky: sticky.at(item-index), before: before)
+        if in-row(item, problem, mode) {
+          let next = problem.items.at(item-index + 1, default: none)
+          skip = next != none and in-row(next, problem, mode) and mode not in next.page_break
+          let row = if skip { (item, next) } else { (item,) }
+          part-row(row, ir.labels, mode, theme, (index, item-index), figure-bytes, before)
+        } else {
+          draw(item, item-index, sticky: sticky.at(item-index), before: before)
+        }
       }
     }
   }

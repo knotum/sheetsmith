@@ -458,7 +458,7 @@ The number holds for this variant, paper size and theme only. Before you use it,
 - **Steps:** squares and dots shrink by whole cells, writing lines and code rows by whole rows. The hint
   gives both sizes from the theme. Shorter text helps only when a printed line goes.
 - **`fill`:** a `fill` field at the end counts at its least height, so shorten what comes before it.
-- **Side blocks:** only the taller column counts.
+- In a side block or a pair of parts, only the taller column counts.
 - **Other variants:** less writing space does not shorten `compact`, `solution` or `key`.
 
 Before taking space away from students, look for a `label` on a line of its own.
@@ -499,6 +499,7 @@ shorten the text or its [writing space](authoring.md#writing-space-and-page-brea
 | `solution` | Prompts, solutions and highlighted results; filled gaps, also in labels, crossed boxes, letters of matched pairs |
 | `key` | Results, owned gap answers and correct choices, separated by semicolons; true/false answers in order; matched pairs as “1: C, 2: A”; answers of a [table to fill in](authoring.md#tables-to-fill-in) with their row and column |
 
+Each prompt shows the part's [marks](authoring.md#documents-problems-and-parts) when supplied.
 The key has one line per owner with something to list. Part lines use labels such
 as “1 a)”, or “a)” in an `items` document. A problem's own gaps precede its parts,
 labelled “1” or unlabelled for an `items` document. It does not print worked

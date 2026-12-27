@@ -1,0 +1,9 @@
+# expect: lint/gap-in-string 8:14
+schema: 1
+kind: worksheet
+title: Patterns
+subject: maths
+level: { from: 6 }
+topic: Patterns
+source: Find {{three}}
+items: [text: Read.]

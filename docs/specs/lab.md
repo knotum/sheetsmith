@@ -282,8 +282,7 @@ Documents stay at `schema: 1`, and no key was renamed or removed. Some worksheet
 | L-65 | **A multiline code starter follows the same rule as a listing.** Use a literal block for several non-empty lines. See [C-09](listings.md#contract). | Two assignments in a folded starter printed as one invalid statement in both student variants. | The check also refuses folded blocks where a particular line break would have survived. Change the marker to `starter: \|`. | Drop the starter call to `refuseFoldedCode` and check these lines manually again. |
 
 **Still planned.** Core also describes publishing with its manifest and thumbnails, the
-template repository, `migrate`, the `figures` command and the Python figure library. Theme functions, the header
-bar, logo and accent mark, millimetre ruling and the reference page review also remain open.
+template repository, `migrate`, the `figures` command and the Python figure library. Theme functions, millimetre ruling and the reference page review remain open. The [page frame options](core.md#page-frame-options) cover the bar, logo and accent mark.
 
 Leak probe for L-22, in `test/leak.render.test.ts`, each mutation reverted afterwards: passing `params` through the
 projection and the student schema fails the inversion test at the student IR in both languages (2 failed, 20 passed).

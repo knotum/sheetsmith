@@ -184,6 +184,67 @@ it("a short table keeps to its caption and heading on one page, a long one split
   expect(runs.filter(({ str }) => str === "long-head")).toHaveLength(2);
 });
 
+// T-10 and T-11. The header gets half the width. A value that fitted beside a short auto
+// header must fail at its cell if reserving half the width leaves it too little room.
+it("a work table with inner lines centres values beside a wide header and rejects overflow", async () => {
+  const content = mkdtempSync(path.join(root, "inner-"));
+  mkdirSync(path.join(content, "_test"));
+  writeFileSync(
+    path.join(content, "_test", "tokens.json"),
+    `{"extends":"default","header":{"rule":false,"fields":[]},"field":{"table-style":"inner","table-head-width":0.5}}`,
+  );
+  writeFileSync(
+    path.join(content, "sheetsmith.config.yaml"),
+    `tool: ${toolVersion}\ntheme: ./_test\nsubjects: { physics: { en: Physics } }\n`,
+  );
+  for (const [slug, value] of [
+    ["fits", "A"],
+    ["wide", "X".repeat(25)],
+  ] as const) {
+    const folder = path.join(content, "documents", "physics", slug);
+    mkdirSync(folder, { recursive: true });
+    writeFileSync(
+      path.join(folder, "document.yaml"),
+      `schema: 1
+kind: worksheet
+title: Timer
+subject: physics
+level: { from: 6 }
+topic: Measurements
+items:
+  - part:
+      id: runs
+      prompt: Trial B took twice as long as trial A. Complete the table.
+      work:
+        table:
+          head: [Trial, Time]
+          transpose: true
+          rows: [[${value}, '1 s'], [B, '{{2 s}}']]
+`,
+    );
+  }
+  const { outputs, diagnostics } = await buildContent({
+    cwd: content,
+    variants: ["write"],
+    png: false,
+  });
+  expect(
+    diagnostics.map(({ code, location }) => [code, location?.line]),
+  ).toEqual([["layout/oversize", 15]]);
+  expect(outputs.map(({ slug }) => slug)).toEqual(["fits"]);
+  const pdf = outputs[0]?.pdf ?? "";
+  const rules = await horizontalRules(pdf);
+  expect(rules).toHaveLength(1);
+  const { x = 0, width = 0 } = rules[0] ?? {};
+  const runs = (await textRuns(pdf)).filter(
+    ({ str }) => str === "A" || str === "B",
+  );
+  // Two equal columns in the right half have their centres at 5/8 and 7/8 of the rule.
+  expect(
+    runs.map(({ x: start, width: length }) => (start + length / 2 - x) / width),
+  ).toEqual([expect.closeTo(5 / 8, 2), expect.closeTo(7 / 8, 2)]);
+});
+
 it.each(["a4", "letter"] as const)(
   "%s: a long source stands below the problem's title, a short one beside it",
   async (paper) => {
@@ -471,4 +532,125 @@ items:
     expect(layer).not.toContain(expression);
     expect(foundForms(pdfBytes(pdf), expression)).toEqual([]);
   }
+});
+
+// The first grid leaves room for the shorter part alone. Both columns must move together, with
+// the grids level and clear of the denominator even when the paragraph spacing is only 1 mm.
+it("a pair moves as one row and its grids clear the taller prompt at the same height", async () => {
+  const content = mkdtempSync(path.join(root, "columns-"));
+  const folder = path.join(content, "documents", "maths", "pairs");
+  const theme = path.join(content, "themes", "_test");
+  mkdirSync(folder, { recursive: true });
+  mkdirSync(theme, { recursive: true });
+  writeFileSync(
+    path.join(content, "sheetsmith.config.yaml"),
+    `tool: ${toolVersion}\ntheme: ./themes/_test\nsubjects: { maths: { en: Maths } }\n`,
+  );
+  writeFileSync(
+    path.join(theme, "tokens.json"),
+    '{"extends":"default","field":{"align":"page"},"space":{"paragraph":"1mm"}}',
+  );
+  writeFileSync(
+    path.join(folder, "document.yaml"),
+    String.raw`schema: 1
+kind: worksheet
+title: Parts of a whole
+subject: maths
+topic: Division
+level: { from: 6 }
+problems:
+  - id: shares
+    columns: 2
+    items:
+      - part: { id: whole, span: full, prompt: Draw a square., work: { squares: 140mm }, solution: Four equal sides and four right angles. }
+      - part: { id: small, marks: 1, prompt: 'Double $\dfrac{1}{7}$.', work: { dots: 20mm }, solution: Two sevenths. }
+      - part: { id: large, marks: 2, prompt: Draw the result., work: { dots: 80mm }, solution: Shade two of seven equal parts. }
+`,
+  );
+  const report = await buildContent({
+    cwd: content,
+    variants: ["write"],
+    png: false,
+  });
+  expect(report.diagnostics).toEqual([]);
+  const [write] = report.outputs;
+  if (!write) throw new Error("Missing writing copy");
+  const mm = 72 / 25.4;
+  const grids = write.layout.grids;
+  expect(grids.map(({ page, x }) => [page, Math.round(x / mm)])).toEqual([
+    [1, 22],
+    [1, 192],
+    [2, 22],
+    [2, 102],
+    [2, 112],
+    [2, 192],
+  ]);
+  const top = grids[2]?.y ?? 0;
+  expect(grids[4]?.y).toBeCloseTo(top);
+  const runs = await textRuns(write.pdf);
+  // Each number and its unit end at the right edge of that part's column.
+  const marks = runs.flatMap(({ str, x, width }, i) =>
+    /^marks?$/.test(str)
+      ? [[runs[i - 1]?.str, str, Math.round((x + width) / mm)]]
+      : [],
+  );
+  expect(marks).toEqual([
+    ["1", "mark", 102],
+    ["2", "marks", 192],
+  ]);
+  const denominator = runs.find(({ str }) => str === "7");
+  expect(denominator?.page).toBe(2);
+  // PDF baselines count from the foot of the page, layout positions from the top.
+  expect((top + (denominator?.y ?? 0)) / mm - 297).toBeGreaterThan(1.5);
+
+  // The gutter consumes each 6 mm column. Compact still needs room for both prompts.
+  writeFileSync(
+    path.join(theme, "tokens.json"),
+    '{"extends":"default","space":{"column":"158mm"}}',
+  );
+  const narrow = await buildContent({
+    cwd: content,
+    variants: ["compact"],
+    png: false,
+  });
+  expect(narrow.diagnostics.map(({ code }) => code)).toEqual([
+    "layout/oversize",
+    "layout/oversize",
+  ]);
+
+  // The compact pair starts with a starter and a gap label. A later label must not shift either one.
+  writeFileSync(path.join(theme, "tokens.json"), '{"extends":"default"}');
+  writeFileSync(
+    path.join(folder, "document.yaml"),
+    `schema: 1
+kind: worksheet
+title: Counting
+subject: maths
+topic: Addition
+level: { from: 6 }
+problems:
+  - id: counts
+    columns: 2
+    items:
+      - part: { id: start, prompt: Begin., work: { code: 2, starter: seed }, solution: Start at zero. }
+      - part:
+          id: total
+          prompt: Count the sides of a triangle and write down what you find.
+          work:
+            - { box: 20mm, label: 'Value = {{3}}' }
+            - { table: { head: [Number], rows: 1 }, label: Record }
+`,
+  );
+  const compact = await buildContent({
+    cwd: content,
+    variants: ["compact"],
+    png: false,
+  });
+  expect(compact.diagnostics).toEqual([]);
+  const [copy] = compact.outputs;
+  if (!copy) throw new Error("Missing compact copy");
+  const text = await textRuns(copy.pdf);
+  const starter = text.find(({ str }) => str === "seed");
+  const gap = text.find(({ str }) => str === "Value");
+  expect(Math.abs((starter?.y ?? 0) - (gap?.y ?? 100))).toBeLessThan(2);
 });

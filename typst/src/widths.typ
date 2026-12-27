@@ -8,11 +8,11 @@
 // it stays behind where a block breaks before its first line. The price is that the widths below repeat the insets of
 // body.typ, part.typ, note.typ, figure.typ, listing.typ and key.typ; a change there needs one here.
 
-#import "tokens.typ": size, text-area
+#import "tokens.typ": lead-size, size, text-area
 #import "text.typ": block-pieces, heading-pieces, inline-text, measurable
 #import "gaps.typ": highlighted-result
 #import "figure.typ": figure-caption
-#import "part.typ": is-kept, keeps-label, stays-in-solution
+#import "part.typ": column-width, content-inset, field-inset, in-row, is-kept, keeps-label, mark-label, stays-in-solution
 #import "markers.typ": placed, wide-piece
 
 /// The markers of the texts of `ir` that hold a piece wider than their room in the variant `mode`.
@@ -49,12 +49,13 @@
       blocks(item.text, width - 2 * inset)
     }
   }
-  let part(item, width) = {
-    blocks(item.prompt, width)
+  let part(item, column) = {
+    let width = column - gutter
+    blocks(item.prompt, width - measure(mark-label(item, ir.labels, theme)).width)
     for field in item.work {
       let printed = if mode == "solution" { stays-in-solution(item, field) } else { mode == "write" or is-kept(field) }
       if "label" in field and (printed or keeps-label(field)) {
-        wide-piece(field.label, text(weight: "bold", measurable(field.label.children, theme)), width)
+        wide-piece(field.label, text(weight: "bold", measurable(field.label.children, theme)), column - field-inset(field, theme))
       }
     }
     for block in item.at("solution", default: ()) { entry(block, width - inset) }
@@ -65,11 +66,14 @@
   }
 
   if mode != "key" {
-    if "lead" in ir.meta { blocks(placed(ir.meta.lead, (), path: ("lead",)), area) }
+    if "lead" in ir.meta {
+      set text(size: lead-size(theme))
+      context blocks(placed(ir.meta.lead, (), path: ("lead",)), area)
+    }
     given(placed(ir.meta.at("given", default: ()), (), path: ("given",)), area)
   }
   for (index, problem) in ir.problems.enumerate() {
-    if mode != "key" { given(placed(problem.at("given", default: ()), (index,), path: ("given",)), area - gutter) }
+    if mode != "key" { given(placed(problem.at("given", default: ()), (index,), path: ("given",)), area - content-inset(theme)) }
     for (item-index, item) in problem.items.enumerate() {
       let item = placed(item, (index, item-index))
       if mode == "key" {
@@ -79,7 +83,12 @@
             wide-piece(inner.result, inline-text(inner.result, theme), area - 2 * gutter)
           }
         }
-      } else if item.type == "part" { part(item, area - gutter) } else { entry(item, area - gutter) }
+      } else if item.type == "part" {
+        part(item, if in-row(item, problem, mode) { column-width(area, theme) } else { area })
+      } else {
+        let full = item.type in ("text", "heading", "table", "figure", "figures", "plot")
+        entry(item, area - if full { content-inset(theme) } else { gutter })
+      }
     }
   }
 }

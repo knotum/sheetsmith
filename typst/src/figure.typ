@@ -1,6 +1,6 @@
 // Figures (docs/specs/core.md, Blocks, Figures; slice B5): a numbered figure, centred, with its caption below it; a
 // row of two or three figures side by side; and a side block, a figure in one column beside items in the other (E-08:
-// no text wrap; E-18: two columns only inside these blocks).
+// no text wrap; E-18: parts can also form pairs).
 //
 // The package cannot read a file of the document it renders, so `sheet` receives `figure-bytes`, a function of the
 // staged render.typ that reads a figure by its path from the content root (src/render/stage.ts). The CLI has staged

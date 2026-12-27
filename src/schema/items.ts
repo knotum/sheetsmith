@@ -154,6 +154,13 @@ const partShape = {
   prompt: text.describe(
     "The task text; it may hold gaps ({{answer}}). Write it as a block scalar (prompt: |).",
   ),
+  marks: z
+    .int()
+    .positive()
+    .optional()
+    .describe(
+      "Marks available for this part. The number appears beside the prompt in write, compact and solution.",
+    ),
   work: work.optional(),
   solution: z
     .union([
@@ -252,7 +259,13 @@ function fieldRules(
 }
 
 export const part = z
-  .strictObject(partShape)
+  .strictObject({
+    ...partShape,
+    span: z
+      .literal("full")
+      .optional()
+      .describe("Give this part the full width in a problem with two columns."),
+  })
   .superRefine(fieldRules, { when: (payload) => payload.issues.length === 0 })
   .describe(
     "A part (a, b, c) of the problem: id and prompt, optionally work, solution and result.",

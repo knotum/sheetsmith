@@ -32,17 +32,27 @@ export const problem = z
     ),
     title: plain
       .optional()
-      .describe('Shown after the number: "Problem 1 · Rod pendulum".'),
+      .describe(
+        "Shown after the number or in a pill on the right, as the theme sets it.",
+      ),
     source: plain
       .optional()
       .describe(
         "Attribution, right-aligned in the problem header (printed as written).",
       ),
+    columns: z
+      .int()
+      .min(1)
+      .max(2)
+      .optional()
+      .describe(
+        "Use 2 to pair consecutive parts in write and compact. The default is 1. Solution and key always use one column.",
+      ),
     given: given.optional(),
     items,
   })
   .describe(
-    "A numbered problem: id and items, optionally title, source and given.",
+    "A numbered problem: id and items, optionally title, source, columns and given.",
   );
 
 export type Problem = z.output<typeof problem>;
@@ -128,6 +138,14 @@ export const documentFields = {
       "The subject: a key of the config's subjects, equal to the subject folder the document lies in.",
     ),
   level,
+  eyebrow: plain
+    .optional()
+    .describe(
+      "Text above the title on student copies, replacing kind, subject and unit.",
+    ),
+  source: plain
+    .optional()
+    .describe("Public attribution for the footer's {source} placeholder."),
   topic: plain.describe("The topic, printed in the running header."),
   unit: plain
     .optional()

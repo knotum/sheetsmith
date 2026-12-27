@@ -37,12 +37,15 @@ import { z } from "zod";
 
 import { canvasHeight } from "../schema/canvas.ts";
 import { figureShape } from "../schema/figure.ts";
-import { answer, side } from "../schema/items.ts";
+import { answer, part as partSchema, side } from "../schema/items.ts";
 import { listingShape, MAX_LISTING_LINES } from "../schema/listing.ts";
 import { PLOT_LABELS } from "../schema/plot.ts";
 import { noteKind } from "../schema/note.ts";
 import { columnAligns, openRows, tableShape } from "../schema/table.ts";
-import { documentFields } from "../schema/document.ts";
+import {
+  documentFields,
+  problem as problemSchema,
+} from "../schema/document.ts";
 import {
   AXIS_LABELS,
   boxHeight,
@@ -128,9 +131,8 @@ function blocksOf<
   const entry = z.strictObject({ text: inlineRoot, ...entryAnswer });
 
   /**
-   * A table as the renderer reads it: every head entry and cell parsed, `align` given for every head entry. `widths`
-   * stays absent where the author left it out: every column is then as wide as its widest cell, or in the table of
-   * a part's work as the others.
+   * Every head entry and cell is parsed. A work table can take its alignment from the theme. With no `widths`,
+   * a table block sizes columns to their contents and a work table gives equal widths to its value columns.
    */
   const tableKeys = {
     type: z.literal("table"),
@@ -274,6 +276,11 @@ function blocksOf<
     }),
     z.strictObject({
       ...tableKeys,
+      align: tableKeys.align
+        .optional()
+        .describe(
+          "Per head entry. If absent, use the theme's alignment for work tables.",
+        ),
       rows: z
         .union([openRows, tableRows])
         .describe(
@@ -462,6 +469,8 @@ function blocksOf<
       printed: printed(
         'The part as the key prints it: "1 a)", or "a)" in a document written with items',
       ),
+      span: partSchema.shape.span,
+      marks: partSchema.shape.marks,
       prompt: textRoot,
       work: z.array(workField),
       page_break: z.array(variant),
@@ -506,6 +515,7 @@ function documentOf<
     ).optional(),
     title: plain.optional(),
     source: plain.optional(),
+    columns: problemSchema.shape.columns,
     given: given.optional(),
     items: z.array(item).min(1),
   });

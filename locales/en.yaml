@@ -9,6 +9,9 @@ variant:
   key: Answer key
 # A part's label: {label} stands for its letters, so "{label})" prints "a)".
 part: "{label})"
+marks:
+  one: mark
+  other: marks
 problem: Problem
 figure: Figure
 table: Table

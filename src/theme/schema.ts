@@ -7,15 +7,13 @@
  * that extends nothing and for the merged tokens. `extendingSchema` is the same with every token optional, for a theme
  * that sets only what it changes on top of another (`load.ts`). `themeFileSchema` covers both, for the published
  * `schema/tokens.v1.json`: a JSON Schema sees one file, so only the tool can tell whether a chain is complete.
- *
- * Tokens that only phase C draws (a header bar, a logo, a name and tagline in the header, the title's accent mark)
- * accept only their "off" value for now, so a theme cannot set something the renderer would silently leave out.
  */
 import { z } from "zod";
 
 import { phraseKeys } from "../locale/schema.ts";
 import { headerField } from "../schema/shared.ts";
 import type { RefinementParams } from "../schema/validate.ts";
+import { GAP_LIKE } from "../text/syntax.ts";
 import { points, printTokens } from "./print.ts";
 import { templateString } from "./template.ts";
 
@@ -51,11 +49,9 @@ const family = z
     "A font family name, as the font file states it; the file lies in the theme's fonts/ (TTF or OTF).",
   );
 
-const template = templateString(phraseKeys)
-  .min(1)
-  .describe(
-    "A token template: text with {page}, {pages}, {title}, {topic}, {subject}, {license}, {authors}, {variant} and {t.<locale key>}; an empty value removes its placeholder and an adjacent ' · '.",
-  );
+const template = templateString(phraseKeys).describe(
+  "A footer template, empty to leave this side blank, or text with {page}, {pages}, {title}, {topic}, {subject}, {license}, {authors}, {source}, {variant} and {t.<locale key>}; an empty value removes its placeholder and an adjacent ' · '.",
+);
 
 /** An entry of `lint.allow`: a token the print-safety lint checks. */
 const printToken = z
@@ -69,9 +65,32 @@ const printToken = z
   })
   .meta({ enum: printTokens });
 
-/** Off until phase C draws it. */
-const laterNull = (what: string) =>
-  z.null().describe(`${what}: null (drawn from phase C on).`);
+const headerText = z
+  .string()
+  .min(1)
+  .refine((value) => !GAP_LIKE.test(value), {
+    error: "Header text prints as written. Remove the gap and its answer.",
+  })
+  .nullable();
+
+const weight = z
+  .int()
+  .min(100)
+  .max(900)
+  .describe("Font weight, for example 700 for bold.");
+const positive = length.refine(
+  (value) => points(value) > 0 && Number.isFinite(points(value)),
+  {
+    error: "use a positive length",
+  },
+);
+const bar = z.strictObject({
+  height: positive,
+  color,
+  line: positive,
+  "line-colors": z.array(color).min(2),
+});
+const mark = z.strictObject({ width: positive, height: positive });
 
 export const tokensSchema = z
   .strictObject({
@@ -124,6 +143,9 @@ export const tokensSchema = z
       part: length,
       problem: length,
       "label-gutter": length,
+      column: length
+        .optional()
+        .describe("The gap between two columns of parts."),
       "gap-line-pitch": length,
     }),
     stroke: z.strictObject({
@@ -141,10 +163,27 @@ export const tokensSchema = z
       }),
     }),
     header: z.strictObject({
-      bar: laterNull("A coloured bar above the header"),
-      logo: laterNull("A logo in the header"),
-      name: laterNull("A name at the left of the header"),
-      tagline: laterNull("A tagline below the name"),
+      bar: bar
+        .nullable()
+        .describe(
+          "A full-width band at the top of each page, with a gradient line underneath.",
+        ),
+      logo: z
+        .string()
+        .regex(/^[a-zA-Z0-9_-]+[a-zA-Z0-9_.-]*\.png$/)
+        .nullable()
+        .describe("A PNG file in the theme's assets folder."),
+      "logo-size": positive
+        .optional()
+        .describe("Side of the square containing the logo."),
+      name: headerText.describe("The name at the left of the header."),
+      tagline: headerText.describe("Small text below the name."),
+      right: z
+        .enum(["inline", "topic", "title"])
+        .optional()
+        .describe(
+          "Subject and topic on one line, or subject above the topic or title.",
+        ),
       rule: z.boolean().describe("A hairline below the header."),
       fields: z
         .array(headerField)
@@ -154,12 +193,38 @@ export const tokensSchema = z
     }),
     title: z.strictObject({
       "accent-mark": z
-        .literal(false)
-        .describe("A mark beside the title: false (drawn from phase C on)."),
+        .union([z.literal(false), mark])
+        .describe(
+          "Rounded mark under the title, using the bar gradient or the accent colour.",
+        ),
+      weight: weight.optional(),
+      muted: z
+        .boolean()
+        .optional()
+        .describe(
+          "Set the eyebrow and lead in muted text and enlarge the lead.",
+        ),
       eyebrow: z
         .boolean()
-        .describe("The line above the title: kind · subject · unit."),
+        .describe(
+          "Show the document's eyebrow or the kind, subject and unit above the title.",
+        ),
     }),
+    problem: z
+      .strictObject({
+        weight: weight.optional(),
+        rule: z
+          .boolean()
+          .optional()
+          .describe("Draw the hairline between problems."),
+        title: z
+          .enum(["inline", "pill"])
+          .optional()
+          .describe(
+            "Place the title beside the number or in a pill at the right.",
+          ),
+      })
+      .optional(),
     footer: z.strictObject({
       left: template,
       right: template,
@@ -170,6 +235,12 @@ export const tokensSchema = z
         ),
     }),
     field: z.strictObject({
+      align: z
+        .enum(["text", "page"])
+        .optional()
+        .describe(
+          "Start writing areas and problem introductions at the prompt text (text, the default) or at the left margin of their column (page).",
+        ),
       "line-pitch": pitch,
       grid: pitch,
       "canvas-width": z
@@ -181,6 +252,18 @@ export const tokensSchema = z
           "Default share of the column for a canvas with a plot, above 0 up to 1. A width on the canvas takes precedence.",
         ),
       "table-row": length,
+      "table-style": z
+        .enum(["grid", "inner"])
+        .optional()
+        .describe(
+          "Tables to fill in use a full grid by default. With inner, draw only the lines between cells, round the header and centre cells without an explicit alignment.",
+        ),
+      "table-head-width": z
+        .union([z.number().gt(0).lt(1), z.literal("auto")])
+        .optional()
+        .describe(
+          "Width of the left header in a transposed table to fill in, as a share of the column between 0 and 1, exclusive. The default auto fits the labels.",
+        ),
       "gap-s": length,
       "gap-m": length,
       "gap-l": length,
