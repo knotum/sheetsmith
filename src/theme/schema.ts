@@ -49,7 +49,10 @@ const family = z
     "A font family name, as the font file states it; the file lies in the theme's fonts/ (TTF or OTF).",
   );
 
-const template = templateString(phraseKeys).describe(
+const template = templateString(
+  "theme/unknown-placeholder",
+  phraseKeys,
+).describe(
   "A footer template, empty to leave this side blank, or text with {page}, {pages}, {title}, {topic}, {subject}, {license}, {authors}, {source}, {variant} and {t.<locale key>}; an empty value removes its placeholder and an adjacent ' · '.",
 );
 
@@ -59,7 +62,7 @@ const printToken = z
   .refine((path) => printTokens.includes(path), {
     error: "lint.allow lists only tokens the print-safety lint checks",
     params: {
-      code: "unknown-key",
+      code: "theme/unknown-key",
       hint: `Correct or remove it; the lint checks: ${printTokens.join(", ")}.`,
     } satisfies RefinementParams,
   })

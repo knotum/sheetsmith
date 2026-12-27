@@ -70,7 +70,6 @@ const axis = (name: "x" | "y") =>
         .refine((value) => decimalsOf(value) <= MAX_DECIMALS, {
           error: `a step has at most ${MAX_DECIMALS} decimals`,
           params: {
-            code: "wrong-type",
             hint: "Give the axis a larger or smaller unit, such as mm for m, so its numbers stay short.",
           } satisfies RefinementParams,
           when: (payload) => payload.issues.length === 0,
@@ -170,7 +169,7 @@ function axisRules(name: "x" | "y", axis: AxisRange, issue: Issue): boolean {
   const { from, to, step } = axis;
   if (to <= from) {
     issue([name, "to"], `"to" (${to}) is not above "from" (${from})`, {
-      code: "plot-axis",
+      code: "schema/plot-axis",
       sameAs: "from",
       hint: "An axis runs from its smallest value to its largest, left to right and bottom to top.",
     });
@@ -187,7 +186,7 @@ function axisRules(name: "x" | "y", axis: AxisRange, issue: Issue): boolean {
       [name, key],
       `"${key}" (${value}) is not a multiple of the step ${step}`,
       {
-        code: "plot-axis",
+        code: "schema/plot-axis",
         hint: `Grid lines lie at whole steps from 0, so the numbers beside them are exact: write ${key}: ${nearestStep(value, step, round)}, or change step.`,
       },
     );
@@ -196,7 +195,7 @@ function axisRules(name: "x" | "y", axis: AxisRange, issue: Issue): boolean {
   const { cells } = axisCells(axis);
   if (cells <= MAX_CELLS) return true;
   issue([name, "step"], `the axis has ${cells} steps, more than ${MAX_CELLS}`, {
-    code: "plot-axis",
+    code: "schema/plot-axis",
     hint: `Each step is one cell of the grid: write a larger step, such as ${niceStep((to - from) / 10)}, or a shorter range.`,
   });
   return false;
@@ -223,7 +222,7 @@ export function linePaths(plot: PlotValue, issue?: Issue): Pair[][][] {
     } catch (error) {
       if (!issue || !(error instanceof PlotExpressionError)) throw error;
       issue(["lines", index, "function"], error.message, {
-        code: "plot-expression",
+        code: "schema/plot-expression",
         hint: "Use a short function such as '2*sin(x)' or 'x^2/4 - 1'. For a steep or fast-changing curve, shorten the x range or increase the y step.",
       });
       return undefined;
@@ -246,7 +245,7 @@ export function linePaths(plot: PlotValue, issue?: Issue): Pair[][][] {
           ["lines", i, "function"],
           "the function has no visible stretch in this plot",
           {
-            code: "outside-plot",
+            code: "schema/outside-plot",
             hint: `The plot shows ${rangeOf(plot)}.${radians} Check the function or extend the axes.`,
           },
         );
@@ -269,7 +268,7 @@ function plotRules(plot: PlotValue, issue: Issue): void {
     const at = ["lines", index];
     if ("slope" in line && line.intercept === undefined) {
       issue(at, 'missing required key "intercept" beside "slope"', {
-        code: "missing-field",
+        code: "schema/missing-field",
         hint: "Add it: where the line crosses the vertical axis, the value at x = 0. A line through the origin has intercept: 0.",
       });
     }
@@ -277,7 +276,6 @@ function plotRules(plot: PlotValue, issue: Issue): void {
       const [first, ...others] = line.connect.map(pairOf);
       if (others.some(([x, y]) => x !== first?.[0] || y !== first[1])) return;
       issue([...at, "connect"], "all points of the line are the same", {
-        code: "wrong-type",
         hint: "A line connects at least two different points. To mark one point, add it to points: { at: [x, y] }.",
       });
       return;
@@ -289,7 +287,6 @@ function plotRules(plot: PlotValue, issue: Issue): void {
     ];
     if (a[0] !== b[0] || a[1] !== b[1]) return;
     issue([...at, "through"], "the two points of the line are the same", {
-      code: "wrong-type",
       hint: "One point does not say which way the line goes: give two different ones.",
     });
   });
@@ -298,7 +295,7 @@ function plotRules(plot: PlotValue, issue: Issue): void {
   const outside = (path: (string | number)[], [x, y]: Pair) => {
     if (isInside([x, y], plot)) return;
     issue(path, `the point [${x}, ${y}] lies outside the plot`, {
-      code: "outside-plot",
+      code: "schema/outside-plot",
       hint: `The plot shows ${rangeOf(plot)}: correct the point, or let the axis reach it (from, to).`,
     });
   };
@@ -318,7 +315,7 @@ function plotRules(plot: PlotValue, issue: Issue): void {
     if (a[0] === b[0] && a[1] === b[1]) return;
     if (paths[index]?.length) return;
     issue(["lines", index], "the line does not cross the plot", {
-      code: "outside-plot",
+      code: "schema/outside-plot",
       hint: `The plot shows ${rangeOf(plot)}, and the line never passes through it: correct its numbers, or the range of an axis.`,
     });
   });
@@ -357,7 +354,12 @@ export const plot = z
   .superRefine(
     (value, context) => {
       plotRules(value, (path, message, params) => {
-        context.addIssue({ code: "custom", path, message, params });
+        context.addIssue({
+          code: "custom",
+          path,
+          message,
+          params: params satisfies RefinementParams,
+        });
       });
     },
     { when: (payload) => payload.issues.length === 0 },

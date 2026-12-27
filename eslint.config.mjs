@@ -31,6 +31,21 @@ export default defineConfig([
     },
   },
   {
+    // zod types the `params` of a custom issue as any map, so the compiler alone misses an unregistered error code.
+    files: ["src/**/*.ts"],
+    rules: {
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector:
+            ':matches(CallExpression[callee.property.name=/^(refine|addIssue|custom)$/] > ObjectExpression, ObjectExpression:has(> Property:matches([key.name="code"],[key.value="code"])[value.value="custom"])) > Property:matches([key.name="params"],[key.value="params"]):not([value.type="TSSatisfiesExpression"][value.typeAnnotation.typeName.name="RefinementParams"])',
+          message:
+            "Write `params: { … } satisfies RefinementParams` (src/schema/validate.ts), so the compiler checks the error code against src/error-codes.ts.",
+        },
+      ],
+    },
+  },
+  {
     files: ["**/*.mjs"],
     languageOptions: { globals: globals.node },
   },

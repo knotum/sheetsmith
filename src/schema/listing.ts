@@ -54,7 +54,6 @@ const body = plain
   .refine((value) => value.trim() !== "", {
     error: "the body of a listing must not be blank",
     params: {
-      code: "wrong-type",
       hint: "Write the code to print as a block scalar (body: |). For empty rows to write code on, use the work field code of a part.",
     } satisfies RefinementParams,
     when: (payload) => payload.issues.length === 0,
@@ -67,7 +66,7 @@ const body = plain
         code: "custom",
         message: `the listing has ${lines} lines, more than the ${MAX_LISTING_LINES} allowed`,
         params: {
-          code: "listing-too-long",
+          code: "schema/listing-too-long",
           hint: "A listing is printed on one page: leave out what the task does not need, or split the code into two listings.",
         } satisfies RefinementParams,
       });

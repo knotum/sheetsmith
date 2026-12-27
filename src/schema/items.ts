@@ -218,7 +218,7 @@ function fieldRules(
         ? "a field in a side block cannot be fill"
         : "only the last field of a part may be fill",
       params: {
-        code: "misplaced-fill",
+        code: "schema/misplaced-fill",
         hint: beside
           ? "A side block is printed on one page as a whole: give this field a size (lines: 4, box: 40mm), or move the part after the block."
           : "fill extends a field to the bottom margin, so no field can follow it: give this field a size (lines: 4, box: 40mm), or move it to the end.",
@@ -237,7 +237,6 @@ function fieldRules(
           ? "no option is correct"
           : `${correct} options are correct, but only one may be`,
       params: {
-        code: "wrong-type",
         hint: "Mark the correct option with correct: true. For more than one, add multiple: true beside choices and say so in the prompt.",
       } satisfies RefinementParams,
     });
@@ -251,7 +250,7 @@ function fieldRules(
       path: [...at(index), "starter"],
       message: `the starter has ${lines} lines, but the field has ${field.code} ${field.code === 1 ? "row" : "rows"}`,
       params: {
-        code: "starter-too-long",
+        code: "schema/starter-too-long",
         hint: "Each line of the starter takes one row: give code at least as many rows, with some left to write on, or shorten the starter.",
       } satisfies RefinementParams,
     });

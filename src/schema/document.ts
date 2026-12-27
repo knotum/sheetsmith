@@ -82,7 +82,6 @@ const level = z
             path: ["to"],
             message: `"to" (${value.to}) lies before "from" (${value.from})`,
             params: {
-              code: "wrong-type",
               sameAs: "from",
             } satisfies RefinementParams,
           });
@@ -246,7 +245,7 @@ export const documentSchema = z
           path: ["items"],
           message: 'a document has "problems" or "items", not both',
           params: {
-            code: "problems-and-items",
+            code: "schema/problems-and-items",
             sameAs: "problems",
             at: "key",
             hint: CONTENT_HINT,
@@ -257,7 +256,7 @@ export const documentSchema = z
           code: "custom",
           message: 'missing "problems" or "items"',
           params: {
-            code: "missing-field",
+            code: "schema/missing-field",
             hint: `Add one. ${CONTENT_HINT}`,
           } satisfies RefinementParams,
         });

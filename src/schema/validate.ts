@@ -9,7 +9,12 @@
 import { isMap, isNode, isScalar, isSeq, type Node, type Scalar } from "yaml";
 import { z } from "zod";
 
-import { byLocation, type Diagnostic, type SourceLocation } from "../errors.ts";
+import {
+  byLocation,
+  type Diagnostic,
+  type ErrorCode,
+  type SourceLocation,
+} from "../errors.ts";
 import { loadYamlFile, type YamlFile, type YamlResult } from "../yaml/load.ts";
 import { sourceOffset } from "../yaml/scalar.ts";
 import { laterKeys, listOf, refusedKeys } from "./one-key.ts";
@@ -22,15 +27,23 @@ export type Validated<T> =
 export type Path = readonly (string | number)[];
 
 /**
- * The `params` of a custom issue that a schema refinement raises: its code within the area, optionally the sibling
- * key it conflicts with, whether it points at the key rather than the value, and its own hint.
+ * What `validate` checks, as the area of its codes. Each area has the codes `unknown-key`, `missing-field` and
+ * `wrong-type`: the registry must hold all of them, or the code built from the area is a type error.
+ */
+export type Area = "config" | "schema" | "theme" | "locale";
+
+/**
+ * The `params` of a custom issue that a schema refinement raises: its code, optionally the sibling key it conflicts
+ * with, whether it points at the key rather than the value, and its own hint. Without `code` it is the area's
+ * `wrong-type`, so a type that two areas share needs no code of its own. zod types `params` loosely, so ESLint
+ * demands `satisfies RefinementParams` on it: then the compiler checks the code.
  *
  * With `sameAs` the error points at whichever of the two the author wrote last, so a value that clashes with a
  * default or an earlier key points at the one written second. Without `hint`, the hint is the description of the
  * field that holds the refined value.
  */
 export interface RefinementParams {
-  readonly code: string;
+  readonly code?: ErrorCode;
   readonly sameAs?: string;
   readonly at?: "key";
   readonly hint?: string;
@@ -38,14 +51,14 @@ export interface RefinementParams {
 
 /**
  * Validates `yaml` against `schema`. Errors are `<area>/unknown-key`, `<area>/missing-field` or `<area>/wrong-type`
- * (a value of the wrong type, outside an enumeration, or of the wrong form), and `<area>/not-in-this-slice` for a
- * key that a later slice adds (`one-key.ts`). A refinement names its own code in its issue's `params`
- * (`RefinementParams`).
+ * (a value of the wrong type, outside an enumeration, or of the wrong form), and `schema/not-in-this-slice` for a
+ * key that a later slice adds (`one-key.ts`; only the document schema has such keys). A refinement may name its own
+ * code in its issue's `params` (`RefinementParams`).
  */
 export function validate<Schema extends z.ZodType>(
   schema: Schema,
   yaml: YamlFile,
-  area: string,
+  area: Area,
 ): Validated<z.output<Schema>> {
   const result = schema.safeParse(yaml.document.toJS());
   if (result.success) return { ok: true, value: result.data };
@@ -126,18 +139,18 @@ function describeIssue(
   issue: z.core.$ZodIssue,
   schema: z.ZodType,
   yaml: YamlFile,
-  area: string,
+  area: Area,
 ): Diagnostic[] {
   const path: Path = issue.path.map((key) =>
     typeof key === "number" ? key : String(key),
   );
   const at = (
     node: Node | undefined,
-    code: string,
+    code: ErrorCode,
     message: string,
     hint: string,
   ): Diagnostic => ({
-    code: `${area}/${code}`,
+    code,
     message,
     hint,
     location: yaml.locate(node?.range?.[0] ?? 0),
@@ -160,7 +173,7 @@ function describeIssue(
       return laterFound.map(({ key, slice, what }) =>
         at(
           keyNode(map, key),
-          "not-in-this-slice",
+          "schema/not-in-this-slice",
           `"${key}" is not available in this version of Sheetsmith`,
           `It is planned with ${what} (slice ${slice} of docs/specs/core.md). Remove it for now; the keys allowed here are: ${allowed.join(", ")}.`,
         ),
@@ -174,7 +187,7 @@ function describeIssue(
       const meant = likelyKey(key, target, map);
       return at(
         keyNode(map, key),
-        "unknown-key",
+        `${area}/unknown-key`,
         `unknown key "${key}"${within(path)}`,
         reasons.get(key) ??
           `${meant === undefined ? "" : `Did you mean "${meant}"? `}Remove it or correct its spelling; the keys allowed here are: ${allowed.join(", ")}.`,
@@ -192,7 +205,7 @@ function describeIssue(
   const missing = (): Diagnostic[] => [
     at(
       parent,
-      "missing-field",
+      `${area}/missing-field`,
       `missing required key "${String(last)}"${within(parentPath)}`,
       `Add it. ${hint}`,
     ),
@@ -216,7 +229,7 @@ function describeIssue(
     return [
       at(
         node ?? parent,
-        "wrong-type",
+        `${area}/wrong-type`,
         `${subjectOf(path)} cannot be ${found(node)}`,
         hint,
       ),
@@ -227,7 +240,7 @@ function describeIssue(
     return [
       at(
         keyNode(parent, last),
-        "wrong-type",
+        `${area}/wrong-type`,
         `"${String(last)}" is not a valid key${within(parentPath)}`,
         nearestDescription(schema, parentPath) ?? issue.message,
       ),
@@ -255,7 +268,7 @@ function describeIssue(
     return [
       at(
         target,
-        params?.code ?? "wrong-type",
+        params?.code ?? `${area}/wrong-type`,
         issue.message,
         // A refinement is about the field as a whole, which its description explains.
         params?.hint ?? nearestDescription(schema, parentPath) ?? hint,
@@ -268,7 +281,7 @@ function describeIssue(
   return [
     at(
       node ?? parent,
-      "wrong-type",
+      `${area}/wrong-type`,
       wrongValue(issue, path, node),
       quoteHint(hint, issue, node, schemaAt(schema, path)),
     ),

@@ -232,7 +232,7 @@ completion.
 | `publish` | list of variants | no | Variants copied to the publish directory; default from config; `[]` publishes nothing |
 | `default_variant` | `write` or `compact` | no | Which student variant the download page offers first; default `write` |
 | `header_fields` | list of `name`, `date`, `class` | no | Fill-in line on page 1; document, else config, else theme token `header.fields` |
-| `max_pages` | map variant → integer | no | Page budget; exceeding it fails with `layout/page-budget` |
+| `max_pages` | map variant → integer | no | Page budget; exceeding it fails with `layout/page-budget` (slice C2) |
 | `params` | map name → `{ value: string, unit?: string }` | no | Named values for figure scripts and lint (decimal strings keep their digits); text interpolation comes later |
 | `lead` | text | no | Intro paragraph |
 | `given` | list of `{ label, value }` | no | Given values for the whole document |
@@ -303,6 +303,10 @@ Lint reads the YAML syntax tree. Errors:
 | `yaml/comment-after-text` | A comment after a plain scalar on the same line (`Use method #2` loads as "Use method", verified) |
 | `yaml/anchor-or-tag` | Any anchor, alias or tag |
 | `yaml/control-character` | Any control character other than a line feed, and a tab outside a block scalar |
+
+Use a literal block scalar (`|`) when a line break starts a new paragraph, list item or display formula.
+If YAML folding would silently change the text structure, `text/folded-scalar` points to the affected line.
+[Code listings and starters](listings.md#contract) preserve every line.
 
 Table cells are strings. Inside math the normaliser replaces `µ` (U+00B5) and `μ` (U+03BC) by `\mu ` before
 linting (KaTeX strict rejects them, verified).
@@ -626,12 +630,8 @@ the IR's `printed` and `printed_label` (_IR v1_). Typst reads the other strings 
 
 ### Error codes
 
-Fixed codes: `yaml/syntax`, `yaml/double-quoted-backslash`, `yaml/comment-after-text`, `yaml/anchor-or-tag`,
-`yaml/control-character`, `config/*`, `schema/unknown-key`, `schema/missing-field`, `schema/wrong-type`,
-`schema/not-in-this-slice`, `text/*`, `math/katex`, `lint/missing-file`, `lint/duplicate-id`,
-`lint/unknown-reference`, `lint/unknown-subject`, `lint/missing-solution`, `lint/gap-in-solution`,
-`lint/gap-in-side-caption`, `lint/sentinel`, `layout/oversize`, `layout/page-budget`, `render/not-implemented`,
-`typst/warning`, `typst/error`. New codes follow `<area>/<name>`. Document each with the behaviour it covers.
+Every code the CLI can report has an entry in the [registry](../../src/error-codes.ts) with a short description
+and the spec section that explains the rule. Add new codes as `<area>/<name>` and document the behaviour they cover.
 
 A negative fixture is `fixtures/invalid/<name>.yaml` whose first line is `# expect: <code> <line>:<column>`. A
 config or discovery error needs a whole content root: `fixtures/invalid/config/<name>/`, with the expect line in the
@@ -650,8 +650,8 @@ that receives only `/out`.
 
 ## Requirements
 
-The schema grows per slice; an item or field of a later slice is rejected with `schema/not-in-this-slice`, an IR
-node the renderer cannot draw yet fails with `render/not-implemented`. Each slice adds its fixtures under
+The schema grows per slice. A key or value reserved for a later slice fails with `schema/not-in-this-slice`.
+Every accepted IR node has a renderer. Each slice adds its fixtures under
 `fixtures/content/documents/` and `fixtures/invalid/`.
 
 ### Phase A - Skeleton
@@ -816,7 +816,8 @@ node the renderer cannot draw yet fails with `render/not-implemented`. Each slic
 - **D1 - `sheetsmith_figures`.**
 - **D2 - Publish directory, manifest, thumbnails.**
 - **D3 - Template content repository**, `Dockerfile`, `new`, `watch`, `migrate`, incremental and parallel builds.
-- **D4 - Authoring guide** (generated field reference, examples) and reference example 2 as a fixture.
+- **D4 - Authoring guide** (generated field reference, error reference generated from the registry
+  `src/error-codes.ts`, examples) and reference example 2 as a fixture.
 
 The [command guide](../public/commands.md) covers the implemented `new`, `watch`, `list` and `handout`
 commands. The [field reference](../public/fields.md) is generated. The remaining publishing, figure tooling

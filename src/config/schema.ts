@@ -18,6 +18,7 @@ import {
   variant,
   variants,
 } from "../schema/shared.ts";
+import type { RefinementParams } from "../schema/validate.ts";
 
 /** A version such as `0.1.0` or `1.0.0-rc.1`. */
 const version = z.string().regex(/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/);
@@ -101,7 +102,10 @@ export const configSchema = z
             code: "custom",
             path: [later],
             message: `"${later}" ("${suffixes[later]}") and "${earlier}" ("${suffixes[earlier]}") would write to the same file on case-insensitive file systems`,
-            params: { code: "duplicate-suffix", sameAs: earlier },
+            params: {
+              code: "config/duplicate-suffix",
+              sameAs: earlier,
+            } satisfies RefinementParams,
           });
         });
       })

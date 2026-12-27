@@ -48,7 +48,6 @@ export const localeTag = languageTag.refine(
     error: (issue) =>
       `there is no locale for the language "${String(issue.input)}"`,
     params: {
-      code: "wrong-type",
       hint: `Sheetsmith has locales for: ${availableLocales.join(", ")}. A tag with a region, such as en-GB, uses its language's locale.`,
     } satisfies RefinementParams,
     // Only a well-formed tag has a language to look up.

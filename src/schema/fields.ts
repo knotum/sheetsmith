@@ -37,7 +37,6 @@ const ruledHeight = length.refine(
   {
     error: `a ruled area is at most ${MAX_HEIGHT}mm high`,
     params: {
-      code: "wrong-type",
       hint: `Give a height of at most ${MAX_HEIGHT}mm (${MAX_HEIGHT / 10}cm), such as 80mm; a page has room for about 250mm.`,
     } satisfies RefinementParams,
     when: (payload) => payload.issues.length === 0,
@@ -147,7 +146,7 @@ const ruling = z
   .refine((value) => value !== "mm", {
     error: '"mm" is not available in this version of Sheetsmith',
     params: {
-      code: "not-in-this-slice",
+      code: "schema/not-in-this-slice",
       hint: "Millimetre ruling is planned with the remaining work fields. Leave ruling out: the theme sets the grid.",
     } satisfies RefinementParams,
   })
@@ -199,7 +198,6 @@ export const workField = oneKeyObject({
         .refine((value) => value.trim() !== "", {
           error: "the starter must not be blank",
           params: {
-            code: "wrong-type",
             hint: "Write the code to print on the first rows, or leave starter out for empty rows.",
           } satisfies RefinementParams,
           when: (payload) => payload.issues.length === 0,

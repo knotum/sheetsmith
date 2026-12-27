@@ -48,7 +48,7 @@ export const canvas = oneKeyObject({
         code: "custom",
         message: 'missing required key "height" beside "src"',
         params: {
-          code: "missing-field",
+          code: "schema/missing-field",
           hint: `Add it. ${canvasHeight.description ?? ""}`,
         } satisfies RefinementParams,
       });
