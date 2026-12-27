@@ -11,7 +11,8 @@ hairline between problems and the mark of a result with formulas.
 [word banks](../specs/wordbank.md) the words that they choose from,
 and [code listings](../specs/listings.md) the programs that they read.
 [Testing](../testing.md) describes the checks. This page describes the implemented
-pipeline, not a separate contract.
+pipeline, not a separate contract. The [follow-ups](follow-ups.md) list known risks to check
+when changing staging, print layout or validation.
 
 ## Pipeline and intermediate representation
 
