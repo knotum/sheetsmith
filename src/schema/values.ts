@@ -23,6 +23,10 @@ export type TextSource = z.output<typeof text>;
 export const inline = z.string().min(1).brand<"inline">();
 export type InlineSource = z.output<typeof inline>;
 
+/** A table's cell: text of the class "inline", or `''` for one that stays empty in every variant (docs/specs/tables.md). */
+export const cell = z.string().brand<"cell">();
+export type CellSource = z.output<typeof cell>;
+
 /** A string that is printed as written and never parsed (spec: text class "string"), such as a title. */
 export const plain = z.string().min(1);
 

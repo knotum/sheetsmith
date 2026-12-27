@@ -5,11 +5,14 @@
  * therefore checks the theme's math font itself before a document with formulas is rendered (`src/render/math.ts`).
  *
  * Only what that check needs is read from the files (OpenType specification, "Organization of an OpenType font"):
- * the table directory, and the family names (name ids 1 and 16) of the `name` table. Themes hold TTF or OTF files
+ * the table directory, the family names (name ids 1 and 16) of the `name` table, and the style, width and weight in the
+ * `OS/2` table, by which Typst chooses among the files of one family (`formulaFace`). Themes hold TTF or OTF files
  * (spec: _Fonts_); anything else in `fonts/`, such as a licence file, is skipped.
  */
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
+
+import type { Emphasis } from "../ir/walk.ts";
 
 export interface FontFace {
   readonly file: string;
@@ -17,6 +20,11 @@ export interface FontFace {
   readonly families: readonly string[];
   /** Whether the file has a `MATH` table, without which Typst sets no formula. */
   readonly math: boolean;
+  readonly style: "normal" | "italic" | "oblique";
+  /** Its width class, 1 to 9; 5 is normal. */
+  readonly width: number;
+  /** Its weight, 100 to 900; 400 is regular. */
+  readonly weight: number;
 }
 
 /** The sfnt versions of TrueType and CFF-based OpenType files. */
@@ -37,10 +45,44 @@ export function fontFaces(dir: string): FontFace[] {
     });
 }
 
-/** The family names and the math table of one font file; nothing for a file that is not an sfnt font. */
-function readFace(
-  data: Buffer,
-): { families: string[]; math: boolean } | undefined {
+/**
+ * The weight Typst looks for in a formula: 450, between regular and medium, and 300 more for each `strong` around it,
+ * at most 900 (verified). The weight of the text around it, such as a heading's, does not count (verified).
+ */
+const formulaWeight = (strong: number): number =>
+  Math.min(450 + 300 * strong, 900);
+
+/**
+ * The face of `family` that Typst sets a formula inside `emphasis` in, from `faces` in the order of its font paths:
+ * the nearest style, then the nearest width, then the nearest weight, and of equals the first, so that of the nearest
+ * theme (verified with Typst 0.15.1). An `emph` asks for an italic face, then an oblique one, then an upright one. One
+ * inside another asks for an upright face again, then for either slanted one. Typst takes that face whether or not it
+ * can set math.
+ */
+export function formulaFace(
+  faces: readonly FontFace[],
+  family: string,
+  { strong, emph }: Emphasis,
+): FontFace | undefined {
+  const styles =
+    emph % 2 === 1
+      ? { italic: 0, oblique: 1, normal: 2 }
+      : { normal: 0, italic: 1, oblique: 1 };
+  const weight = formulaWeight(strong);
+  const distance = (face: FontFace): number =>
+    // Weights differ by less than 1000, widths by less than 10.
+    styles[face.style] * 10_000 +
+    Math.abs(face.width - 5) * 1000 +
+    Math.abs(face.weight - weight);
+  return faces
+    .filter(({ families }) =>
+      families.some((name) => name.toLowerCase() === family.toLowerCase()),
+    )
+    .sort((a, b) => distance(a) - distance(b))[0];
+}
+
+/** What one font file states; nothing for a file that is not an sfnt font. */
+function readFace(data: Buffer): Omit<FontFace, "file"> | undefined {
   if (data.length < 12 || !SFNT_VERSIONS.has(data.readUInt32BE(0))) {
     return undefined;
   }
@@ -56,9 +98,23 @@ function readFace(
   }
   const name = tables.get("name");
   const families = name === undefined ? [] : familyNames(data, name.offset);
-  return families === undefined
-    ? undefined
-    : { families, math: tables.has("MATH") };
+  if (families === undefined) return undefined;
+  // usWeightClass, usWidthClass and fsSelection (bit 0 italic, bit 9 oblique); without the table, a regular face.
+  const os2 = tables.get("OS/2")?.offset;
+  const known = os2 !== undefined && os2 + 64 <= data.length;
+  const selection = known ? data.readUInt16BE(os2 + 62) : 0;
+  return {
+    families,
+    math: tables.has("MATH"),
+    weight: known ? data.readUInt16BE(os2 + 4) : 400,
+    width: known ? data.readUInt16BE(os2 + 6) : 5,
+    style:
+      (selection & 0x001) !== 0
+        ? "italic"
+        : (selection & 0x200) !== 0
+          ? "oblique"
+          : "normal",
+  };
 }
 
 /**

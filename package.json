@@ -30,6 +30,7 @@
   ],
   "scripts": {
     "sheetsmith": "node bin/sheetsmith.mjs",
+    "inspect:pdf": "node test/inspect-pdf.ts",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "schema": "node src/schema/generate.ts",

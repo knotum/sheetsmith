@@ -1,4 +1,5 @@
-# A part whose prompt with its first field is taller than a page: write fails with layout/oversize at the part.
+# Two parts whose prompt with its first field is taller than a page, the second with the least height of a field of size
+# fill: write fails with layout/oversize at each part.
 schema: 1
 kind: worksheet
 title: A long series
@@ -36,5 +37,54 @@ items:
             - the length with 23 weights,
             - the length with 24 weights,
       work: { box: 120mm, label: 'Graph:' }
+      solution: |
+        Each weight adds the same length.
+  - part:
+      id: rest
+      prompt: |
+        Write down the length of the spring:
+
+        - with weight 1,
+        - with weight 2,
+        - with weight 3,
+        - with weight 4,
+        - with weight 5,
+        - with weight 6,
+        - with weight 7,
+        - with weight 8,
+        - with weight 9,
+        - with weight 10,
+        - with weight 11,
+        - with weight 12,
+        - with weight 13,
+        - with weight 14,
+        - with weight 15,
+        - with weight 16,
+        - with weight 17,
+        - with weight 18,
+        - with weight 19,
+        - with weight 20,
+        - with weight 21,
+        - with weight 22,
+        - with weight 23,
+        - with weight 24,
+        - with weight 25,
+        - with weight 26,
+        - with weight 27,
+        - with weight 28,
+        - with weight 29,
+        - with weight 30,
+        - with weight 31,
+        - with weight 32,
+        - with weight 33,
+        - with weight 34,
+        - with weight 35,
+        - with weight 36,
+        - with weight 37,
+        - with weight 38,
+        - with weight 39,
+        - with weight 40,
+        - with weight 41,
+      work: { squares: fill }
       solution: |
         Each weight adds the same length.

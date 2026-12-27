@@ -15,3 +15,15 @@
 
 /// A stroke from a token width and a token colour.
 #let rule(width, colour) = size(width) + paint(colour)
+
+/// The width and the height of the text area. Needs a context.
+#let text-area(theme) = {
+  let margin = theme.page.margin
+  (
+    width: page.width - size(margin.left) - size(margin.right),
+    height: page.height - size(margin.top) - size(margin.bottom),
+  )
+}
+
+/// The lead size is shared by the body and its width check.
+#let lead-size(theme) = if theme.title.at("muted", default: false) { 1.09em } else { 1em }

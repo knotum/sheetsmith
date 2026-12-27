@@ -1,4 +1,4 @@
-tool: 0.0.0
+tool: '0.0.0' # x-release-please-version
 subjects:
   maths: { en: Mathematics }
   physics: { en: Physics }

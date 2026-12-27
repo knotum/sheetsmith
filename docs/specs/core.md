@@ -1,6 +1,9 @@
 # Spec: Sheetsmith core (YAML worksheets to print PDFs, phase 1)
 
-> Status: Accepted, 2026-12-15 - no phase started.
+> Accepted on 2026-12-15. The [requirements](#requirements) record the checks for phases A and B.
+> B1 still needs the second reference example from D4. The [lab amendment](lab.md) records the
+> implemented parts of C and D and supersedes the original design where it specifies a change.
+> See the [user guides](../public/index.md) for the supported CLI and document format.
 > This spec is also the decision record for phase 1 (no separate ADRs): _Decisions_ and _Rules of the arc_ carry the
 > why. Facts marked (verified) were run with Typst 0.15.1, mitex 0.2.8, KaTeX 0.19.1, `yaml` 2.9.1 and poppler 24.02
 > during two independent reviews of the draft; everything else is design.
@@ -35,7 +38,7 @@ mode can read the same documents without a format change.
   parameters (later phases).
 - A WYSIWYG editor. Authors edit YAML; an AI assistant or a person writes it.
 - Pixel-exact visual regression tests. The look is the maintainer's manual check (E-19).
-- Chemistry notation (`\ce`) and declarative plots without Python.
+- Chemistry notation (`\ce`) and declarative plots beyond the [plot amendment](plots.md).
 
 ## Decisions
 
@@ -47,7 +50,7 @@ All decided by the maintainer on 2026-12-15.
 | E-02 | **Parse once.** Only the normaliser (Node) reads YAML (YAML 1.2, with source positions). Typst reads only the IR, through `json()`. |
 | E-03 | **Vocabulary.** A document has **problems** ("Problem 1"); a problem has **parts** (a, b, c). Variants are `write`, `compact`, `solution`, `key`. |
 | E-04 | **Versioned format.** `schema: 1` is required in every document. The schema grows per slice and is frozen as v1 at the end of phase D; from then on every bump ships `sheetsmith migrate`. |
-| E-05 | **Closed text grammar.** A small Markdown subset with LaTeX math and gaps, parsed into an AST by the normaliser. No raw Typst, no HTML. |
+| E-05 | **Closed text grammar.** The normaliser parses a small Markdown subset with LaTeX math and gaps into an AST. Text is never evaluated. Only a plot line's `function` field has a separate [arithmetic grammar](plots.md#function-grammar) for computing the drawing. No raw Typst or HTML. |
 | E-06 | **Math is LaTeX.** Rendered in Typst by vendored `mitex`; every formula is linted with KaTeX in strict mode. Native Typst math is not used in content, so a browser renderer (KaTeX) can show the same strings later. |
 | E-07 | **Gaps are resolved by the normaliser.** `{{answer}}` in text, `\gap{answer}` in math. Student variants receive gap-free data; no macro ever decides whether an answer is printed. `[[name]]` is reserved for parameters. |
 | E-08 | **No text wrap.** A figure beside text is a two-column `side` block. |
@@ -60,7 +63,7 @@ All decided by the maintainer on 2026-12-15.
 | E-15 | **Licences.** Tool code MIT; bundled fonts SIL OFL with their licence files; vendored packages keep theirs (mitex: Apache-2.0); content licence per content repository (template default CC BY-NC-SA 4.0). |
 | E-16 | **Toolchain.** Node 22 + TypeScript for the CLI, Typst for typesetting, Python only to regenerate figures. A single installable binary is a later goal. |
 | E-17 | **Name.** Tool, repository, npm package and Typst package are `sheetsmith`; the CLI is `sheetsmith` with the alias `smith`. The Python figure library is `sheetsmith_figures`. |
-| E-18 | **Single column.** Pages are single-column; two columns exist only inside `side` and `figures` blocks. |
+| E-18 | **One column by default, with optional pairs of parts.** Short calculations can share a row in student copies to leave more room for writing. The row stays together, so a page may end early. A long part can span both columns. Worked solutions and key entries keep the full width. This replaces the earlier single-column restriction. See [parts in columns](#parts-in-columns). |
 | E-19 | **The look is checked by hand.** Tests guard structure, content and leaks, never pixels. `sheetsmith build --png` renders review pages; the maintainer signs off the reference pages of phase C. |
 | E-20 | **Prior art.** The legal-text pipeline and the print kit in knotum Site (`packages/documents`, `packages/print-kit`, same maintainer, public) already use Markdown → zod-validated JSON tree → Typst, and a pinned, hash-verified Typst runner. Sheetsmith reuses these patterns and may copy that code. |
 
@@ -133,9 +136,11 @@ The content root is the nearest ancestor of the working directory that contains 
 slug, unique in the content root, and the subject folder must equal the document's `subject`. Unknown config keys
 are errors.
 
+<!-- x-release-please-start-version -->
+
 ```yaml
 # tool: the exact tool version; a mismatch is an error (the single source of the pin)
-tool: 0.1.0
+tool: 0.0.0
 # theme: a built-in theme name, or a path such as ./themes/school
 theme: default
 lang: en
@@ -150,6 +155,8 @@ subjects:
 # suffixes: one per variant, each different
 suffixes: { write: '', compact: -compact, solution: -solution, key: -key }
 ```
+
+<!-- x-release-please-end -->
 
 The config follows the same YAML conventions as a document (_YAML conventions_), so a comment sits on its own line.
 
@@ -214,6 +221,8 @@ completion.
 | `subject` | key of the config's `subjects` | yes | Shown with its localised name |
 | `level` | `{ from: integer, to?: integer, school?: string }` or `uni` | yes | Target level |
 | `topic` | string | yes | Running header text |
+| `eyebrow` | string | no | Replace the student eyebrow with plain text |
+| `source` | string | no | Document attribution for the footer, plain text |
 | `unit` | string | no | Optional third eyebrow segment ("Optics") |
 | `difficulty` | `basic`, `standard`, `advanced` | no | Filtering |
 | `duration` | integer minutes | no | Shown in the manifest |
@@ -239,6 +248,7 @@ completion.
 | `title` | string | no | "Problem 1 · Rod pendulum" |
 | `source` | string | no | Attribution, right-aligned in the problem header |
 | `given` | list of `{ label, value }` | no | Given values for this problem |
+| `columns` | 1 or 2 | no | Number of columns for parts in student copies, default 1 |
 | `items` | list of items | yes | Blocks and parts in reading order |
 
 Part labels restart in every problem. Context text between two parts is a `text` item between them.
@@ -249,16 +259,27 @@ Part labels restart in every problem. Context text between two parts is a `text`
 | --- | --- | --- | --- |
 | `id` | id | yes | Stable key, never the label letter |
 | `prompt` | text | yes | Task text, may contain gaps |
+| `marks` | positive integer | no | Marks available for the part, printed beside the prompt |
 | `work` | field or list of fields | no | Writing space |
 | `solution` | text or list of items | see below | Worked solution; items inside a solution take no `id` and no number |
 | `result` | inline text | no | Final line, highlighted |
 | `answer` | answer spec | no | Experimental: validated loosely, never rendered |
 | `hints`, `mistakes` | lists | no | Experimental, never rendered |
+| `span` | `full` | no | Use the whole width of a two-column problem, outside `side` |
 | `page_break` | list of variants | no | Start the part on a new page in these variants |
 
 `solution` may be omitted when the part owns at least one gap or has a `choices`, `truefalse` or `matching` field;
 otherwise `lint/missing-solution`. Gaps inside `solution`, `result`, `hints` or `mistakes` are errors
 (`lint/gap-in-solution`).
+
+Both forms of the IR keep `marks` as a number. The key name distinguishes marks for a part from the `points`
+of a plot. They belong to the question, so they appear wherever the prompt does, including beside a figure.
+They have no effect on a reference, a key entry or the check for a complete key.
+
+The number and its unit (`marks.one` for one, `marks.other` otherwise) stay together at the right edge of the
+part, in `size.small` and `color.text-muted`. The prompt gives up that width plus `space.paragraph` on every
+line. This can add a line but keeps text and gaps clear of the marks. Writing space and worked solutions
+keep their usual width.
 
 ### Ids and references
 
@@ -282,6 +303,10 @@ Lint reads the YAML syntax tree. Errors:
 | `yaml/comment-after-text` | A comment after a plain scalar on the same line (`Use method #2` loads as "Use method", verified) |
 | `yaml/anchor-or-tag` | Any anchor, alias or tag |
 | `yaml/control-character` | Any control character other than a line feed, and a tab outside a block scalar |
+
+Use a literal block scalar (`|`) when a line break starts a new paragraph, list item or display formula.
+If YAML folding would silently change the text structure, `text/folded-scalar` points to the affected line.
+[Code listings and starters](listings.md#contract) preserve every line.
 
 Table cells are strings. Inside math the normaliser replaces `µ` (U+00B5) and `μ` (U+03BC) by `\mu ` before
 linting (KaTeX strict rejects them, verified).
@@ -411,6 +436,7 @@ one gap renders as an empty cell; other gaps in a cell render inline. A head hol
 | Element | `write` | `compact` | `solution` | `key` |
 | --- | --- | --- | --- | --- |
 | Title block, lead, given, blocks, prompts | yes | yes | yes | title block only |
+| Marks per part | yes | yes | yes | no |
 | Writing-space fields (`lines`, `dots`, `squares`, `graph`, `box`, `canvas`, `code`) and their labels | yes | no | removed | no |
 | Open table head | yes | yes, one empty row | yes | no |
 | Choices, true/false, matching | yes | yes | correct marked | correct texts only |
@@ -440,11 +466,37 @@ one gap renders as an empty cell; other gaps in a cell render inline. A head hol
 | Header fields | "Name ___ Date ___ Class ___" on page 1 |
 | Title block | Eyebrow (localised kind · subject · unit); title; optional accent mark; optional lead. In `solution` and `key` the eyebrow is the variant name |
 | Problem header | Localised "Problem n", optional title, `source` right-aligned in muted text; space and a hairline between problems |
-| Parts | Problem content is inset by `space.label-gutter`; part labels sit in that inset; title and problem headers start at the edge |
+| Parts | Prompts and solutions start after `space.label-gutter`. Part labels occupy that inset. The [writing area](#parts-in-columns) may use it too. |
 | Footer | Token templates (see Theme); revision stamp; variant name in `solution` and `key` |
 
-Visual choices that no token covers are the implementer's until the phase C page review; each is listed under
-_Decisions_ in its PR.
+The implementer decides visual details that no token covers. Flag choices that need the maintainer's
+attention at the page review.
+
+### Parts in columns
+
+Both forms of the IR keep the optional `columns` on a numbered problem and `span` on a part. The item order,
+numbers and gap ownership stay the same. In `write` and `compact`, `columns: 2` pairs consecutive top-level parts
+from left to right. A non-part item closes a row, even a `break` that does not apply to the variant. A part
+starting a new page starts a row there. An unpaired part keeps the left column. A `span: full` part and one
+with `fill` use the ordinary full-width flow, so a field taking the rest of the page never shortens a neighbour.
+`solution` and `key` always use one column to leave room for derivations and lists of answers.
+
+The two columns have equal width with `space.column` between them (10 mm in the default theme, twice
+`space.block` in older standalone themes). Each contains a complete part, preserving reading order for
+assistive technology and gap markers. The first writing areas align below the taller prompt, allowing for
+field labels. In `compact` the first visible field sets the alignment. A gap label or starter shown on
+its own counts as the field, so a later label cannot shift it. Each row, even an
+unpaired one, is a single unbreakable unit across all its fields and moves with its introduction. A row taller
+than a page fails with `layout/oversize` at its first part. The build checks text and gaps against each column.
+
+`field.align` starts writing areas at the prompt text (`text`, the default) or at the left margin of their
+column (`page`). Using the gutter gives more room to write, at the cost of the original shared edge with the
+prompt. Lines, boxes, dots, squares, graphs, canvases and tables to fill in use this alignment in each variant
+that shows them. Problem text, headings, given values, figures and tables follow it so a printed diagram can share the
+width of the area to draw on. Prompts and worked solutions keep the label gutter.
+The first field clears the prompt by at least the greater of `space.paragraph` and half the body size.
+The final paragraph or list item reserves extra depth for its deepest inline formula, as a fraction can
+extend below its line box. This can add space even when the fraction ends on an earlier line.
 
 ### Page breaking
 
@@ -465,6 +517,21 @@ page than its start marker (Typst lets an oversize unbreakable block run off the
 A theme may provide `header`, `title-block` and `footer` functions in `theme.typ`; their signatures are defined in
 phase C.
 
+### Page frame options
+
+[Header and title](../public/themes.md#header-and-title) defines the token choices. The colour band
+is a page background so it reaches the PDF edge without changing the text area. Printers can clip it.
+Only a PNG in the selected theme's assets is accepted for the logo. This keeps it self-contained
+and lets Typst decode the pixels without embedding the original file. A theme that inherits a logo
+name supplies its own file. The stacked right side can use the existing topic as a shorter title.
+
+The student eyebrow and footer source belong to document metadata so a single theme can serve
+different courses and attributions. Both are public strings copied into student IR. An empty
+footer side needs no placeholder. The variant and revision still have their own centre column.
+With `problem.title: pill`, the title takes the source position and a source follows below.
+This uses more height but preserves both texts. Without the divider, `space.problem` alone
+separates problems. Defaults retain the original layout, also for existing standalone themes.
+
 ### Default theme
 
 Plain and printer-friendly: one ink, one grey, one blue accent, no bar, no logo.
@@ -480,25 +547,26 @@ Plain and printer-friendly: one ink, one grey, one blue accent, no bar, no logo.
   "font": { "body": "Source Sans 3", "heading": "Source Sans 3", "math": "Libertinus Math", "mono": "Source Code Pro" },
   "size": { "body": "11pt", "small": "9pt", "caption": "9pt", "label": "11pt", "h1": "24pt", "h2": "14pt", "eyebrow": "8pt", "leading": 1.5 },
   "text": { "justify": false, "hyphenate": false },
-  "space": { "paragraph": "3mm", "block": "5mm", "part": "6mm", "problem": "10mm", "label-gutter": "8mm", "gap-line-pitch": "8mm" },
+  "space": { "paragraph": "3mm", "block": "5mm", "part": "6mm", "problem": "10mm", "label-gutter": "8mm", "column": "10mm", "gap-line-pitch": "8mm" },
   "stroke": { "hairline": "0.5pt", "rule": "0.8pt", "field": "0.5pt" },
   "radius": { "box": "2mm", "note": "2mm" },
   "page": { "margin": { "left": "22mm", "right": "18mm", "top": "20mm", "bottom": "18mm" } },
-  "header": { "bar": null, "logo": null, "name": null, "tagline": null, "rule": true, "fields": ["name", "date"] },
-  "title": { "accent-mark": false, "eyebrow": true },
+  "header": { "bar": null, "logo": null, "logo-size": "9mm", "right": "inline", "name": null, "tagline": null, "rule": true, "fields": ["name", "date"] },
+  "title": { "accent-mark": false, "eyebrow": true, "weight": 700, "muted": false },
+  "problem": { "rule": true, "title": "inline", "weight": 700 },
   "footer": { "left": "{t.credits}", "right": "{t.page} {page} / {pages}", "revision": true },
-  "field": { "line-pitch": "9mm", "grid": "5mm", "table-row": "8mm", "gap-s": "25mm", "gap-m": "45mm", "gap-l": "80mm", "gap-math-min": ["12mm", "8mm"] },
+  "field": { "align": "text", "line-pitch": "9mm", "grid": "5mm", "canvas-width": 0.6, "table-row": "8mm", "table-style": "grid", "table-head-width": "auto", "gap-s": "25mm", "gap-m": "45mm", "gap-l": "80mm", "gap-math-min": ["12mm", "8mm"] },
   "highlight": { "weight": "bold", "underline": true, "color": "#1f5fbf" },
-  "figure": { "stroke": "0.8pt", "grid": "#999999", "font-size": "9pt" },
+  "figure": { "stroke": "0.8pt", "grid": "#999999", "grid-style": "lines", "numbers": "outside", "font-size": "9pt" },
   "lint": { "allow": [] }
 }
 ```
 
 - `size.leading` times the font size is the distance between baselines.
-- `header.bar`: `null` or `{ height, color, line, line-colors, bleed, pages }`. `title.accent-mark`: `false` or
+- `header.bar`: `null` or `{ height, color, line, line-colors }` on every page, always to the edge. `title.accent-mark`: `false` or
   `{ width, height }`. Colours may carry an alpha channel (`#rrggbbaa`).
 - Token templates may contain `{page}`, `{pages}`, `{title}`, `{topic}`, `{subject}`, `{license}`, `{authors}`,
-  `{variant}` and `{t.<locale key>}`; a locale string may contain the same placeholders, one level deep. An unknown
+  `{source}`, `{variant}` and `{t.<locale key>}`; a locale string may contain the same placeholders, one level deep. An unknown
   placeholder is an error. An empty value removes the placeholder and an adjacent " · ". `t.credits` is
   "{license} · {authors}" in every locale.
 - **Print safety** (token lint, phase C): blackness = 1 − (0.2126 R + 0.7152 G + 0.0722 B) / 255 after compositing
@@ -557,9 +625,8 @@ the IR's `printed` and `printed_label` (_IR v1_). Typst reads the other strings 
 
 ### Error codes
 
-Every code the CLI can report is an entry of the registry [`src/error-codes.ts`](../../src/error-codes.ts), with one
-line on what is wrong and the section of this spec whose rule it enforces. New codes follow `<area>/<name>`, are added
-to the registry and are listed in the PR that adds them.
+Every code the CLI can report has an entry in the [registry](../../src/error-codes.ts) with a short description
+and the spec section that explains the rule. Add new codes as `<area>/<name>` and document the behaviour they cover.
 
 A negative fixture is `fixtures/invalid/<name>.yaml` whose first line is `# expect: <code> <line>:<column>`. A
 config or discovery error needs a whole content root: `fixtures/invalid/config/<name>/`, with the expect line in the
@@ -578,8 +645,8 @@ that receives only `/out`.
 
 ## Requirements
 
-The schema grows per slice; an item or field of a later slice is rejected with `schema/not-in-this-slice`, an IR
-node the renderer cannot draw yet fails with `render/not-implemented`. Each slice adds its fixtures under
+The schema grows per slice. A key or value reserved for a later slice fails with `schema/not-in-this-slice`.
+Every accepted IR node has a renderer. Each slice adds its fixtures under
 `fixtures/content/documents/` and `fixtures/invalid/`.
 
 ### Phase A - Skeleton
@@ -730,10 +797,10 @@ node the renderer cannot draw yet fails with `render/not-implemented`. Each slic
     (veraPDF `--flavour ua1`, run by the maintainer on 2026-12-16: PASS for all 8 PDFs of example 1, both languages.
     PDF/UA-1 has since been the default for every build.)
 
-### Phase C - Remaining fields, themes, page review _(needs the maintainer)_
+### Phase C - Remaining fields, themes, page review
 
 - **C1 - Remaining work fields** (dots, squares, graph, open table, canvas, code, choices, true/false, matching,
-  word bank, code block), after their open definitions are settled (see _Open questions_).
+  word bank, code block). See the [implemented fields](../public/authoring.md) and [decisions](lab.md#second-lab-run).
 - **C2 - `fill`, `max_pages`, page report.**
 - **C3 - Token schema, `extends`, print-safety lint, `lint.allow`, test theme, Letter paper.**
 - **C4 - Reference pages.** Render every fixture in every variant and both themes as review PNGs; the maintainer
@@ -747,7 +814,9 @@ node the renderer cannot draw yet fails with `render/not-implemented`. Each slic
 - **D4 - Authoring guide** (generated field reference, error reference generated from the registry
   `src/error-codes.ts`, examples) and reference example 2 as a fixture.
 
-Phases C and D get full slice definitions in an amendment of this spec before they start.
+The [command guide](../public/commands.md) covers the implemented `new`, `watch`, `list` and `handout`
+commands. The [field reference](../public/fields.md) is generated. The remaining publishing, figure tooling
+and template work is still planned. Define each part alongside its implementation and checks.
 
 ## Test contract
 
@@ -771,12 +840,16 @@ Not guarded: the look (manual page review, E-19), configuration files, constants
 ## Timeline
 
 A0 → A1 and A2 in parallel → A3 → A4 → A5 → A6 → B1 → B2 → B3 → B4 and B5 in parallel → B6. Shared files:
-`src/schema/` (A3, B4, B5), `typst/src/` (A5 onwards), `locales/` (A5, B6). Phase C starts after the maintainer's
-review of phase B.
+`src/schema/` (A3, B4, B5), `typst/src/` (A5 onwards), `locales/` (A5, B6). The timeline records the original
+implementation order. The maintainer reviews the reference pages in C4.
 
 ## Open questions
 
-For phase C (not blocking phases A and B):
+These questions record the original design. The [amendment](lab.md) and the [later decisions](lab.md#second-lab-run)
+settle the behaviour of fields, tables, page budgets and themes in the current version. See those decisions before
+reopening a question.
+
+### Phase C
 
 - Graph defaults (`ruling`, `origin`, `ticks`, width); millimetre ruling versus the stroke minimum.
 - `fill` on fields without a size; matching an open table with a solution table; matching and true/false in
@@ -791,16 +864,18 @@ For phase C (not blocking phases A and B):
   in which variants they show, and how the hints of `text/empty` and `schema/wrong-type` change.
 - `fill` in a part inside a `side` block, which is one unbreakable unit (with C2).
 
-For phase D: thumbnail details beyond page 1; `sheetsmith test` in a content repository; the `$schema` URL for
-content repositories; how a figure proves it matches its `params`.
+### Phase D
+
+The open questions cover thumbnails beyond page 1, `sheetsmith test` in a content repository,
+the `$schema` URL for content repositories and how a figure proves it matches its `params`.
 
 ## Rules for implementing agents
 
-- Follow `AGENTS.md`. These rules add to it.
-- This repository is public: synthetic content only, no brand of any content repository, no exam or textbook
-  material, no names.
-- Build only what a Task issue asks for; tick this spec's boxes in the PR that fulfils them.
-- **Stop after B6.** Do not start phase C or D, render no reference pages for sign-off, publish nothing to npm, tag
-  nothing, deploy nothing.
-- A decision in this spec that looks wrong: ask in the PR with a counter-proposal and follow the spec while that
-  stays reversible.
+- Follow [the project guide](../../AGENTS.md). A request in the session sets the scope. Phase and slice
+  names organise the requirements. Local work can span them without a Task issue or PR.
+- Use synthetic content only. Exclude names, content repository branding, exam and textbook material.
+- Document lasting design changes with their reasons and tradeoffs. Keep existing documents usable.
+  Ask the maintainer before a breaking change. Only mark a requirement complete after verifying it.
+- **Releases belong to the maintainer.** Never tag or release. A release exists only when the maintainer merges
+  the release pull request; the release workflow then creates the tag and the GitHub release
+  ([Releasing](../dev/releasing.md)). npm stays excluded.

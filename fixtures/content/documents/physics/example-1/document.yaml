@@ -30,32 +30,35 @@ problems:
           figure:
             id: sketch
             src: figures/pendulum.svg
-            alt: A body hangs from a spring fixed to a stand. A dashed line marks its rest position, an arrow its deflection s below it.
-            caption: A body on a spring, pulled down by $s$.
+            alt: A body hangs from a spring fixed to a stand. A dashed line marks the rest position of its upper edge. An arrow s points from there down to the upper edge of the deflected body.
+            caption: A body on a spring, pulled down by $s$ from its rest position.
             width: 0.8
             source: Drawn for the Sheetsmith reference examples
             license: MIT
           items:
             - text: |
-                [@sketch] shows the spring pendulum. The body is pulled down by $s$ and let go.
+                At the rest position the spring is already stretched, and its pull balances the weight of the
+                body. In [@sketch] the body is pulled down by $s$ from there. Then it is let go.
             - part:
                 id: force
                 prompt: |
-                  The spring pulls the body back towards its rest position with the
-                  {{restoring force}}. The more the spring is stretched, the {{stronger | width=s}} it pulls.
+                  Spring force and weight together drive the body back towards its rest position. Their
+                  resultant is the {{restoring force}}. The further the body is from its rest position,
+                  the {{stronger | width=s}} this force is.
             - part:
                 id: constant
                 prompt: |
-                  A force of $F = \num{0.5}\unit{N}$ stretches the spring by $s = 5\unit{cm}$. Its spring
-                  constant is $D = \gap{\frac{F}{s}} = \gap[s]{10}\unit{N/m}$.
+                  An extra force of $F = \num{0.5}\unit{N}$ holds the body $s = 5\unit{cm}$ below its rest
+                  position. The spring constant is $D = \gap{\frac{F}{s}} = \gap[s]{10}\unit{N/m}$.
       - part:
           id: direction
           prompt: |
             Explain why the body does not stop at its rest position but moves on past it.
           work: { lines: 3, label: 'Because:' }
           solution: |
-            At the rest position the body is at its fastest. No force acts on it there, so it keeps moving
-            and only slows down once the spring pushes or pulls against it.
+            At the rest position the body is at its fastest. Spring force and weight balance there, so the
+            net force is zero. The body keeps moving and only slows down once it is past the rest position,
+            where the net force points back.
           result: It keeps its speed through the rest position.
   - id: timing
     title: Timing the oscillation
@@ -66,7 +69,7 @@ problems:
     items:
       - text: |
           The time of ten periods is taken for four bodies. [@series] lists the readings. One period is the
-          time of one full swing, “down and back up”.
+          time of one full swing, from the lowest point “up and back down”.
       - table:
           id: series
           caption: Ten periods for four masses
@@ -116,22 +119,24 @@ problems:
           mistakes:
             - |
               Forgetting the square root over the fraction.
+      - break: [write]
   - id: energy
     title: Energy
     items:
       - text: |
           While the body oscillates, its energy changes form:
 
-          - in the stretched spring it is elastic energy,
+          - away from the rest position there is potential energy of spring and gravity together,
           - in the moving body it is energy of motion.
       - part:
           id: elastic
           prompt: |
-            The elastic energy of a spring stretched by $s$ is
+            The potential energy $E$ of spring and gravity together is zero at the rest position. Give $E$
+            for the deflection $s$ from the rest position in terms of $D$ and $s$.
 
             $$ E = \gap[30mm]{\tfrac{1}{2} D s^2} $$
 
-            and at the rest position all of it has become {{kinetic energy | width=line}}
+            When the body passes the rest position, all of it has become {{kinetic energy | width=line}}
           answer: { expr: 'D*s^2/2' }
       - part:
           id: fastest
@@ -139,8 +144,8 @@ problems:
             Where is the body fastest? Use your answers to [@direction] and [@elastic].
           work: { lines: 3 }
           solution: |
-            The body is fastest at the rest position: there the spring is relaxed, so all of the energy is
-            kinetic.
+            The body is fastest at the rest position: there the potential energy of spring and gravity
+            together is lowest, so the kinetic energy is greatest. The spring itself is still stretched.
 
             - At the lowest and highest point it stops for an instant.
             - On the way between them it speeds up towards the middle.

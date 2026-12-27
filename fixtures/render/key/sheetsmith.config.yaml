@@ -1,0 +1,6 @@
+tool: '0.0.0' # x-release-please-version
+theme: default
+lang: en
+license: MIT
+subjects:
+  maths: { en: Maths }

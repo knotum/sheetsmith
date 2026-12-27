@@ -39,10 +39,19 @@
  * - `lint/gap-in-side-caption`: the caption of a side block's figure (slice B5). The figure stands beside the items,
  *   so whether such a gap belonged to the parts beside it or to the part before the block would change with
  *   `position` alone; refused, the rule can be loosened later without breaking a document.
+ * - `lint/gap-in-axis-label`: a graph's `x` and `y` (docs/specs/lab.md, slice C1a). `compact` leaves the field out,
+ *   and the gap would go with it.
+ * - `lint/gap-in-plot`: the labels in a plot (docs/specs/plots.md), also of a canvas (docs/specs/canvas.md), which stand wherever the renderer finds room.
+ * - `lint/gap-in-choice`: the texts and the label of `choices` and `truefalse` (docs/specs/lab.md, slice C1b).
+ * - `lint/gap-in-matching`: the texts and the label of `matching` (docs/specs/matching.md), where students write letters.
+ *   There, `lint/duplicate-match` also refuses two prompts or two candidates that read the same.
+ * - `lint/gap-in-wordbank`: an entry of a word bank (docs/specs/wordbank.md), which students read to choose from.
+ * - `lint/gap-in-table-label`: the label of a part's table to fill in (docs/specs/tables.md). An open table may give way
+ *   to one in the solution, and the gap would go with it. A gap in such a table's cells belongs to the part.
  *
  * Tables and notes (slice B4) are blocks like a text item: their cells, captions, titles and text take the gap policy
- * of where they stand, and in a solution they refuse gaps like every solution block. A table's `align` is written out
- * for every head entry, so the renderer reads one form. So are the figures of rows and side blocks (slice B5): a
+ * of where they stand, and in a solution they refuse gaps like every solution block. A table block defaults to left
+ * alignment. A work table leaves the default to the theme. For figures in rows and side blocks (slice B5), a
  * caption in a row takes the gap policy of where it stands, one in a side block refuses gaps; a side block's `ratio`
  * and `position` are written out.
  */
@@ -53,38 +62,53 @@ import type { NormalisedDocument } from "../document/normalise.ts";
 import { loadLocale } from "../locale/load.ts";
 import { localeFor, nameIn } from "../locale/tag.ts";
 import type { Diagnostic, Finding, SourceLocation } from "../errors.ts";
+import type { Canvas } from "../schema/canvas.ts";
 import type { Problem } from "../schema/document.ts";
-import { workFields, type WorkField } from "../schema/fields.ts";
+import { starterLines, workFields, type WorkField } from "../schema/fields.ts";
 import type {
   Figure,
   Item,
   Part,
   Side,
   SideItem,
+  SolutionFigure,
   SolutionItem,
 } from "../schema/items.ts";
+import { listingLines, type SolutionListing } from "../schema/listing.ts";
+import { linePaths, pairOf, type Plot } from "../schema/plot.ts";
 import type { SolutionNote } from "../schema/note.ts";
 import {
   DEFAULT_ALIGN,
   EMPTY_CELL_HINT,
   type SolutionTable,
+  type WorkTable,
 } from "../schema/table.ts";
 import { variants } from "../schema/shared.ts";
+import type { Wordbank } from "../schema/wordbank.ts";
 import {
   locateInValue,
+  locatePath,
   scalarAt,
   type Path,
   type Validated,
 } from "../schema/validate.ts";
-import type { InlineSource, TextSource } from "../schema/values.ts";
+import type { CellSource, InlineSource, TextSource } from "../schema/values.ts";
+import {
+  axisCells,
+  inCells,
+  majorInterval,
+  tickNumbers,
+} from "../plot/geometry.ts";
 import { formulaHandler } from "../math/formula.ts";
 import type { DecimalSeparator } from "../math/normalise.ts";
 import { foldedLineBreak } from "../text/folded.ts";
 import type { InlineRoot, TextRoot } from "../text/nodes.ts";
 import { parseInlineText, parseText } from "../text/parse.ts";
 import type { GapPolicy, ParseOptions } from "../text/syntax.ts";
+import { toolVersion } from "../version.ts";
 import type { YamlFile } from "../yaml/load.ts";
 import { foldedLines } from "../yaml/scalar.ts";
+import { candidateOrder, readingOf } from "./matching.ts";
 import { numberDocument, type Numbering } from "./numbering.ts";
 import {
   type PrintedForms,
@@ -92,16 +116,21 @@ import {
   referenceResolver,
 } from "./references.ts";
 import {
+  CANDIDATE_LABELS,
   IR_VERSION,
   type Ir,
+  type IrCanvas,
+  type IrCell,
   type IrFigure,
   type IrItem,
   type IrMeta,
   type IrPart,
+  type IrPlot,
   type IrProblem,
   type IrSide,
   type IrSideItem,
   type IrSolutionItem,
+  type IrWordbank,
   type IrWorkField,
 } from "./schema.ts";
 
@@ -126,6 +155,9 @@ export interface IrOptions {
 interface Owner {
   gaps: GapPolicy;
 }
+
+/** A canvas with an image file. */
+type CanvasImage = Extract<Canvas, { src: string }>;
 
 /** The fields of a part that hold its answers or are never printed: no gap there. */
 type AnswerField = "solution" | "result" | "hints" | "mistakes";
@@ -169,6 +201,66 @@ const IN_SIDE_CAPTION: GapPolicy = {
   },
 };
 
+/** The gap policy of a graph's axis labels, which `compact` leaves out with their field. */
+const IN_AXIS_LABEL: GapPolicy = {
+  refuse: {
+    code: "lint/gap-in-axis-label",
+    message: "a gap in the label of an axis",
+    hint: String.raw`The compact variant leaves the graph out, so the gap would be missing there: ask for the label in the prompt and leave x or y out, or put the gap in the prompt. A literal {{ is \{{.`,
+  },
+};
+
+/** The gap policy of the labels in a plot; in a solution, its own refusal stands. `elsewhere` is where a gap may go. */
+const inPlot = (
+  gaps: GapPolicy,
+  elsewhere = "ask for it in a prompt, or put the gap in the figure's caption",
+): GapPolicy =>
+  "refuse" in gaps
+    ? gaps
+    : {
+        refuse: {
+          code: "lint/gap-in-plot",
+          message: "a gap in a label of a plot",
+          hint: String.raw`The labels stand where the plot has room, too little to write in: leave the label out and ${elsewhere}. A literal {{ is \{{.`,
+        },
+      };
+
+/** The gap policy of a field of options or statements, its label too: the boxes are what a student fills in. */
+const IN_CHOICE: GapPolicy = {
+  refuse: {
+    code: "lint/gap-in-choice",
+    message: "a gap in a field of choices or true/false statements",
+    hint: String.raw`Students tick a box here and write nothing: put the gap in the prompt, or write the text without it. A literal {{ is \{{.`,
+  },
+};
+
+/** The gap policy of a matching field, its label too: the boxes for the letters are what a student fills in. */
+const IN_MATCHING: GapPolicy = {
+  refuse: {
+    code: "lint/gap-in-matching",
+    message: "a gap in a matching field",
+    hint: String.raw`Students write a letter beside each prompt here and nothing else: write the text without the gap, or put the gap in the part's prompt. A literal {{ is \{{.`,
+  },
+};
+
+/** The gap policy of a word bank's entries, which students read. */
+const IN_WORDBANK: GapPolicy = {
+  refuse: {
+    code: "lint/gap-in-wordbank",
+    message: "a gap in a word bank",
+    hint: String.raw`Students choose from these entries, so none can be blank: write the entry without the gap, and put the gap in the text or prompt where it is filled in. A literal {{ is \{{.`,
+  },
+};
+
+/** The gap policy of the label of a table to fill in. */
+const IN_TABLE_LABEL: GapPolicy = {
+  refuse: {
+    code: "lint/gap-in-table-label",
+    message: "a gap in the label of a table",
+    hint: String.raw`The label names the table: put the gap in a cell, or in the prompt. A literal {{ is \{{.`,
+  },
+};
+
 /** The student variant a download page offers first unless the document says otherwise (spec: _Document fields_). */
 const DEFAULT_VARIANT = "write";
 
@@ -178,7 +270,7 @@ const DEFAULT_VARIANT = "write";
  */
 export function documentDefaults(config: Config | undefined): DocumentDefaults {
   const { lang, publish, license, header_fields } =
-    config ?? configSchema.parse({ tool: "0.0.0", subjects: {} });
+    config ?? configSchema.parse({ tool: toolVersion, subjects: {} });
   return {
     lang,
     publish,
@@ -213,6 +305,8 @@ class IrBuilder {
    * once the locale is loaded and the document numbered.
    */
   private parse: ParseOptions = {};
+  /** The decimal separator of the numbers at a plot's axes, once the locale is loaded. */
+  private decimal: DecimalSeparator = ".";
   /** The printed forms of the document's targets, once the locale is loaded: every target carries its own. */
   private printed: PrintedForms = { target: notLoaded, partLabel: notLoaded };
 
@@ -227,8 +321,9 @@ class IrBuilder {
     const lang = document.lang ?? this.options.defaults.lang;
     const labels = this.labels(lang, document.subject);
     this.printed = printedForms(labels, document.shorthand);
+    this.decimal = decimalOf(labels);
     this.parse = {
-      formula: formulaHandler(decimalOf(labels)),
+      formula: formulaHandler(this.decimal),
       references: referenceResolver(
         this.numbering.targets,
         this.printed.target,
@@ -255,6 +350,7 @@ class IrBuilder {
     return {
       ...without(document, [
         "schema",
+        "max_pages",
         "problems",
         "lang",
         "license",
@@ -318,6 +414,7 @@ class IrBuilder {
       ...optional("printed", header ? this.printed.target(target) : undefined),
       ...optional("title", problem.title),
       ...optional("source", problem.source),
+      ...optional("columns", problem.columns),
       ...optional(
         "given",
         problem.given &&
@@ -378,6 +475,15 @@ class IrBuilder {
       };
     }
     if ("side" in item) return this.side(item.side, [...at, "side"], owner);
+    if ("wordbank" in item) {
+      return this.wordbank(item.wordbank, [...at, "wordbank"]);
+    }
+    if ("code" in item) {
+      return {
+        ...this.listing(item.code, [...at, "code"], gaps),
+        ...optional("id", item.code.id),
+      };
+    }
     return this.numberedFigure(item.figure, [...at, "figure"], gaps);
   }
 
@@ -443,6 +549,8 @@ class IrBuilder {
       label: target.label,
       printed_label: this.printed.partLabel(target),
       printed: this.printed.target(target),
+      ...optional("span", part.span),
+      ...optional("marks", part.marks),
       prompt: this.textOf(part.prompt, [...at, "prompt"], gaps),
       work: workFields(part.work).map((field, index) =>
         this.field(
@@ -481,13 +589,222 @@ class IrBuilder {
   }
 
   private field(field: WorkField, at: Path, gaps: GapPolicy): IrWorkField {
+    const inLabel =
+      "choices" in field || "truefalse" in field
+        ? IN_CHOICE
+        : "matching" in field
+          ? IN_MATCHING
+          : "table" in field
+            ? IN_TABLE_LABEL
+            : gaps;
     const label = optional(
       "label",
-      field.label && this.inlineOf(field.label, [...at, "label"], gaps),
+      field.label && this.inlineOf(field.label, [...at, "label"], inLabel),
     );
-    return "lines" in field
-      ? { type: "lines", lines: field.lines, ...label }
-      : { type: "box", box: field.box, ...label };
+    if ("table" in field) {
+      const { rows, ...table } = field.table;
+      const tableAt = [...at, "table"];
+      return {
+        ...this.tableKeys(table, tableAt, gaps),
+        ...optional("align", table.align),
+        rows:
+          typeof rows === "number" ? rows : this.tableRows(rows, tableAt, gaps),
+        ...label,
+      };
+    }
+    if ("choices" in field) {
+      const { choices, columns = 1 } = field;
+      return {
+        type: "choices",
+        choices: this.entries(choices, [...at, "choices"]),
+        columns,
+        ...label,
+      };
+    }
+    if ("truefalse" in field) {
+      return {
+        type: "truefalse",
+        truefalse: this.entries(field.truefalse, [...at, "truefalse"]),
+        ...label,
+      };
+    }
+    if ("matching" in field) {
+      return {
+        ...this.matching(field.matching, field.seed ?? 0, [...at, "matching"]),
+        ...label,
+      };
+    }
+    if ("lines" in field)
+      return { type: "lines", lines: field.lines, ...label };
+    if ("box" in field) return { type: "box", box: field.box, ...label };
+    if ("dots" in field) return { type: "dots", dots: field.dots, ...label };
+    if ("squares" in field) {
+      return { type: "squares", squares: field.squares, ...label };
+    }
+    if ("graph" in field) {
+      const { graph, x, y, origin = "bottom-left", ticks = false } = field;
+      return {
+        type: "graph",
+        graph,
+        ...optional("x", x && this.inlineOf(x, [...at, "x"], IN_AXIS_LABEL)),
+        ...optional("y", y && this.inlineOf(y, [...at, "y"], IN_AXIS_LABEL)),
+        ...optional("ruling", field.ruling),
+        origin,
+        ticks,
+        ...label,
+      };
+    }
+    if ("canvas" in field) {
+      const canvas = this.canvas(field.canvas, [...at, "canvas"], gaps);
+      return { type: "canvas", canvas, ...label };
+    }
+    if (field.starter !== undefined) this.refuseFoldedCode(at, "starter");
+    return {
+      type: "code",
+      code: field.code,
+      ...optional("language", field.language),
+      ...optional(
+        "starter",
+        field.starter === undefined ? undefined : starterLines(field.starter),
+      ),
+      ...label,
+    };
+  }
+
+  /** What a canvas shows (docs/specs/canvas.md); `gaps` is the part's policy, which the labels of a plot refuse. */
+  private canvas(canvas: Canvas, at: Path, gaps: GapPolicy): IrCanvas {
+    const { alt } = canvas;
+    if ("plot" in canvas) {
+      return {
+        type: "plot",
+        alt,
+        ...optional("width", canvas.width),
+        ...this.plot(
+          canvas.plot,
+          [...at, "plot"],
+          inPlot(gaps, "ask for it in the prompt"),
+        ),
+      };
+    }
+    const { height } = canvas;
+    if (height === undefined) {
+      throw new Error("a canvas without its height passed the schema");
+    }
+    return { type: "figure", alt, height, ...this.file(canvas) };
+  }
+
+  /** The keys of an image file, its path from the root the IR names figures by. */
+  private file(
+    figure: Extract<SolutionFigure, { src: string }> | CanvasImage,
+  ): Pick<
+    Extract<IrCanvas, { type: "figure" }>,
+    "src" | "styled" | "source" | "license"
+  > {
+    const file = path.resolve(this.folder, figure.src);
+    return {
+      src: path.relative(this.options.root, file).split(path.sep).join("/"),
+      styled: figure.styled ?? true,
+      ...optional("source", figure.source),
+      ...optional("license", figure.license),
+    };
+  }
+
+  /** The options of a choice, or statements. */
+  private entries(
+    entries: readonly { text: InlineSource; correct: boolean }[],
+    at: Path,
+  ): { text: InlineRoot; correct: boolean }[] {
+    return entries.map(({ text, correct }, index) => ({
+      text: this.inlineOf(text, [...at, index, "text"], IN_CHOICE),
+      correct,
+    }));
+  }
+
+  /**
+   * The pairs as two columns: the prompts numbered in the author's order, each with the letter of its candidate, and the
+   * candidates in an order that follows from their own texts and `seed` (docs/specs/matching.md, M-02).
+   */
+  private matching(
+    pairs: readonly (readonly InlineSource[])[],
+    seed: number,
+    at: Path,
+  ): Extract<IrWorkField, { type: "matching" }> {
+    const column = (side: 0 | 1) =>
+      pairs.flatMap((pair, index) => {
+        const text = pair[side];
+        // The schema refused a pair without two texts.
+        return text === undefined
+          ? []
+          : [this.inlineOf(text, [...at, index, side], IN_MATCHING)];
+      });
+    const [prompts, candidates] = [column(0), column(1)];
+    const readings = candidates.map(readingOf);
+    this.refuseRepeated("prompt", prompts.map(readingOf), at);
+    this.refuseRepeated("candidate", readings, at);
+    const order = candidateOrder(readings, seed);
+    const labelAt = (place: number) => {
+      const label = CANDIDATE_LABELS[place];
+      if (label === undefined) throw new Error(`no letter for place ${place}`);
+      return label;
+    };
+    return {
+      type: "matching",
+      prompts: prompts.map((text, index) => ({
+        number: index + 1,
+        text,
+        match: labelAt(order.indexOf(index)),
+      })),
+      candidates: order.flatMap((pair, place) => {
+        const text = candidates[pair];
+        return text === undefined ? [] : [{ label: labelAt(place), text }];
+      }),
+    };
+  }
+
+  /** `lint/duplicate-match` for every reading that an earlier pair has on the same side; one that failed to parse has none. */
+  private refuseRepeated(
+    what: "prompt" | "candidate",
+    readings: readonly string[],
+    at: Path,
+  ): void {
+    readings.forEach((text, index) => {
+      const first = readings.indexOf(text);
+      if (text === "" || first === index) return;
+      this.diagnostics.push({
+        code: "lint/duplicate-match",
+        message: `the ${what} of pair ${index + 1} reads the same as that of pair ${first + 1}`,
+        hint:
+          what === "prompt"
+            ? "Two prompts that read the same would have two right letters each: say in each what sets it apart, or remove one pair."
+            : "Students could not tell which of the two letters is meant: each candidate belongs to one prompt only. Write them so that they differ in more than emphasis or spacing, or use choices when several prompts share an answer.",
+        location: locatePath(this.yaml, [
+          ...at,
+          index,
+          what === "prompt" ? 0 : 1,
+        ]),
+      });
+    });
+  }
+
+  /**
+   * The entries in an order that follows from their own texts alone (docs/specs/wordbank.md, W-02). Sorted by their
+   * nodes first: entries that read the same but differ in print, such as `went` and `*went*`, share a digest, and
+   * `candidateOrder` leaves those as they come.
+   */
+  private wordbank({ words }: Wordbank, at: Path): IrWordbank {
+    const entries = words
+      .map((word, index) => {
+        const entry = this.inlineOf(word, [...at, "words", index], IN_WORDBANK);
+        return { entry, nodes: JSON.stringify(entry) };
+      })
+      .sort((a, b) => (a.nodes < b.nodes ? -1 : a.nodes > b.nodes ? 1 : 0))
+      .map(({ entry }) => entry);
+    return {
+      type: "wordbank",
+      words: candidateOrder(entries.map(readingOf), 0).flatMap(
+        (index) => entries[index] ?? [],
+      ),
+    };
   }
 
   /** A text solution becomes one text block, so the renderer reads one form. */
@@ -519,6 +836,9 @@ class IrBuilder {
       if ("note" in item) {
         return this.note(item.note, [...itemAt, "note"], gaps);
       }
+      if ("code" in item) {
+        return this.listing(item.code, [...itemAt, "code"], gaps);
+      }
       if ("figures" in item) {
         return {
           type: "figures",
@@ -542,25 +862,64 @@ class IrBuilder {
     gaps: GapPolicy,
   ): Extract<IrSolutionItem, { type: "table" }> {
     return {
-      type: "table",
-      head: table.head.map((entry, index) =>
-        this.inlineOf(entry, [...at, "head", index], inTableHead(gaps)),
-      ),
-      rows: table.rows.map((row, rowIndex) =>
-        row.map((cell, column) =>
-          this.inlineOf(cell, [...at, "rows", rowIndex, column], gaps, {
-            emptyHint: EMPTY_CELL_HINT,
-          }),
-        ),
-      ),
+      ...this.tableKeys(table, at, gaps),
+      align: table.align ?? table.head.map(() => DEFAULT_ALIGN),
+      rows: this.tableRows(table.rows, at, gaps),
       ...optional(
         "caption",
         table.caption && this.inlineOf(table.caption, [...at, "caption"], gaps),
       ),
-      align: table.align ?? table.head.map(() => DEFAULT_ALIGN),
+    };
+  }
+
+  /** What a table block and the table of a part's work share besides their rows. */
+  private tableKeys(
+    table: Omit<WorkTable, "rows">,
+    at: Path,
+    gaps: GapPolicy,
+  ): Omit<
+    Extract<IrSolutionItem, { type: "table" }>,
+    "rows" | "caption" | "align"
+  > {
+    return {
+      type: "table",
+      head: table.head.map((entry, index) =>
+        this.inlineOf(entry, [...at, "head", index], inTableHead(gaps)),
+      ),
       ...optional("widths", table.widths),
       transpose: table.transpose,
     };
+  }
+
+  private tableRows(
+    rows: SolutionTable["rows"],
+    at: Path,
+    gaps: GapPolicy,
+  ): IrCell[][] {
+    return rows.map((row, index) =>
+      row.map((cell, column) =>
+        this.cell(cell, [...at, "rows", index, column], gaps),
+      ),
+    );
+  }
+
+  /** A cell: `''` stays empty, but only in quotes; an empty block scalar is a value someone forgot. */
+  private cell(value: CellSource, at: Path, gaps: GapPolicy): IrCell {
+    if (value === "") {
+      const style = scalarAt(this.yaml, at)?.type;
+      if (style !== "QUOTE_SINGLE" && style !== "QUOTE_DOUBLE") {
+        this.diagnostics.push({
+          code: "text/empty",
+          message: "this cell has no text",
+          hint: EMPTY_CELL_HINT,
+          location: locatePath(this.yaml, at),
+        });
+      }
+      return { type: "blank" };
+    }
+    return this.inlineOf(value as string as InlineSource, at, gaps, {
+      emptyHint: EMPTY_CELL_HINT,
+    });
   }
 
   /** The keys every note has; `gaps` owns or refuses the gaps of its title and text. */
@@ -580,27 +939,65 @@ class IrBuilder {
     };
   }
 
+  /** The keys every listing has (docs/specs/listings.md); `gaps` owns or refuses the gaps of its caption. */
+  private listing(
+    listing: SolutionListing,
+    at: Path,
+    gaps: GapPolicy,
+  ): Extract<IrSolutionItem, { type: "code" }> {
+    this.refuseFoldedCode(at, "body");
+    return {
+      type: "code",
+      ...optional("language", listing.language),
+      body: listingLines(listing.body),
+      ...optional(
+        "caption",
+        listing.caption &&
+          this.inlineOf(listing.caption, [...at, "caption"], gaps),
+      ),
+      numbers: listing.numbers,
+    };
+  }
+
+  /** Reports the second non-empty line when YAML can fold the code (C-09). */
+  private refuseFoldedCode(at: Path, key: "body" | "starter"): void {
+    const node = scalarAt(this.yaml, [...at, key]);
+    const [, second] = (
+      (node && foldedLines(node, this.yaml.source)) ??
+      []
+    ).filter(({ text }) => text.trim() !== "");
+    if (second === undefined) return;
+    this.diagnostics.push({
+      code: "text/folded-scalar",
+      message:
+        "outside a literal block scalar, YAML can change line breaks in code",
+      hint: `Write ${key}: | and indent the code on the following lines to keep line breaks and indentation.`,
+      location: this.yaml.locate(second.start + second.text.search(/\S/)),
+    });
+  }
+
   /** A numbered figure: an item, or one of a row or a side block. */
   private numberedFigure(figure: Figure, at: Path, gaps: GapPolicy): IrFigure {
     const target = this.numbering.figure(figure);
-    return {
-      ...this.figure(figure, at, gaps),
+    const numbered = {
       ...optional("id", figure.id),
       number: target.number,
       printed: this.printed.target(target),
     };
+    // Spread apart, so each kind of figure keeps its type.
+    const fields = this.figure(figure, at, gaps);
+    return fields.type === "plot"
+      ? { ...fields, ...numbered }
+      : { ...fields, ...numbered };
   }
 
   /** The keys every figure has, numbered or not; `gaps` owns or refuses the gaps of its caption. */
   private figure(
-    figure: Omit<Figure, "id">,
+    figure: SolutionFigure,
     at: Path,
     gaps: GapPolicy,
-  ): Extract<IrSolutionItem, { type: "figure" }> {
-    const file = path.resolve(this.folder, figure.src);
-    return {
-      type: "figure",
-      src: path.relative(this.options.root, file).split(path.sep).join("/"),
+  ): Extract<IrSolutionItem, { type: "figure" | "plot" }> {
+    const shown = {
       alt: figure.alt,
       ...optional(
         "caption",
@@ -608,9 +1005,50 @@ class IrBuilder {
           this.inlineOf(figure.caption, [...at, "caption"], gaps),
       ),
       width: figure.width,
-      styled: figure.styled,
-      ...optional("source", figure.source),
-      ...optional("license", figure.license),
+    };
+    if ("plot" in figure) {
+      const plot = this.plot(figure.plot, [...at, "plot"], inPlot(gaps));
+      return { type: "plot", ...shown, ...plot };
+    }
+    return { type: "figure", ...shown, ...this.file(figure) };
+  }
+
+  /** What a plot draws, in cells of its grid (`src/plot/geometry.ts`), with its numbers in the document's language. */
+  private plot(
+    plot: Plot,
+    at: Path,
+    gaps: GapPolicy,
+  ): Pick<IrPlot, "x" | "y" | "lines" | "points"> {
+    const label = (value: InlineSource | undefined, where: Path) =>
+      optional(
+        "label",
+        value && this.inlineOf(value, [...at, ...where, "label"], gaps),
+      );
+    const axis = (name: "x" | "y") => ({
+      ...axisCells(plot[name]),
+      numbers: tickNumbers(plot[name], this.decimal),
+      ...optional("major", majorInterval(plot[name])),
+      ...label(plot[name].label, [name]),
+    });
+    const paths = linePaths(plot);
+    return {
+      x: axis("x"),
+      y: axis("y"),
+      lines: plot.lines.map((line, index) => {
+        // The schema requires a visible path. Disconnected pieces belong to the same series and label.
+        const [path = [], ...pieces] = (paths[index] ?? []).map((corners) =>
+          corners.map((corner) => [...corner]),
+        );
+        return {
+          path,
+          ...optional("pieces", "function" in line ? pieces : undefined),
+          ...label(line.label, ["lines", index]),
+        };
+      }),
+      points: plot.points.map((point, index) => ({
+        at: [...inCells(pairOf(point.at), plot)],
+        ...label(point.label, ["points", index]),
+      })),
     };
   }
 

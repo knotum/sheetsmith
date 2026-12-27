@@ -1,0 +1,22 @@
+{
+  "title": "Sheetsmith",
+  "description": "Create printable worksheets from YAML.",
+  "pages": [
+    {
+      "page": "index.md",
+      "title": "Getting started"
+    },
+    {
+      "group": "Lessons",
+      "pages": ["first-lesson.md", "agent-guide.md", "handout.md"]
+    },
+    {
+      "group": "Authoring",
+      "pages": ["authoring.md", "text-math.md", "figures.md", "plots.md", "themes.md"]
+    },
+    {
+      "group": "Reference",
+      "pages": ["commands.md", "fields.md"]
+    }
+  ]
+}

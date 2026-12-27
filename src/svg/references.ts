@@ -12,7 +12,10 @@ import { elementsOf } from "./scan.ts";
 export function referenceFindings(svg: string): Finding[] {
   return elementsOf(svg)
     .flatMap((element) => element.references)
-    .filter(({ target }) => !/^(?:#|data:|$)/i.test(target.trim()))
+    .filter(
+      ({ kind, target }) =>
+        kind !== "link" && !/^(?:#|data:|$)/i.test(target.trim()),
+    )
     .map(({ target, offset }) => ({
       code: "lint/figure-file",
       offset,

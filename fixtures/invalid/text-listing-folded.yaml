@@ -1,0 +1,12 @@
+# expect: text/folded-scalar 12:9
+schema: 1
+kind: worksheet
+title: A falling ball
+subject: physics
+level: { from: 9 }
+topic: Motion
+items:
+  - code:
+      body: >
+        t = 2
+        print(9.81 * t)

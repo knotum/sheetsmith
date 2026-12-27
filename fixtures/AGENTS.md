@@ -6,10 +6,11 @@ pages, outside worksheets or material from content repositories. Use German only
 ## Choose the input
 
 - `content/documents/<subject>/<slug>/document.yaml` for valid input. Keep the slug unique across subjects.
-  Run `pnpm sheetsmith check --root fixtures/content` from the repository root.
+  Run `mise exec node@22 -- pnpm sheetsmith check --root fixtures/content` from the repository root.
 - `invalid/<name>.yaml` for a single document error, or `invalid/config/<name>/` for a whole content root.
   Put `# expect: <code> <line>:<column>` on the first line of the offending YAML file. In SVG use
-  `<!-- expect: <code> <line>:<column> -->`. Expect exactly one error. Run `pnpm test test/invalid.test.ts`.
+  `<!-- expect: <code> <line>:<column> -->`. Expect exactly one error.
+  Run `mise exec node@22 -- pnpm test test/invalid.test.ts --maxWorkers=2`.
 - `render/leak/` for answer isolation. Use a unique sentinel and check it appears where allowed.
   Follow the [leak probe](../test/AGENTS.md#leak-probe) when changing the leak test or variant logic.
 
@@ -18,6 +19,8 @@ turn `\f` in `\frac` into a form feed. A space before `#` in a plain scalar star
 
 ## Review pages
 
-Run `pnpm sheetsmith build <slug> --root fixtures/content --png` from the repository root.
-Inspect the pages in `fixtures/content/build/<slug>/`. Attach the PNGs named in the slice's _Check_ line
-to the PR. Keep generated output out of git.
+From the repository root run `mise exec node@22 -- pnpm sheetsmith build --root fixtures/content --png`.
+For one worksheet, put its slug after `build`, as in
+`mise exec node@22 -- pnpm sheetsmith build pendulum --root fixtures/content --png`.
+Inspect the pages in `fixtures/content/build/<slug>/` and report what you checked. For a requested PR,
+attach the PNGs named in the slice's _Check_ line. Keep generated output out of git.

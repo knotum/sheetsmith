@@ -1,0 +1,78 @@
+name: Release
+
+# Maintains the release pull request. After the maintainer merges it, tags the release on GitHub and tells the
+# documentation site (knotum/docs) to open a pull request that pins it. Nothing is published to npm.
+# See docs/dev/releasing.md.
+
+on:
+  push:
+    branches: ["main"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+jobs:
+  release-please:
+    name: Maintain release PR or create release
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      release_created: ${{ steps.rp.outputs.release_created }}
+      version: ${{ steps.rp.outputs.version }}
+      sha: ${{ steps.rp.outputs.sha }}
+
+    steps:
+      # The App authors the release PR so that CI runs on it; PRs opened with GITHUB_TOKEN get no CI run.
+      - name: Create release App token
+        id: app-token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+          permission-issues: write
+
+      - name: Run release-please
+        id: rp
+        uses: googleapis/release-please-action@551209b7dd10cb61b2fbcdce28aa097d1e689759 # v5.0.3
+        with:
+          token: ${{ steps.app-token.outputs.token }}
+
+  # The documentation site verifies the tag and the commit at GitHub itself and opens a pull request there.
+  # The job also runs when release-please failed after it had created the release: a rerun finds nothing to release
+  # and would never send the notice. If this job fails, rerun it, or start the workflow "Pin product release" in
+  # knotum/docs by hand with the same values.
+  notify-docs:
+    name: Notify the documentation site
+    needs: release-please
+    if: ${{ !cancelled() && needs.release-please.outputs.release_created == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Create App token for the documentation repository
+        id: app-token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+          repositories: docs
+          permission-contents: write
+
+      - name: Send the release to knotum/docs
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          RELEASE_VERSION: ${{ needs.release-please.outputs.version }}
+          RELEASE_COMMIT: ${{ needs.release-please.outputs.sha }}
+        run: |
+          gh api --method POST "repos/${GITHUB_REPOSITORY_OWNER}/docs/dispatches" \
+            -f event_type=product-release \
+            -f "client_payload[repository]=${GITHUB_REPOSITORY}" \
+            -f "client_payload[version]=${RELEASE_VERSION}" \
+            -f "client_payload[commit]=${RELEASE_COMMIT}"

@@ -1,7 +1,7 @@
 /**
  * The student form of the IR (E-07, _Rules of the arc_: no answer in a student variant): what `write` and
  * `compact` receive in place of the full IR. It drops every part's `solution`, `result`, `answer`, `hints` and
- * `mistakes`, every text gap's answer (`{{…}}`) and owner, wherever a gap may sit, and of a formula with gaps its
+ * `mistakes`, the `correct` of every option and statement, the `match` of every prompt to match, every text gap's answer (`{{…}}`) and owner, wherever a gap may sit, and of a formula with gaps its
  * `tex`, which holds the answers: such a formula keeps only `tex_blank` and its gaps' widths (spec: _Gaps_, "Student
  * variants receive only `tex_blank`"). Typst therefore never holds an answer while it renders a student variant, and
  * no template code decides whether one is printed.
@@ -22,27 +22,35 @@ import type {
 import {
   studentIrSchema,
   type Ir,
+  type IrCanvas,
+  type IrCell,
   type IrFigure,
   type IrItem,
   type IrMeta,
   type IrPart,
+  type IrPlot,
   type IrSideItem,
+  type IrWorkField,
   type StudentIr,
 } from "./schema.ts";
 
 type StudentProblem = StudentIr["problems"][number];
 type StudentItem = StudentProblem["items"][number];
-type StudentFigure = StudentItem & { type: "figure" };
+type StudentFigure = StudentItem & { type: "figure" | "plot" };
 type StudentSideItem = (StudentItem & { type: "side" })["items"][number];
+type StudentField = (StudentItem & { type: "part" })["work"][number];
+type StudentCanvas = (StudentField & { type: "canvas" })["canvas"];
+type PlotDrawing = Pick<IrPlot, "x" | "y" | "lines" | "points">;
 type StudentText = StudentProblem["items"][number] & { type: "text" };
 type StudentInlineRoot = (StudentItem & { type: "heading" })["content"];
+type StudentCell = (StudentItem & { type: "table" })["rows"][number][number];
 type StudentInline = StudentInlineRoot["children"][number];
 type StudentTextRoot = StudentText["content"];
 
 /**
  * The document fields a student variant receives as they are, by name: a field that a later slice adds to the
- * document stays out of the student form until it is listed here. `lead` and `given` are projected; the free
- * `meta` data for other tools is left out, since rendering ignores it.
+ * document stays out of the student form until it is listed here. `lead` and `given` are projected; `params` and the
+ * free `meta` data for other tools are left out, since rendering ignores them and their values can give an answer away.
  */
 const PLAIN_META_KEYS = [
   "kind",
@@ -50,6 +58,8 @@ const PLAIN_META_KEYS = [
   "title",
   "subject",
   "level",
+  "eyebrow",
+  "source",
   "topic",
   "unit",
   "difficulty",
@@ -60,7 +70,6 @@ const PLAIN_META_KEYS = [
   "publish",
   "default_variant",
   "header_fields",
-  "params",
   "shorthand",
 ] as const satisfies readonly (keyof IrMeta)[];
 
@@ -116,6 +125,7 @@ function item(entry: IrItem): StudentItem {
     case "break":
       return entry;
     case "figure":
+    case "plot":
       return figure(entry);
     case "figures":
       return { type: "figures", figures: entry.figures.map(figure) };
@@ -133,7 +143,7 @@ function item(entry: IrItem): StudentItem {
       return {
         ...table,
         head: head.map(inline),
-        rows: rows.map((row) => row.map(inline)),
+        rows: rows.map((row) => row.map(cell)),
         ...(caption === undefined ? {} : { caption: inline(caption) }),
       };
     }
@@ -143,6 +153,17 @@ function item(entry: IrItem): StudentItem {
         ...note,
         ...(title === undefined ? {} : { title: inline(title) }),
         text: text(content),
+      };
+    }
+    case "wordbank":
+      // Its entries are the worksheet's own, in an order that says nothing about the answers.
+      return { type: "wordbank", words: entry.words.map(inline) };
+    case "code": {
+      // A listing of the worksheet itself, its keys by name: one in a solution stays behind with its part's.
+      const { caption } = entry;
+      return {
+        ...pick(entry, ["type", "id", "language", "body", "numbers"]),
+        ...(caption === undefined ? {} : { caption: inline(caption) }),
       };
     }
   }
@@ -161,10 +182,50 @@ function sideItem(entry: IrSideItem): StudentSideItem {
 }
 
 function figure(entry: IrFigure): StudentFigure {
+  if (entry.type === "plot") return plot(entry);
   const { caption, ...fields } = entry;
   return {
     ...fields,
     ...(caption === undefined ? {} : { caption: inline(caption) }),
+  };
+}
+
+/** A plot of the worksheet itself: its keys by name, so one that a later change adds stays out until listed here. */
+function plot(entry: IrPlot): StudentFigure {
+  const { caption } = entry;
+  return {
+    ...pick(entry, ["type", "alt", "width", "id", "number", "printed"]),
+    ...(caption === undefined ? {} : { caption: inline(caption) }),
+    ...drawing(entry),
+  };
+}
+
+/** What a canvas shows, its keys by name too: the solution's drawing is no part of the field. */
+function canvas(entry: IrCanvas): StudentCanvas {
+  return entry.type === "plot"
+    ? { ...pick(entry, ["type", "alt", "width"]), ...drawing(entry) }
+    : pick(entry, [
+        ...(["type", "src", "alt", "height"] as const),
+        ...(["styled", "source", "license"] as const),
+      ]);
+}
+
+/** The axes, lines and points of a plot. */
+function drawing({ x, y, lines, points }: PlotDrawing) {
+  const labelled = ({ label }: { label?: InlineRoot | undefined }) =>
+    label === undefined ? {} : { label: inline(label) };
+  const axis = (from: IrPlot["x"]) => ({
+    ...pick(from, ["first", "cells", "numbers", "major"]),
+    ...labelled(from),
+  });
+  return {
+    x: axis(x),
+    y: axis(y),
+    lines: lines.map((line) => ({
+      ...pick(line, ["path", "pieces"]),
+      ...labelled(line),
+    })),
+    points: points.map((point) => ({ at: point.at, ...labelled(point) })),
   };
 }
 
@@ -178,14 +239,94 @@ function part(entry: IrPart): StudentSideItem & { type: "part" } {
     label,
     printed_label,
     printed,
+    ...pick(entry, ["span", "marks"]),
     prompt: text(prompt),
-    work: work.map(({ label: fieldLabel, ...field }) => ({
-      ...field,
-      ...(fieldLabel === undefined ? {} : { label: inline(fieldLabel) }),
-    })),
+    work: work.map(workField),
     page_break,
   };
 }
+
+/** A work field: the keys of its type by name, so a key a later slice adds stays out until it is listed here. */
+function workField(field: IrWorkField): StudentField {
+  const label = field.label === undefined ? {} : { label: inline(field.label) };
+  switch (field.type) {
+    case "lines":
+      return { type: "lines", lines: field.lines, ...label };
+    case "box":
+      return { type: "box", box: field.box, ...label };
+    case "dots":
+      return { type: "dots", dots: field.dots, ...label };
+    case "squares":
+      return { type: "squares", squares: field.squares, ...label };
+    case "graph": {
+      const { type, graph, x, y, ruling, origin, ticks } = field;
+      return {
+        type,
+        graph,
+        ...(x === undefined ? {} : { x: inline(x) }),
+        ...(y === undefined ? {} : { y: inline(y) }),
+        ruling,
+        origin,
+        ticks,
+        ...label,
+      };
+    }
+    case "canvas":
+      return { type: "canvas", canvas: canvas(field.canvas), ...label };
+    case "code":
+      return {
+        ...pick(field, ["type", "code", "language", "starter"]),
+        ...label,
+      };
+    case "table": {
+      const { head, rows } = field;
+      return {
+        ...pick(field, ["type", "align", "widths", "transpose"]),
+        head: head.map(inline),
+        rows:
+          typeof rows === "number" ? rows : rows.map((row) => row.map(cell)),
+        ...label,
+      };
+    }
+    case "choices": {
+      const { type, choices, columns } = field;
+      return { type, choices: choices.map(entry), columns, ...label };
+    }
+    case "truefalse":
+      return {
+        type: "truefalse",
+        truefalse: field.truefalse.map(entry),
+        ...label,
+      };
+    case "matching":
+      // A prompt without its `match`, the letter of the candidate that belongs to it.
+      return {
+        type: "matching",
+        prompts: field.prompts.map(({ number, text }) => ({
+          number,
+          text: inline(text),
+        })),
+        candidates: field.candidates.map(({ label, text }) => ({
+          label,
+          text: inline(text),
+        })),
+        ...label,
+      };
+  }
+}
+
+/** A table cell: one that stays empty holds nothing, any other is projected like any inline text. */
+const cell = (value: IrCell): StudentCell =>
+  value.type === "blank" ? { type: "blank" } : inline(value);
+
+/** An option or a statement without its answer (`correct`). */
+const entry = ({
+  text,
+}: {
+  text: InlineRoot;
+}): { text: StudentInlineRoot } => ({
+  text: inline(text),
+});
 
 function givenOf(
   given: readonly { label: InlineRoot; value: InlineRoot }[],
