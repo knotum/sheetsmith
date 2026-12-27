@@ -114,7 +114,6 @@ export const solutionItem = oneKeyObject({
     code: solutionListing,
   },
   options: {},
-  later: {},
   description:
     "A block of a worked solution: text, heading, figure, figures, table, note or code. Blocks in a solution take no id and no number.",
   twoOfThem: 'Two blocks are two entries of the list, each starting with "- ".',
@@ -141,7 +140,6 @@ export const answer = oneKeyObject({
       .optional()
       .describe("The accepted deviation of value, such as 3%."),
   },
-  later: {},
   description:
     "Experimental and never rendered: { value, unit, tolerance }, { choice } or { expr }. Checked for shape only.",
   id: "answer",
@@ -295,7 +293,6 @@ const sideItem = oneKeyObject({
   noun: "side item",
   types: { text: textItem, heading: headingItem, part: sidePart },
   options: {},
-  later: {},
   description:
     "What stands beside the figure of a side block: text, heading or part, each as a map with that one key.",
   twoOfThem: 'Two items are two entries of the list, each starting with "- ".',
@@ -364,7 +361,6 @@ export const item = oneKeyObject({
     code: listing,
   },
   options: {},
-  later: {},
   description:
     "A block or part in reading order: text, heading, break, part, figure, figures, side, table, note, wordbank or code, each as a map with that one key.",
   twoOfThem: 'Two items are two entries of the list, each starting with "- ".',
