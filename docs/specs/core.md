@@ -63,7 +63,7 @@ All decided by the maintainer on 2026-12-15.
 | E-15 | **Licences.** Tool code MIT; bundled fonts SIL OFL with their licence files; vendored packages keep theirs (mitex: Apache-2.0); content licence per content repository (template default CC BY-NC-SA 4.0). |
 | E-16 | **Toolchain.** Node 22 + TypeScript for the CLI, Typst for typesetting, Python only to regenerate figures. A single installable binary is a later goal. |
 | E-17 | **Name.** Tool, repository, npm package and Typst package are `sheetsmith`; the CLI is `sheetsmith` with the alias `smith`. The Python figure library is `sheetsmith_figures`. |
-| E-18 | **Single column.** Pages are single-column; two columns exist only inside `side` and `figures` blocks. |
+| E-18 | **One column by default, with optional pairs of parts.** Short calculations can share a row in student copies to leave more room for writing. The row stays together, so a page may end early. A long part can span both columns. Worked solutions and key entries keep the full width. This replaces the earlier single-column restriction. See [parts in columns](#parts-in-columns). |
 | E-19 | **The look is checked by hand.** Tests guard structure, content and leaks, never pixels. `sheetsmith build --png` renders review pages; the maintainer signs off the reference pages of phase C. |
 | E-20 | **Prior art.** The legal-text pipeline and the print kit in knotum Site (`packages/documents`, `packages/print-kit`, same maintainer, public) already use Markdown → zod-validated JSON tree → Typst, and a pinned, hash-verified Typst runner. Sheetsmith reuses these patterns and may copy that code. |
 
@@ -248,6 +248,7 @@ completion.
 | `title` | string | no | "Problem 1 · Rod pendulum" |
 | `source` | string | no | Attribution, right-aligned in the problem header |
 | `given` | list of `{ label, value }` | no | Given values for this problem |
+| `columns` | 1 or 2 | no | Number of columns for parts in student copies, default 1 |
 | `items` | list of items | yes | Blocks and parts in reading order |
 
 Part labels restart in every problem. Context text between two parts is a `text` item between them.
@@ -263,6 +264,7 @@ Part labels restart in every problem. Context text between two parts is a `text`
 | `result` | inline text | no | Final line, highlighted |
 | `answer` | answer spec | no | Experimental: validated loosely, never rendered |
 | `hints`, `mistakes` | lists | no | Experimental, never rendered |
+| `span` | `full` | no | Use the whole width of a two-column problem, outside `side` |
 | `page_break` | list of variants | no | Start the part on a new page in these variants |
 
 `solution` may be omitted when the part owns at least one gap or has a `choices`, `truefalse` or `matching` field;
@@ -449,11 +451,37 @@ one gap renders as an empty cell; other gaps in a cell render inline. A head hol
 | Header fields | "Name ___ Date ___ Class ___" on page 1 |
 | Title block | Eyebrow (localised kind · subject · unit); title; optional accent mark; optional lead. In `solution` and `key` the eyebrow is the variant name |
 | Problem header | Localised "Problem n", optional title, `source` right-aligned in muted text; space and a hairline between problems |
-| Parts | Problem content is inset by `space.label-gutter`; part labels sit in that inset; title and problem headers start at the edge |
+| Parts | Prompts and solutions start after `space.label-gutter`. Part labels occupy that inset. The [writing area](#parts-in-columns) may use it too. |
 | Footer | Token templates (see Theme); revision stamp; variant name in `solution` and `key` |
 
 The implementer decides visual details that no token covers. Flag choices that need the maintainer's
 attention at the page review.
+
+### Parts in columns
+
+Both forms of the IR keep the optional `columns` on a numbered problem and `span` on a part. The item order,
+numbers and gap ownership stay the same. In `write` and `compact`, `columns: 2` pairs consecutive top-level parts
+from left to right. A non-part item closes a row, even a `break` that does not apply to the variant. A part
+starting a new page starts a row there. An unpaired part keeps the left column. A `span: full` part and one
+with `fill` use the ordinary full-width flow, so a field taking the rest of the page never shortens a neighbour.
+`solution` and `key` always use one column to leave room for derivations and lists of answers.
+
+The two columns have equal width with `space.column` between them (10 mm in the default theme, twice
+`space.block` in older standalone themes). Each contains a complete part, preserving reading order for
+assistive technology and gap markers. The first writing areas align below the taller prompt, allowing for
+field labels. In `compact` the first visible field sets the alignment. A gap label or starter shown on
+its own counts as the field, so a later label cannot shift it. Each row, even an
+unpaired one, is a single unbreakable unit across all its fields and moves with its introduction. A row taller
+than a page fails with `layout/oversize` at its first part. The build checks text and gaps against each column.
+
+`field.align` starts writing areas at the prompt text (`text`, the default) or at the left margin of their
+column (`page`). Using the gutter gives more room to write, at the cost of the original shared edge with the
+prompt. Lines, boxes, dots, squares, graphs, canvases and tables to fill in use this alignment in each variant
+that shows them. Problem text, headings, given values, figures and tables follow it so a printed diagram can share the
+width of the area to draw on. Prompts and worked solutions keep the label gutter.
+The first field clears the prompt by at least the greater of `space.paragraph` and half the body size.
+The final paragraph or list item reserves extra depth for its deepest inline formula, as a fraction can
+extend below its line box. This can add space even when the fraction ends on an earlier line.
 
 ### Page breaking
 
@@ -504,7 +532,7 @@ Plain and printer-friendly: one ink, one grey, one blue accent, no bar, no logo.
   "font": { "body": "Source Sans 3", "heading": "Source Sans 3", "math": "Libertinus Math", "mono": "Source Code Pro" },
   "size": { "body": "11pt", "small": "9pt", "caption": "9pt", "label": "11pt", "h1": "24pt", "h2": "14pt", "eyebrow": "8pt", "leading": 1.5 },
   "text": { "justify": false, "hyphenate": false },
-  "space": { "paragraph": "3mm", "block": "5mm", "part": "6mm", "problem": "10mm", "label-gutter": "8mm", "gap-line-pitch": "8mm" },
+  "space": { "paragraph": "3mm", "block": "5mm", "part": "6mm", "problem": "10mm", "label-gutter": "8mm", "column": "10mm", "gap-line-pitch": "8mm" },
   "stroke": { "hairline": "0.5pt", "rule": "0.8pt", "field": "0.5pt" },
   "radius": { "box": "2mm", "note": "2mm" },
   "page": { "margin": { "left": "22mm", "right": "18mm", "top": "20mm", "bottom": "18mm" } },
@@ -512,7 +540,7 @@ Plain and printer-friendly: one ink, one grey, one blue accent, no bar, no logo.
   "title": { "accent-mark": false, "eyebrow": true, "weight": 700, "muted": false },
   "problem": { "rule": true, "title": "inline", "weight": 700 },
   "footer": { "left": "{t.credits}", "right": "{t.page} {page} / {pages}", "revision": true },
-  "field": { "line-pitch": "9mm", "grid": "5mm", "canvas-width": 0.6, "table-row": "8mm", "table-style": "grid", "table-head-width": "auto", "gap-s": "25mm", "gap-m": "45mm", "gap-l": "80mm", "gap-math-min": ["12mm", "8mm"] },
+  "field": { "align": "text", "line-pitch": "9mm", "grid": "5mm", "canvas-width": 0.6, "table-row": "8mm", "table-style": "grid", "table-head-width": "auto", "gap-s": "25mm", "gap-m": "45mm", "gap-l": "80mm", "gap-math-min": ["12mm", "8mm"] },
   "highlight": { "weight": "bold", "underline": true, "color": "#1f5fbf" },
   "figure": { "stroke": "0.8pt", "grid": "#999999", "grid-style": "lines", "numbers": "outside", "font-size": "9pt" },
   "lint": { "allow": [] }

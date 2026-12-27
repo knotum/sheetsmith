@@ -60,9 +60,12 @@
 /// out of the box by part of the leading; without leading the box holds all of it (verified with Typst 0.15.1). The
 /// strut is higher than any formula in a line, so the two heights differ by what is below the baseline alone. Needs a
 /// context.
-#let overhang(line) = {
+#let overhang(line, leading: none) = {
   let strutted = box(height: 20em) + line
-  measure({ set par(leading: 0pt); strutted }).height - measure(strutted).height
+  measure({ set par(leading: 0pt); strutted }).height - measure({
+    set par(leading: leading) if leading != none
+    strutted
+  }).height
 }
 
 /// A result as a paragraph with the highlight of an answer: `(line, body)`, the line as it is set, to measure, and the

@@ -1,6 +1,6 @@
 // The body of a sheet in write, compact and solution: the lead, the given values and the problems with their items.
-// Problem content is inset by the token space.label-gutter; part labels sit in that inset, problem headers start at
-// the edge. The key has no body (key.typ).
+// By default problem content is inset by space.label-gutter. Part labels sit in that inset and problem headers
+// start at the edge. With field.align set to page, introductions start at the edge too. The key has no body (key.typ).
 //
 // Tables and notes (slice B4) are drawn by table.typ and note.typ, figures, figure rows and side blocks (slice B5) by
 // figure.typ. Each item gets its place in the IR, `(problem index, item index)`, which names its layout markers
@@ -10,7 +10,7 @@
 #import "tokens.typ": lead-size, paint, rule, size, text-area
 #import "text.typ": inline-text, not-implemented, sub-heading, text-blocks
 #import "fields.typ": is-fill
-#import "part.typ": part
+#import "part.typ": content-inset, in-row, part, part-row
 #import "table.typ": table-with-caption
 #import "note.typ": note-block
 #import "figure.typ": figure-block, figure-row, side-block
@@ -40,9 +40,9 @@
 #let heading-above(theme) = size(theme.space.part) + size(theme.space.paragraph)
 
 /// A text item and a heading item as they are set, without the space above them.
-#let text-body(item, theme) = pad(left: size(theme.space.label-gutter), text-blocks(item.content, theme))
+#let text-body(item, theme) = pad(left: content-inset(theme), text-blocks(item.content, theme))
 #let heading-body(item, level, theme) = pad(
-  left: size(theme.space.label-gutter),
+  left: content-inset(theme),
   sub-heading(level, item.content, theme),
 )
 
@@ -129,9 +129,9 @@
   } else if item.type == "part" {
     part(item, ir, mode, theme, at, figure-bytes, levels.solution, before)
   } else if item.type in ("figure", "plot") {
-    figure-block(item, theme, at, figure-bytes, size(theme.space.block), indent: gutter)
+    figure-block(item, theme, at, figure-bytes, size(theme.space.block), indent: content-inset(theme))
   } else if item.type == "figures" {
-    figure-row(item, theme, at, figure-bytes, size(theme.space.block), indent: gutter)
+    figure-row(item, theme, at, figure-bytes, size(theme.space.block), indent: content-inset(theme))
   } else if item.type == "side" {
     let draw-item(entry, index) = problem-item(
       entry,
@@ -144,7 +144,7 @@
     )
     side-block(item, theme, at, figure-bytes, draw-item)
   } else if item.type == "table" {
-    pad(left: gutter, table-with-caption(item, theme, at, size(theme.space.block)))
+    pad(left: content-inset(theme), table-with-caption(item, theme, at, size(theme.space.block)))
   } else if item.type == "note" {
     note-block(item, ir, theme, at, size(theme.space.block), indent: gutter)
   } else if item.type == "wordbank" {
@@ -284,7 +284,7 @@
     }
     let header = {
       if not meta.shorthand { problem-header(problem, theme) }
-      if "given" in problem { given-row(problem.given, ir, theme, indent: size(theme.space.label-gutter)) }
+      if "given" in problem { given-row(problem.given, ir, theme, indent: content-inset(theme)) }
     }
     if index > 0 { context introduces(problem.items, 0, mode, sticky-items(problem.items, ir, mode, theme)) }
     header
@@ -299,12 +299,24 @@
     }
     context {
       let sticky = sticky-items(problem.items, ir, mode, theme)
+      let skip = false
       for (item-index, item) in problem.items.enumerate() {
+        if skip {
+          skip = false
+          continue
+        }
         let before() = introduction(problem.items, item-index, opening, draw, sticky)
         if item-index > 0 and sticky.at(item-index) and not sticky.at(item-index - 1) {
           introduces(problem.items, item-index, mode, sticky)
         }
-        draw(item, item-index, sticky: sticky.at(item-index), before: before)
+        if in-row(item, problem, mode) {
+          let next = problem.items.at(item-index + 1, default: none)
+          skip = next != none and in-row(next, problem, mode) and mode not in next.page_break
+          let row = if skip { (item, next) } else { (item,) }
+          part-row(row, ir.labels, mode, theme, (index, item-index), figure-bytes, before)
+        } else {
+          draw(item, item-index, sticky: sticky.at(item-index), before: before)
+        }
       }
     }
   }

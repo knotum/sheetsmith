@@ -501,3 +501,114 @@ items:
   expect((marks[1] ?? 0) - (marks[0] ?? 0)).toBeCloseTo(140, 1);
   expect((marks[3] ?? 0) - (marks[2] ?? 0)).toBeCloseTo(112, 1);
 });
+
+// The first grid leaves room for the shorter part alone. Both columns must move together, with
+// the grids level and clear of the denominator even when the paragraph spacing is only 1 mm.
+it("a pair moves as one row and its grids clear the taller prompt at the same height", async () => {
+  const content = mkdtempSync(path.join(root, "columns-"));
+  const folder = path.join(content, "documents", "maths", "pairs");
+  const theme = path.join(content, "themes", "_test");
+  mkdirSync(folder, { recursive: true });
+  mkdirSync(theme, { recursive: true });
+  writeFileSync(
+    path.join(content, "sheetsmith.config.yaml"),
+    `tool: ${toolVersion}\ntheme: ./themes/_test\nsubjects: { maths: { en: Maths } }\n`,
+  );
+  writeFileSync(
+    path.join(theme, "tokens.json"),
+    '{"extends":"default","field":{"align":"page"},"space":{"paragraph":"1mm"}}',
+  );
+  writeFileSync(
+    path.join(folder, "document.yaml"),
+    String.raw`schema: 1
+kind: worksheet
+title: Parts of a whole
+subject: maths
+topic: Division
+level: { from: 6 }
+problems:
+  - id: shares
+    columns: 2
+    items:
+      - part: { id: whole, span: full, prompt: Draw a square., work: { squares: 140mm }, solution: Four equal sides and four right angles. }
+      - part: { id: small, prompt: 'Double $\dfrac{1}{7}$.', work: { dots: 20mm }, solution: Two sevenths. }
+      - part: { id: large, prompt: Draw the result., work: { dots: 80mm }, solution: Shade two of seven equal parts. }
+`,
+  );
+  const report = await buildContent({
+    cwd: content,
+    variants: ["write"],
+    png: false,
+  });
+  expect(report.diagnostics).toEqual([]);
+  const [write] = report.outputs;
+  if (!write) throw new Error("Missing writing copy");
+  const mm = 72 / 25.4;
+  const grids = write.layout.grids;
+  expect(grids.map(({ page, x }) => [page, Math.round(x / mm)])).toEqual([
+    [1, 22],
+    [1, 192],
+    [2, 22],
+    [2, 102],
+    [2, 112],
+    [2, 192],
+  ]);
+  const top = grids[2]?.y ?? 0;
+  expect(grids[4]?.y).toBeCloseTo(top);
+  const runs = await textRuns(write.pdf);
+  const denominator = runs.find(({ str }) => str === "7");
+  expect(denominator?.page).toBe(2);
+  // PDF baselines count from the foot of the page, layout positions from the top.
+  expect((top + (denominator?.y ?? 0)) / mm - 297).toBeGreaterThan(1.5);
+
+  // The gutter consumes each 6 mm column. Compact still needs room for both prompts.
+  writeFileSync(
+    path.join(theme, "tokens.json"),
+    '{"extends":"default","space":{"column":"158mm"}}',
+  );
+  const narrow = await buildContent({
+    cwd: content,
+    variants: ["compact"],
+    png: false,
+  });
+  expect(narrow.diagnostics.map(({ code }) => code)).toEqual([
+    "layout/oversize",
+    "layout/oversize",
+  ]);
+
+  // The compact pair starts with a starter and a gap label. A later label must not shift either one.
+  writeFileSync(path.join(theme, "tokens.json"), '{"extends":"default"}');
+  writeFileSync(
+    path.join(folder, "document.yaml"),
+    `schema: 1
+kind: worksheet
+title: Counting
+subject: maths
+topic: Addition
+level: { from: 6 }
+problems:
+  - id: counts
+    columns: 2
+    items:
+      - part: { id: start, prompt: Begin., work: { code: 2, starter: seed }, solution: Start at zero. }
+      - part:
+          id: total
+          prompt: Count the sides of a triangle and write down what you find.
+          work:
+            - { box: 20mm, label: 'Value = {{3}}' }
+            - { table: { head: [Number], rows: 1 }, label: Record }
+`,
+  );
+  const compact = await buildContent({
+    cwd: content,
+    variants: ["compact"],
+    png: false,
+  });
+  expect(compact.diagnostics).toEqual([]);
+  const [copy] = compact.outputs;
+  if (!copy) throw new Error("Missing compact copy");
+  const text = await textRuns(copy.pdf);
+  const starter = text.find(({ str }) => str === "seed");
+  const gap = text.find(({ str }) => str === "Value");
+  expect(Math.abs((starter?.y ?? 0) - (gap?.y ?? 100))).toBeLessThan(2);
+});

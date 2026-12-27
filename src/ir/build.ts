@@ -409,6 +409,7 @@ class IrBuilder {
       ...optional("printed", header ? this.printed.target(target) : undefined),
       ...optional("title", problem.title),
       ...optional("source", problem.source),
+      ...optional("columns", problem.columns),
       ...optional(
         "given",
         problem.given &&
@@ -543,6 +544,7 @@ class IrBuilder {
       label: target.label,
       printed_label: this.printed.partLabel(target),
       printed: this.printed.target(target),
+      ...optional("span", part.span),
       prompt: this.textOf(part.prompt, [...at, "prompt"], gaps),
       work: workFields(part.work).map((field, index) =>
         this.field(

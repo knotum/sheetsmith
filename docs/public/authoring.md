@@ -37,7 +37,7 @@ the title, or `source: Practice collection` for the [footer](themes.md#footer).
 Both are plain text visible to students. A theme can [change the heading](themes.md#header-and-title).
 
 Use `problems` for numbered problems. Each has an `id` and `items`, with optional
-`title`, `source` and `given`. Use top-level `items` for a single problem without
+`title`, `source`, `columns` and `given`. Use top-level `items` for a single problem without
 a problem header. Items appear in order; each has one block key: `text`, `heading`,
 `break`, `part`, `figure`, `figures`, `side`, `table`, `note`, `wordbank` or `code`.
 
@@ -62,6 +62,47 @@ printed. See [output variants](commands.md#variants).
 
 `lead` introduces the document. Document and problem `given` values are lists of
 `{ label, value }`. Both label and value use inline text.
+
+### Parts in columns
+
+For two short calculations side by side, set `columns: 2` on a numbered problem.
+In this fragment of `document.yaml`, a) and b) share a row. Part c) uses the whole width.
+
+```yaml
+problems:
+  - id: sums
+    columns: 2
+    items:
+      - part:
+          id: first
+          prompt: Add 9 and 6.
+          work: { dots: 20mm }
+          solution: Start at 9 and count on six.
+          result: '15'
+      - part:
+          id: second
+          prompt: Add 8 and 7.
+          work: { dots: 20mm }
+          solution: Start at 8 and count on seven.
+          result: '15'
+      - part:
+          id: compare
+          span: full
+          prompt: Explain why the two sums agree.
+          work: { lines: 2 }
+          solution: Moving one from the first number to the second keeps the total.
+          result: One addend loses what the other gains.
+```
+
+`write` and `compact` pair consecutive parts from left to right. A new row starts
+after a text, figure or other block and when a part starts a new page. One part
+left over stays on the left. A part with `span: full` or `fill` always gets the full
+width. `solution` and `key` keep one column.
+
+A row stays on one page, with the first writing areas level below both prompts and any labels.
+If it is too tall or something is too wide, `build` reports `layout/oversize`.
+Use `span: full` on the longer part or shorten the exercise.
+The [theme](themes.md#writing-space) sets the gap between columns and the left edge of the writing space.
 
 ## Editor completion
 
@@ -115,7 +156,8 @@ label, and later labels with a gap come after it. Put instructions such as “Ex
 
 Squares, dots and graphs consist of whole cells of the theme's grid (5 mm by default),
 so a height is rounded down: `dots: 62mm` gives 12 rows. The limit is `2000mm`.
-Areas and rows taller than 120 mm can break across pages, a graph or canvas never does.
+Outside [paired parts](#parts-in-columns), areas and rows taller than 120 mm can
+break across pages. A graph or canvas never breaks.
 
 A graph takes these options:
 

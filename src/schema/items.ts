@@ -252,7 +252,13 @@ function fieldRules(
 }
 
 export const part = z
-  .strictObject(partShape)
+  .strictObject({
+    ...partShape,
+    span: z
+      .literal("full")
+      .optional()
+      .describe("Give this part the full width in a problem with two columns."),
+  })
   .superRefine(fieldRules, { when: (payload) => payload.issues.length === 0 })
   .describe(
     "A part (a, b, c) of the problem: id and prompt, optionally work, solution and result.",

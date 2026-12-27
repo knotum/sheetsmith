@@ -272,6 +272,12 @@
                 "type": "string",
                 "minLength": 1
               },
+              "columns": {
+                "description": "Use 2 to pair consecutive parts in write and compact. The default is 1. Solution and key always use one column.",
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 2
+              },
               "given": {
                 "type": "array",
                 "items": {
@@ -933,6 +939,12 @@
               "source": {
                 "type": "string",
                 "minLength": 1
+              },
+              "columns": {
+                "description": "Use 2 to pair consecutive parts in write and compact. The default is 1. Solution and key always use one column.",
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 2
               },
               "given": {
                 "type": "array",
@@ -1805,6 +1817,11 @@
           "type": "string",
           "minLength": 1,
           "description": "The part as the key prints it: \"1 a)\", or \"a)\" in a document written with items; a no-break space joins its words where it has two. The same in every variant, and the same as every reference to it prints."
+        },
+        "span": {
+          "description": "Give this part the full width in a problem with two columns.",
+          "type": "string",
+          "const": "full"
         },
         "prompt": {
           "$ref": "#/$defs/text"
@@ -3964,6 +3981,11 @@
           "type": "string",
           "minLength": 1,
           "description": "The part as the key prints it: \"1 a)\", or \"a)\" in a document written with items; a no-break space joins its words where it has two. The same in every variant, and the same as every reference to it prints."
+        },
+        "span": {
+          "description": "Give this part the full width in a problem with two columns.",
+          "type": "string",
+          "const": "full"
         },
         "prompt": {
           "$ref": "#/$defs/student_text"

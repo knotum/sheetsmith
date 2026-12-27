@@ -59,6 +59,8 @@ export type Fit =
       readonly endsWithFill: boolean;
       /** Whether it has a side block, where only the taller column counts. */
       readonly hasSide: boolean;
+      /** Whether at least one row of parts occupies two columns. */
+      readonly hasPairs: boolean;
     };
 
 /**
@@ -88,7 +90,13 @@ export function fitOf(
   const over = end - report.area.bottom;
   if (!Number.isFinite(over) || over <= 0) return undefined;
   const hasSide = tall.columns.some(({ column }) => column === "items");
-  return { over, endsWithFill, hasSide };
+  const hasPairs = tall.units.some(
+    (unit) =>
+      "through" in unit &&
+      unit.through !== undefined &&
+      unit.through !== unit.part,
+  );
+  return { over, endsWithFill, hasSide, hasPairs };
 }
 
 /** What to do about `fit`, for the author. The number is rounded up to 0.1 mm. */
@@ -113,7 +121,10 @@ export function fitAdvice(
   const side = fit.hasSide
     ? " In a side block, only the taller column counts."
     : "";
-  return `The content is about ${over} mm too tall for one page. Make it at least that much shorter in print, ${RAISE}. ${space}${fill}${side}`;
+  const pairs = fit.hasPairs
+    ? " In a pair of parts, only the taller column counts."
+    : "";
+  return `The content is about ${over} mm too tall for one page. Make it at least that much shorter in print, ${RAISE}. ${space}${fill}${side}${pairs}`;
 }
 
 const RAISE = "or raise the variant's number in max_pages";

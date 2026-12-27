@@ -141,6 +141,7 @@ More in the [guide](authoring.md#documents-problems-and-parts).
 | `id` | required | string | The problem's stable key: lower case letters, digits and single hyphens, unique in the document. main is reserved. |
 | `title` | optional | string | Shown after the number or in a pill on the right, as the theme sets it. |
 | `source` | optional | string | Attribution, right-aligned in the problem header (printed as written). |
+| `columns` | optional | whole number (1 to 2) | Use 2 to pair consecutive parts in write and compact. The default is 1. Solution and key always use one column. |
 | `given` | optional | list of [Given value](#given-value) | Given values: a list of `{ label, value }` (inline text each). |
 | `items` | required | list (at least 1) of [Item](#item) | Blocks and parts in reading order: text, heading, break, part, figure, figures, side, table, note, wordbank, code. Context between two parts is a text item between them. |
 
@@ -177,6 +178,7 @@ More in the [guide](authoring.md#documents-problems-and-parts).
 | `hints` | optional | list of string | Experimental and never rendered: hints for the part. |
 | `mistakes` | optional | list of string | Experimental and never rendered: common mistakes for the part. |
 | `page_break` | optional | list of `write`, `compact`, `solution` or `key` | Start the part on a new page in these variants: write, compact, solution, key. |
+| `span` | optional | `full` | Give this part the full width in a problem with two columns. |
 
 More in the [guide](authoring.md#documents-problems-and-parts).
 
@@ -375,7 +377,7 @@ More in the [guide](figures.md#rows-and-side-blocks).
 | --- | --- | --- | --- |
 | `text` | choose one | string | A text block: paragraphs, lists and display math. Write it as a block scalar (text: \|). |
 | `heading` | choose one | string | A sub-heading inside the problem (inline text). |
-| `part` | choose one | [Part](#part) without `page_break` | A part (a, b, c) beside the figure of a side block: id and prompt, optionally work, solution and result. A side block is printed on one page, so its parts take no page_break and no field of size fill. |
+| `part` | choose one | [Part](#part) without `page_break` or `span` | A part (a, b, c) beside the figure of a side block: id and prompt, optionally work, solution and result. A side block is printed on one page, so its parts take no page_break and no field of size fill. |
 
 ### Table
 

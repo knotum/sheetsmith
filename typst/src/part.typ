@@ -14,14 +14,14 @@
 // here decides whether an answer is printed in a student variant: the data has none.
 //
 // The part label sits in the gutter (space.label-gutter) beside the prompt; fields, solution and result sit in the
-// column beside the gutter.
+// column beside the gutter unless the theme moves writing space to the margin.
 
 #import "tokens.typ": rule, size, text-area
-#import "text.typ": block-node, inline-text, not-implemented, sub-heading, text-blocks
+#import "text.typ": block-node, inline-text, inlines, not-implemented, sub-heading, text-blocks
 #import "fields.typ": field-parts, is-fill, label-above, starter-block
 #import "choices.typ": is-ticked
-#import "gaps.typ": has-gap, highlighted-result, pitched
-#import "markers.typ": piece-marker, unit
+#import "gaps.typ": block-has-gap, has-formula, has-gap, highlighted-result, overhang, pitched
+#import "markers.typ": column-marker, piece-marker, unit
 #import "table.typ": table-with-caption
 #import "note.typ": note-block
 #import "figure.typ": figure-block, figure-row
@@ -43,8 +43,45 @@
   }
 }
 
-/// `body` in the column beside the gutter.
+/// An inline formula can reach below its line box by part of the leading (P-02). Reserve that depth once
+/// for the final paragraph or list item so the first grid line clears even a nested fraction. Display math
+/// already occupies its full height. A paragraph with gaps uses the larger leading of `pitched`.
+#let prompt-depth(item, theme) = {
+  let last = item.prompt.children.last()
+  let nodes = if last.type == "paragraph" { last.children } else if last.type == "list" { last.items.last() } else { () }
+  if not has-formula(nodes) { return 0pt }
+  let wanted = size(theme.space.gap-line-pitch) - text.size
+  let leading = if block-has-gap(last) { calc.max(par.leading.to-absolute(), wanted) }
+  overhang(inlines(nodes, theme, boxed: true), leading: leading)
+}
+
+/// A prompt above a field, measured at the same width as it is drawn. In a row both columns use the
+/// same total height with any field labels so the writing areas line up. Even with very tight paragraph spacing leave half an em.
+#let before-field(item, theme) = {
+  let body = labelled(item, theme)
+  if "prompt-height" in item {
+    block(width: 100%, height: item.prompt-height, body)
+  } else {
+    context pad(bottom: prompt-depth(item, theme), body)
+  }
+}
+#let clearance(theme) = calc.max(size(theme.space.paragraph), size(theme.size.body) / 2)
+
+/// With page alignment, introductory text, figures, tables and writing areas use the whole column.
+/// Worked solutions, code, options and matching keep their inset.
+#let content-inset(theme) = if theme.field.at("align", default: "text") == "page" {
+  0pt
+} else { size(theme.space.label-gutter) }
+#let field-inset(field, theme) = if field.type in ("lines", "box", "dots", "squares", "graph", "canvas", "table") {
+  content-inset(theme)
+} else { size(theme.space.label-gutter) }
 #let in-column(theme, body) = pad(left: size(theme.space.label-gutter), body)
+#let writing(field, theme, body) = pad(left: field-inset(field, theme), body)
+
+/// A whole row already has one pair of layout markers. Only full-width parts have separate units for fields.
+#let work-unit(item, key, body, before: none, ..style) = if "prompt-height" in item {
+  block(..style, body)
+} else { unit(key, before: before, ..style, body) }
 
 /// write: the prompt with the first field is one unbreakable unit (for a field taller than 120 mm only its first
 /// 30 mm), every further field up to 120 mm another (spec: Page breaking). `parts` are the fields as `field-parts`
@@ -54,31 +91,37 @@
   let space = size(theme.space.paragraph)
   for (index, (head, tail)) in parts.enumerate() {
     let key = (part: item.id, field: index)
+    let field = item.work.at(index)
     let below = if tail == none { auto } else { 0pt }
     let fills = filled and index == parts.len() - 1
     if index == 0 {
-      unit(key, before: before, above: size(theme.space.part), below: below, {
-        labelled(item, theme)
-        block(above: space, in-column(theme, head))
+      work-unit(item, key, before: before, above: size(theme.space.part), below: below, {
+        before-field(item, theme)
+        block(above: clearance(theme), writing(field, theme, head))
       })
     } else if tail == none or fills {
-      unit(key, above: space, below: below, in-column(theme, head))
+      work-unit(item, key, above: space, below: below, writing(field, theme, head))
     } else {
       // A tall further field is no unit: it breaks anyway, and its first 30 mm need not stay with what comes before
       // it. Its label and its first 30 mm still keep together, so the field never starts with a label alone.
-      block(breakable: false, above: space, below: 0pt, in-column(theme, head))
+      block(breakable: false, above: space, below: 0pt, writing(field, theme, head))
     }
-    if tail != none and not fills { block(above: 0pt, in-column(theme, tail)) }
+    if tail != none and not fills { block(above: 0pt, writing(field, theme, tail)) }
   }
 }
 
 /// The prompt and the fields `parts` as they follow each other, a last field of size `fill` with its minimum only.
 #let whole-part(item, parts, theme) = {
   let space = size(theme.space.paragraph)
-  labelled(item, theme)
+  before-field(item, theme)
   for (index, (head, tail)) in parts.enumerate() {
-    block(above: space, below: if tail == none { auto } else { 0pt }, in-column(theme, head))
-    if tail != none and index < parts.len() - 1 { block(above: 0pt, in-column(theme, tail)) }
+    let field = item.work.at(index)
+    block(
+      above: if index == 0 { clearance(theme) } else { space },
+      below: if tail == none { auto } else { 0pt },
+      writing(field, theme, head),
+    )
+    if tail != none and index < parts.len() - 1 { block(above: 0pt, writing(field, theme, tail)) }
   }
 }
 
@@ -118,7 +161,7 @@
     }
   }
   let (_, rest) = parts.last()
-  block(breakable: false, width: 100%, height: 1fr, above: 0pt, below: 0pt, in-column(theme, rest))
+  block(breakable: false, width: 100%, height: 1fr, above: 0pt, below: 0pt, writing(fields.last(), theme, rest))
   pagebreak(weak: true)
 }
 
@@ -146,12 +189,12 @@
   }
   let space = size(theme.space.paragraph)
   if prompted {
-    unit((..key, prompt: true), before: before, above: size(theme.space.part), sticky: sticky, {
-      labelled(item, theme)
-      block(above: space, in-column(theme, head))
+    work-unit(item, (..key, prompt: true), before: before, above: size(theme.space.part), sticky: sticky, {
+      before-field(item, theme)
+      block(above: clearance(theme), writing(field, theme, head))
     })
   } else {
-    unit(key, above: space, sticky: sticky, in-column(theme, head))
+    work-unit(item, key, above: space, sticky: sticky, writing(field, theme, head))
   }
 }
 
@@ -164,20 +207,29 @@
   block(above: size(theme.space.part), sticky: sticky, labelled(item, theme))
 }
 
+/// The first of these fields, even a label with a gap or a starter, determines the offset in a pair.
+#let compact-field(field) = "starter" in field or is-kept(field) or keeps-label(field)
+
 /// compact: the prompt, then the kept fields, the kept labels and the starter of each code field, below its label; the
 /// prompt keeps to the first of them across a page break, and a label to its starter.
 #let compact-part(item, labels, theme, before) = {
   let item = with-open-rows(item, 1)
   let is-unit(field) = is-kept(field) or keeps-label(field)
-  let drawn = item.work.enumerate().filter(((index, field)) => "starter" in field or is-unit(field))
+  let drawn = item.work.enumerate().filter(((index, field)) => compact-field(field))
   let joined = if drawn.len() > 0 and is-unit(drawn.first().last()) { drawn.first().first() }
   let sticky = if joined == none { drawn.len() > 0 } else { "starter" in item.work.at(joined) }
-  prompt-with(item, joined, labels, theme, before, sticky: sticky)
+  let prompt = prompt-with(item, joined, labels, theme, before, sticky: sticky)
+  // When the starter is first there is no kept field to reserve the shared prompt height.
+  let first-starter = if joined == none and drawn.len() > 0 and "prompt-height" in item { drawn.first().first() }
+  if first-starter != none {
+    block(width: 100%, height: item.prompt-height, prompt)
+  } else { prompt }
   for (index, field) in drawn {
     if is-unit(field) and index != joined { kept-field(item, index, labels, theme, sticky: "starter" in field) }
     if "starter" in field {
       let key = (part: item.id, field: index)
-      block(above: size(theme.space.paragraph), in-column(theme, starter-block(field, key, theme)))
+      let space = if index == first-starter { clearance(theme) } else { size(theme.space.paragraph) }
+      block(above: space, in-column(theme, starter-block(field, key, theme)))
     }
   }
 }
@@ -311,4 +363,62 @@
   } else {
     compact-part(item, ir.labels, theme, before)
   }
+}
+
+/// Two columns apply only to consecutive top-level parts of a student copy. A fill field needs the
+/// whole page below it, so it always uses the ordinary full-width flow, as does a part with span: full.
+#let in-row(item, problem, mode) = (
+  item.type == "part" and mode in ("write", "compact") and problem.at("columns", default: 1) == 2
+    and "span" not in item and not item.work.any(is-fill)
+)
+
+/// Older standalone themes have no column token. Use two block spaces in that case.
+#let column-space(theme) = if "column" in theme.space { size(theme.space.column) } else { 2 * size(theme.space.block) }
+#let column-width(width, theme) = calc.max(0pt, (width - column-space(theme)) / 2)
+
+/// Each grid cell contains its whole part, so the PDF and the gap markers keep reading order. Even
+/// an unpaired last part keeps its column. The entire row moves with what introduces its first part.
+#let part-row(items, labels, mode, theme, at, figure-bytes, before) = {
+  let first = items.first()
+  if mode in first.page_break { pagebreak(weak: true) }
+  let key = (part: first.id, field: 0, through: items.last().id)
+  let before = if mode not in first.page_break { before }
+  unit(key, above: size(theme.space.part), before: before, layout(region => {
+    let width = column-width(region.width, theme)
+    // A label above the writing area takes room. A short label on a writing line takes none.
+    // Ask the field itself so this stays true if a label wraps or moves off the line.
+    let label-height(item) = {
+      let work = if mode == "write" { item.work } else { item.work.filter(compact-field) }
+      let field = work.first(default: none)
+      if field == none or "label" not in field { return 0pt }
+      // A standalone label with a gap or a starter is itself the first thing to align.
+      if mode == "compact" and not is-kept(field) { return 0pt }
+      let head-height(field) = {
+        let key = (part: item.id, field: 0)
+        let head = field-parts(field, key, labels, theme, figure-bytes: figure-bytes).first()
+        measure(width: width, writing(field, theme, head)).height
+      }
+      let (label, ..plain) = field
+      head-height(field) - head-height(plain)
+    }
+    let offsets = items.map(label-height)
+    let total = calc.max(..items.enumerate().map(((index, item)) => {
+      measure(width: width, before-field(item, theme)).height + offsets.at(index)
+    }))
+    let cell(index, item) = block(width: 100%, {
+      place(top + left, column-marker((at.first(), at.last() + index), "part"))
+      let item = (..item, prompt-height: total - offsets.at(index))
+      if mode == "write" {
+        write-part(item, labels, theme, figure-bytes, none)
+      } else {
+        compact-part(item, labels, theme, none)
+      }
+    })
+    grid(
+      columns: (1fr, 1fr),
+      column-gutter: column-space(theme),
+      align: top,
+      ..items.enumerate().map(((index, item)) => cell(index, item)),
+    )
+  }))
 }

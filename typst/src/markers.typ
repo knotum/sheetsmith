@@ -116,7 +116,9 @@
 /// block of a text: its index among the text's blocks and, in a list, the item's index. Needs a context.
 #let wide-piece(root, body, width, beside: none, within: ()) = {
   let room = width - measure(beside).width
-  let piece = too-wide(body, room)
+  // There is nothing to measure against when the label consumes a whole column. Typst can still
+  // draw the text through its neighbour. Report the missing space at the text itself.
+  let piece = if room <= 0pt { measure(body).width } else { too-wide(body, room) }
   if piece != none [
     #metadata((..root.place, within: within, piece: piece / 1pt, room: room / 1pt))<sheetsmith-piece>
   ]
