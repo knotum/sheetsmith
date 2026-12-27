@@ -37,7 +37,7 @@ in the same folder.
 
 `color.field-line` colours the writing lines, grid, borders of tables to fill in and the
 lines for name, date and class together. Everything else still comes from
-[default](../../themes/default/tokens.json), which lists every token.
+[default](../../themes/default/tokens.json).
 
 The [token schema](../../schema/tokens.v1.json) describes the allowed values and can
 be assigned to `tokens.json` in your editor's settings. Do not add a `$schema` key:
@@ -53,7 +53,7 @@ boxes in the solution use `highlight.color`, which stays blue here. To change bo
 `extends` takes a built-in name, or a relative path such as `../base`, read from the
 directory of the theme that says it. The other theme may extend a third.
 
-- Maps merge key by key. A list, such as `figure-series`, or a `null` replaces the
+- Maps merge key by key. To turn on or override `header.bar` or `title.accent-mark`, give the complete shape. A list, such as `figure-series`, or a `null` replaces the
   inherited one.
 - A bare name means a built-in theme. For one beside this one, write `../base`, not `base`.
 - Setting a key twice in the same map fails with `theme/syntax`.
@@ -66,7 +66,7 @@ Fonts are TTF or OTF files in the theme's `fonts/`. The fonts of every extended 
 stay available. If two themes ship the same family, the nearest one wins style by
 style, so supply all the weights and italics you use: a missing bold would come from
 the other theme's files. This holds for the math font too: a file without an OpenType
-MATH table that hides the inherited one fails with `render/missing-font`. `assets/` is not inherited; no token uses it yet.
+MATH table that hides the inherited one fails with `render/missing-font`. Keep the PNG for `header.logo` in the selected theme’s `assets/` folder, even when the file name is inherited.
 
 A bold math file hides the inherited one only for formulas inside `**…**`, and an italic
 one only for formulas inside `*…*`. `check` and `build` then name the file and refuse only
@@ -86,9 +86,52 @@ with that character into the theme's `fonts/`. No token has to change: Typst tak
 lacks from any other font there. To use the new font for all text of a kind, name its family in `font.body`,
 `font.heading` or `font.mono`. Only fonts in `fonts/` count, not those installed on your computer.
 
+## Header and title
+
+To put a band above a two-line heading on every page, try this `tokens.json`.
+The larger top margin leaves space for the band and the heading.
+
+```json
+{
+  "extends": "default",
+  "page": { "margin": { "top": "34mm" } },
+  "header": {
+    "bar": { "height": "4mm", "color": "#21334a", "line": "1mm", "line-colors": ["#0f766e", "#15803d"] },
+    "name": "Study group",
+    "tagline": "Revision series",
+    "right": "title",
+    "fields": []
+  },
+  "title": { "muted": true, "weight": 800, "accent-mark": { "width": "16mm", "height": "1mm" } },
+  "problem": { "rule": false, "title": "pill", "weight": 700 },
+  "footer": { "left": "{source}", "right": "{page}", "revision": false }
+}
+```
+
+- The bar reaches both edges of the PDF. For edge-to-edge printing, use a printer with borderless mode.
+  Use at least two colours for its gradient line. The mark under the title uses the same gradient,
+  or `color.accent` without a bar. Turn the band off with `"bar": null` and the mark with `"accent-mark": false`.
+- For a logo add `"logo": "mark.png", "logo-size": "9mm"` inside `header`. Use a simple PNG file
+  name with letters, digits, hyphens, underscores or dots. The image fits a rounded square.
+  Use `null` to remove the logo, name or tagline. The hairline below them follows `header.rule`.
+- `header.right` puts the subject above the document title (`title`) or a shorter running title
+  (`topic`). The default `inline` puts the subject and topic on one line. Keep the text short and
+  check the top margin on the [review pages](commands.md#build-pdfs).
+- In the document, `eyebrow: Practice · Year six` replaces the usual kind, subject and unit.
+  Teacher copies still show the variant. Set `title.eyebrow` to `false` to hide the line in every variant.
+  `title.muted` uses `color.text-muted` for that line and a slightly larger lead.
+- Supply the weights you choose in the heading font. Both weights default to 700.
+  `problem.title` places a title in a pill at the right on `color.surface`, with any source
+  below it. A problem without a title has no pill. Use `inline` to restore the usual
+  heading. `problem.rule` controls the divider between problems.
+
 ## Footer
 
-`footer.left` and `footer.right` are text templates. The variant's name and the revision stamp stand centred between
+`footer.left` and `footer.right` are text templates. Use `""` for a blank side.
+`{source}` prints the document's optional `source` on every page. For example, put
+`source: Practice collection` beside `title` in the worksheet above. The other placeholders are
+`{page}`, `{pages}`, `{title}`, `{topic}`, `{subject}`, `{license}`, `{authors}`, `{variant}`
+and `{t.<locale key>}`. The variant's name and the revision stamp stand centred between
 them, and move aside when one side needs more room. The text must end at least 3 mm above the paper's edge, or the build
 fails with `layout/oversize`. The default bottom margin of 18 mm holds two lines. For more, raise
 `page.margin.bottom` or shorten the templates. A larger margin leaves less room for the exercises.

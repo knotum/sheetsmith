@@ -90,6 +90,8 @@ The file `documents/<subject>/<slug>/document.yaml`. `level`, `difficulty`, `dur
 | `title` | required | string | The title, printed as written; also the PDF's title. |
 | `subject` | required | string | The subject: a key of the config's subjects, equal to the subject folder the document lies in. |
 | `level` | required | [Level](#level) or `uni` | The target level: `{ from: 9 }`, `{ from: 9, to: 10, school: … }` in school years, or uni. |
+| `eyebrow` | optional | string | Text above the title on student copies, replacing kind, subject and unit. |
+| `source` | optional | string | Public attribution for the footer's `{source}` placeholder. |
 | `topic` | required | string | The topic, printed in the running header. |
 | `unit` | optional | string | An optional third eyebrow segment, such as "Optics". |
 | `difficulty` | optional | `basic`, `standard` or `advanced` | For filtering: basic, standard or advanced. |
@@ -137,7 +139,7 @@ More in the [guide](authoring.md#documents-problems-and-parts).
 | Field | Use | Value | Meaning |
 | --- | --- | --- | --- |
 | `id` | required | string | The problem's stable key: lower case letters, digits and single hyphens, unique in the document. main is reserved. |
-| `title` | optional | string | Shown after the number: "Problem 1 · Rod pendulum". |
+| `title` | optional | string | Shown after the number or in a pill on the right, as the theme sets it. |
 | `source` | optional | string | Attribution, right-aligned in the problem header (printed as written). |
 | `given` | optional | list of [Given value](#given-value) | Given values: a list of `{ label, value }` (inline text each). |
 | `items` | required | list (at least 1) of [Item](#item) | Blocks and parts in reading order: text, heading, break, part, figure, figures, side, table, note, wordbank, code. Context between two parts is a text item between them. |

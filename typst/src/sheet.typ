@@ -4,7 +4,7 @@
 // staged render.typ that reads a figure the CLI staged (figure.typ).
 
 #import "tokens.typ": paint, size
-#import "frame.typ": header-fields, page-footer, page-header, title-block
+#import "frame.typ": band, custom-header, header-fields, page-footer, page-header, title-block
 #import "body.typ": body
 #import "key.typ": key
 #import "markers.typ": area-marker, end-marker
@@ -43,6 +43,8 @@
       top: size(theme.page.margin.top),
       bottom: size(theme.page.margin.bottom),
     ),
+    ..if theme.header.bar != none { (background: band(theme)) },
+    ..if custom-header(theme) { (header-ascent: 22%) },
     header: page-header(ir, theme),
     footer: page-footer(ir, mode, theme, revision, date),
   )
@@ -76,8 +78,8 @@
   }
   show heading: set text(font: theme.font.heading)
   show heading: set block(above: size(theme.space.block), below: size(theme.space.paragraph))
-  show heading.where(level: 1): set text(size: size(theme.size.h1), weight: "bold")
-  show heading.where(level: 2): set text(size: size(theme.size.h2), weight: "bold")
+  show heading.where(level: 1): set text(size: size(theme.size.h1), weight: theme.title.at("weight", default: 700))
+  show heading.where(level: 2): set text(size: size(theme.size.h2), weight: theme.at("problem", default: (:)).at("weight", default: 700))
   // Headings inside a problem and a solution set their own size and weight (text.typ, sub-heading): their level
   // follows the structure around them, their look does not.
 

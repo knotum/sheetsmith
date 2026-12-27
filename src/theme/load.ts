@@ -102,6 +102,27 @@ export function loadTheme(
   }
 
   const dir = links[0]?.dir ?? "";
+  const logo = merged.header.logo;
+  if (logo !== null) {
+    const assets = path.join(dir, "assets");
+    const file = path.join(assets, logo);
+    if (
+      unreadable(file) !== undefined ||
+      liesOutside(dir, file) ||
+      liesOutside(assets, file) ||
+      !readFileSync(file)
+        .subarray(0, 8)
+        .equals(Buffer.from("89504e470d0a1a0a", "hex"))
+    ) {
+      return failed({
+        code: "theme/wrong-type",
+        location: locate(["header", "logo"]),
+        message:
+          "header.logo must name a readable PNG in this theme's assets folder",
+        hint: "Copy the PNG to the selected theme's assets folder or set header.logo to null.",
+      });
+    }
+  }
   return {
     ok: true,
     value: {
