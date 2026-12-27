@@ -6,7 +6,7 @@ verify: static-checks test
 # The full suite: `verify` plus the render tests with the pinned Typst.
 check: verify test-render
 
-static-checks: format-check lint typecheck schema-check error-codes-check content-check
+static-checks: format-check lint typecheck schema-check error-codes-check math-support-check content-check
 
 lint:
     pnpm lint
@@ -27,6 +27,14 @@ error-codes:
 
 error-codes-check:
     pnpm error-codes:check
+
+# What the formula lint allows (src/math/support.json) is probed with the pinned Typst: `just math-support` probes every
+# command KaTeX defines and writes it (two to three minutes), `math-support-check` only compares the versions and the math font.
+math-support:
+    pnpm math-support
+
+math-support-check:
+    pnpm math-support:check
 
 # The fixture content repository checks clean: no lint rule flags valid content.
 content-check:

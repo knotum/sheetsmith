@@ -7,11 +7,12 @@ and [lab amendment](specs/lab.md) describe the behaviour these tests guard.
 
 | Command | Runs | When |
 | --- | --- | --- |
-| `just verify` | format check, lint, typecheck, generated schemas, field and error references, `sheetsmith check` of `fixtures/content/`, logic tests | before each push |
+| `just verify` | format check, lint, typecheck, generated schemas, field and error references, versions and font behind the math support list, `sheetsmith check` of `fixtures/content/`, logic tests | before each push |
 | `just check` | `verify` plus the render tests | before integrating code and in CI on every pull request and on `main` |
 | `just format` | Prettier on code, JSON and YAML | after editing |
 | `just schema` | regenerates `schema/*.json` and the [field reference](public/fields.md) from the zod schemas (`verify` fails while one differs, on a `$defs` entry without a name of its own, and on a key the reference cannot describe) | after changing a schema or a description |
 | `just error-codes` | regenerates the [error reference](public/error-codes.md) from the [registry](../src/error-codes.ts) and checks the linked spec sections | after changing an error code or its description |
+| `just math-support` | probes the commands, environments and delimiters KaTeX defines with the pinned Typst and regenerates [support.json](../src/math/support.json) | after updating KaTeX, mitex, Typst or the default math font, or changing [the probe](../src/math/probe/run.ts) |
 
 ## Layers
 
@@ -165,17 +166,22 @@ and [lab amendment](specs/lab.md) describe the behaviour these tests guard.
     a formula's second line, after a replaced `µ`, `µ` after a backslash) and unbalanced braces, a `\gap` width without
     its `]`, `\num` without braces or with a comma, a comma between digits (bare and as `{,}`) in a language with a
     decimal comma (with the fixture `math-decimal-comma.yaml`, `lang: de`, since slice B6), a macro definition;
-    `math/text` for a heading marker, a list marker, a label, an escape, `µ` and `\num` in a text argument and a text
-    command without braces, its message naming the command (E-05: mitex hands the argument to Typst as markup);
-    `math/unsupported` for a command, an environment, a length, a font switch with nothing after it, a `\mathscr` of
-    more than letters and an array without a column, which pass KaTeX strict but not mitex; `math/style` for a colour
+    `math/text` for heading markers, list markers (including numbered items), a label, an escape, `µ` and `\num`
+    in a text argument and a text command without braces, its message naming the command (E-05: mitex hands the
+    argument to Typst as markup). `math/unsupported` covers a command mitex lacks, one whose symbol the math
+    font lacks, one of KaTeX's own, an optional argument, an environment, a length with the wrong unit or a
+    trailing decimal point, a font switch with nothing after it and a `\mathscr` of more than letters. It also
+    covers a single array row of multiple cells without a row break, an array without a column, with a line or
+    with columns aligned differently, a sized `\lfloor` and a `\left\lfloor` that its `\right` does not close.
+    The same code covers `\tag` and `\includegraphics`, which carry gaps to the renderer; `math/style` for a colour
     (content never sets style); `math/gap-answer` for a gap without braces, without an answer and inside another,
     `math/gap-width` for `line` and an unknown width, `math/katex` for `\gapslot` written by an author, and
     `math/comment` for a `%` in a gap's answer in display math (KaTeX and mitex skip a comment, the gap resolution would
     not). The fixtures `fixtures/invalid/math-*.yaml` place `math/katex` (inline over two lines and display math, both
     in literal block scalars), `math/num`, `math/macro-definition`, `math/text` and `math/unsupported` in the file. The
-    lists of what mitex cannot set (`src/math/mitex.ts`) come from rendering every command and environment KaTeX defines
-    through mitex once, by hand; they are data, with no test per entry.
+    allowlist (`src/math/support.json`) is generated data, with no test per entry; `just math-support-check` holds it to
+    the versions and the math font in use, and `src/math/probe/run.test.ts` runs its comparison on changed copies of the
+    four files it reads.
   - **Token templates** (`src/theme/template.test.ts`): one `test.each` table of templates and values with their
     expansion, written by hand: an empty value removes its placeholder and one adjacent " · " (an empty licence,
     no authors, both, an empty `{variant}`), and the page counters stay counters.
