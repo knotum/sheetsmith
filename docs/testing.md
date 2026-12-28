@@ -13,6 +13,8 @@ and [lab amendment](specs/lab.md) describe the behaviour these tests guard.
 | `just schema` | regenerates `schema/*.json` and the [field reference](public/fields.md) from the zod schemas (`verify` fails while one differs, on a `$defs` entry without a name of its own, and on a key the reference cannot describe) | after changing a schema or a description |
 | `just error-codes` | regenerates the [error reference](public/error-codes.md) from the [registry](../src/error-codes.ts) and checks the linked spec sections | after changing an error code or its description |
 | `just math-support` | probes the commands, environments and delimiters KaTeX defines with the pinned Typst and regenerates [support.json](../src/math/support.json) | after updating KaTeX, mitex, Typst or the default math font, or changing [the probe](../src/math/probe/run.ts) |
+| `just bundle [system]` | builds the [archive](specs/install.md) for this system, for another one or for `all` four, with `SHA256SUMS`, in `build/archives/`. The first run downloads the pinned Node and Typst | to try an installed copy, or before `just bundle-test` |
+| `just bundle-test <archive>` | the archive tests on that file. For an archive of another system, only the checks of its contents | after changing what an archive holds, the launcher or [installed.ts](../src/installed.ts). [CI](../.github/workflows/bundle.yml) runs it on all four systems for a pull request that touches the archives. Not part of `just check`, as it needs the Node download |
 
 Run checks from the root of the checkout you want to test. ESLint uses that checkout's TypeScript
 project. Nested checkouts under `.claude/worktrees/` run their own checks separately.
@@ -164,6 +166,12 @@ to enforce budgets. All other build errors stop the review before an index is wr
     an unselected PDF. This covers broken JSON, duplicate suffixes and an invalid path.
   - **Finding worksheets** (`test/list.test.ts`): `list` prints a worksheet's metadata and no other content. It names what
     it could not search, whatever the query, and changes nothing, also while another command holds the lock.
+  - **Installed copy** (`test/installed.test.ts`): the source with a list of files at its top, without Node and Typst. It
+    prints commands that start with `sheetsmith` and refuses a worksheet anywhere in its own folder. Without its Typst it
+    names `install.sh` and downloads nothing. If the system stops an intact Typst, the hint does not name `install.sh`.
+  - **Git** (`src/render/revision.test.ts`): a recording `git` on the `PATH` is called only if the document's folder or one
+    above it holds `.git`, a folder or a file. A link counts by where it leads. A signed
+    commit gives its stamp also where git is set to show signatures.
   - **The lock** (`test/lock.test.ts`): while a second process holds a root, `check` and `build` report `build/busy` under
     every path to it and change nothing. The lock of a killed holder is cleared. One that may still be held stays.
   - **PDF inspection** (`test/inspect.test.ts`): `sheetsmith inspect` on small PDFs written by hand shows custom metadata,
@@ -537,6 +545,16 @@ to enforce budgets. All other build errors stop the review before an index is wr
     Matching and word banks are tested in the same way. With other pairs, other gap answers or another order of the
     listed words, the student IR and PDFs stay byte-identical. The solution and key are the positive control.
 
+- **Archive** (`test/installed.archive.test.ts`, only with `just bundle-test`): unpacks a finished archive below
+  `build/`, into a path with a space, and makes it read-only. The listed files are exactly those in it, and
+  `sha256sum` or `shasum` confirms them. The data files are those of the checkout, and the packages those that E-15
+  names. Every part and every font has its licence. The copy goes from `new` to `handout` and `inspect` with an empty
+  environment through a relative link. It does so again with a foreign `node`, a `git` that records its calls and
+  `NODE_OPTIONS` set. It also builds a worksheet with formulas, a plot and code. A hook in its Node records sockets,
+  name lookups and modules from outside the copy, and must find none. Typst is not Node, so the hook does not see it.
+  It gets a proxy that does not exist, and a build that needed the network would fail. With its Typst removed, emptied
+  or changed by one bit, the copy names `install.sh`. `setup` also does so for its Node, a source file or a locale.
+
 ## Test contract
 
 What users rely on, and what costs rights or data when wrong:
@@ -573,6 +591,9 @@ What users rely on, and what costs rights or data when wrong:
 | `sheetsmith inspect` shows what a PDF holds and names what it could not read | Logic: hand-written PDFs, one without tags and one with nested marked content; Render: a teacher PDF and a handout of the leak fixture |
 | `build --format json` names exactly the files its own run wrote, and every error | Render: a budget failure and a killed Typst |
 | The pinned runner never uses another Typst | Logic |
+| An archive runs where nothing is set up, uses no network after unpacking and holds every licence | Archive: the unpacked copy |
+| An installed copy never downloads Typst and keeps worksheets out of its own folder | Logic: the source with a list of files; Archive: the unpacked copy |
+| `git` is started only below a folder that holds `.git` | Logic: a recording `git` |
 | One writer per content root: overlapping commands never damage a build, a crash does not block the next command, and a lock that may be held is never removed | Logic: a second process; render: overlapping builds |
 
 Not guarded: the look (manual page review, E-19), configuration files, constants.

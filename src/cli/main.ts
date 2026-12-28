@@ -3,6 +3,7 @@
  * (`docs/specs/core.md`, CLI).
  */
 import { SheetsmithError } from "../errors.ts";
+import { isInstalled } from "../installed.ts";
 import { toolVersion } from "../version.ts";
 import { build } from "./build.ts";
 import { check } from "./check.ts";
@@ -57,7 +58,9 @@ const COMMANDS: Readonly<Record<string, Command>> = {
       return setup();
     },
     usage: "setup",
-    summary: "Download, verify and cache the pinned Typst",
+    summary: isInstalled
+      ? "Check that every file of this copy is in place"
+      : "Download, verify and cache the pinned Typst",
     options: [],
     examples: ["setup"],
   },

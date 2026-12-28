@@ -8,5 +8,15 @@
       "aarch64-unknown-linux-musl": "5aa8d74a3d906e60ea12a66ac2f37f8eef1b14cbad7182a745e393a10c23dcee",
       "x86_64-unknown-linux-musl": "a6d077d0a95eed5a2eba715b2dae06be954f624ccbf85758a03f389ded33118c"
     }
+  },
+  "node": {
+    "version": "22.24.0",
+    "url": "https://nodejs.org/dist/v{version}/node-v{version}-{target}.tar.gz",
+    "sha256": {
+      "darwin-arm64": "3c50870c74752340f1413be9b5005f1b1d71dbbe8e1a890a9425568614a75b5b",
+      "darwin-x64": "c31d8e8e0312aa534472f9bbc08745cc00df11ec32038a29a52c34a486478741",
+      "linux-arm64": "c43161714546e5d65752727747aa2cec49248b03429bc26d406a8c1b097cee85",
+      "linux-x64": "041b90ba23e6cdf953295aa9eb437e4eba1e161eb492d52b63c1860ae428a463"
+    }
   }
 }

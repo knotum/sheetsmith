@@ -9,6 +9,8 @@ import { statSync } from "node:fs";
 import path from "node:path";
 
 import { SheetsmithError } from "../errors.ts";
+import { isInstalled, REPAIR_COPY } from "../installed.ts";
+import { RunnerError } from "../render/toolchain.ts";
 import { count, escaped, jsonText, parseFormat, visible } from "./report.ts";
 import { parseCommandLine, UsageError } from "./usage.ts";
 
@@ -30,7 +32,14 @@ type Report = Awaited<ReturnType<typeof createReport>>;
 /** The report on the PDF at `location`, which the user named `file`. @throws {SheetsmithError} `inspect/unreadable` */
 async function readReport(file: string, location: string): Promise<Report> {
   // Only here, as pdf.js takes a while to load. Outside the `try`, as a broken installation is no fault of the file.
-  const pdf = await import("../pdf.ts");
+  const pdf = await import("../pdf.ts").catch((error: unknown) => {
+    if (!isInstalled) throw error;
+    throw new RunnerError(
+      "runner/checksum",
+      `cannot load the PDF reader of this copy: ${(error as Error).message}`,
+      REPAIR_COPY,
+    );
+  });
   // pdf.js warns about a damaged PDF on standard error and can quote it.
   const { warn } = console;
   console.warn = (...parts: unknown[]) => {

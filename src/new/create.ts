@@ -28,6 +28,7 @@ import { configSchema, type Config } from "../config/schema.ts";
 import { loadDocumentSource } from "../document/load.ts";
 import { SheetsmithError, type Diagnostic } from "../errors.ts";
 import { liesOutside } from "../files.ts";
+import { isInstalled } from "../installed.ts";
 import { localeFor, nameIn } from "../locale/tag.ts";
 import { toolDir } from "../paths.ts";
 import { placeIn } from "../schema/validate.ts";
@@ -244,6 +245,8 @@ function targetRoot({ cwd, root: option }: NewOptions): {
 } {
   const root = path.resolve(cwd, option ?? ".");
   const existing = rootAbove(root);
+  // Before a root that is there already: an installed copy is removed as a whole (I-09), with what lies in it.
+  if (isInstalled) refuseToolFolder(existing ?? root);
   if (existing !== undefined) {
     if (option === undefined || existing === root) {
       return { root: existing, isNew: false };
@@ -255,20 +258,7 @@ function targetRoot({ cwd, root: option }: NewOptions): {
     );
   }
 
-  const real = realPath(root);
-  const tool = realpathSync(toolDir);
-  const scratch = path.join(tool, "build");
-  // Below build/ is fine. A root in build/ itself would make every scratch root below it a nested one.
-  if (
-    !liesOutside(tool, real) &&
-    (real === scratch || liesOutside(scratch, real))
-  ) {
-    throw new SheetsmithError(
-      "new/tool-folder",
-      `${root} belongs to Sheetsmith itself`,
-      "Keep your worksheets outside it: add --root <folder>, such as --root ../my-sheets.",
-    );
-  }
+  refuseToolFolder(root);
 
   const exists = statSync(root, { throwIfNoEntry: false }) !== undefined;
   const entries = exists ? readdirSync(root) : [];
@@ -291,6 +281,25 @@ function targetRoot({ cwd, root: option }: NewOptions): {
     );
   }
   return { root, isNew: true };
+}
+
+/**
+ * Refuses a content root in the tool's own folder, except below the `build/` of a checkout.
+ *
+ * @throws {SheetsmithError} `new/tool-folder`, or `new/not-a-folder` as `realPath` does
+ */
+function refuseToolFolder(root: string): void {
+  const real = realPath(root);
+  const tool = realpathSync(toolDir);
+  if (liesOutside(tool, real)) return;
+  // Below build/ is fine. A root in build/ itself would make every scratch root below it a nested one.
+  const scratch = path.join(tool, "build");
+  if (!isInstalled && real !== scratch && !liesOutside(scratch, real)) return;
+  throw new SheetsmithError(
+    "new/tool-folder",
+    `${root} belongs to Sheetsmith itself`,
+    `Keep your worksheets outside it: add --root <folder>, such as --root ${isInstalled ? "~" : ".."}/my-sheets.`,
+  );
 }
 
 /** The nearest content root at or above `dir`, which need not exist. */

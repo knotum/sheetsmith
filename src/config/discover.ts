@@ -51,7 +51,7 @@ export function findRoot(cwd: string, rootOption?: string): string {
   throw new SheetsmithError(
     "config/not-found",
     `no ${CONFIG_FILE} in ${path.resolve(cwd)} or any directory above it`,
-    `Run sheetsmith inside a content repository, or name its directory with --root <dir>.`,
+    "Run sheetsmith inside a content repository, or name its directory with --root <dir>. To start one, run sheetsmith new maths/fractions in an empty folder.",
   );
 }
 

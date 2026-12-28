@@ -7,13 +7,14 @@
  * The extracted binary carries a stamp of the tarball hash it came from, so a changed pin is never served by an old
  * binary; an install whose binary or stamp is missing is extracted again. After that, no command needs the network
  * for Typst, and Typst itself runs without it: a package missing from `vendor/` fails instead of being downloaded.
+ * An installed copy (docs/specs/install.md) has the extracted binary in the same place and never downloads it.
  *
  * Dependency-free: Node and `tar` with xz support. Pin, cache and `fetch` can be injected, so tests run on a
  * temporary pin and cache without network.
  */
 import { spawn, spawnSync } from "node:child_process";
-import { createHash, randomUUID } from "node:crypto";
-import { createReadStream, createWriteStream, existsSync } from "node:fs";
+import { randomUUID } from "node:crypto";
+import { existsSync, statSync } from "node:fs";
 import {
   chmod,
   mkdir,
@@ -23,22 +24,16 @@ import {
   writeFile,
 } from "node:fs/promises";
 import path from "node:path";
-import { Readable } from "node:stream";
-import { pipeline } from "node:stream/promises";
-import type { ReadableStream } from "node:stream/web";
 
-import { toolPaths } from "../paths.ts";
-import { readToolchain, RunnerError, targetTriple } from "./toolchain.ts";
-
-/** The part of the Fetch API the download uses; tests pass a stub. */
-export type Fetch = (url: string) => Promise<{
-  readonly ok: boolean;
-  readonly status: number;
-  /** The final URL after redirects; it must still be https. */
-  readonly url: string;
-  readonly body:
-    ReadableStream<Uint8Array> | globalThis.ReadableStream<Uint8Array> | null;
-}>;
+import { checkFiles, isInstalled, REPAIR_COPY } from "../installed.ts";
+import { toolDir, toolPaths } from "../paths.ts";
+import { ensureDownload, type Fetch } from "./download.ts";
+import {
+  pinnedRelease,
+  RunnerError,
+  targetTriple,
+  type Release,
+} from "./toolchain.ts";
 
 /** Where the pin and the cache are, and how to download; every field defaults to the tool's own. */
 export interface RunnerOptions {
@@ -70,60 +65,95 @@ export interface TypstInstall {
 /** The tarball hash an extracted binary came from; written last, so a half-extracted binary is never used. */
 const STAMP = "tarball.sha256";
 
+/** Where the pinned Typst lies in the cache, whether or not it is there. */
+export interface TypstPlace extends Release {
+  readonly versionDir: string;
+  readonly tarball: string;
+  /** The extracted release: the binary, its licence and its stamp. */
+  readonly installDir: string;
+}
+
+/** The pinned Typst of this (or the given) platform and its place in the cache. */
+export function typstPlace(options: RunnerOptions = {}): TypstPlace {
+  const release = pinnedRelease(
+    options.toolchain ?? toolPaths.toolchain,
+    "typst",
+    targetTriple(options.platform, options.arch),
+  );
+  const { version, target } = release;
+  const versionDir = path.join(
+    options.cacheDir ?? toolPaths.cache,
+    `typst-${version}`,
+  );
+  return {
+    ...release,
+    versionDir,
+    tarball: path.join(versionDir, `typst-${target}.tar.xz`),
+    installDir: path.join(versionDir, target),
+  };
+}
+
 /**
- * Returns the pinned, verified Typst binary, downloading and extracting it first when the cache does not hold it.
+ * Makes sure that the verified release tarball of `place` is in the cache.
+ *
+ * @returns whether it was there or had to be downloaded
+ */
+export const ensureTypstTarball = (
+  place: TypstPlace,
+  fetch?: Fetch,
+): Promise<"cached" | "downloaded"> =>
+  ensureDownload(place, place.tarball, {
+    name: "Typst",
+    command: "`sheetsmith setup`",
+    fetch,
+  });
+
+/**
+ * Returns the pinned, verified Typst binary. A checkout downloads and extracts it first when its cache does not hold
+ * it. An installed copy came with it and never downloads.
  */
 export async function ensureTypst(
   options: RunnerOptions = {},
 ): Promise<TypstInstall> {
-  const toolchain = options.toolchain ?? toolPaths.toolchain;
-  const cacheDir = options.cacheDir ?? toolPaths.cache;
-  const pin = readToolchain(toolchain);
-  const target = targetTriple(options.platform, options.arch);
-  const expected = pin.sha256[target];
-  if (expected === undefined) {
-    throw new RunnerError(
-      "runner/toolchain",
-      `${toolchain} pins no SHA-256 for ${target}`,
-      "Add the SHA-256 of the release asset for this platform to toolchain.json.",
-    );
-  }
-
-  const versionDir = path.join(cacheDir, `typst-${pin.version}`);
-  const installDir = path.join(versionDir, target);
-  const url = pin.url
-    .replaceAll("{version}", pin.version)
-    .replaceAll("{target}", target);
+  const place = typstPlace(options);
+  const { version, target, url, versionDir, tarball, installDir } = place;
+  const binary = path.join(installDir, "typst");
   const install = (origin: InstallOrigin): TypstInstall => ({
-    version: pin.version,
+    version,
     target,
-    binary: path.join(installDir, "typst"),
+    binary,
     versionDir,
     url,
     origin,
   });
 
-  if (await isComplete(installDir, expected)) return install("installed");
-
-  await mkdir(versionDir, { recursive: true });
-  const tarball = path.join(versionDir, `typst-${target}.tar.xz`);
-  let origin: InstallOrigin = "tarball";
-  if (existsSync(tarball)) {
-    const actual = await sha256(tarball);
-    if (actual !== expected) {
-      throw mismatch(
-        tarball,
-        expected,
-        actual,
-        `If the pin is right, delete ${versionDir} and run \`sheetsmith setup\` again.`,
-      );
-    }
-  } else {
-    await download(url, tarball, expected, options.fetch ?? globalThis.fetch);
-    origin = "downloaded";
+  if (isInstalled) {
+    // Once per run: a build starts Typst many times.
+    intact ??= requireIntact(binary);
+    await intact;
+    return install("installed");
   }
-  await extract(tarball, target, installDir, expected);
-  return install(origin);
+  if (await isComplete(installDir, place.sha256)) return install("installed");
+  const source = await ensureTypstTarball(place, options.fetch);
+  await extractTypst(tarball, target, installDir, place.sha256);
+  return install(source === "cached" ? "tarball" : "downloaded");
+}
+
+let intact: Promise<void> | undefined;
+
+/**
+ * Compares the Typst of an installed copy with the copy's list of files. A cut-off file could otherwise even run: the
+ * system hands an empty one to the shell, which ends with success. The list says nothing about the right to execute.
+ */
+async function requireIntact(binary: string): Promise<void> {
+  const name = path.relative(toolDir, binary).split(path.sep).join("/");
+  const { damaged } = await checkFiles([name]);
+  if (damaged.length === 0 && (statSync(binary).mode & 0o111) !== 0) return;
+  throw new RunnerError(
+    "runner/checksum",
+    `${binary} is missing, damaged or not executable`,
+    REPAIR_COPY,
+  );
 }
 
 /** A signal ended Typst before it finished, such as Ctrl-C, which a terminal sends to it as well. */
@@ -156,7 +186,10 @@ export async function runTypst(
     new ErrorType(
       "runner/exec",
       message,
-      `Delete ${versionDir} and run \`sheetsmith setup\` again; it downloads, verifies and extracts the pinned Typst anew.`,
+      // The Typst of an installed copy was just found intact, so another copy of it would fail in the same way.
+      isInstalled
+        ? "The file is complete, but this computer did not run it to the end. Close other programs to free memory, and check that programs may run from this folder."
+        : `Delete ${versionDir} and run \`sheetsmith setup\` again; it downloads, verifies and extracts the pinned Typst anew.`,
     );
   return new Promise((resolve, reject) => {
     const child = spawn(binary, args, {
@@ -246,93 +279,11 @@ async function readStamp(installDir: string): Promise<string | undefined> {
   }
 }
 
-async function sha256(file: string): Promise<string> {
-  const hash = createHash("sha256");
-  await pipeline(createReadStream(file), hash);
-  return hash.digest("hex");
-}
-
-function mismatch(
-  source: string,
-  expected: string,
-  actual: string,
-  hint: string,
-): RunnerError {
-  return new RunnerError(
-    "runner/checksum",
-    [
-      `SHA-256 mismatch for ${source}`,
-      `  pinned  ${expected} (toolchain.json)`,
-      `  actual  ${actual}`,
-      "The runner never runs an unverified Typst.",
-    ].join("\n"),
-    hint,
-  );
-}
-
-/** Downloads `url` to a temporary file and moves it to `file` only when its SHA-256 equals `expected`. */
-async function download(
-  url: string,
-  file: string,
-  expected: string,
-  fetchImpl: Fetch,
-): Promise<void> {
-  const failed = (message: string) =>
-    new RunnerError(
-      "runner/download",
-      message,
-      "Check the network connection and run `sheetsmith setup` again; after setup, no command needs the network.",
-    );
-
-  let response: Awaited<ReturnType<Fetch>>;
-  try {
-    response = await fetchImpl(url);
-  } catch (error) {
-    const { message, cause } = error as Error & { cause?: Error };
-    throw failed(
-      `cannot download Typst from ${url}: ${cause?.message ?? message}`,
-    );
-  }
-  if (!response.ok || response.body === null) {
-    throw failed(`downloading ${url} failed with HTTP ${response.status}`);
-  }
-  if (!response.url.startsWith("https://")) {
-    throw failed(`${url} redirected to ${response.url}, which is not https`);
-  }
-
-  const partial = `${file}.${randomUUID()}.part`;
-  const hash = createHash("sha256");
-  try {
-    await pipeline(
-      Readable.fromWeb(response.body as ReadableStream<Uint8Array>),
-      async function* (chunks: AsyncIterable<Buffer>) {
-        for await (const chunk of chunks) {
-          hash.update(chunk);
-          yield chunk;
-        }
-      },
-      createWriteStream(partial),
-    );
-    const actual = hash.digest("hex");
-    if (actual !== expected) {
-      throw mismatch(
-        url,
-        expected,
-        actual,
-        "The download does not match the pin, and nothing was cached. Never change the pin to make it match.",
-      );
-    }
-    await rename(partial, file);
-  } finally {
-    await rm(partial, { force: true });
-  }
-}
-
 /**
  * Extracts the verified tarball into a temporary directory and moves the result into place in one rename, so a
  * second runner started at the same time sees either nothing or a complete binary.
  */
-async function extract(
+export async function extractTypst(
   tarball: string,
   target: string,
   installDir: string,

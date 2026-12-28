@@ -55,14 +55,14 @@ All decided by the maintainer on 2026-12-15.
 | E-06 | **Math is LaTeX.** Rendered in Typst by vendored `mitex`; every formula is linted with KaTeX in strict mode. Native Typst math is not used in content, so a browser renderer (KaTeX) can show the same strings later. |
 | E-07 | **Gaps are resolved by the normaliser.** `{{answer}}` in text, `\gap{answer}` in math. Student variants receive gap-free data; no macro ever decides whether an answer is printed. `[[name]]` is reserved for parameters. |
 | E-08 | **No text wrap.** A figure beside text is a two-column `side` block. |
-| E-09 | **Pinned, offline toolchain.** Typst 0.15.1 is downloaded, SHA-256-verified and cached by the CLI (never a Typst on the `PATH`); mitex 0.2.8 is vendored; npm dependencies come from the lock file. In a checkout, after `pnpm install --frozen-lockfile` and `sheetsmith setup`, checks, builds and tests run offline. An [installed copy](install.md) (planned) brings Typst and the dependencies along and needs neither step. |
+| E-09 | **Pinned, offline toolchain.** Typst 0.15.1 is downloaded, SHA-256-verified and cached by the CLI (never a Typst on the `PATH`); mitex 0.2.8 is vendored; npm dependencies come from the lock file. In a checkout, after `pnpm install --frozen-lockfile` and `sheetsmith setup`, checks, builds and tests run offline. Only `just bundle`, which builds an archive, also downloads the pinned Node, and Typst for the other systems. An [installed copy](install.md) brings Typst and the dependencies along, needs neither step and never downloads. |
 | E-10 | **Themes are directories.** A theme is `tokens.json` with optional `fonts/` (TTF or OTF) and `assets/`; it may extend `default`. It can live in the tool or in a content repository. |
 | E-11 | **Theme-neutral figures.** Figure scripts write sentinel colours and font names; the renderer substitutes theme tokens at load time. |
 | E-12 | **Content repositories are private by default**: their sources contain solutions. Only variants listed in a document's `publish` ever leave the build. |
 | E-13 | **Publishing is a directory.** `sheetsmith build --publish-dir <dir>` writes published PDFs, thumbnails and `manifest.json`; any static server serves it. No build output is committed. |
 | E-14 | **The download page belongs to the consuming website**, which reads `manifest.json`. The tool ships no page in phase 1. |
-| E-15 | **Licences.** Tool code MIT; bundled fonts SIL OFL with their licence files; vendored packages keep theirs (mitex: Apache-2.0); content licence per content repository (template default CC BY-NC-SA 4.0). |
-| E-16 | **Toolchain.** Node 22 + TypeScript for the CLI, Typst for typesetting, Python only to regenerate figures. Installing without prerequisites uses [one archive per system](install.md) with Node and the source (planned, D5) instead of a single binary. |
+| E-15 | **Licences.** Tool code MIT; bundled fonts SIL OFL with their licence files; vendored packages keep theirs (mitex: Apache-2.0). An [archive](install.md) also ships Node (MIT, its `LICENSE` covers the parts built into it), Typst (Apache-2.0, with its `NOTICE`) and the runtime packages katex, commander, unpdf and zod (MIT) and yaml (ISC), each with its licence file; unpdf contains pdf.js (Apache-2.0) and brings the licences of that and its other parts; content licence per content repository (template default CC BY-NC-SA 4.0). |
+| E-16 | **Toolchain.** Node 22 + TypeScript for the CLI, Typst for typesetting, Python only to regenerate figures. Installing without prerequisites uses [one archive per system](install.md) with Node and the source instead of a single binary (D5). |
 | E-17 | **Name.** Tool, repository, npm package and Typst package are `sheetsmith`; the CLI is `sheetsmith` with the alias `smith`. The Python figure library is `sheetsmith_figures`. |
 | E-18 | **One column by default, with optional pairs of parts.** Short calculations can share a row in student copies to leave more room for writing. The row stays together, so a page may end early. A long part can span both columns. Worked solutions and key entries keep the full width. This replaces the earlier single-column restriction. See [parts in columns](#parts-in-columns). |
 | E-19 | **The look is checked by hand.** Tests guard structure, content and leaks, never pixels. `sheetsmith build --png` renders review pages; the maintainer signs off the reference pages of phase C. |
@@ -109,7 +109,7 @@ sheetsmith/                      # this repository (public)
 ├── locales/                     # en.yaml, de.yaml
 ├── schema/                      # generated: document.v1.json, ir.v1.json, tokens.v1.json, config.v1.json
 ├── vendor/preview/mitex/0.2.8/  # vendored Typst package (Apache-2.0)
-├── toolchain.json               # Typst version and SHA-256 per platform
+├── toolchain.json               # versions and SHA-256 per platform: Typst, and Node for the archives
 ├── figures/                     # Python package sheetsmith_figures (phase D)
 ├── fixtures/content/            # a content repository used by the tests
 │   ├── sheetsmith.config.yaml
@@ -652,7 +652,7 @@ the IR's `printed` and `printed_label` (_IR v1_). Typst reads the other strings 
 | Command | Does |
 | --- | --- |
 | `sheetsmith --version` | Print the exact version for the config pin without a content root or setup |
-| `sheetsmith setup` | Download, verify and cache the pinned Typst (also run by the first `build`) |
+| `sheetsmith setup` | Download, verify and cache the pinned Typst (also run by the first `build`). An [installed copy](install.md#rules) checks its files instead |
 | `sheetsmith check [slug]` | Normalise and lint, and check the fonts each document needs from the theme as `build` does (`render/missing-font`; no Typst); prints `path:line:col code message` plus an indented `hint:` per error; `--format json`; exit 1 on any error |
 | `sheetsmith build [slug] [--variant v] [--paper p] [--png] [--pdf-standard ua-1\|none]` | Normalise, stage, render, check; `--png` writes every page at 144 ppi for review; Typst holds every PDF to PDF/UA-1 (the default, `ua-1`) unless told `none` |
 | `sheetsmith build --publish-dir <dir>` | Same, then publish (phase D) |
@@ -894,7 +894,7 @@ Every accepted IR node has a renderer. Each slice adds its fixtures under
   [Reference example 2](../../fixtures/content/documents/maths/example-2/document.yaml)
   exercises a quadratic function, table gaps, a blank canvas and the worked plot (B1).
 - [ ] **D5 - Install without prerequisites.** One command installs an archive with everything it runs, as
-  [planned](install.md) in [issue #94](https://github.com/knotum/sheetsmith/issues/94).
+  [specified](install.md) in [issue #94](https://github.com/knotum/sheetsmith/issues/94).
 
 ## Test contract
 

@@ -57,3 +57,12 @@ test-render:
 # Private comparison of every fixture and variant under both themes, including over-budget pages.
 review-pages paper="a4":
     node test/review-pages.ts {{quote(paper)}}
+
+# The archive that install.sh installs, for one system (this one by default) or `all` four, in build/archives/. Downloads
+# the pinned Node and Typst into .cache/ on first use.
+bundle system="":
+    node --disable-warning=ExperimentalWarning src/bundle/run.ts {{quote(system)}}
+
+# Unpacks a finished archive below build/ and runs it. Outside `just check`, as it needs the Node download.
+bundle-test archive:
+    SHEETSMITH_ARCHIVE={{quote(archive)}} pnpm vitest run --project archive
