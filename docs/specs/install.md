@@ -5,9 +5,9 @@
 > [issue #94](https://github.com/knotum/sheetsmith/issues/94).
 
 Goal: a teacher who does not develop software, or their AI agent, installs Sheetsmith with one command and nothing to
-set up first. Nothing is installable yet, as no release has archives. [`just bundle`](../testing.md#commands) builds
-them and [install.sh](../../install.sh) installs them. The release steps and the guide are planned, and the
-[requirements](#requirements) show what is done.
+set up first. Nothing is installable yet, as there is no release. [`just bundle`](../testing.md#commands) builds the
+archives, [install.sh](../../install.sh) installs them and the [release workflow](../../.github/workflows/release.yml)
+attaches both to a release. The guide is planned, and the [requirements](#requirements) show what is done.
 
 ## Decisions
 
@@ -22,7 +22,7 @@ them and [install.sh](../../install.sh) installs them. The release steps and the
 | I-07 | If `~/.local/bin` is not on the `PATH`, the script adds it [once in the shell profile](#rules) and says so. `--no-modify-path` turns that off. | Otherwise the command is not found after a successful installation. It edits a file of the user's, and shells differ in which file they read. | Print the line to add instead. |
 | I-08 | It needs `curl` or `wget`, `tar` with gzip and `sha256sum` or `shasum`. It verifies the checksum, unpacks beside the version folders, runs the new copy once, compares the version it prints and only then puts the copy in place and switches the links. A newer script updates. The same one again [checks and repairs](#rules) its version. `--from <folder>` takes the archive and `SHA256SUMS` from a folder and downloads nothing, so it needs neither `curl` nor `wget`. | A failure leaves the previous version usable. Both versions need room on the disk. With `--from`, tests and a checkout run the script without a release. | None needed. |
 | I-09 | `--uninstall` removes only the version folders and links that the script made. A version folder with [a file of the user's](#rules) stays. It never touches worksheets: an installed copy refuses to create any in its own folder. The `PATH` line stays. | Other programs may use `~/.local/bin`. A line in the profile, and a folder that stays, are left to remove by hand. | Remove the marked line too. |
-| I-10 | `install.sh` names one fixed version, which release-please keeps in step. The release workflow builds, tests and attaches the archives, and tells the documentation site only if that succeeded. | If the script is served from the documentation site, it never names a release whose files are missing. A copy taken from `main` can, and so can a GitHub release for the minutes until its archives are attached. An old copy installs an old version. | Ask GitHub for the latest release. |
+| I-10 | `install.sh` names one fixed version, which release-please keeps in step, and every release carries it as a file. The one command is `curl -fsSL https://github.com/knotum/sheetsmith/releases/latest/download/install.sh \| sh`. The [release workflow](../dev/releasing.md#what-happens-on-its-own) builds and tests the archives, attaches them and then `install.sh`, installs the release and only then tells the documentation site. It never replaces an attached file. | The address always leads to the installer of the newest release and does not need the documentation site. As `install.sh` comes last, it never names missing archives there. The price is that the address leads nowhere for the minutes until a new release has its files. A copy taken from `main` can name a release without files, and an old copy installs an old version. | To close the gap, or to turn on GitHub's immutable releases, create the release as a draft and publish it with its files. |
 | I-11 | The checksum protects against a damaged or incomplete download, not against a compromised release. | The archives and `SHA256SUMS` come from the same place, so whoever can change one can change both. | Sign releases or publish build attestations. |
 | I-12 | Versions live side by side. Until the second release the command runs the last installed version. Choosing the version that a content repository pins follows with that release. | A content repository [pins the exact tool version](../dev/releasing.md#keep-a-version-in-step). Until then, another pin is an error, and old versions take disk space until `--uninstall`. | Keep only the newest version. |
 | I-13 | After installation nothing uses the network. | Lessons can be prepared offline, and no worksheet leaves the computer. There are no update notices either. | None needed. |
@@ -118,28 +118,33 @@ Then, in this order:
   repository makes none. `new` refuses a `--root` below the copy's `build/`, which stays allowed in a checkout. With its
   Typst removed or damaged, the copy fails without a network request and names `install.sh`. The archive holds every
   licence, and [E-15](core.md#decisions) names those of Node, Typst and the runtime packages.
-  [installed.archive.test.ts](../../test/installed.archive.test.ts) passes for `linux-x64`, `linux-arm64` and
-  `darwin-x64`. For `darwin-arm64`, only its checks of the contents have run.
-- [ ] **Archive on every system.** The same test passes on `linux-arm64`, `darwin-x64` and `darwin-arm64` too.
+  [installed.archive.test.ts](../../test/installed.archive.test.ts) covers it.
+- [x] **Archive on every system.** The same test passes on `linux-x64`, `linux-arm64`, `darwin-x64` and `darwin-arm64`.
   [CI](../../.github/workflows/bundle.yml) builds all four archives and runs each on its own system, on every pull
-  request that touches what goes into them. Tick this after the first run that passes on all four.
+  request that touches what goes into them.
 - [x] **Installer.** `install.sh` installs, updates and uninstalls as I-06 to I-09 and the [rules](#rules) say. Test in a
   temporary home folder, with local files in place of the download: an interrupted or damaged download leaves the old
   version in place, and so does a new copy that does not run. Installing the same version again keeps a complete folder,
   repairs a damaged one and leaves one `PATH` line. A second installer at the same time stops. A foreign `sheetsmith` or
   `smith` stays as it is. `--uninstall` leaves other files and worksheets alone.
-  [installer.archive.test.ts](../../test/installer.archive.test.ts) passes for `linux-x64`. It has not run on the other
-  three systems.
-- [ ] **Installer on every system.** The same test passes on `linux-arm64`, `darwin-x64` and `darwin-arm64` too.
+  [installer.archive.test.ts](../../test/installer.archive.test.ts) covers it.
+- [x] **Installer on every system.** The same test passes on `linux-x64`, `linux-arm64`, `darwin-x64` and `darwin-arm64`.
   [CI](../../.github/workflows/bundle.yml) runs it beside the archive test, on every pull request that touches the
-  archives or `install.sh`. Tick this after the first run that passes on all four.
-- [ ] **Release workflow.** It does what I-10 says and runs the archive test on all four systems before attaching the
-  files. The job that tells the site needs the success of the archive job, as its present condition would start it after
-  a failed one too. For a release that exists without archives, a run started by hand with its tag builds, tests and
-  attaches them. The [releasing guide](../dev/releasing.md#if-the-documentation-site-was-not-told) asks for attached
-  archives before the site is told by hand. `install.sh` is not offered before the first release, as no release has the
-  version `0.0.0`. Test: a check holds the version in `install.sh` equal to the tool's.
-  [version.test.ts](../../test/version.test.ts) has that check already.
+  archives or `install.sh`.
+- [x] **Release workflow.** [release.yml](../../.github/workflows/release.yml) does what I-10 says. It runs the archive
+  and installer tests on all four systems before it attaches anything. It also stops if the archives do not match
+  `SHA256SUMS` or were not built from the commit of the tag, if a name or `install.sh` has another version, or if an
+  attached file differs from the one it built. A failed job stops those after it. That includes a release-please job
+  that fails after it has created the release: the site would once have been told then, and now a
+  [run by hand](../dev/releasing.md#finish-a-release-by-hand) with the tag finishes the release. Test:
+  [version.test.ts](../../test/version.test.ts) holds the version in `install.sh` equal to the tool's. The scripts that
+  attach and install were run by hand on Linux with a stand-in for GitHub, including interrupted and changed files.
+- [ ] **First release.** Only a real release can show that the jobs follow each other as planned, also in a run by hand,
+  that the workflow may attach files to the release, and that GitHub serves them at the address of the one command. The
+  first release is also the first download from GitHub with the real `curl`, on all four systems. Tick this after the
+  first release whose run is green to the end and has told the documentation site, and after a
+  [run by hand](../dev/releasing.md#finish-a-release-by-hand) with the same tag is green too. That run should attach
+  nothing. It tells the documentation site a second time.
 - [ ] **First-steps guide.** It leads from the one command to a first handout, for a teacher or their agent. An agent
   calls the full path, as its shell may never read the profile. Test: run its commands as printed with an installed
   copy, on Linux and on macOS.
@@ -161,7 +166,7 @@ Then, in this order:
 
 ## Left open
 
-- Where the one command fetches `install.sh`. The documentation site's [download types](../dev/writing.md#publish-a-user-guide)
-  do not include shell scripts.
-- The messages of an installed copy say to run `install.sh` again. Someone who pasted one command never saw a file of
-  that name. Word them anew once that command is settled.
+- A shorter address for `install.sh` on the documentation site. Its
+  [download types](../dev/writing.md#publish-a-user-guide) do not include shell scripts. The command works without it.
+- The messages of an installed copy say to run `install.sh` again. Someone who pasted the one command never saw a file
+  of that name. The messages could name the command instead (I-10).

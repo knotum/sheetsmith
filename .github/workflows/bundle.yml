@@ -2,8 +2,8 @@ name: Bundle
 
 # Builds the archives that install.sh installs (docs/specs/install.md) and, on each system, runs its archive and installs
 # it with install.sh. Also checks the shell scripts. Runs on pull requests that touch what goes into an archive, the
-# installer or what tests them. The release workflow can call it and take the artifact `archives` from the same run.
-# Nothing is published here, and no secret is needed.
+# installer or what tests them. The release workflow calls it with the tag of a release and takes the artifact `archives`
+# from the same run. Nothing is published here, and no secret is needed.
 
 on:
   pull_request:
@@ -32,6 +32,15 @@ on:
       - "fixtures/content/documents/maths/plot/**"
       - ".github/workflows/bundle.yml"
   workflow_call:
+    inputs:
+      ref:
+        description: What to check out, build and test
+        type: string
+        required: true
+    outputs:
+      commit:
+        description: The commit that the archives were built from
+        value: ${{ jobs.build.outputs.commit }}
 
 permissions:
   contents: read
@@ -52,6 +61,8 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          # Empty on a pull request, which stands for its own commit.
+          ref: ${{ inputs.ref }}
           persist-credentials: false
 
       # The runner image brings ShellCheck. Both scripts run in whatever `sh` a user has, so they are checked as POSIX sh.
@@ -64,10 +75,13 @@ jobs:
     name: build
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    outputs:
+      commit: ${{ steps.commit.outputs.commit }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ inputs.ref }}
           persist-credentials: false
 
       - name: Install just
@@ -93,6 +107,10 @@ jobs:
             printf 'These files differ from the commit:\n%s\n' "$changes"
             exit 1
           fi
+
+      - name: Note the commit
+        id: commit
+        run: echo "commit=$(git rev-parse HEAD)" >>"$GITHUB_OUTPUT"
 
       # Downloads the Node and Typst that toolchain.json pins and checks their SHA-256.
       - name: Build the four archives
@@ -130,6 +148,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ inputs.ref }}
           persist-credentials: false
 
       - name: Install just

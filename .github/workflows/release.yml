@@ -1,34 +1,47 @@
 name: Release
 
-# Maintains the release pull request. After the maintainer merges it, tags the release on GitHub and tells the
+# Maintains the release pull request. After the maintainer merges it, one run tags the release on GitHub, builds and
+# tests the archives, attaches them with install.sh, installs the release on every system and only then tells the
 # documentation site (knotum/docs) to open a pull request that pins it. Nothing is published to npm.
+# Started by hand with a tag, it does everything after the tagging for a release that exists already. It then takes this
+# file and bundle.yml from the chosen branch, and everything else from the tag.
 # See docs/dev/releasing.md.
 
 on:
   push:
     branches: ["main"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Tag of an existing release, such as v0.1.0
+        type: string
+        required: true
 
 permissions:
   contents: read
 
-concurrency:
-  group: ${{ github.workflow }}
-  cancel-in-progress: false
-
+# Each job needs the one before it, and none has a condition that lets it run after a failure. So the site is told only
+# if everything before that succeeded.
 jobs:
   release-please:
     name: Maintain release PR or create release
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    # Only this job waits for its turn, so a push need not wait for the archives of a release. A newer push replaces a
+    # waiting one and does its work too. A run by hand has a group of its own, as it must not replace a push.
+    concurrency:
+      group: release-please-${{ inputs.tag }}
+      cancel-in-progress: false
     outputs:
-      release_created: ${{ steps.rp.outputs.release_created }}
-      version: ${{ steps.rp.outputs.version }}
-      sha: ${{ steps.rp.outputs.sha }}
+      # Empty if there is no release to finish. The other jobs are then skipped.
+      tag: ${{ inputs.tag || steps.rp.outputs.tag_name }}
 
+    # A run by hand skips the steps and not the job, as GitHub also skips every job after a skipped one.
     steps:
       # The App authors the release PR so that CI runs on it; PRs opened with GITHUB_TOKEN get no CI run.
       - name: Create release App token
         id: app-token
+        if: github.event_name == 'push'
         uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         with:
           client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
@@ -37,22 +50,150 @@ jobs:
           permission-pull-requests: write
           permission-issues: write
 
+      # If this fails after it has created the release, a rerun finds nothing to release and skips the rest. Finish that
+      # release with a run by hand.
       - name: Run release-please
         id: rp
+        if: github.event_name == 'push'
         uses: googleapis/release-please-action@551209b7dd10cb61b2fbcdce28aa097d1e689759 # v5.0.3
         with:
           token: ${{ steps.app-token.outputs.token }}
 
-  # The documentation site verifies the tag and the commit at GitHub itself and opens a pull request there.
-  # The job also runs when release-please failed after it had created the release: a rerun finds nothing to release
-  # and would never send the notice. If this job fails, rerun it, or start the workflow "Pin product release" in
-  # knotum/docs by hand with the same values.
+  bundle:
+    name: Archives
+    needs: release-please
+    if: needs.release-please.outputs.tag != ''
+    uses: ./.github/workflows/bundle.yml
+    with:
+      # The tag and not the commit of this run, which can be a later one.
+      ref: refs/tags/${{ needs.release-please.outputs.tag }}
+
+  attach:
+    name: Attach the files to the release
+    needs: [release-please, bundle]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    outputs:
+      version: ${{ steps.attach.outputs.version }}
+      latest: ${{ steps.attach.outputs.latest }}
+
+    steps:
+      - name: Checkout the tag
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/tags/${{ needs.release-please.outputs.tag }}
+          persist-credentials: false
+
+      - name: Download the archives and their checksums
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: archives
+          path: build/archives
+
+      # Never replaces a file: one that is attached already has to be the same. `gh release upload` refuses to replace one
+      # as well. install.sh comes last, so nobody gets an installer whose archives are missing.
+      - name: Check the files and attach those that are missing
+        id: attach
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ needs.release-please.outputs.tag }}
+          COMMIT: ${{ needs.bundle.outputs.commit }}
+        run: |
+          stop() { echo "::error::$1"; exit 1; }
+          version=${TAG#v}
+          archives=$(printf '%s\n' "sheetsmith-$version-"{darwin-arm64,darwin-x64,linux-arm64,linux-x64}.tar.gz)
+
+          [ "$(git rev-parse HEAD)" = "$COMMIT" ] || stop "The archives were not built from the commit of $TAG."
+          grep -qxF "  version=$version # x-release-please-version" install.sh || stop "install.sh does not install $version."
+          cp install.sh build/archives/
+          cd build/archives
+          [ "$(cut -c 67- SHA256SUMS | LC_ALL=C sort)" = "$archives" ] || stop "SHA256SUMS does not list the four archives of $version."
+          sha256sum --check --strict SHA256SUMS || stop "An archive does not match SHA256SUMS."
+
+          attached=$(gh release view "$TAG" --json assets --jq '.assets[].name')
+          missing=() different=()
+          for file in $archives SHA256SUMS install.sh; do
+            if grep -qxF "$file" <<<"$attached"; then
+              # A broken upload can leave a name without a file that can be read.
+              if ! gh release download "$TAG" --pattern "$file" --dir attached || ! cmp "$file" "attached/$file"; then
+                different+=("$file")
+              fi
+            else
+              missing+=("$file")
+            fi
+          done
+          [ ${#different[@]} = 0 ] || stop "Files of $TAG are not the ones built here, see docs/dev/releasing.md: ${different[*]}"
+          for file in "${missing[@]}"; do
+            echo "Attaching $file"
+            gh release upload "$TAG" "$file"
+          done
+
+          latest=$(gh release view --json tagName --jq .tagName)
+          {
+            echo "version=$version"
+            echo "latest=$([ "$latest" = "$TAG" ] && echo true || echo false)"
+          } >>"$GITHUB_OUTPUT"
+
+  # What a user does, with the files that GitHub serves. No checkout and no token.
+  install:
+    name: Install the release (${{ matrix.system }})
+    needs: [release-please, attach]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 15
+    permissions: {}
+    strategy:
+      fail-fast: false
+      matrix:
+        # As in bundle.yml, which confirms that each runner is that system.
+        include:
+          - system: linux-x64
+            runner: ubuntu-latest
+          - system: linux-arm64
+            runner: ubuntu-24.04-arm
+          - system: darwin-arm64
+            runner: macos-15
+          - system: darwin-x64
+            runner: macos-15-intel
+
+    steps:
+      # A release that is no longer the newest one has its installer only at the address of its tag.
+      - name: Install with the one command and build a first worksheet
+        shell: bash
+        env:
+          FOLDER: ${{ needs.attach.outputs.latest == 'true' && 'latest/download' || format('download/{0}', needs.release-please.outputs.tag) }}
+          VERSION: ${{ needs.attach.outputs.version }}
+        run: |
+          export HOME="$RUNNER_TEMP/home" XDG_DATA_HOME=
+          mkdir "$HOME"
+          cd "$HOME"
+          sheetsmith=$HOME/.local/bin/sheetsmith
+
+          # GitHub can need a moment to serve a new file.
+          for pause in 0 15 30 60 120; do
+            sleep "$pause"
+            curl -fsSL "https://github.com/$GITHUB_REPOSITORY/releases/$FOLDER/install.sh" | sh || true
+            installed=$("$sheetsmith" --version || true)
+            if [ "$installed" = "$VERSION" ]; then break; fi
+          done
+          [ "$installed" = "$VERSION" ]
+
+          "$sheetsmith" new maths/first --lang en --root sheets
+          "$sheetsmith" build first --root sheets
+          test -s sheets/build/first/first.pdf
+
+  # The documentation site verifies the tag and the commit at GitHub itself and opens a pull request there. It is told
+  # about the newest release only, as a run by hand can also finish an older one.
   notify-docs:
     name: Notify the documentation site
-    needs: release-please
-    if: ${{ !cancelled() && needs.release-please.outputs.release_created == 'true' }}
+    needs: [bundle, attach, install]
+    if: needs.attach.outputs.latest == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    permissions: {}
 
     steps:
       - name: Create App token for the documentation repository
@@ -68,8 +209,8 @@ jobs:
       - name: Send the release to knotum/docs
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
-          RELEASE_VERSION: ${{ needs.release-please.outputs.version }}
-          RELEASE_COMMIT: ${{ needs.release-please.outputs.sha }}
+          RELEASE_VERSION: ${{ needs.attach.outputs.version }}
+          RELEASE_COMMIT: ${{ needs.bundle.outputs.commit }}
         run: |
           gh api --method POST "repos/${GITHUB_REPOSITORY_OWNER}/docs/dispatches" \
             -f event_type=product-release \
