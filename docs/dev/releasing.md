@@ -118,19 +118,23 @@ and the version in `install.sh`, against the same tool version.
 
 The [archives](architecture.md#archives) ship the Node that [toolchain.json](../../toolchain.json) pins, so a security
 fix in Node reaches installed copies only with a release that has a newer pin. `renovate.json` in this repository has no
-rule for that file. Move the pin by hand after a security release of Node 22:
+rule for that file. Move the pin by hand after a security release of Node 26:
 
 1. Open `https://nodejs.org/dist/v<version>/SHASUMS256.txt` for the new version. Copy the SHA-256 of
    `node-v<version>-<system>.tar.gz` for `darwin-arm64`, `darwin-x64`, `linux-arm64` and `linux-x64`.
 2. Set `node.version` and all four values under `node.sha256` in `toolchain.json`. A value that does not match its
    download stops the build with `runner/checksum`. Look for the wrong version or line then, and never copy the value
    from the error.
-3. Run `just bundle all` and [`just bundle-test`](../testing.md#commands) on the archive for your system. The pull
+3. Set `node-version` in [CI](../../.github/workflows/ci.yml) and both Node jobs in
+   [Bundle](../../.github/workflows/bundle.yml) to the same version. This keeps the tests on the Node that ships.
+4. Run `just bundle all` and [`just bundle-test`](../testing.md#commands) on the archive for your system. The pull
    request runs the test on all four.
-4. Use `fix:` in the pull request title, so that a [release](#what-happens-on-its-own) follows.
+5. Use `fix:` in the pull request title, so that a [release](#what-happens-on-its-own) follows.
 
-For another major version, also check the [limits](../specs/install.md#limits) and that this Node still runs TypeScript
-source without a flag. The Typst pin is also moved by hand. Its new version needs four new values in the same way and
+For another major version, also measure the [limits](../specs/install.md#limits) of all four archives again and check
+that this Node still runs TypeScript source without a flag. Use the same major version for development and CI. Update
+the [requirements for users](../public/install.md#what-your-computer-needs) and the messages in `install.sh` that name
+them. The Typst pin is also moved by hand. Its new version needs four new values in the same way and
 then [`just math-support`](architecture.md#math-support-list).
 
 ## If the documentation site was not told

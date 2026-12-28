@@ -24,5 +24,5 @@ for a local run. Run the [leak test](leak.render.test.ts) and confirm it fails f
 Restore the original code, rerun the test and report both results. Never commit the mutation.
 
 For a focused run after setup, use
-`mise exec node@22 -- pnpm test:render test/leak.render.test.ts --maxWorkers=2`.
+`mise exec node@26 -- pnpm test:render test/leak.render.test.ts --maxWorkers=2`.
 The full suite still runs through `just check`.
