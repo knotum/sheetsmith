@@ -8,7 +8,7 @@ stay out of those copies needs the explanation of the rendering pipeline.
 
 | Reader's question | Where to answer it | Sheetsmith example |
 | --- | --- | --- |
-| What can I do here, and how do I try it? | README | [Build the pendulum example](../../README.md#quickstart) |
+| What can I do here, and how do I try it? | README | [Install it and build a sample](../../README.md#quickstart) |
 | How do I make my own? | Tutorial with a complete input and an observable result | [First worksheet](../public/index.md) |
 | Which values are valid? | Reference beside the relevant task, linked to the schema | [Writing space](../public/authoring.md#writing-space-and-page-breaks) |
 | Why does it work this way? | Developer guide | [Student output](architecture.md#student-output) |
@@ -41,6 +41,12 @@ manifest stays unpublished. The site builds from a pinned commit, so a merged ch
 appears once a release moves that pin. The site's [specification][product-docs] defines
 the rules. A page that breaks them stops the site's build.
 
+- Write for a reader with an installed copy, in their own worksheet folder: `sheetsmith build class-trip`, without
+  `pnpm`, and with `--root` only to explain that option. The README's [Development](../../README.md#development)
+  section explains a checkout.
+- [A test](../testing.md#layers) runs the commands in `index.md`, `first-lesson.md`, `agent-guide.md` and `handout.md` as
+  printed. Put one command on a line in an `sh` block, and output, briefs or fragments in a block of another kind.
+  After an edit, run [`just bundle-test`](../testing.md#commands).
 - Add a new page to the manifest. Its file path becomes its URL, so a rename breaks
   incoming links. Use lowercase letters, digits and hyphens in file names.
 - Open each page with one H1. The site uses it as the title. Write no frontmatter

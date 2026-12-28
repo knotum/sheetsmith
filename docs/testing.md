@@ -14,14 +14,14 @@ and [lab amendment](specs/lab.md) describe the behaviour these tests guard.
 | `just error-codes` | regenerates the [error reference](public/error-codes.md) from the [registry](../src/error-codes.ts) and checks the linked spec sections | after changing an error code or its description |
 | `just math-support` | probes the commands, environments and delimiters KaTeX defines with the pinned Typst and regenerates [support.json](../src/math/support.json) | after updating KaTeX, mitex, Typst or the default math font, or changing [the probe](../src/math/probe/run.ts) |
 | `just bundle [system]` | builds the [archive](specs/install.md) for this system, for another one or for `all` four, with `SHA256SUMS`, in `build/archives/`. The first run downloads the pinned Node and Typst | to try an installed copy, or before `just bundle-test` |
-| `just bundle-test <archive>` | the archive tests on that file and those of [install.sh](../install.sh) with it. For an archive of another system, only the checks of its contents | after changing what an archive holds, the launcher, [installed.ts](../src/installed.ts) or `install.sh`. [CI](../.github/workflows/bundle.yml) runs it on all four systems for a pull request that touches the archives or `install.sh`. Not part of `just check`, as it needs the Node download |
+| `just bundle-test <archive>` | the archive tests on that file, those of [install.sh](../install.sh) with it, and the commands of the first guides. For an archive of another system, only the checks of its contents | after changing what an archive holds, the launcher, [installed.ts](../src/installed.ts), `install.sh` or one of [these guides](#layers). [CI](../.github/workflows/bundle.yml) runs it on all four systems for a pull request that touches one of them. Not part of `just check`, as it needs the Node download |
 
 Run checks from the root of the checkout you want to test. ESLint uses that checkout's TypeScript
 project. Nested checkouts under `.claude/worktrees/` run their own checks separately.
 
 ## Review reference pages
 
-After [setup](../README.md#quickstart), run either command from the checkout.
+After [setup](../README.md#development), run either command from the checkout.
 
 ```sh
 just review-pages
@@ -169,7 +169,8 @@ to enforce budgets. All other build errors stop the review before an index is wr
     it could not search, whatever the query, and changes nothing, also while another command holds the lock.
   - **Installed copy** (`test/installed.test.ts`): the source with a list of files at its top, without Node and Typst. It
     prints commands that start with `sheetsmith` and refuses a worksheet anywhere in its own folder. Without its Typst it
-    names `install.sh` and downloads nothing. If the system stops an intact Typst, the hint does not name `install.sh`.
+    prints the command that repairs it and downloads nothing. If the system stops an intact Typst, the hint has no such
+    command.
   - **Git** (`src/render/revision.test.ts`): a recording `git` on the `PATH` is called only if the document's folder or one
     above it holds `.git`, a folder or a file. A link counts by where it leads. A signed
     commit gives its stamp also where git is set to show signatures.
@@ -554,7 +555,8 @@ to enforce budgets. All other build errors stop the review before an index is wr
   `NODE_OPTIONS` set. It also builds a worksheet with formulas, a plot and code. A hook in its Node records sockets,
   name lookups and modules from outside the copy, and must find none. Typst is not Node, so the hook does not see it.
   It gets a proxy that does not exist, and a build that needed the network would fail. With its Typst removed, emptied
-  or changed by one bit, the copy names `install.sh`. `setup` also does so for its Node, a source file or a locale.
+  or changed by one bit, the copy prints the command that repairs its version. `setup` also does so for its Node or a
+  locale. So does every command if a source file that they all load is gone.
 - **Installer** (`test/installer.archive.test.ts`, only with `just bundle-test`): runs `install.sh` in home folders below
   `build/`, and refuses to start it with any other. Only the cases without a valid `HOME` have none, and a missing
   archive stops them before any change. The finished archive is installed, updated while `watch` runs, repaired and
@@ -566,6 +568,16 @@ to enforce budgets. All other build errors stop the review before an index is wr
   and a profile that is a link or read-only. A false `uname` stands for the other systems. Not covered: a download from
   GitHub, the real `curl` and `wget`, the progress bar, signals during `--uninstall` and a profile on a full disk.
   The same workflow also checks `install.sh` and the launcher with ShellCheck as POSIX `sh`.
+- **Guides** (`test/guide.archive.test.ts`, only with `just bundle-test`): follows [the first worksheet](public/index.md),
+  the [agent guide](public/agent-guide.md), [the first lesson](public/first-lesson.md) and [handouts](public/handout.md)
+  from top to bottom in one home folder below `build/`, without Node on the `PATH`. Each line of an `sh` block runs as
+  printed. A person's shell finds `sheetsmith` through the profile, an agent's calls the full path. The YAML of the pages
+  goes into the files they name. The output they show is compared with the real one, and every path in the text has to
+  come from a command. In the install line, `install.sh` gets the archive under test in place of the download. `watch`
+  does not run, as it waits for Ctrl-C. The test lists both, so a new command runs. A new block that is no command fails
+  until the test says what to do with it, and so does one that is gone. Not covered: commands within a sentence, such
+  as `sheetsmith list 'physics forces'`, the paper size Letter in the first lesson, what the pages say about the look
+  of a PDF, and the other pages.
 
 ## Test contract
 
@@ -607,6 +619,7 @@ What users rely on, and what costs rights or data when wrong:
 | An installed copy never downloads Typst and keeps worksheets out of its own folder | Logic: the source with a list of files; Archive: the unpacked copy |
 | `install.sh` leaves a Sheetsmith that starts, or what was there before, and never changes or removes a file that is not its own | Archive: homes below `build/`, with small copies and the finished one |
 | `install.sh` installs the tool version | Logic: its marked line |
+| The first guides lead from the installation to a handout, for a person and for an agent, as printed | Archive: their commands and YAML with an installed copy |
 | `git` is started only below a folder that holds `.git` | Logic: a recording `git` |
 | One writer per content root: overlapping commands never damage a build, a crash does not block the next command, and a lock that may be held is never removed | Logic: a second process; render: overlapping builds |
 

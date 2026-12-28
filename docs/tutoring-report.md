@@ -1,8 +1,8 @@
 # Preparing lessons on sheetsmith-lab
 
 Start with the [fractions lesson](public/first-lesson.md), change one task and print a fresh student copy.
-For a new topic, [give an agent the brief](public/agent-guide.md#copy-this-brief). An agent needs a checkout,
-an editor and a way to run the CLI and view pages. Sheetsmith itself runs locally and calls no AI service.
+For a new topic, [give an agent the brief](public/agent-guide.md#copy-this-brief). An agent needs an editor
+and a way to run the CLI and view pages. Sheetsmith itself runs locally and calls no AI service.
 
 This report covers the second lab run through `602a623`, starting after `2e3041a`. The
 [first report](lab-report.md) records the earlier work. The [lab amendment](specs/lab.md#second-lab-run)
@@ -13,7 +13,7 @@ were reconciled with the [project guide](../AGENTS.md).
 
 ## Try a lesson
 
-After [setup](../README.md#quickstart), run these from the checkout. Use a fresh folder for this review.
+After [setup](../README.md#development), run these from the checkout. Use a fresh folder for this review.
 
 ```sh
 pnpm sheetsmith list 'mathematik brüche' --root fixtures/content

@@ -33,18 +33,20 @@ import { fileList } from "../src/bundle/contents.ts";
 import { type ArchiveFile, tar } from "../src/bundle/tar.ts";
 import { toolDir } from "../src/paths.ts";
 import { SYSTEMS } from "../src/render/toolchain.ts";
-
-const archive = path.resolve(toolDir, process.env.SHEETSMITH_ARCHIVE ?? "");
-const thisSystem = `${process.platform}-${process.arch}`;
-const [, realVersion = ""] =
-  /^sheetsmith-(.+?)-(?:linux|darwin)-\w+\.tar\.gz$/.exec(
-    path.basename(archive),
-  ) ?? [];
+import {
+  archive,
+  findTool,
+  linkRelease,
+  linkTools,
+  PROFILE,
+  requireArchive,
+  thisSystem,
+  TOOLS,
+  version as realVersion,
+} from "./archive.ts";
 
 const MARKER = "# added by the Sheetsmith installer";
 const PATH_LINE = `export PATH="$HOME/.local/bin:$PATH" ${MARKER}`;
-/** What bash reads in a new terminal. */
-const PROFILE = process.platform === "darwin" ? ".bash_profile" : ".bashrc";
 const installer = readFileSync(path.join(toolDir, "install.sh"), "utf8");
 
 type Env = Record<string, string>;
@@ -75,22 +77,6 @@ function fakes(scripts: Record<string, string>): string {
   const bin = folder("fakes");
   for (const [name, script] of Object.entries(scripts)) {
     write(path.join(bin, name), `#!/bin/sh\n${script}\n`, 0o755);
-  }
-  return bin;
-}
-
-const find = (name: string): string | undefined =>
-  ["/usr/bin", "/bin", "/usr/sbin", "/sbin"]
-    .map((bin) => path.join(bin, name))
-    .find((file) => existsSync(file));
-
-function linkTools(names: readonly string[]): string {
-  const bin = folder("tools");
-  for (const name of names) {
-    const file = find(name);
-    if (file !== undefined) {
-      write(path.join(bin, name), `#!/bin/sh\nexec ${file} "$@"\n`, 0o755);
-    }
   }
   return bin;
 }
@@ -287,24 +273,16 @@ function download(tool: "curl" | "wget", release: string, damage = "") {
 }
 
 beforeAll(() => {
-  if (realVersion === "") {
-    throw new Error("name an archive: just bundle-test <archive>");
-  }
+  requireArchive();
   mkdirSync(path.join(toolDir, "build"), { recursive: true });
   base = mkdtempSync(path.join(toolDir, "build", "installer test "));
-  tools = linkTools(TOOLS);
+  tools = linkTools(folder("tools"), TOOLS);
   one = smallRelease("1.0.0");
   two = smallRelease("2.0.0");
 });
 afterAll(() => {
   if (base) rmSync(base, { recursive: true, force: true });
 });
-
-// prettier-ignore
-const TOOLS = [
-  "cat", "find", "getconf", "grep", "gzip", "id", "ldd", "ln", "mkdir", "mv", "readlink", "rm", "rmdir", "sed",
-  "sha256sum", "shasum", "sysctl", "tar", "uname",
-];
 
 /** The shells of this system that a `sh` can be. */
 const shells = [
@@ -329,15 +307,7 @@ describe.skipIf(!archive.endsWith(`-${thisSystem}.tar.gz`))(
       "installs, updates below a running watch, repairs and removes the finished archive",
       REAL,
       async () => {
-        const release = folder("release");
-        symlinkSync(archive, path.join(release, path.basename(archive)));
-        const sums = spawnSync(find("shasum") ?? "", ["-a", "256", archive], {
-          encoding: "utf8",
-        }).stdout.slice(0, 64);
-        write(
-          path.join(release, "SHA256SUMS"),
-          `${sums}  ${path.basename(archive)}\n`,
-        );
+        const release = linkRelease(folder("release"));
         const home = newHome({ "notes.txt": "mine" });
         const installReal = () =>
           install(home, { version: realVersion, args: ["--from", release] });
@@ -429,7 +399,7 @@ describe.skipIf(!archive.endsWith(`-${thisSystem}.tar.gz`))(
     function secondRelease(): string {
       const unpacked = folder("second");
       expect(
-        spawnSync(find("tar") ?? "", ["-xzf", archive], { cwd: unpacked })
+        spawnSync(findTool("tar") ?? "", ["-xzf", archive], { cwd: unpacked })
           .status,
       ).toBe(0);
       const copy = path.join(unpacked, `sheetsmith-${realVersion}`);
@@ -916,7 +886,7 @@ exec mv "$@"`,
       expect(readdirSync(empty)).toEqual([]);
     });
 
-    const grep = find("grep") ?? "";
+    const grep = findTool("grep") ?? "";
     it.each([
       { name: "grep fails", fake: { grep: "exit 2" } },
       { name: "sed fails", fake: { sed: "exit 4" } },
@@ -1151,7 +1121,9 @@ exec ${grep} "$@"`,
         const loader = missing.includes("curl") ? "wget" : "curl";
         const { status, stderr } = install(home, {
           args: [],
-          env: { PATH: `${fakes({ [loader]: "exit 1" })}:${linkTools(names)}` },
+          env: {
+            PATH: `${fakes({ [loader]: "exit 1" })}:${linkTools(folder("tools"), names)}`,
+          },
         });
         expect([status, stderr]).toEqual([
           1,
@@ -1162,9 +1134,12 @@ exec ${grep} "$@"`,
     );
 
     it.each(["sha256sum", "shasum"])("works with %s alone", (tool) => {
-      if (find(tool) === undefined) return;
+      if (findTool(tool) === undefined) return;
       const others = ["sha256sum", "shasum"].filter((name) => name !== tool);
-      const PATH = linkTools(TOOLS.filter((name) => !others.includes(name)));
+      const PATH = linkTools(
+        folder("tools"),
+        TOOLS.filter((name) => !others.includes(name)),
+      );
       const home = newHome();
       const env = { PATH };
       expect(install(home, { env })).toMatchObject({ status: 0, stderr: "" });

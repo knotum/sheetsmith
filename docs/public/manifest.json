@@ -7,6 +7,10 @@
       "title": "Getting started"
     },
     {
+      "page": "install.md",
+      "title": "Install, update and remove"
+    },
+    {
       "group": "Lessons",
       "pages": ["first-lesson.md", "agent-guide.md", "handout.md"]
     },

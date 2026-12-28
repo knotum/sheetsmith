@@ -5,7 +5,7 @@
     "tool": {
       "type": "string",
       "pattern": "^\\d+\\.\\d+\\.\\d+(?:-[0-9A-Za-z.-]+)?$",
-      "description": "The exact Sheetsmith version this content requires. For a new folder, use the version in the tool's package.json."
+      "description": "The exact Sheetsmith version this content requires. sheetsmith --version prints the installed one."
     },
     "theme": {
       "default": "default",

@@ -52,8 +52,9 @@ applies:
      those that the message names from the release on GitHub and [finish the release by hand](#finish-a-release-by-hand).
    - Otherwise users can have these files already. Leave them. If only the notice is missing,
      [send it by hand](#if-the-documentation-site-was-not-told). If more is missing, release a new version.
-4. **A job after _Maintain release PR or create release_ failed by chance**, for example in a download. Choose _Re-run
-   failed jobs_ within three days. GitHub keeps the archives of the run that long, so the same files are used again.
+4. **A job after _Maintain release PR or create release_ failed by chance.** For example, a download broke off, or GitHub
+   had no macOS runner free, which it reports as _The job was not acquired by Runner_. Choose _Re-run failed jobs_ within
+   three days. GitHub keeps the archives of the run that long, so the same files are used again.
 5. **Anything else**, such as a fault in the workflow, a run that is older, or a release that exists although _Maintain
    release PR or create release_ failed. Merge a correction of the workflow to `main` first, as a re-run uses the old
    workflow files. Then [finish the release by hand](#finish-a-release-by-hand).

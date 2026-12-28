@@ -3,41 +3,44 @@
 Take a finished German worksheet on adding fractions, change one exercise for your student
 and hand it out. It is made for grade 6 and 20 minutes. The tasks are synthetic.
 
-Run the commands from the Sheetsmith checkout after the [quickstart](../../README.md#quickstart).
-Your own worksheets live in `my-sheets` beside it, so updating the tool never touches them.
+If you have not installed Sheetsmith yet, [do that first](index.md#install-sheetsmith). Run the commands in your folder
+for worksheets. In a new terminal, type `cd my-sheets` first. If you have no such folder, make one and go into it:
+
+```sh
+mkdir my-sheets
+cd my-sheets
+```
+
 For another subject, pick from the [finished lessons](../../README.md#adapt-a-finished-lesson).
 
 ## Copy the lesson
 
-Search by subject, topic or title. Every word has to match.
+Create a worksheet with the name of the lesson. It holds a sample that you replace in the next step.
 
 ```sh
-pnpm sheetsmith list 'mathematik brüche' --root fixtures/content
+sheetsmith new maths/brueche-addieren --lang de
 ```
 
-The last line of the match is the path to copy from.
+If you already have a worksheet of this name, the command stops with an error and changes nothing. If your
+folder does not have the subject `maths` yet, the error gives the line to add to its config.
+
+1. Open the [finished lesson](../../fixtures/content/documents/maths/brueche-addieren/document.yaml) on GitHub and
+   copy its whole text. The button _Copy raw file_ above the text does that.
+2. In `my-sheets`, open `documents/maths/brueche-addieren/document.yaml` in a text editor.
+3. Select everything in it, paste the lesson over it and save the file. Nothing of the sample stays.
+
+The lesson sets its own licence, `MIT`, which is printed in the footer. The first line, which starts with `#`, is a
+comment and is not printed.
+
+Then check the lesson and build its PDFs:
 
 ```sh
-pnpm sheetsmith new maths/brueche-addieren --root ../my-sheets --from fixtures/content/documents/maths/brueche-addieren/document.yaml
-```
-
-This copies the [lesson](../../fixtures/content/documents/maths/brueche-addieren/document.yaml) into
-your folder, which it creates if needed. The original stays as it is. If you already have a worksheet
-of this name, the command stops with an error and changes nothing. If your folder does not have the
-subject `maths` yet, the error gives the line to add to its config.
-
-The lesson sets its own licence, `MIT`. Your copy keeps it and prints it in the footer. Other worksheets may
-leave the licence to their config, so [check it](commands.md#copy-a-worksheet) when you copy one of those.
-
-Then check the copy and build its PDFs:
-
-```sh
-pnpm sheetsmith check brueche-addieren --root ../my-sheets --require-key
-pnpm sheetsmith build brueche-addieren --root ../my-sheets
+sheetsmith check brueche-addieren --require-key
+sheetsmith build brueche-addieren
 ```
 
 `--require-key` also reports exercises without an entry in the answer key. The four PDFs are in
-`../my-sheets/build/brueche-addieren/`, one page each:
+`build/brueche-addieren/`, one page each:
 
 | Exercise | Purpose |
 | --- | --- |
@@ -45,10 +48,12 @@ pnpm sheetsmith build brueche-addieren --root ../my-sheets
 | c) | Find a common mistake: adding numerators and denominators separately |
 | d) | Use the rule in a word problem. Adapt this one to your student |
 
+If the page shows a class trip to a museum, the sample is still in the file. Repeat steps 1 to 3.
+
 ## Change only exercise d
 
 Suppose a) to c) went well and the next lesson needs a harder d). Open
-`../my-sheets/documents/maths/brueche-addieren/document.yaml` and find `id: wanderung` near the
+`documents/maths/brueche-addieren/document.yaml` and find `id: wanderung` near the
 end. Replace that part with this one, with the same indentation:
 
 ```yaml
@@ -74,14 +79,14 @@ end. Replace that part with this one, with the same indentation:
 While you try things out, let Sheetsmith rebuild the student copy after every save:
 
 ```sh
-pnpm sheetsmith watch brueche-addieren --root ../my-sheets --variant write
+sheetsmith watch brueche-addieren --variant write
 ```
 
-Open `../my-sheets/build/brueche-addieren/brueche-addieren.pdf`. Once `Waiting for changes…`
+Open `build/brueche-addieren/brueche-addieren.pdf`. Once `Waiting for changes…`
 appears, you can stop with Ctrl-C. For a single change, one build is enough:
 
 ```sh
-pnpm sheetsmith build brueche-addieren --root ../my-sheets --variant write
+sheetsmith build brueche-addieren --variant write
 ```
 
 Both update only the student copy. When you are done, run `check` and `build` as
@@ -100,7 +105,7 @@ header_fields: [name]
 On A4 the sheet still fits on one page. For Letter, set `squares` to `15mm` in a) and b)
 and to `25mm` in d). Pass `--paper letter` to both `build` and `handout` for this lesson.
 To use Letter for the whole folder, set `paper: letter` at the top level of
-`../my-sheets/sheetsmith.config.yaml` instead.
+`sheetsmith.config.yaml` instead.
 
 ## Keep it on one page
 
@@ -108,10 +113,10 @@ To use Letter for the whole folder, set `paper: letter` at the top level of
 the build stops with `layout/page-budget`. Add `--png` to see why:
 
 ```sh
-pnpm sheetsmith build brueche-addieren --root ../my-sheets --variant write --png
+sheetsmith build brueche-addieren --variant write --png
 ```
 
-It names two images in `../my-sheets/build/brueche-addieren/overflow/write/`: `page-1.png` is the
+It names two images in `build/brueche-addieren/overflow/write/`: `page-1.png` is the
 last allowed page, `page-2.png` the first one too many. Here d) has moved to the second page. Then either:
 
 - make a writing space smaller, for example `squares: 30mm` in d), or
@@ -150,16 +155,16 @@ not both. For a short lesson with one topic, stay with `items`.
 ## Hand it out
 
 ```sh
-pnpm sheetsmith handout brueche-addieren --root ../my-sheets
+sheetsmith handout brueche-addieren
 ```
 
-The new folder `../my-sheets/handout/brueche-addieren/` holds only the student PDF. Before you share it:
+The new folder `handout/brueche-addieren/` holds only the student PDF. Before you share it:
 
 1. Open the PDF and read every page.
 2. Print the text inside it, including what you cannot see on the page:
 
    ```sh
-   pnpm sheetsmith inspect ../my-sheets/handout/brueche-addieren/brueche-addieren.pdf
+   sheetsmith inspect handout/brueche-addieren/brueche-addieren.pdf
    ```
 
 3. Look for your answers in the title, the page text and the alt texts, where formulas appear as LaTeX.
@@ -182,13 +187,17 @@ First decide whether to edit the worksheet or copy it.
 | --- | --- |
 | You correct a mistake or adjust a lesson you are still preparing | Edit it in place. Earlier handouts stay as they are |
 | Another student or a new school year needs a different version | Copy it. The old exercises and answers stay available |
-| The lesson is one of the samples in the checkout | Copy it, so an update of the tool does not get in the way |
 
-To copy, find last year's lesson in your own folder, then use its path with a new name.
+To copy, find last year's lesson. Every word has to match its subject, topic or title.
 
 ```sh
-pnpm sheetsmith list 'brüche' --root ../my-sheets
-pnpm sheetsmith new maths/brueche-addieren-2 --root ../my-sheets --from ../my-sheets/documents/maths/brueche-addieren/document.yaml
+sheetsmith list 'mathematik brüche'
+```
+
+The last line of the match is the path to copy from. Use it with a new name:
+
+```sh
+sheetsmith new maths/brueche-addieren-2 --from documents/maths/brueche-addieren/document.yaml
 ```
 
 Change the `title` and the exercises in the new `document.yaml`. The first lesson keeps its content.
@@ -197,8 +206,9 @@ See [what is copied](commands.md#copy-a-worksheet).
 
 ## Add a second subject
 
-A new folder knows only the subject of its first worksheet. Before you copy the physics lesson, add its line
-under `subjects` in `../my-sheets/sheetsmith.config.yaml`.
+A new folder knows only the subject of its first worksheet. Before you take over the
+[physics lesson](../../fixtures/content/documents/physics/widerstand/document.yaml), add its line
+under `subjects` in `sheetsmith.config.yaml`.
 
 ```yaml
 subjects:
@@ -207,10 +217,12 @@ subjects:
 ```
 
 ```sh
-pnpm sheetsmith new physics/widerstand --root ../my-sheets --from fixtures/content/documents/physics/widerstand/document.yaml
+sheetsmith new physics/widerstand --lang de
 ```
 
-If you forget the line, nothing is created and the error shows the line to add.
+If you forget the line, nothing is created and the error shows the line to add. Then replace the sample with the
+lesson, as [above](#copy-the-lesson). The physics lesson starts with a line for editors, `# yaml-language-server: …`.
+[Delete that line](commands.md#a-line-for-editors). Sheetsmith works with or without it.
 
 Next, [choose other writing spaces](authoring.md#writing-space-and-page-breaks) or
 [change the colours](themes.md).

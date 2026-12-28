@@ -8,6 +8,7 @@ import path from "node:path";
 
 import { isFile, sha256 } from "./files.ts";
 import { toolDir } from "./paths.ts";
+import { toolVersion } from "./version.ts";
 
 /** Every other file of the archive with its SHA-256, in the format that `sha256sum -c` and `shasum -a 256 -c` read. */
 export const FILE_LIST = "files.sha256";
@@ -15,9 +16,15 @@ export const FILE_LIST = "files.sha256";
 /** Whether this is an installed copy and not a checkout. */
 export const isInstalled = existsSync(path.join(toolDir, FILE_LIST));
 
-/** What to do in an installed copy when a file of the tool is missing or damaged. */
+/**
+ * What to do in an installed copy when a file of the tool is missing or damaged. The user once pasted one command and
+ * never saw `install.sh`, so this is a command too, alone on its line. It names this version, as the newest one would
+ * be installed beside this copy. `src/bundle/launcher.sh` and `bin/sheetsmith.mjs` say the same without
+ * this file.
+ */
 export const REPAIR_COPY =
-  "Run install.sh again: it checks this copy of Sheetsmith and replaces it if a file is missing or damaged.";
+  "To repair Sheetsmith, paste this line into a terminal. Your worksheets stay as they are.\n" +
+  `    curl -fsSL https://github.com/knotum/sheetsmith/releases/download/v${toolVersion}/install.sh | sh`;
 
 /** What to do when a file of the tool is missing or damaged: `checkout` tells it to someone who runs a checkout. */
 export const repairHint = (checkout: string): string =>

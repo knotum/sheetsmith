@@ -1,20 +1,21 @@
 # Commands and output
 
-Run the examples from the tool checkout after the [quickstart setup](../../README.md#quickstart).
-`pnpm sheetsmith --help` lists the implemented commands: `setup`, `new`, `list`, `check`,
-`build`, `watch`, `handout` and `inspect`. There is no publishing command yet.
+Run the examples in your worksheet folder after the [installation](install.md). They use the worksheet
+`class-trip` from [your first worksheet](index.md#create-it). `sheetsmith --help` lists the implemented
+commands: `setup`, `new`, `list`, `check`, `build`, `watch`, `handout` and `inspect`. There is no
+publishing command yet. `smith` is a short form of `sheetsmith`.
 
 For one command, add `--help` or `-h`:
 
 ```sh
-pnpm sheetsmith check --help
+sheetsmith check --help
 ```
 
 This prints the command's usage, options, defaults and examples to copy. It runs nothing else, even if other
 arguments are wrong, and the exit status is 0. To use the text `--help` as a value, attach it with `=`, as in
 `--title='--help'`. After a separate `--`, it is an ordinary argument.
 
-The examples follow one worksheet, `class-trip`, in a folder of your own. Start in an empty folder with the
+The examples in the help follow one worksheet too. Start in an empty folder with the
 first example of `new --help`. Those of the other commands then work there as printed.
 `inspect` reads the PDF that the first example of `handout --help` creates, so run that one before it.
 
@@ -24,30 +25,44 @@ still end as a usage error with status 2. Give the value or leave the option out
 ## Check the tool version
 
 ```sh
-pnpm sheetsmith --version
+sheetsmith --version
 ```
 
-This prints the exact version for `tool` in `sheetsmith.config.yaml`. It needs no content root or Typst.
-While several development commits share a version, record the checkout commit too (`git rev-parse HEAD`).
+This prints the exact version for `tool` in `sheetsmith.config.yaml`. It works in any folder.
 
-If `config/tool-version` stops a build, use the checkout that matches the pin. To try an upgrade,
-work on a copy or branch of your content repository. Change only `tool` to the printed version.
-Keep the worksheets' `schema` unchanged. From the new checkout, after [setup](../../README.md#quickstart),
-check and rebuild the whole collection.
+If `config/tool-version` stops a command, `tool` names another version than the one that runs. The usual
+reason is an [update](install.md#update). Move the folder to the new version:
 
-```sh
-pnpm sheetsmith check --root ../my-sheets
-pnpm sheetsmith build --root ../my-sheets --png
+1. Copy the whole folder, so that you can go back. A `build` or `handout` that stops this way removes earlier PDFs
+   from `build/`. If you miss some in the copy, build them there with the earlier version, as shown below.
+2. In `sheetsmith.config.yaml`, change only `tool` to the version that `sheetsmith --version` prints. Leave
+   the number after `schema` in your worksheets as it is.
+3. Check and build every worksheet again:
+
+   ```sh
+   sheetsmith check
+   sheetsmith build --png
+   ```
+
+4. Look at the pages. Compare the page counts, page breaks and answer keys with those in your copy.
+
+Existing handouts keep their old PDFs. Make a fresh [handout](handout.md) for anything you want to share.
+
+If `tool` names a newer version, for example in a folder from another computer,
+[update Sheetsmith](install.md#update) instead.
+
+To go on with the earlier version for now, leave `tool` as it is. An update keeps that version, and its full
+path starts it. For example, for version 0.1.0:
+
+```text
+~/.local/share/sheetsmith/0.1.0/bin/sheetsmith build class-trip
 ```
-
-Review the page counts, breaks and answer keys before adopting the new pin. Existing handouts keep
-their old PDFs. Make a fresh [handout](handout.md) for anything you want to share.
 
 ## Create a worksheet
 
 ```sh
-pnpm sheetsmith new maths/class-trip --root ../my-sheets
-pnpm sheetsmith new maths/ausflug --root ../my-sheets --lang de --title 'Ausflug ins Museum'
+sheetsmith new maths/percentages
+sheetsmith new maths/ausflug --lang de --title 'Ausflug ins Museum'
 ```
 
 `new <subject>/<slug>` writes `documents/<subject>/<slug>/document.yaml`: a complete sample
@@ -72,9 +87,7 @@ language and the subject. This needs one of two things:
   yet. Other files in it stay as they are.
 - An empty current folder. Hidden entries such as `.git` do not count.
 
-A new root cannot lie inside another content root. In the Sheetsmith checkout it can only be a
-folder below the ignored `build/`, such as `build/lab`, not `build/` itself. `pnpm sheetsmith`
-runs from the checkout, so there you need `--root`.
+A new root cannot lie inside another content root or in the folder where Sheetsmith is installed.
 
 `documents` and the subject folder must be real folders. `new` refuses symbolic links there, although
 `check` and `build` follow a linked `documents`.
@@ -86,12 +99,14 @@ had just created.
 ### Copy a worksheet
 
 ```sh
-pnpm sheetsmith new maths/slopes-2 --root ../my-sheets --from fixtures/content/documents/maths/slopes/document.yaml
+sheetsmith new maths/class-trip-2 --from documents/maths/class-trip/document.yaml
 ```
 
-`--from` takes the `document.yaml` of a worksheet in any content root: a fixture or one of your own,
-also in the same root. The path is relative to the current folder. The rules above apply to the
-copy, and the original is only read.
+`--from` takes the `document.yaml` of a worksheet in this or any other content root. The path is relative to the
+current folder. The rules above apply to the copy, and the original is only read. To use a
+[finished lesson](../../README.md#adapt-a-finished-lesson), [replace a sample with it](first-lesson.md#copy-the-lesson).
+Those lessons name their language and licence and need no image files. For another example from Sheetsmith, add
+`lang: en` and `license: MIT` if they are missing, and copy the images it names in `src` too.
 
 - **Copied:** `document.yaml` without any change, and the images its figures name in `src`, at the
   same place in the new folder. Everything else stays behind, such as notes, scripts and PDFs.
@@ -108,13 +123,6 @@ If the worksheet has no `license` of its own and the two roots differ, a `note:`
 licence before and after. `new` never writes a licence for you. Before you share the copy, find out
 which one is right and add it as `license` to the new `document.yaml`.
 
-**Editor comment:** many fixtures start with `# yaml-language-server: $schema=../../../../../schema/document.v1.json`.
-The copy keeps this line, but outside the checkout the path usually leads nowhere, and the editor may report
-a missing schema. Only the editor reads it: `check` and `build` ignore it. Delete the line, or
-correct the path, which starts at the new `document.yaml`. With `my-sheets` beside a checkout named
-`sheetsmith`, it is `../../../../sheetsmith/schema/document.v1.json`. To move your worksheets
-between computers, [keep the schemas with them](authoring.md#editor-completion).
-
 Edit the new `document.yaml` to change the title. If the command refuses to copy, nothing is created:
 
 | Code | Correction |
@@ -130,33 +138,42 @@ Any other error is in the original or in a config, at the place it names. Correc
 
 #### Copy into a root in another language
 
-Many fixtures have no `lang` and are English through their config. A German root refuses them, because
-it would print German labels on English text. Copy them to a new root, which takes over the language:
+A worksheet without `lang` takes its language from its config. If that is English, a German root refuses the
+copy, because it would print German labels on English text. If the original is yours, add the line `lang: en`
+to it and copy again.
 
-```sh
-pnpm sheetsmith new physics/spring --root ../my-sheets-en --from fixtures/content/documents/physics/spring/document.yaml
+To leave the original alone, copy it to a new root, which takes over the language. Suppose it is in the folder
+`english` beside yours:
+
+```text
+sheetsmith new physics/spring --root ../my-sheets-en --from ../english/documents/physics/spring/document.yaml
 ```
 
 You can keep working there. To have the worksheet in your German root instead, add the line `lang: en`
 to `../my-sheets-en/documents/physics/spring/document.yaml`, then copy that file:
 
-```sh
-pnpm sheetsmith new physics/spring --root ../my-sheets --from ../my-sheets-en/documents/physics/spring/document.yaml
+```text
+sheetsmith new physics/spring --from ../my-sheets-en/documents/physics/spring/document.yaml
 ```
 
-The fixture stays as it is, so it does not get in the way when you update the tool.
+#### A line for editors
+
+Some finished lessons start with `# yaml-language-server: $schema=../../../../../schema/document.v1.json`.
+The path tells an editor where the list of allowed fields is. In your folder it usually leads nowhere, and the
+editor may report a missing schema. `check` and `build` ignore the line. Delete it, or
+[set up the completion](authoring.md#editor-completion) and correct the path. `new --from` copies such a line unchanged.
 
 ## Find a worksheet
 
 ```sh
-pnpm sheetsmith list 'fahrräder mathematik' --root fixtures/content
+sheetsmith list 'museum mathematik'
 ```
 
 ```text
-lineare-funktionen  Fahrräder mieten: Welcher Tarif passt?
-  Mathematik · years 8-9 · de · 45 min · Lineare Funktionen
-  fixtures/content/documents/maths/lineare-funktionen/document.yaml
-1 of 27 worksheets matched "fahrräder mathematik".
+ausflug  Ausflug ins Museum
+  Mathematik · year 5 · de · Rechnen im Alltag
+  documents/maths/ausflug/document.yaml
+1 of 4 worksheets matched "museum mathematik".
 ```
 
 The last line of each entry is the path for [`new --from`](#copy-a-worksheet), ready to paste into a POSIX
@@ -173,13 +190,13 @@ alone: `list de` finds the German worksheets. The subject counts in every langua
 folders without a `document.yaml`. The exit status is then 1, but the results above are still good:
 
 ```text
-my-sheets/documents/maths/sums/document.yaml:14:15 list/invalid-document the worksheet "sums" is not listed, it has errors: schema/wrong-type
+documents/maths/sums/document.yaml:14:15 list/invalid-document the worksheet "sums" is not listed, it has errors: schema/wrong-type
   hint: Run sheetsmith check sums with the same --root for the details. They can quote answers.
 ```
 
 A slug used twice also gives status 1. Both worksheets are listed. No match is status 0.
 
-For tools, `pnpm --silent sheetsmith list … --format json` prints:
+For tools, `sheetsmith list … --format json` prints:
 
 | Field | Meaning |
 | --- | --- |
@@ -197,12 +214,13 @@ wrote one into a title, topic, unit or tag. The [design notes](../specs/list.md)
 ## Check content
 
 ```sh
-pnpm sheetsmith check --root fixtures/content
-pnpm --silent sheetsmith check pendulum --root fixtures/content --format json
+sheetsmith check
+sheetsmith check class-trip --format json
 ```
 
-Without `--root`, Sheetsmith searches upward for the nearest
-`sheetsmith.config.yaml`. Without a slug, it checks every document. A slug selects
+The folder with your `sheetsmith.config.yaml` is the content root. Without `--root`, Sheetsmith takes the current
+folder or the nearest one above it that holds this file. `--root ~/my-sheets` selects a content root from
+anywhere else. Without a slug, it checks every document. A slug selects
 one document. See [what else can stop it](#unfinished-worksheets-beside-it).
 
 Use `--root .` to choose the current folder. An empty value such as `--root ""` stops the command
@@ -237,14 +255,15 @@ well (`theme/print-safety`). It never runs Typst.
 ### Require a complete answer key
 
 ```sh
-pnpm sheetsmith check slopes --root fixtures/content --require-key
+sheetsmith check class-trip --require-key
 ```
 
 The [key](#variants) leaves out a part that has nothing to list, even if it has a worked solution.
-`--require-key` reports each such part as `lint/missing-key-entry`. The example reports one part:
+`--require-key` reports each such part as `lint/missing-key-entry`. The sample has an entry for every part. If you
+delete the `result` of its part `duration`, the command reports:
 
 ```text
-fixtures/content/documents/maths/slopes/document.yaml:93:9 lint/missing-key-entry the part 2 a) (id "draw") has no entry in the answer key
+documents/maths/class-trip/document.yaml:40:9 lint/missing-key-entry the part 2 a) (id "duration") has no entry in the answer key
 ```
 
 A part has an entry if it has a `result`, a gap of its own, or a `choices`, `truefalse` or `matching` field.
@@ -270,7 +289,7 @@ A folder without a `document.yaml`, or a YAML file outside a worksheet folder, i
 worksheet, `check`, `build`, `watch` and `handout` go on and only print a note:
 
 ```text
-note: my-sheets/documents/mathe/fit-probe:1:1 config/missing-document the document folder "fit-probe" holds no document.yaml
+note: documents/maths/fit-probe:1:1 config/missing-document the document folder "fit-probe" holds no document.yaml
   hint: Each document is documents/<subject>/<slug>/document.yaml, in a file named exactly document.yaml: …
 ```
 
@@ -288,8 +307,8 @@ by a successful build as current.
 ## Build PDFs
 
 ```sh
-pnpm sheetsmith build pendulum --root fixtures/content
-pnpm sheetsmith build pendulum --root fixtures/content --variant write --paper letter
+sheetsmith build class-trip
+sheetsmith build class-trip --variant write --paper letter
 ```
 
 `build` checks first, then renders the selected documents. It accepts:
@@ -345,16 +364,16 @@ Its checks do not replace a full validator. For that, use
 ## Rebuild while you edit
 
 ```sh
-pnpm sheetsmith watch pendulum --root fixtures/content --variant write
+sheetsmith watch class-trip --variant write
 ```
 
 `watch <slug>` builds one worksheet, then again each time you save its `document.yaml`, a
 figure in its folder, the config or a file of its theme:
 
 ```text
-[14:03:20] Watching pendulum in fixtures/content. Ctrl-C stops.
+[14:03:20] Watching class-trip. Ctrl-C stops.
 [14:03:20] Building…
-fixtures/content/build/pendulum/pendulum.pdf (1 page)
+build/class-trip/class-trip.pdf (1 page)
 Built 1 PDF.
 [14:03:22] Waiting for changes…
 ```
@@ -393,30 +412,27 @@ The output is still the `build` folder, which holds answers. To share the result
 ## Machine-readable build report
 
 ```sh
-pnpm --silent sheetsmith build ramp --root fixtures/content --variant write --png --format json
+sheetsmith build class-trip --variant write --png --format json
 ```
 
-`--silent` keeps pnpm's own lines out of the output, which is then JSON only:
+The output is JSON only:
 
 ```json
 {
-  "root": "fixtures/content",
+  "root": ".",
   "paper": "a4",
   "documents": [
     {
-      "slug": "ramp",
-      "subject": "physics",
-      "file": "fixtures/content/documents/physics/ramp/document.yaml",
+      "slug": "class-trip",
+      "subject": "maths",
+      "file": "documents/maths/class-trip/document.yaml",
       "variants": [
         {
           "variant": "write",
-          "pages": 2,
+          "pages": 1,
           "max": null,
-          "pdf": "fixtures/content/build/ramp/ramp.pdf",
-          "pngs": [
-            "fixtures/content/build/ramp/ramp-1.png",
-            "fixtures/content/build/ramp/ramp-2.png"
-          ]
+          "pdf": "build/class-trip/class-trip.pdf",
+          "pngs": ["build/class-trip/class-trip-1.png"]
         }
       ]
     }
@@ -450,7 +466,7 @@ the source or an absolute path. The files it names for `solution` and `key` do h
 ## Hand out student copies
 
 ```sh
-pnpm sheetsmith handout pendulum --root fixtures/content
+sheetsmith handout class-trip
 ```
 
 `handout <slug>` builds the student PDFs of one worksheet afresh and puts them, and nothing
@@ -463,7 +479,7 @@ errors and what to check before you share.
 ## Read what a PDF holds
 
 ```sh
-pnpm sheetsmith inspect fixtures/content/handout/pendulum/pendulum.pdf
+sheetsmith inspect handout/class-trip/class-trip.pdf
 ```
 
 `inspect <file.pdf>` prints the text, reading order, alt texts, metadata, links and attachments of one
@@ -476,7 +492,7 @@ If the file cannot be read, the command ends with `inspect/unreadable` and statu
 
 ## Page budgets and the page report
 
-`build` prints each PDF with its page count, such as `ramp.pdf (2 pages)`, and writes
+`build` prints each PDF with its page count, such as `class-trip.pdf (1 page)`, and writes
 `build/<slug>/pages.json`:
 
 ```json
@@ -531,12 +547,12 @@ where blocks that move whole leave gaps, and with a `break` at the very end.
 ### See what does not fit
 
 To shorten a worksheet without raising its limit, build it with `--png`. With
-`max_pages: { write: 1 }` and two pages, `build ramp --variant write --png` prints:
+`max_pages: { write: 1 }` and two pages, `build class-trip --variant write --png` prints:
 
 ```text
-ramp, write: over budget, not built. The last allowed and the first extra page, for review only:
-  my-sheets/build/ramp/overflow/write/page-1.png
-  my-sheets/build/ramp/overflow/write/page-2.png
+class-trip, write: over budget, not built. The last allowed and the first extra page, for review only:
+  build/class-trip/overflow/write/page-1.png
+  build/class-trip/overflow/write/page-2.png
 ```
 
 Look for free space at the end of the first page and for what moved to the second. Then
@@ -620,7 +636,7 @@ An emoji or a letter of another script can be missing from the theme's fonts. `c
 `build` fails with `typst/error` and names the character, its code point and the font:
 
 ```text
-typst/error Typst fails for glyphs, write: the character "🙂" (U+1F642) could not be displayed with the font "Source Code Pro"
+typst/error Typst fails for class-trip, write: the character "🙂" (U+1F642) could not be displayed with the font "Source Sans 3"
 ```
 
 Search the worksheet for the character and replace it, or [add a font that has it](themes.md#characters-a-font-lacks).

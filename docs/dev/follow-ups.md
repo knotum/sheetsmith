@@ -1,6 +1,6 @@
 # Check the printed worksheets
 
-After [setup](../../README.md#quickstart), make two student copies from the checkout.
+After [setup](../../README.md#development), make two student copies from the checkout.
 The arch tests a table and a blank graph. The fractions lesson tests small type and writing space.
 
 ```sh

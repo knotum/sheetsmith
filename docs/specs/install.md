@@ -7,7 +7,9 @@
 Goal: a teacher who does not develop software, or their AI agent, installs Sheetsmith with one command and nothing to
 set up first. Nothing is installable yet, as there is no release. [`just bundle`](../testing.md#commands) builds the
 archives, [install.sh](../../install.sh) installs them and the [release workflow](../../.github/workflows/release.yml)
-attaches both to a release. The guide is planned, and the [requirements](#requirements) show what is done.
+attaches both to a release. The guides for [a first worksheet](../public/index.md) and
+[an AI agent](../public/agent-guide.md) start with the one command, and [one page](../public/install.md) explains
+the installation itself. The [requirements](#requirements) show what is done.
 
 ## Decisions
 
@@ -22,7 +24,7 @@ attaches both to a release. The guide is planned, and the [requirements](#requir
 | I-07 | If `~/.local/bin` is not on the `PATH`, the script adds it [once in the shell profile](#rules) and says so. `--no-modify-path` turns that off. | Otherwise the command is not found after a successful installation. It edits a file of the user's, and shells differ in which file they read. | Print the line to add instead. |
 | I-08 | It needs `curl` or `wget`, `tar` with gzip and `sha256sum` or `shasum`. It verifies the checksum, unpacks beside the version folders, runs the new copy once, compares the version it prints and only then puts the copy in place and switches the links. A newer script updates. The same one again [checks and repairs](#rules) its version. `--from <folder>` takes the archive and `SHA256SUMS` from a folder and downloads nothing, so it needs neither `curl` nor `wget`. | A failure leaves the previous version usable. Both versions need room on the disk. With `--from`, tests and a checkout run the script without a release. | None needed. |
 | I-09 | `--uninstall` removes only the version folders and links that the script made. A version folder with [a file of the user's](#rules) stays. It never touches worksheets: an installed copy refuses to create any in its own folder. The `PATH` line stays. | Other programs may use `~/.local/bin`. A line in the profile, and a folder that stays, are left to remove by hand. | Remove the marked line too. |
-| I-10 | `install.sh` names one fixed version, which release-please keeps in step, and every release carries it as a file. The one command is `curl -fsSL https://github.com/knotum/sheetsmith/releases/latest/download/install.sh \| sh`. The [release workflow](../dev/releasing.md#what-happens-on-its-own) builds and tests the archives, attaches them and then `install.sh`, installs the release and only then tells the documentation site. It never replaces an attached file. | The address always leads to the installer of the newest release and does not need the documentation site. As `install.sh` comes last, it never names missing archives there. The price is that the address leads nowhere for the minutes until a new release has its files. A copy taken from `main` can name a release without files, and an old copy installs an old version. | To close the gap, or to turn on GitHub's immutable releases, create the release as a draft and publish it with its files. |
+| I-10 | `install.sh` names one fixed version, which release-please keeps in step, and every release carries it as a file. The one command is `curl -fsSL https://github.com/knotum/sheetsmith/releases/latest/download/install.sh \| sh`. An installed copy that needs a [repair](#rules) names the file of its own version instead, at `releases/download/v<version>/install.sh`. The [release workflow](../dev/releasing.md#what-happens-on-its-own) builds and tests the archives, attaches them and then `install.sh`, installs the release and only then tells the documentation site. It never replaces an attached file. | The address always leads to the installer of the newest release and does not need the documentation site. As `install.sh` comes last, it never names missing archives there. The price is that the address leads nowhere for the minutes until a new release has its files. A copy taken from `main` can name a release without files, and an old copy installs an old version. | To close the gap, or to turn on GitHub's immutable releases, create the release as a draft and publish it with its files. |
 | I-11 | The checksum protects against a damaged or incomplete download, not against a compromised release. | The archives and `SHA256SUMS` come from the same place, so whoever can change one can change both. | Sign releases or publish build attestations. |
 | I-12 | Versions live side by side. Until the second release the command runs the last installed version. Choosing the version that a content repository pins follows with that release. | A content repository [pins the exact tool version](../dev/releasing.md#keep-a-version-in-step). Until then, another pin is an error, and old versions take disk space until `--uninstall`. | Keep only the newest version. |
 | I-13 | After installation nothing uses the network. | Lessons can be prepared offline, and no worksheet leaves the computer. There are no update notices either. | None needed. |
@@ -32,7 +34,8 @@ attaches both to a release. The guide is planned, and the [requirements](#requir
 - **Launcher.** `~/.local/bin/sheetsmith` is a link, so the launcher follows links, also relative ones, to find its own
   folder. It does without `readlink -f`, which older macOS versions lack. It drops variables such as `NODE_OPTIONS` and
   `NODE_PATH`, which a user may have set for another Node. So nobody can pass options to the copy's Node this way.
-  If Node is missing, empty or not executable, the launcher fails and names `install.sh`.
+  If Node is missing, empty or not executable, the launcher fails and prints the command for a repair. It takes the
+  version from the name of its own folder, as any file in it can be missing.
 - **Script.** `install.sh` runs in any POSIX shell, from a file or piped into `sh`. Its last line starts everything, so a
   script that arrives cut off does nothing. It asks no questions and does not read standard input, as an agent may run it
   without a terminal. A progress bar appears only in a terminal. The options are `--from`, `--no-modify-path`,
@@ -91,10 +94,13 @@ attaches both to a release. The guide is planned, and the [requirements](#requir
   another `sheetsmith` comes before it, the script ends with its full path, which works at once. After the line is in the
   profile, it also says to open a new terminal.
 - **Repair.** The list of files at the top of the archive, `files.sha256`, marks an installed copy, as a checkout has
-  none. An installed copy never downloads Typst. Where a checkout says to run `setup` again, it says to run `install.sh`
-  again. A command that needs Typst first compares its SHA-256 with the list, once per run, as a system can run an
-  emptied file without an error. In an installed copy, `setup` compares every listed file and starts Typst once. If the
-  system does not run an intact Typst to the end, the message does not name `install.sh`, as a new copy would fail too.
+  none. An installed copy never downloads Typst. Where a checkout says to run `setup` again, it prints a command to paste,
+  alone on its line, as someone who pasted the one command never saw a file `install.sh`:
+  `curl -fsSL https://github.com/knotum/sheetsmith/releases/download/v<version>/install.sh | sh`. It names the version
+  of the copy, as the newest one would go beside the damaged copy and not repair it. A command that
+  needs Typst first compares its SHA-256 with the list, once per run, as a system can run an emptied file without an
+  error. In an installed copy, `setup` compares every listed file and starts Typst once. If the system does not run an intact Typst to the end, the message names no repair, as a new copy
+  would fail too.
 - **Git.** Sheetsmith starts `git` only if the document's folder or one above it holds `.git`. On a Mac without the
   developer tools, `git` is a placeholder that can open a dialog to install them. A repository known only through the
   variable `GIT_DIR` therefore gives no revision stamp, in a checkout too.
@@ -116,8 +122,8 @@ Then, in this order:
   `handout`, and `inspect`, with an empty environment, no Node on the `PATH` and no network, also through a relative link
   from another folder and with a space in the path. With a `git` on the `PATH` that records its calls, a build outside a
   repository makes none. `new` refuses a `--root` below the copy's `build/`, which stays allowed in a checkout. With its
-  Typst removed or damaged, the copy fails without a network request and names `install.sh`. The archive holds every
-  licence, and [E-15](core.md#decisions) names those of Node, Typst and the runtime packages.
+  Typst removed or damaged, the copy fails without a network request and prints the command that repairs it. The archive
+  holds every licence, and [E-15](core.md#decisions) names those of Node, Typst and the runtime packages.
   [installed.archive.test.ts](../../test/installed.archive.test.ts) covers it.
 - [x] **Archive on every system.** The same test passes on `linux-x64`, `linux-arm64`, `darwin-x64` and `darwin-arm64`.
   [CI](../../.github/workflows/bundle.yml) builds all four archives and runs each on its own system, on every pull
@@ -145,15 +151,24 @@ Then, in this order:
   first release whose run is green to the end and has told the documentation site, and after a
   [run by hand](../dev/releasing.md#finish-a-release-by-hand) with the same tag is green too. That run should attach
   nothing. It tells the documentation site a second time.
-- [ ] **First-steps guide.** It leads from the one command to a first handout, for a teacher or their agent. An agent
-  calls the full path, as its shell may never read the profile. Test: run its commands as printed with an installed
-  copy, on Linux and on macOS.
+- [x] **First-steps guide.** [The first page](../public/index.md) leads from the one command to a first handout, and the
+  [agent guide](../public/agent-guide.md) does the same for a teacher's agent. An agent calls the full path, as its shell
+  may never read the profile. Test: run the commands as printed with an installed copy, on Linux and on macOS, with the
+  YAML that the pages give. The files, page counts and output that they promise have to come true. Only the download
+  is replaced: `install.sh` takes the archive under test with `--from`.
+  [guide.archive.test.ts](../../test/guide.archive.test.ts) covers both pages, the
+  [first lesson](../public/first-lesson.md) and the [handout guide](../public/handout.md).
+  [CI](../../.github/workflows/bundle.yml) runs it on all four systems, also when only one of these pages changes.
 
 ## Limits
 
-- Linux needs what the pinned Node needs: glibc 2.28 or newer and the shared libraries `libstdc++` and `libgcc_s` (checked
-  for x64 with Node 22.24). Alpine is not covered, and a minimal system can lack the two libraries. macOS needs at least the
-  version that the pinned Node supports. The guide names the versions.
+- The pinned Node decides [which systems](../public/install.md#what-your-computer-needs) can run a copy. These are the
+  minimums that the programs in the four archives declare, read from Node 22.24.0 and Typst 0.15.1. No run on a system
+  as old as that has confirmed them.
+  - macOS 11.0 on both processors: the `minos` of `runtime/node`, which `otool -l` shows. Typst needs no newer version.
+  - glibc 2.28 on both Linux systems, and the shared libraries `libstdc++` (with `GLIBCXX_3.4.21`) and `libgcc_s`: the
+    versions and names that `readelf -V` and `readelf -d` show for `runtime/node`. Typst is static and needs none.
+    Alpine is not covered, and a minimal system can lack the two libraries.
 - An installation needs about 300 MB of free disk space, for the download and the unpacked copy.
 - `install.sh` is the only supported way to install. macOS marks an archive downloaded in a browser and can then block
   its programs. Node and Typst are shipped unmodified, as a change would break their signatures.
@@ -168,5 +183,3 @@ Then, in this order:
 
 - A shorter address for `install.sh` on the documentation site. Its
   [download types](../dev/writing.md#publish-a-user-guide) do not include shell scripts. The command works without it.
-- The messages of an installed copy say to run `install.sh` again. Someone who pasted the one command never saw a file
-  of that name. The messages could name the command instead (I-10).

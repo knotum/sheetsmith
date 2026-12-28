@@ -12,7 +12,7 @@ import { SheetsmithError } from "../errors.ts";
 import { TypstKilledError } from "../render/typst.ts";
 import { sourceSnapshot } from "../sources.ts";
 import { buildText, parseBuildArgs } from "./build.ts";
-import { displayPath, formatDiagnostic, visible } from "./report.ts";
+import { formatDiagnostic, visible } from "./report.ts";
 import { UsageError } from "./usage.ts";
 
 /** How often to look at the sources, and how long they must stay unchanged before a build. */
@@ -46,9 +46,7 @@ export async function watch(
       stop.abort();
     });
   }
-  say(
-    `Watching ${visible(slug)} in ${visible(displayPath(cwd, root))}. Ctrl-C stops.`,
-  );
+  say(`Watching ${visible(slug)}. Ctrl-C stops.`);
   const snapshot = sourceSnapshot(root, slug);
   const session = {};
   const built = await rebuildOnChange(
