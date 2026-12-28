@@ -5,8 +5,9 @@
 > [issue #94](https://github.com/knotum/sheetsmith/issues/94).
 
 Goal: a teacher who does not develop software, or their AI agent, installs Sheetsmith with one command and nothing to
-set up first. Nothing is installable yet. [`just bundle`](../testing.md#commands) builds the archives. `install.sh`, the
-release steps and the guide are planned, and the [requirements](#requirements) show what is done.
+set up first. Nothing is installable yet, as no release has archives. [`just bundle`](../testing.md#commands) builds
+them and [install.sh](../../install.sh) installs them. The release steps and the guide are planned, and the
+[requirements](#requirements) show what is done.
 
 ## Decisions
 
@@ -17,10 +18,10 @@ release steps and the guide are planned, and the [requirements](#requirements) s
 | I-03 | The installed copy runs the same TypeScript source as a checkout, from a folder that is not below `node_modules`. | There is no compile step and no second form of the code to test. Node refuses to strip types below `node_modules` (`ERR_UNSUPPORTED_NODE_MODULES_TYPE_STRIPPING`, checked with Node 22.24). | Compile to JavaScript while building the archive. |
 | I-04 | An archive with a runtime, not one program. A Rust rewrite with embedded Typst, npm, Homebrew and a Node single executable were considered. | A rewrite would redo the tested checks and the formula lint that uses KaTeX. npm needs Node, Homebrew needs Homebrew and a formula per release, and a single executable still needs the assets and Typst beside it. The price is a folder instead of one file. | Package the same folder in another format. |
 | I-05 | [toolchain.json](../../toolchain.json) pins Node's version and a SHA-256 per system, as it does for Typst. | The build takes only downloads that match the pins. The maintainer allowed fetching Node while building an archive, a use of the network that [AGENTS.md](../../AGENTS.md#boundaries) names. Someone has to [move the pin](../dev/releasing.md#move-the-pinned-node) for Node's security fixes. | None needed. |
-| I-06 | `install.sh` installs to `${XDG_DATA_HOME:-$HOME/.local/share}/sheetsmith/<version>/` and links `sheetsmith` and `smith` in `~/.local/bin`, without administrator rights. It never replaces a file there that is not its own link: a foreign `sheetsmith` stops it before it changes anything, a foreign `smith` only costs the alias, and it says so. | It works on an account that may not change the system. Each user of a computer installs a copy. | A later flag can choose other folders. |
+| I-06 | `install.sh` installs to `${XDG_DATA_HOME:-$HOME/.local/share}/sheetsmith/<version>/` and links `sheetsmith` and `smith` in `~/.local/bin`, without administrator rights. It never replaces a file there that is not its own link, one that leads to the launcher of a version in that folder: a foreign `sheetsmith` stops it before it changes anything, a foreign `smith` only costs the alias, and it says so. | It works on an account that may not change the system. Each user of a computer installs a copy. A copy made with another `XDG_DATA_HOME` is not managed along with this one: the script [stops and names its folder](#rules). | A later flag can choose other folders. |
 | I-07 | If `~/.local/bin` is not on the `PATH`, the script adds it [once in the shell profile](#rules) and says so. `--no-modify-path` turns that off. | Otherwise the command is not found after a successful installation. It edits a file of the user's, and shells differ in which file they read. | Print the line to add instead. |
-| I-08 | It needs `curl` or `wget`, `tar` with gzip and `sha256sum` or `shasum`. It verifies the checksum, unpacks beside the target, runs the new copy once, compares the version it prints and only then switches the links. Running it again updates, or [checks and repairs](#rules) a version that is already there. | A failure leaves the previous version usable. Both versions need room on the disk. | None needed. |
-| I-09 | `--uninstall` removes only the version folders and links that the script made. It never touches worksheets: an installed copy refuses to create any in its own folder. The `PATH` line stays. | Other programs may use `~/.local/bin`. A line in the profile is left to remove by hand. | Remove the marked line too. |
+| I-08 | It needs `curl` or `wget`, `tar` with gzip and `sha256sum` or `shasum`. It verifies the checksum, unpacks beside the version folders, runs the new copy once, compares the version it prints and only then puts the copy in place and switches the links. A newer script updates. The same one again [checks and repairs](#rules) its version. `--from <folder>` takes the archive and `SHA256SUMS` from a folder and downloads nothing, so it needs neither `curl` nor `wget`. | A failure leaves the previous version usable. Both versions need room on the disk. With `--from`, tests and a checkout run the script without a release. | None needed. |
+| I-09 | `--uninstall` removes only the version folders and links that the script made. A version folder with [a file of the user's](#rules) stays. It never touches worksheets: an installed copy refuses to create any in its own folder. The `PATH` line stays. | Other programs may use `~/.local/bin`. A line in the profile, and a folder that stays, are left to remove by hand. | Remove the marked line too. |
 | I-10 | `install.sh` names one fixed version, which release-please keeps in step. The release workflow builds, tests and attaches the archives, and tells the documentation site only if that succeeded. | If the script is served from the documentation site, it never names a release whose files are missing. A copy taken from `main` can, and so can a GitHub release for the minutes until its archives are attached. An old copy installs an old version. | Ask GitHub for the latest release. |
 | I-11 | The checksum protects against a damaged or incomplete download, not against a compromised release. | The archives and `SHA256SUMS` come from the same place, so whoever can change one can change both. | Sign releases or publish build attestations. |
 | I-12 | Versions live side by side. Until the second release the command runs the last installed version. Choosing the version that a content repository pins follows with that release. | A content repository [pins the exact tool version](../dev/releasing.md#keep-a-version-in-step). Until then, another pin is an error, and old versions take disk space until `--uninstall`. | Keep only the newest version. |
@@ -32,6 +33,30 @@ release steps and the guide are planned, and the [requirements](#requirements) s
   folder. It does without `readlink -f`, which older macOS versions lack. It drops variables such as `NODE_OPTIONS` and
   `NODE_PATH`, which a user may have set for another Node. So nobody can pass options to the copy's Node this way.
   If Node is missing, empty or not executable, the launcher fails and names `install.sh`.
+- **Script.** `install.sh` runs in any POSIX shell, from a file or piped into `sh`. Its last line starts everything, so a
+  script that arrives cut off does nothing. It asks no questions and does not read standard input, as an agent may run it
+  without a terminal. A progress bar appears only in a terminal. The options are `--from`, `--no-modify-path`,
+  `--uninstall` and `--help`. It ends with status 0 on success, 2 for a wrong option, above 128 if a signal stops it and
+  otherwise 1. An error says what went wrong, what to do where something helps, and what is installed now.
+- **Account.** It refuses to run through `sudo`, as the copy would belong to root, in the user's home folder on macOS
+  and in root's on most Linux systems. Root without `sudo` is allowed, also in a home folder that someone else owns, as
+  in some CI containers. The price is that a root shell from `sudo -i` is refused too.
+- **System.** `uname` chooses the archive. A shell that macOS translates for an Intel program on an Apple processor gets
+  `darwin-arm64`. Windows, Linux with musl, other kernels and other processors are refused before anything changes. So is
+  a 32-bit system with a 64-bit kernel, which only `getconf LONG_BIT` shows, as on some Raspberry Pis. A glibc that is
+  too old, or a missing library, shows only when the new copy is started, after the download. Only what the copy prints
+  to standard output counts then, as the system or Node can print a warning beside it.
+- **Download.** The script downloads over HTTPS only, also after a redirect, and gives up if nothing comes for a minute.
+  `wget` has no option that refuses a redirect to HTTP, so the script gives it a proxy for HTTP that does not exist, as
+  options that override the user's settings. It also empties `no_proxy`, which could get around this. The price is
+  that `wget` then uses a user's HTTPS proxy for GitHub too, even if `no_proxy` excludes it. The `wget` of BusyBox lacks
+  these options and counts as missing. `curl` writes into a pipe, as the one from Ubuntu's snap store may not write into
+  a hidden folder. An empty `--write-out` keeps text from a user's `.curlrc` out of the file.
+- **Folders and rights.** A relative `XDG_DATA_HOME` is ignored, as its specification says. What the script creates has
+  the rights that the user's umask allows, but always all rights for its owner and no write access for others. If the
+  command `sheetsmith` leads to a copy in another `XDG_DATA_HOME`, an install and `--uninstall` stop with status 1 before
+  they change anything. The message names that folder and the line that selects it, as a terminal inside another program
+  can have an `XDG_DATA_HOME` of its own. If that copy is not there any more, it names the line that deletes the command.
 - **Contents.** The tool's own files are those that `files` in [package.json](../../package.json) names and git does not
   ignore, and `LICENSE`. `README.md` stays out, as it tells how to set up a checkout. The runtime packages must have the
   versions of `pnpm-lock.yaml`. Every file carries the date of the commit, so two builds of a commit on one system are
@@ -39,15 +64,32 @@ release steps and the guide are planned, and the [requirements](#requirements) s
   a file edited in `node_modules/`. [CI](../../.github/workflows/bundle.yml) refuses changes and installs the packages
   afresh, so publish only its archives.
 - **Same version again.** The archive holds a list of its files with their SHA-256. A version folder that matches its
-  list is kept if its launcher, Node and Typst are executable, which the list does not show. A running `watch` reads
-  from it. Any other is moved aside, replaced by a rename and then deleted, or moved back if a step fails.
-- **One installer at a time.** The script creates a lock folder beside the versions with `mkdir` and removes it at the
-  end, also after Ctrl-C. A second installer stops. Its message names the lock folder, to delete if a run was killed.
+  list is kept if its launcher, Node and Typst are executable, which the list does not show. Then nothing is downloaded,
+  the copy is started once and the links are made again. A running `watch` reads from it. A list with a cut-off line
+  counts as damage, as `sha256sum -c` only skips such a line. A damaged folder is moved aside, replaced by a rename and
+  then deleted, or moved back if a step fails.
+- **Files of the user's.** Before the script replaces or deletes a version folder, it looks for files that Sheetsmith did
+  not bring: those that the folder's `files.sha256` does not name, nor, in a repair, the new copy's. The Finder's
+  `.DS_Store` and folders without files do not count. A repair then stops and names one. `--uninstall` keeps the folder,
+  prints the command that deletes it and ends with status 1. It does the same with a version folder that is a link or
+  lacks the list. A cut-off list or a search that fails counts as such a file too: a folder goes only if the search
+  reached its end and nothing else was left. A change to a listed file is damage, so a repair or `--uninstall` drops
+  it. An install also stops, before the download, if a link or a file is where the version folder belongs.
+- **One installer at a time.** The script creates the lock folder `.installing` beside the versions with `mkdir` and
+  removes it at the end, also after Ctrl-C. All unfinished work lies in it: the download, the unpacked copy and a copy
+  moved aside. A second installer or `--uninstall` stops. Its message names the command that deletes the folder, for
+  after a killed run, as the script never removes an old lock itself. While it swaps the copy and the links, or removes
+  them, it ignores Ctrl-C and other signals.
 - **`PATH` line.** The script writes a marked line and adds none if the marked line is there. For zsh it writes to
-  `.zshrc`, for bash to `.bashrc`, and on macOS to the first of `.bash_profile`, `.bash_login` and `.profile` that exists,
-  or a new `.bash_profile`. For any other shell, such as fish, it prints what to add and changes nothing.
-- **Last lines.** A profile does not change a terminal that is already open. If the command is not on the `PATH` yet, the
-  script ends with its full path, which works at once, and says to open a new terminal.
+  `.zshrc`, in `ZDOTDIR` if that is an absolute path, for bash to `.bashrc`, and on macOS to the first of
+  `.bash_profile`, `.bash_login` and `.profile` that exists, or a new `.bash_profile`. It writes into the file, so a
+  linked profile stays a link. For fish it prints a `fish_add_path` line and for any other shell an `export` line, and
+  changes nothing. It also prints the line with `--no-modify-path` or if it cannot write the profile, and the
+  installation still succeeds. A full disk can take half of the line, so the message then says to delete an unfinished
+  one. The script does not do that itself, as it would have to cut the user's file.
+- **Last lines.** A profile does not change a terminal that is already open. If the command is not on the `PATH` yet, or
+  another `sheetsmith` comes before it, the script ends with its full path, which works at once. After the line is in the
+  profile, it also says to open a new terminal.
 - **Repair.** The list of files at the top of the archive, `files.sha256`, marks an installed copy, as a checkout has
   none. An installed copy never downloads Typst. Where a checkout says to run `setup` again, it says to run `install.sh`
   again. A command that needs Typst first compares its SHA-256 with the list, once per run, as a system can run an
@@ -76,22 +118,28 @@ Then, in this order:
   repository makes none. `new` refuses a `--root` below the copy's `build/`, which stays allowed in a checkout. With its
   Typst removed or damaged, the copy fails without a network request and names `install.sh`. The archive holds every
   licence, and [E-15](core.md#decisions) names those of Node, Typst and the runtime packages.
-  [installed.archive.test.ts](../../test/installed.archive.test.ts) passes for `linux-x64`. For the other three, only
-  its checks of the contents have run.
+  [installed.archive.test.ts](../../test/installed.archive.test.ts) passes for `linux-x64`, `linux-arm64` and
+  `darwin-x64`. For `darwin-arm64`, only its checks of the contents have run.
 - [ ] **Archive on every system.** The same test passes on `linux-arm64`, `darwin-x64` and `darwin-arm64` too.
   [CI](../../.github/workflows/bundle.yml) builds all four archives and runs each on its own system, on every pull
   request that touches what goes into them. Tick this after the first run that passes on all four.
-- [ ] **Installer.** `install.sh` installs, updates and uninstalls as I-06 to I-09 and the [rules](#rules) say. Test in a
+- [x] **Installer.** `install.sh` installs, updates and uninstalls as I-06 to I-09 and the [rules](#rules) say. Test in a
   temporary home folder, with local files in place of the download: an interrupted or damaged download leaves the old
   version in place, and so does a new copy that does not run. Installing the same version again keeps a complete folder,
   repairs a damaged one and leaves one `PATH` line. A second installer at the same time stops. A foreign `sheetsmith` or
   `smith` stays as it is. `--uninstall` leaves other files and worksheets alone.
+  [installer.archive.test.ts](../../test/installer.archive.test.ts) passes for `linux-x64`. It has not run on the other
+  three systems.
+- [ ] **Installer on every system.** The same test passes on `linux-arm64`, `darwin-x64` and `darwin-arm64` too.
+  [CI](../../.github/workflows/bundle.yml) runs it beside the archive test, on every pull request that touches the
+  archives or `install.sh`. Tick this after the first run that passes on all four.
 - [ ] **Release workflow.** It does what I-10 says and runs the archive test on all four systems before attaching the
   files. The job that tells the site needs the success of the archive job, as its present condition would start it after
   a failed one too. For a release that exists without archives, a run started by hand with its tag builds, tests and
   attaches them. The [releasing guide](../dev/releasing.md#if-the-documentation-site-was-not-told) asks for attached
   archives before the site is told by hand. `install.sh` is not offered before the first release, as no release has the
   version `0.0.0`. Test: a check holds the version in `install.sh` equal to the tool's.
+  [version.test.ts](../../test/version.test.ts) has that check already.
 - [ ] **First-steps guide.** It leads from the one command to a first handout, for a teacher or their agent. An agent
   calls the full path, as its shell may never read the profile. Test: run its commands as printed with an installed
   copy, on Linux and on macOS.
@@ -101,6 +149,7 @@ Then, in this order:
 - Linux needs what the pinned Node needs: glibc 2.28 or newer and the shared libraries `libstdc++` and `libgcc_s` (checked
   for x64 with Node 22.24). Alpine is not covered, and a minimal system can lack the two libraries. macOS needs at least the
   version that the pinned Node supports. The guide names the versions.
+- An installation needs about 300 MB of free disk space, for the download and the unpacked copy.
 - `install.sh` is the only supported way to install. macOS marks an archive downloaded in a browser and can then block
   its programs. Node and Typst are shipped unmodified, as a change would break their signatures.
 - Windows is not covered yet and comes next.
@@ -114,3 +163,5 @@ Then, in this order:
 
 - Where the one command fetches `install.sh`. The documentation site's [download types](../dev/writing.md#publish-a-user-guide)
   do not include shell scripts.
+- The messages of an installed copy say to run `install.sh` again. Someone who pasted one command never saw a file of
+  that name. Word them anew once that command is settled.

@@ -1,6 +1,6 @@
 /**
- * The release pull request moves the marked examples with the tool version. A stale pin in either example
- * makes a copied config fail before the first build.
+ * The release pull request moves the marked lines with the tool version. A stale pin in either example makes a copied
+ * config fail before the first build, and `install.sh` with another version downloads the wrong archive.
  */
 import { readFileSync } from "node:fs";
 import path from "node:path";
@@ -23,3 +23,11 @@ it.each(["public/index.md", "specs/core.md"])(
     ).toEqual([`tool: ${toolVersion}`]);
   },
 );
+
+it("install.sh installs the tool version", () => {
+  const script = readFileSync(path.join(toolDir, "install.sh"), "utf8");
+  // Exactly one line, with the marker that the release pull request looks for.
+  expect(
+    script.split("\n").filter((line) => /version=\d|x-release/.test(line)),
+  ).toEqual([`  version=${toolVersion} # x-release-please-version`]);
+});
