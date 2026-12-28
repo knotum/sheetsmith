@@ -29,7 +29,7 @@ then compare the four pages again.
 
 ```sh
 pnpm sheetsmith handout brueche-addieren --root ../my-sheets --png
-pnpm inspect:pdf ../my-sheets/handout/brueche-addieren/brueche-addieren.pdf
+pnpm sheetsmith inspect ../my-sheets/handout/brueche-addieren/brueche-addieren.pdf
 ```
 
 Use the path that `handout` prints. It creates a new folder for each run and defaults to the writing copy.

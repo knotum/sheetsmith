@@ -87,7 +87,7 @@ and read the text inside its PDF.
 
 ```sh
 pnpm sheetsmith handout brueche-addieren --root ../my-sheets --png
-pnpm inspect:pdf ../my-sheets/handout/brueche-addieren/brueche-addieren.pdf
+pnpm sheetsmith inspect ../my-sheets/handout/brueche-addieren/brueche-addieren.pdf
 ```
 
 The [review images](docs/public/handout.md#review-images) stay in `build/brueche-addieren/`.

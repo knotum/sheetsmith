@@ -90,7 +90,7 @@ Open the PDF and read every page. Also [inspect the PDF](handout.md#read-what-is
 in the folder the command just named. For the first handout, run
 
 ```sh
-pnpm inspect:pdf ../my-sheets/handout/class-trip/class-trip.pdf
+pnpm sheetsmith inspect ../my-sheets/handout/class-trip/class-trip.pdf
 ```
 
 Compare its text, alt texts and metadata with your solutions. The report lists the contents.

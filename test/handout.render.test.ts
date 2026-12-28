@@ -59,11 +59,11 @@ afterAll(() => {
   rmSync(base, { recursive: true, force: true });
 });
 
-const run = (args: readonly string[], cwd = root, script = bin) =>
+const run = (args: readonly string[], cwd = root) =>
   new Promise<{ code: unknown; stdout: string; stderr: string }>((resolve) => {
     execFile(
       process.execPath,
-      [script, ...args],
+      [bin, ...args],
       { cwd },
       (error, stdout, stderr) => {
         resolve({ code: error === null ? 0 : error.code, stdout, stderr });
@@ -169,14 +169,9 @@ it("holds fresh student PDFs only, beside a build folder whose teacher PDFs have
     expect(sizes).toEqual(Array.from({ length: pages }, () => [612, 792]));
   }
 
-  // `pnpm inspect:pdf` shows a teacher PDF's answers in each of its parts, and none for the handout.
+  // `inspect` shows a teacher PDF's answers in each of its parts, and none for the handout.
   const inspect = async (file: string) => {
-    const script = path.join(toolDir, "test", "inspect-pdf.ts");
-    const { code, stdout } = await run(
-      [file, "--format", "json"],
-      root,
-      script,
-    );
+    const { code, stdout } = await run(["inspect", file, "--format", "json"]);
     expect(code).toBe(0);
     return JSON.parse(stdout) as {
       altTexts: string[];

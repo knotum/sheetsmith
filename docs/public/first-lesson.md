@@ -159,7 +159,7 @@ The new folder `../my-sheets/handout/brueche-addieren/` holds only the student P
 2. Print the text inside it, including what you cannot see on the page:
 
    ```sh
-   pnpm inspect:pdf ../my-sheets/handout/brueche-addieren/brueche-addieren.pdf
+   pnpm sheetsmith inspect ../my-sheets/handout/brueche-addieren/brueche-addieren.pdf
    ```
 
 3. Look for your answers in the title, the page text and the alt texts, where formulas appear as LaTeX.

@@ -44,6 +44,7 @@ The original is only read. The target goes through the same checks, exclusive wr
 | # | Decision | Reason and tradeoff | Way back |
 | --- | --- | --- | --- |
 | N-20 | `--help` or `-h` after any command prints that command's help with status 0, before the other arguments are judged. The parser decides, so an option's value and anything after `--` never count. | Whoever asks for help often has a wrong command line already. A bare `--title --help` stays a usage error, as before. The usage and summary are those of the root help. Only options and examples are added, and the guide keeps the details. | Remove `stopForHelp` and the `options` and `examples` in `src/cli/main.ts`. |
+| N-25 | The examples of all commands follow one worksheet, `class-trip`, in the reader's own folder. The first example of `new` creates it in an empty folder. `inspect` reads the PDF that the `handout` example creates. A copy started as `node …/sheetsmith.mjs` or with pnpm prints its full path. | An installed copy has no fixtures. The examples do not run in the checkout itself, and those of the other commands need the worksheet first. | Print paths into `fixtures/content` again. |
 
 ## Working beside unfinished drafts
 

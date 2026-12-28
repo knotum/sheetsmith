@@ -30,7 +30,6 @@
   ],
   "scripts": {
     "sheetsmith": "node bin/sheetsmith.mjs",
-    "inspect:pdf": "node test/inspect-pdf.ts",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "schema": "node src/schema/generate.ts",
@@ -53,11 +52,11 @@
     "prettier": "^3.10.3",
     "typescript": "~6.0.3",
     "typescript-eslint": "^8.76.0",
-    "unpdf": "^3.1.0",
     "vitest": "^5.1.2"
   },
   "dependencies": {
     "katex": "0.19.1",
+    "unpdf": "3.1.0",
     "yaml": "2.9.1",
     "zod": "4.6.7"
   }

@@ -2,19 +2,16 @@
  * The command line: parses the command and hands it to its module. Commands arrive with their slices
  * (`docs/specs/core.md`, CLI).
  */
-import path from "node:path";
-
 import { SheetsmithError } from "../errors.ts";
-import { toolDir } from "../paths.ts";
 import { toolVersion } from "../version.ts";
 import { build } from "./build.ts";
 import { check } from "./check.ts";
 import { handout } from "./handout.ts";
+import { inspect } from "./inspect.ts";
 import { list } from "./list.ts";
 import { invocation, newDocument } from "./new.ts";
-import { displayPath, formatDiagnostic } from "./report.ts";
+import { formatDiagnostic, visible } from "./report.ts";
 import { setup } from "./setup.ts";
-import { shellPath } from "./shell.ts";
 import { HelpRequest, stopForHelp, UsageError } from "./usage.ts";
 import { watch } from "./watch.ts";
 
@@ -24,8 +21,12 @@ interface Command {
   readonly summary: string;
   /** For `<command> --help`: what the usage line does not say, one line per option. */
   readonly options: readonly (readonly [name: string, effect: string])[];
-  /** For `<command> --help`: arguments that work as they are. `fixtures` is the tool's sample content root. */
-  readonly examples: (fixtures: string) => readonly string[];
+  /**
+   * For `<command> --help`: arguments that work as they are in the user's own folder for worksheets. The first one of
+   * `new` turns an empty folder into a content root with the worksheet that all the others use, and `inspect` reads
+   * what the first one of `handout` creates.
+   */
+  readonly examples: readonly string[];
 }
 
 const ROOT = [
@@ -58,7 +59,7 @@ const COMMANDS: Readonly<Record<string, Command>> = {
     usage: "setup",
     summary: "Download, verify and cache the pinned Typst",
     options: [],
-    examples: () => ["setup"],
+    examples: ["setup"],
   },
   new: {
     run: (args) => newDocument(args),
@@ -81,9 +82,9 @@ const COMMANDS: Readonly<Record<string, Command>> = {
         "Copy this document.yaml and its images; not with --lang or --title",
       ],
     ],
-    examples: (fixtures) => [
-      "new maths/ausflug --root ../my-sheets --lang de --title 'Ausflug ins Museum'",
-      `new maths/slopes-2 --root ../my-sheets --from ${fixtures}/documents/maths/slopes/document.yaml`,
+    examples: [
+      "new maths/class-trip --title 'Our class trip'",
+      "new maths/class-trip-2 --from documents/maths/class-trip/document.yaml",
     ],
   },
   list: {
@@ -92,10 +93,7 @@ const COMMANDS: Readonly<Record<string, Command>> = {
     summary:
       "List the worksheets of the content root, or those that match every word of the query, with the path for new --from; writes nothing",
     options: [ROOT, FORMAT],
-    examples: (fixtures) => [
-      `list --root ${fixtures}`,
-      `list 'mathematik linear' --root ${fixtures}`,
-    ],
+    examples: ["list", "list 'maths trip'"],
   },
   check: {
     run: (args) => check(args),
@@ -107,10 +105,7 @@ const COMMANDS: Readonly<Record<string, Command>> = {
       ["--require-key", "Fail for parts the answer key would leave out"],
       FORMAT,
     ],
-    examples: (fixtures) => [
-      `check --root ${fixtures}`,
-      `check pendulum --root ${fixtures} --format json`,
-    ],
+    examples: ["check", "check class-trip --format json"],
   },
   handout: {
     run: (args) => handout(args),
@@ -135,9 +130,20 @@ const COMMANDS: Readonly<Record<string, Command>> = {
       ],
       FORMAT,
     ],
-    examples: (fixtures) => [
-      `handout pendulum --root ${fixtures}`,
-      `handout pendulum --root ${fixtures} --variant write --variant compact`,
+    examples: [
+      "handout class-trip",
+      "handout class-trip --variant write --variant compact",
+    ],
+  },
+  inspect: {
+    run: (args) => inspect(args),
+    usage: "inspect <file.pdf> [--format text|json]",
+    summary:
+      "Print what a PDF holds besides its look, such as alt texts and metadata, to read before you share it; writes nothing",
+    options: [FORMAT],
+    examples: [
+      "inspect handout/class-trip/class-trip.pdf",
+      "inspect handout/class-trip/class-trip.pdf --format json",
     ],
   },
   build: {
@@ -157,9 +163,9 @@ const COMMANDS: Readonly<Record<string, Command>> = {
       ],
       FORMAT,
     ],
-    examples: (fixtures) => [
-      `build pendulum --root ${fixtures} --png`,
-      `build pendulum --root ${fixtures} --variant write --paper letter`,
+    examples: [
+      "build class-trip --png",
+      "build class-trip --variant write --paper letter",
     ],
   },
   watch: {
@@ -169,9 +175,7 @@ const COMMANDS: Readonly<Record<string, Command>> = {
     summary:
       "Build one document, then again whenever it, the config or the theme changes, until Ctrl-C",
     options: [ROOT, VARIANTS, PAPER, PNG],
-    examples: (fixtures) => [
-      `watch pendulum --root ${fixtures} --variant write`,
-    ],
+    examples: ["watch class-trip --variant write"],
   },
 };
 
@@ -190,14 +194,10 @@ const USAGE = [
   "",
 ].join("\n");
 
-/** The examples start as the user started Sheetsmith and run from the current folder. */
+/** The examples start as the user started Sheetsmith and run in another folder. */
 function commandHelp(command: Command): string {
   const { usage, summary, options, examples } = command;
-  const cwd = process.cwd();
-  const start = invocation(cwd);
-  const fixtures = shellPath(
-    displayPath(cwd, path.join(toolDir, "fixtures/content")),
-  );
+  const start = invocation();
   const width = Math.max(...options.map(([name]) => name.length));
   return [
     `Usage: sheetsmith ${usage}`,
@@ -214,7 +214,9 @@ function commandHelp(command: Command): string {
           "",
         ]),
     "Examples:",
-    ...examples(fixtures).map((example) => `  ${start} ${example}`),
+    ...examples.map((example) => `  ${start} ${example}`),
+    "",
+    "Run them in your own folder for worksheets. Start in an empty one with the first example of `new`. Those of `inspect` also need the first one of `handout`.",
     "",
   ].join("\n");
 }
@@ -236,7 +238,9 @@ export async function main(argv: readonly string[]): Promise<number> {
   }
   const command = Object.hasOwn(COMMANDS, name) ? COMMANDS[name] : undefined;
   if (command === undefined) {
-    process.stderr.write(`sheetsmith: unknown command "${name}"\n\n${USAGE}`);
+    process.stderr.write(
+      `sheetsmith: unknown command "${visible(name)}"\n\n${USAGE}`,
+    );
     return 2;
   }
   try {
@@ -247,7 +251,9 @@ export async function main(argv: readonly string[]): Promise<number> {
       return 0;
     }
     if (error instanceof UsageError) {
-      process.stderr.write(`sheetsmith ${name}: ${error.message}\n\n${USAGE}`);
+      process.stderr.write(
+        `sheetsmith ${name}: ${visible(error.message)}\n\n${USAGE}`,
+      );
       return 2;
     }
     // Errors the user can act on print their code and hint; anything else is a bug and keeps its stack.

@@ -12,6 +12,7 @@ import {
   formatDiagnostic,
   parseFormat,
   printJson,
+  visible,
 } from "./report.ts";
 import { shellPath } from "./shell.ts";
 import { parseCommandLine } from "./usage.ts";
@@ -92,8 +93,8 @@ function documentText(document: ListedDocument, cwd: string): string {
     topic,
   ];
   return [
-    `${slug}  ${oneLine(title)}`,
-    `  ${oneLine(facts.join(" · "))}`,
+    visible(`${slug}  ${oneLine(title)}`),
+    visible(`  ${oneLine(facts.join(" · "))}`),
     `  ${shellPath(displayPath(cwd, document.file))}`,
     "",
   ].join("\n");
@@ -115,7 +116,7 @@ function summary(report: ListReport, query: string): string {
   const found =
     query === ""
       ? `${worksheets} listed`
-      : `${documents.length} of ${worksheets} matched "${query}"`;
+      : `${documents.length} of ${worksheets} matched "${visible(query)}"`;
   return skipped.length === 0
     ? `${found}.\n`
     : `${found}. ${skipped.length} skipped because of errors, see above.\n`;

@@ -25,8 +25,8 @@ show the teacher variants too.
    The first run uses the paths below. On later runs use the new paths printed by `handout`.
 
 ```sh
-pnpm inspect:pdf fixtures/content/handout/example-2/example-2.pdf
-pnpm inspect:pdf fixtures/content/handout/brueche-addieren/brueche-addieren.pdf
+pnpm sheetsmith inspect fixtures/content/handout/example-2/example-2.pdf
+pnpm sheetsmith inspect fixtures/content/handout/brueche-addieren/brueche-addieren.pdf
 ```
 
 In the arch's tagged reading order, look for five blanks after the row label, then the

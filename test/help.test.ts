@@ -1,6 +1,8 @@
 /**
  * Contract (docs/public/commands.md): `<command> --help` prints that command's help and does nothing else. Text the user
- * gives as a value is never taken for a request for help. An empty `--root` is a usage error.
+ * gives as a value is never taken for a request for help. An empty `--root` is a usage error. The printed examples run as
+ * they are, one after another in an empty folder: here those of the commands without Typst. `help.render.test.ts`
+ * pastes those of the others into a shell. An error writes out the control characters it quotes.
  */
 import { mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -48,6 +50,7 @@ it.each([
   ["list", "-h", "sums"],
   ["check", "--help"],
   ["handout", "--variant", "key", "-h"],
+  ["inspect", "missing.pdf", "--help"],
   ["build", "--format", "json", "--unknown", "--help"],
   ["watch", "sums", "--help"],
 ])("%s: help only, with status 0", async (...argv) => {
@@ -58,6 +61,27 @@ it.each([
   expect(stdout).not.toContain("Commands:");
   expect(stderr).toBe("");
   expect(readdirSync(dir)).toEqual([]);
+});
+
+it("prints examples of new, list and check that work in that order from an empty folder", async () => {
+  for (const command of ["new", "list", "check"]) {
+    stdout = "";
+    await main([command, "--help"]);
+    const examples = [...stdout.matchAll(/^ {2}sheetsmith (.+)$/gm)];
+    expect(examples).not.toEqual([]);
+    for (const [line, example = ""] of examples) {
+      stdout = "";
+      const argv = example.match(/'[^']*'|\S+/g) ?? [];
+      const status = await main(argv.map((word) => word.replaceAll("'", "")));
+      expect(status, `${line}\n${stdout}${stderr}`).toBe(0);
+      // Neither an empty list nor a search without a match fails.
+      if (command === "list") expect(stdout).toContain("class-trip");
+    }
+  }
+  expect(readdirSync(path.join(dir, "documents/maths")).sort()).toEqual([
+    "class-trip",
+    "class-trip-2",
+  ]);
 });
 
 it.each(["--help", "-h"])("takes --title=%s as the title", async (title) => {
@@ -85,6 +109,22 @@ it.each([
   if (status === 2) expect(stderr).toContain(`sheetsmith ${argv[0] ?? ""}: `);
   expect(readdirSync(dir)).toEqual([]);
 });
+
+it.each(["text", "json"])(
+  "writes out a control character in an error as %s",
+  async (format) => {
+    const root = "x\u001b[2J\u009b";
+    expect(await main(["check", "--root", root, "--format", format])).toBe(1);
+    expect(stdout).toContain("config/not-found");
+    expect(stdout).not.toMatch(/[^\P{C}\n]/u);
+    if (format === "json") {
+      const { errors } = JSON.parse(stdout) as {
+        errors: { message: string }[];
+      };
+      expect(errors[0]?.message).toContain(root);
+    }
+  },
+);
 
 it("rejects an empty --root before writing in the current content root", async () => {
   expect(await main(["new", "maths/sums", "--root", "."])).toBe(0);

@@ -1,5 +1,5 @@
 /**
- * Contract (docs/testing.md): `pnpm inspect:pdf` shows what a PDF holds where Sheetsmith's own PDFs have nothing, and
+ * Contract (docs/testing.md): `sheetsmith inspect` shows what a PDF holds where Sheetsmith's own PDFs have nothing, and
  * says what it could not read. The PDFs are written by hand, one without tags and one with nested marked content;
  * `handout.render.test.ts` runs the command on real student and teacher PDFs.
  */
@@ -9,6 +9,7 @@ import {
   mkdtempSync,
   readdirSync,
   readFileSync,
+  renameSync,
   rmSync,
   writeFileSync,
 } from "node:fs";
@@ -16,7 +17,9 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterAll, beforeAll, expect, it } from "vitest";
 
-const script = path.join(import.meta.dirname, "inspect-pdf.ts");
+import { toolDir } from "../src/paths.ts";
+
+const bin = path.join(toolDir, "bin", "sheetsmith.mjs");
 let cwd: string;
 
 /** A PDF of `objects`, numbered from 1; the first is the catalog, the second the document information. */
@@ -44,7 +47,10 @@ beforeAll(() => {
       "<< /Title (Sheet) /TeacherNote (custom info) >>",
       "<< /Type /Pages /Kids [4 0 R] /Count 1 >>",
       "<< /Type /Page /Parent 3 0 R /MediaBox [0 0 300 300] /Contents 5 0 R /Resources << /Font << /F 6 0 R >> >> /Annots [8 0 R 10 0 R] >>",
-      stream("", "BT /F 12 Tf 20 280 Td (Header) Tj 0 -260 Td (Footer) Tj ET"),
+      stream(
+        "",
+        "BT /F 12 Tf 20 280 Td (Header) Tj 0 -260 Td (Footer) Tj ET \u001b",
+      ),
       "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
       stream(
         "/Type /Metadata /Subtype /XML",
@@ -54,7 +60,7 @@ beforeAll(() => {
       "<< /Type /Filespec /F (key.txt) /EF << >> >>",
       // Hidden (flag 2).
       "<< /Type /Annot /Subtype /Text /F 2 /Rect [0 0 9 9] /Contents (hidden note\\007) >>",
-      "<< /Alt (f(g(y)) \\051) /ActualText <FEFF00B5> >>",
+      "<< /Alt (f(g(y)) \\051) /ActualText <FEFF00B5009B> >>",
     ]),
     "latin1",
   );
@@ -64,7 +70,10 @@ afterAll(() => {
 });
 
 const inspect = (...args: string[]) =>
-  spawnSync(process.execPath, [script, ...args], { cwd, encoding: "utf8" });
+  spawnSync(process.execPath, [bin, "inspect", ...args], {
+    cwd,
+    encoding: "utf8",
+  });
 
 it("shows custom metadata, hidden notes, attachments and missing tags, and leaves the folder as it was", () => {
   const before = readFileSync(path.join(cwd, "sheet.pdf"));
@@ -76,17 +85,27 @@ it("shows custom metadata, hidden notes, attachments and missing tags, and leave
     customProperties: { TeacherNote: "custom info" },
     pages: [{ text: "Header\nFooter", readingOrder: null }],
     altTexts: ["f(g(y)) )"],
-    actualTexts: ["µ"],
+    actualTexts: ["µ\u009b"],
     annotations: [
       { type: "Link", target: "https://example.org/a" },
       { type: "Text", text: "hidden note\u0007" },
     ],
     attachments: ["key.txt"],
   });
+  // No JSON parser needs the escape for U+009B, but a terminal reads the character as the start of a command.
+  expect(stdout).not.toContain("\u009b");
   expect(report.xmp.join()).toContain('my:Remark="custom xmp"');
   expect(report.limits.join()).toContain("No tagged content");
-  // As text, a control character is written out and never reaches the terminal.
-  expect(inspect("sheet.pdf").stdout).toContain("hidden note\\u{7}");
+  // As text, a control character is written out and never reaches the terminal, also in the file's own name.
+  const odd = path.join(cwd, "odd\u001b[2J\n.pdf");
+  renameSync(path.join(cwd, "sheet.pdf"), odd);
+  const { stdout: text, stderr } = inspect(path.basename(odd));
+  renameSync(odd, path.join(cwd, "sheet.pdf"));
+  expect(text).toContain("hidden note\\u{7}");
+  expect(text).toMatch(/^PDF: odd\\u\{1b\}\[2J\\u\{a\}\.pdf \(1 page\)\n/);
+  // The reader warns about the unknown operator and quotes it.
+  expect(stderr).toContain("\\u{1b}");
+  expect(stderr).not.toContain("\u001b");
   expect(readdirSync(cwd).sort()).toEqual([
     "broken.pdf",
     "folder",
@@ -132,13 +151,21 @@ it("keeps a tagged paragraph whole around nested content, without its artifacts"
 it.each([
   [2, []],
   [2, ["sheet.pdf", "sheet.pdf"]],
-  [2, ["sheet.pdf", "--format", "xml"]],
+  [2, ["sheet.pdf", "--format", "x\u001b[2Jml"]],
   [2, ["https://example.org/sheet.pdf"]],
-  [1, ["missing.pdf"]],
+  [1, ["missing\u001b[2J.pdf"]],
   [1, ["folder"]],
   [1, ["broken.pdf"]],
 ])("exits with %i and no report for %j", (code, args) => {
   const { status, stdout, stderr } = inspect(...args);
   expect([status, stdout]).toEqual([code, ""]);
-  expect(stderr).toMatch(/^inspect:pdf: ./m);
+  // The reason is in words, also for a missing file.
+  expect(stderr).toMatch(
+    code === 2
+      ? /^sheetsmith inspect: ./m
+      : /^inspect\/unreadable cannot read .+: .+ .+\n {2}hint: ./m,
+  );
+  // An argument with a control character is quoted with that character written out.
+  expect(stderr.includes("\\u{1b}[2J")).toBe(args.join().includes("\u001b"));
+  expect(stderr).not.toContain("\u001b");
 });
