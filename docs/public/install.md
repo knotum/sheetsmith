@@ -32,8 +32,8 @@ who looks after it.
 | Downloads two files from the [releases](https://github.com/knotum/sheetsmith/releases) on GitHub | An archive of about 73 to 82 MB for your system and `SHA256SUMS`, a short list to check it. Both come over HTTPS |
 | Checks the archive | An incomplete or damaged download is not installed. The check cannot show that a release itself is harmless, as both files come from the same place |
 | Creates a folder for this version | `~/.local/share/sheetsmith/<version>/`, with everything Sheetsmith needs. That includes its own Node and Typst, which other programs do not see |
-| Creates two commands | `sheetsmith` and its short form `smith` in `~/.local/bin/`. Both are links to that folder. It never replaces a file there that it did not make |
-| Adds one line to the settings of your shell, if needed | It lets the terminal find the commands. Only new terminals read it. The script names the file |
+| Creates the `sheetsmith` command | `~/.local/bin/sheetsmith` links to the program in that folder. The script never replaces a file there that it did not make |
+| Adds one line to the settings of your shell, if needed | It lets the terminal find the command. Only new terminals read it. The script names the file |
 
 `~` is your home folder. The command needs no administrator rights and refuses to run with `sudo`. Each user of
 a computer installs a copy.
@@ -201,7 +201,7 @@ sheetsmith setup
 curl -fsSL https://github.com/knotum/sheetsmith/releases/latest/download/install.sh | sh -s -- --uninstall
 ```
 
-This removes every installed version and the two commands. It downloads only the script. If you still have
+This removes every installed version and the `sheetsmith` command. It downloads only the script. If you still have
 `install.sh`, `sh install.sh --uninstall` does the same without a network.
 
 | What stays | Why |

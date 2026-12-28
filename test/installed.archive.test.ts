@@ -212,7 +212,7 @@ describe.skipIf(system !== `${process.platform}-${process.arch}`)(
     let content: string;
     const title = 'It\'s  "2 * 3" $HOME';
 
-    /** Links to the launcher as `install.sh` makes them: one from another folder, and one to that link. */
+    /** A relative link to the launcher from another folder, and a second link to the first. */
     let link: string;
     let secondLink: string;
     beforeAll(() => {
@@ -220,7 +220,7 @@ describe.skipIf(system !== `${process.platform}-${process.arch}`)(
       mkdirSync(bin);
       link = path.join(bin, "sheetsmith");
       symlinkSync(`../sheetsmith-${version}/bin/sheetsmith`, link);
-      secondLink = path.join(work, "smith");
+      secondLink = path.join(work, "sheetsmith");
       symlinkSync(link, secondLink);
       content = path.join(work, "my sheets");
       mkdirSync(content);

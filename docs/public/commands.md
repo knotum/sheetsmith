@@ -3,7 +3,7 @@
 Run the examples in your worksheet folder after the [installation](install.md). They use the worksheet
 `class-trip` from [your first worksheet](index.md#create-it). `sheetsmith --help` lists the implemented
 commands: `setup`, `new`, `list`, `check`, `build`, `watch`, `handout` and `inspect`. There is no
-publishing command yet. `smith` is a short form of `sheetsmith`.
+publishing command yet.
 
 For one command, add `--help` or `-h`:
 

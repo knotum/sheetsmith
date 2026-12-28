@@ -63,7 +63,7 @@ All decided by the maintainer on 2026-12-15.
 | E-14 | **The download page belongs to the consuming website**, which reads `manifest.json`. The tool ships no page in phase 1. |
 | E-15 | **Licences.** Tool code MIT; bundled fonts SIL OFL with their licence files; vendored packages keep theirs (mitex: Apache-2.0). An [archive](install.md) also ships Node (MIT, its `LICENSE` covers the parts built into it), Typst (Apache-2.0, with its `NOTICE`) and the runtime packages katex, commander, unpdf and zod (MIT) and yaml (ISC), each with its licence file; unpdf contains pdf.js (Apache-2.0) and brings the licences of that and its other parts; content licence per content repository (template default CC BY-NC-SA 4.0). |
 | E-16 | **Toolchain.** Node 26 LTS + TypeScript for the CLI, Typst for typesetting, Python only to regenerate figures. Installing without prerequisites uses [one archive per system](install.md) with Node and the source instead of a single binary (D5). Development, CI and the archives use the same Node major version ([I-14](install.md#decisions)). |
-| E-17 | **Name.** Tool, repository, npm package and Typst package are `sheetsmith`; the CLI is `sheetsmith` with the alias `smith`. The Python figure library is `sheetsmith_figures`. |
+| E-17 | **Name.** The tool, repository, npm package, Typst package and CLI are all called `sheetsmith`. One command name takes more typing but keeps examples consistent and avoids conflicts with other programs. The Python figure library is `sheetsmith_figures`. |
 | E-18 | **One column by default, with optional pairs of parts.** Short calculations can share a row in student copies to leave more room for writing. The row stays together, so a page may end early. A long part can span both columns. Worked solutions and key entries keep the full width. This replaces the earlier single-column restriction. See [parts in columns](#parts-in-columns). |
 | E-19 | **The look is checked by hand.** Tests guard structure, content and leaks, never pixels. `sheetsmith build --png` renders review pages; the maintainer signs off the reference pages of phase C. |
 | E-20 | **Prior art.** The legal-text pipeline and the print kit in knotum Site (`packages/documents`, `packages/print-kit`, same maintainer, public) already use Markdown → zod-validated JSON tree → Typst, and a pinned, hash-verified Typst runner. Sheetsmith reuses these patterns and may copy that code. |
@@ -724,7 +724,7 @@ Every accepted IR node has a renderer. Each slice adds its fixtures under
 
 **A0 - Repository scaffold.** _(first)_
 
-- _Technique:_ `package.json` (Node 26, pnpm, `"bin": { "sheetsmith": …, "smith": … }`), TypeScript strict,
+- _Technique:_ `package.json` (Node 26, pnpm, `"bin": { "sheetsmith": "./bin/sheetsmith.mjs" }`), TypeScript strict,
   ESLint and Prettier (patterns of knotum Site's `packages/config`), Vitest, `justfile` (`verify`, `check`, `test`,
   `format`), `.github/workflows/ci.yml` (calls `just check`; actions pinned by commit), `docs/testing.md` with this
   spec's test contract. `LICENSE`, `.gitignore`, `CODEOWNERS`, `.claude/settings.json` and the callers
