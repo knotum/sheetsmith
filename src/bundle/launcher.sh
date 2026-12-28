@@ -37,4 +37,4 @@ if [ ! -s "$node" ] || [ ! -x "$node" ]; then
 fi
 
 # `exec` puts Node in the place of this shell, so signals and the exit status pass through.
-exec "$node" --disable-warning=ExperimentalWarning "$home/bin/sheetsmith.mjs" "$@"
+exec "$node" "$home/bin/sheetsmith.mjs" "$@"
