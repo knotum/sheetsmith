@@ -1,8 +1,9 @@
 name: Bundle
 
-# Builds the archives that install.sh will install (docs/specs/install.md) and runs each one on its own system. Runs on
-# pull requests that touch what goes into an archive or what tests it. The release workflow can call it and take the
-# artifact `archives` from the same run. Nothing is published here, and no secret is needed.
+# Builds the archives that install.sh installs (docs/specs/install.md) and, on each system, runs its archive and installs
+# it with install.sh. Also checks the shell scripts. Runs on pull requests that touch what goes into an archive, the
+# installer or what tests them. The release workflow can call it and take the artifact `archives` from the same run.
+# Nothing is published here, and no secret is needed.
 
 on:
   pull_request:
@@ -21,10 +22,13 @@ on:
       - "!themes/_*/**"
       - "typst/**"
       - "vendor/**"
+      # The installer, which is not part of an archive.
+      - "install.sh"
       # How it is built and tested.
       - "justfile"
       - "vitest.config.ts"
       - "test/installed.archive.test.ts"
+      - "test/installer.archive.test.ts"
       - "fixtures/content/documents/maths/plot/**"
       - ".github/workflows/bundle.yml"
   workflow_call:
@@ -39,6 +43,23 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # A job of its own, so a finding does not hide the results of the tests.
+  shellcheck:
+    name: shellcheck
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # The runner image brings ShellCheck. Both scripts run in whatever `sh` a user has, so they are checked as POSIX sh.
+      - name: Check the shell scripts
+        run: |
+          shellcheck --version
+          shellcheck --shell=sh install.sh src/bundle/launcher.sh
+
   build:
     name: build
     runs-on: ubuntu-latest
@@ -147,7 +168,8 @@ jobs:
         working-directory: build/archives
         run: shasum -a 256 -c SHA256SUMS
 
-      - name: Test the archive
+      # Runs every test/*.archive.test.ts: the unpacked copy, and install.sh with it in home folders below build/.
+      - name: Test the archive and the installer
         env:
           SYSTEM: ${{ matrix.system }}
         run: just bundle-test build/archives/sheetsmith-*-"$SYSTEM".tar.gz

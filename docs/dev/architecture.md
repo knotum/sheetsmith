@@ -284,24 +284,32 @@ identical PDF bytes; the render suite checks this.
 ## Archives
 
 An archive is the tool with its own Node and Typst, for a computer where nothing is set up.
-`install.sh`, which will install it, does not exist yet. To build the archive for Linux x64 and
-try it as a user would, run from the checkout:
+[install.sh](../../install.sh) installs it, updates it and removes it, as the
+[installation spec](../specs/install.md) says. It names one version in its marked `version=` line, which
+[moves with a release](releasing.md#keep-a-version-in-step), and downloads that release's archive.
+
+There is no release yet, so try the script with an archive from this checkout. **The script changes the shell profile
+of the `HOME` it runs with, and puts a copy there. Never try it with your own.** Give it a new home folder below
+`build/`, with `XDG_DATA_HOME` empty, as shown. To build the archive for Linux x64, test it and install it, run from
+the checkout:
 
 ```sh
 just bundle linux-x64
 just bundle-test build/archives/sheetsmith-*-linux-x64.tar.gz
-mkdir build/try
-tar -xzf build/archives/sheetsmith-*-linux-x64.tar.gz -C build/try
-build/try/sheetsmith-*/bin/sheetsmith setup
+mkdir build/home
+HOME="$PWD/build/home" XDG_DATA_HOME= sh install.sh --from build/archives --no-modify-path
+build/home/.local/bin/sheetsmith setup
 ```
 
-The last command reports a complete copy and downloads nothing. Delete `build/try` afterwards, as it takes
-about 200 MB. If `build/archives/` also holds an archive of another version, write the file name in full.
-For another system, use its [name](../specs/install.md#decisions).
+`--from` takes the archive of the script's version and `SHA256SUMS` from that folder and downloads nothing. The last
+command reports a complete copy and downloads nothing either. `--no-modify-path` leaves the profile alone. Without it,
+zsh users keep `ZDOTDIR` empty too, as the script would otherwise write to the profile there. Delete `build/home`
+afterwards, as it takes about 200 MB. If `build/archives/` also holds an archive of another version, write the file
+name in the second command in full. For another system, use its [name](../specs/install.md#decisions).
 
 Any system can build all four archives with `just bundle all`, but only a matching one can run the copy.
 The [bundle workflow](../../.github/workflows/bundle.yml) does both on a pull request that touches
-what goes into an archive.
+what goes into an archive or `install.sh`, and checks the shell scripts with ShellCheck.
 
 [contents.ts](../../src/bundle/contents.ts) decides what goes in and [run.ts](../../src/bundle/run.ts)
 writes the archive and `SHA256SUMS`. This code is not shipped. [launcher.sh](../../src/bundle/launcher.sh)

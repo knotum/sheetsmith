@@ -10,8 +10,9 @@ Nothing is published to npm.
    request, `chore(main): release <version>`, from the `feat:`, `fix:`, `perf:` and `revert:` commits and the
    breaking changes since the last release, and it rebuilds that pull request on every later push.
 2. That pull request sets the version in `package.json`, in `.release-please-manifest.json` and on every marked
-   line: in the fixture configs, in the example of the [first worksheet](../public/index.md) and in the example
-   config of the [core spec](../specs/core.md). It adds the entries to `CHANGELOG.md`. CI runs `just check` on it.
+   line: in the fixture configs, in [install.sh](../../install.sh), in the example of the
+   [first worksheet](../public/index.md) and in the example config of the [core spec](../specs/core.md). It adds the
+   entries to `CHANGELOG.md`. CI runs `just check` on it.
 3. When the maintainer merges it, the next run of the workflow creates the tag and the GitHub release.
 4. The same run tells the [documentation site](https://github.com/knotum/docs), which opens a pull request there
    that pins the release. The site shows the released guides once that pull request is merged and deployed.
@@ -48,11 +49,14 @@ The release pull request only changes lines that carry a marker.
   the block that names the version. Add the page to `extra-files` in
   [release-please-config.json](../../release-please-config.json). The documentation site does not show these
   comments.
+- [install.sh](../../install.sh) names the version it installs once, on the line
+  `version=<version> # x-release-please-version`, and is in `extra-files` too. To try the script from a checkout, see
+  [the archives](architecture.md#archives).
 - `fixtures/invalid/config/tool-version/` pins another version on purpose and has no marker.
 
 A fixture without the marker keeps the old version, and `just check` fails on the release pull request with
-`config/tool-version`. A test checks the marked examples in the first worksheet guide and the core spec
-against the same tool version.
+`config/tool-version`. A test checks the marked examples in the first worksheet guide and the core spec,
+and the version in `install.sh`, against the same tool version.
 
 ## Move the pinned Node
 

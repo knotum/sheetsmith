@@ -63,6 +63,7 @@ review-pages paper="a4":
 bundle system="":
     node --disable-warning=ExperimentalWarning src/bundle/run.ts {{quote(system)}}
 
-# Unpacks a finished archive below build/ and runs it. Outside `just check`, as it needs the Node download.
+# Unpacks a finished archive below build/, runs it and installs it with install.sh into home folders there.
+# Outside `just check`, as it needs the Node download.
 bundle-test archive:
     SHEETSMITH_ARCHIVE={{quote(archive)}} pnpm vitest run --project archive

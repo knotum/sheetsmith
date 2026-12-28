@@ -14,7 +14,7 @@ and [lab amendment](specs/lab.md) describe the behaviour these tests guard.
 | `just error-codes` | regenerates the [error reference](public/error-codes.md) from the [registry](../src/error-codes.ts) and checks the linked spec sections | after changing an error code or its description |
 | `just math-support` | probes the commands, environments and delimiters KaTeX defines with the pinned Typst and regenerates [support.json](../src/math/support.json) | after updating KaTeX, mitex, Typst or the default math font, or changing [the probe](../src/math/probe/run.ts) |
 | `just bundle [system]` | builds the [archive](specs/install.md) for this system, for another one or for `all` four, with `SHA256SUMS`, in `build/archives/`. The first run downloads the pinned Node and Typst | to try an installed copy, or before `just bundle-test` |
-| `just bundle-test <archive>` | the archive tests on that file. For an archive of another system, only the checks of its contents | after changing what an archive holds, the launcher or [installed.ts](../src/installed.ts). [CI](../.github/workflows/bundle.yml) runs it on all four systems for a pull request that touches the archives. Not part of `just check`, as it needs the Node download |
+| `just bundle-test <archive>` | the archive tests on that file and those of [install.sh](../install.sh) with it. For an archive of another system, only the checks of its contents | after changing what an archive holds, the launcher, [installed.ts](../src/installed.ts) or `install.sh`. [CI](../.github/workflows/bundle.yml) runs it on all four systems for a pull request that touches the archives or `install.sh`. Not part of `just check`, as it needs the Node download |
 
 Run checks from the root of the checkout you want to test. ESLint uses that checkout's TypeScript
 project. Nested checkouts under `.claude/worktrees/` run their own checks separately.
@@ -142,7 +142,8 @@ to enforce budgets. All other build errors stop the review before an index is wr
   [release pull request](dev/releasing.md#keep-a-version-in-step) changes the marked `tool:` line of
   `fixtures/content/`, of each `fixtures/render/*/` and of each `fixtures/invalid/config/*/` together with
   `package.json` (`fixtures/invalid/config/tool-version/` excepted, which pins another version on purpose).
-  `test/version.test.ts` checks the example configs in `docs/public/index.md` and `docs/specs/core.md`.
+  `test/version.test.ts` checks the example configs in `docs/public/index.md` and `docs/specs/core.md`, and the version
+  that `install.sh` installs.
   An author who copies a stale pin gets `config/tool-version`.
   - **New worksheets** (`test/new.test.ts`): `sheetsmith new` in temporary folders. Titles that YAML could misread come
     back unchanged from a clean check, an existing config keeps its text and language, and every refusal, and a write
@@ -554,6 +555,17 @@ to enforce budgets. All other build errors stop the review before an index is wr
   name lookups and modules from outside the copy, and must find none. Typst is not Node, so the hook does not see it.
   It gets a proxy that does not exist, and a build that needed the network would fail. With its Typst removed, emptied
   or changed by one bit, the copy names `install.sh`. `setup` also does so for its Node, a source file or a locale.
+- **Installer** (`test/installer.archive.test.ts`, only with `just bundle-test`): runs `install.sh` in home folders below
+  `build/`, and refuses to start it with any other. Only the cases without a valid `HOME` have none, and a missing
+  archive stops them before any change. The finished archive is installed, updated while `watch` runs, repaired and
+  removed. The other cases use a copy of a few small files with the real launcher. They install, update and
+  remove in every shell of the system that a `sh` can be, from a file and through a pipe. A `curl` and a `wget` that serve
+  local files record their arguments. After a cut-off, changed or refused download, a full disk, a new copy that does not
+  start and a signal, the home folder is byte for byte as before. A script cut off at any point does nothing.
+  Files of the user's stay: a foreign `sheetsmith` or `smith`, files in a version folder, also if `grep` or `sed` fails,
+  and a profile that is a link or read-only. A false `uname` stands for the other systems. Not covered: a download from
+  GitHub, the real `curl` and `wget`, the progress bar, signals during `--uninstall` and a profile on a full disk.
+  The same workflow also checks `install.sh` and the launcher with ShellCheck as POSIX `sh`.
 
 ## Test contract
 
@@ -593,6 +605,8 @@ What users rely on, and what costs rights or data when wrong:
 | The pinned runner never uses another Typst | Logic |
 | An archive runs where nothing is set up, uses no network after unpacking and holds every licence | Archive: the unpacked copy |
 | An installed copy never downloads Typst and keeps worksheets out of its own folder | Logic: the source with a list of files; Archive: the unpacked copy |
+| `install.sh` leaves a Sheetsmith that starts, or what was there before, and never changes or removes a file that is not its own | Archive: homes below `build/`, with small copies and the finished one |
+| `install.sh` installs the tool version | Logic: its marked line |
 | `git` is started only below a folder that holds `.git` | Logic: a recording `git` |
 | One writer per content root: overlapping commands never damage a build, a crash does not block the next command, and a lock that may be held is never removed | Logic: a second process; render: overlapping builds |
 
