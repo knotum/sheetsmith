@@ -288,8 +288,8 @@ check_start() {
   if [ "$("$1/bin/sheetsmith" --version 2>/dev/null)" = "$version" ]; then return; fi
   printed=$("$1/bin/sheetsmith" --version 2>&1)
   case $system in
-    linux-*) needs='It needs glibc 2.28 or newer and the libraries libstdc++ and libgcc_s.' ;;
-    *) needs='It may need a newer version of macOS.' ;;
+    linux-*) needs='It needs glibc 2.28 or newer and the libraries libstdc++, libgcc_s and libatomic.' ;;
+    *) needs='It needs macOS 13.5 or newer.' ;;
   esac
   fail "Sheetsmith $version does not start on this computer. It says:" "  ${printed:-(nothing)}" "$needs" \
     'A computer that a school or company manages can also forbid new programs.'
@@ -383,7 +383,7 @@ unpack() {
   if [ -z "$from" ]; then
     from=$lock
     address=https://github.com/knotum/sheetsmith/releases/download/v$version
-    tell "Downloading $archive from github.com, about 75 MB."
+    tell "Downloading $archive from github.com, about 80 MB."
     fetch SHA256SUMS
     fetch "$archive" progress
     again='Start again. If this comes back, your network may block or change downloads from github.com.'
@@ -405,7 +405,7 @@ unpack() {
   if ! tar -xzf - -C "$lock" <"$from/$archive" || ! mv "$lock/sheetsmith-$version" "$lock/new" || ! is_complete "$lock/new"
   then
     fail 'The archive could not be unpacked completely.' \
-      'Check that the disk is not full. The installation needs about 300 MB. Then start again.'
+      'Check that the disk is not full. The installation needs about 350 MB. Then start again.'
   fi
   check_start "$lock/new"
 }

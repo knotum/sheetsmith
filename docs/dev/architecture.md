@@ -304,7 +304,7 @@ build/home/.local/bin/sheetsmith setup
 `--from` takes the archive of the script's version and `SHA256SUMS` from that folder and downloads nothing. The last
 command reports a complete copy and downloads nothing either. `--no-modify-path` leaves the profile alone. Without it,
 zsh users keep `ZDOTDIR` empty too, as the script would otherwise write to the profile there. Delete `build/home`
-afterwards, as it takes about 200 MB. If `build/archives/` also holds an archive of another version, write the file
+afterwards, as it takes up to 240 MB. If `build/archives/` also holds an archive of another version, write the file
 name in the second command in full. For another system, use its [name](../specs/install.md#decisions).
 
 Any system can build all four archives with `just bundle all`, but only a matching one can run the copy.
