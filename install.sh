@@ -63,7 +63,7 @@ usage() {
     "  $newest -s -- --uninstall" \
     '' \
     'It installs to ~/.local/share/sheetsmith, or to sheetsmith in XDG_DATA_HOME if that is set,' \
-    'and puts the commands sheetsmith and smith into ~/.local/bin.'
+    'and puts the sheetsmith command in ~/.local/bin.'
 }
 
 tell() { printf '%s\n' "$@"; }
@@ -344,12 +344,10 @@ install() {
   elif [ -z "$before" ]; then
     state="The program itself is installed in $target"
   fi
-  if is_foreign "$bin/sheetsmith" || ! make_link sheetsmith; then
+  if is_foreign "$bin/sheetsmith" || ! make_link; then
     fail "The script could not create the command $bin/sheetsmith" 'Check that this folder belongs to you. Then start again.'
   fi
   state="Sheetsmith $version is installed and works."
-  short=
-  if ! is_foreign "$bin/smith" && make_link smith; then short=yes; fi
   clean_up
   report
 }
@@ -456,7 +454,7 @@ with_wget() {
   fi
 }
 
-# Replaces the version folder by the new copy. Until the links are made, no signal stops the script.
+# Replaces the version folder by the new copy. Until the link is made, no signal stops the script.
 put_in_place() {
   if [ -d "$target" ] && ! only_own_files "$target" "$lock/new/files.sha256"; then
     fail "The folder $target has to be replaced, but it holds a file that does not seem to be part of Sheetsmith: $foreign" \
@@ -476,18 +474,13 @@ cannot_replace() {
 
 # Creates the link in the lock folder first, as only a rename replaces the old one in one step.
 make_link() {
-  ln -s "$target/bin/sheetsmith" "$lock/$1" && mv -f "$lock/$1" "$bin/$1"
+  ln -s "$target/bin/sheetsmith" "$lock/sheetsmith" && mv -f "$lock/sheetsmith" "$bin/sheetsmith"
 }
 
 # --- What to do next -----------------------------------------------------------------------------------------------
 
 report() {
   tell '' "Sheetsmith $version is ready." "  Program: $target" "  Command: $bin/sheetsmith"
-  if [ -n "$short" ]; then
-    tell "  Short:   $bin/smith"
-  else
-    tell "  The short command smith was left out, as this file is something else: $bin/smith"
-  fi
   if [ -n "$before" ] && [ "$before" != "$version" ]; then
     tell "The command started version $before until now. That version stays in $data/$before"
   fi
@@ -579,15 +572,13 @@ uninstall() {
   signals_off
 
   removed=
-  for name in sheetsmith smith; do
-    if own_link "$bin/$name"; then
-      if ! rm "$bin/$name"; then fail "The script could not remove $bin/$name"; fi
-      removed=yes
-      tell "Removed $bin/$name"
-    elif exists "$bin/$name"; then
-      tell "Kept $(described "$bin/$name"), as this script did not make it."
-    fi
-  done
+  if own_link "$bin/sheetsmith"; then
+    if ! rm "$bin/sheetsmith"; then fail "The script could not remove $bin/sheetsmith"; fi
+    removed=yes
+    tell "Removed $bin/sheetsmith"
+  elif exists "$bin/sheetsmith"; then
+    tell "Kept $(described "$bin/sheetsmith"), as this script did not make it."
+  fi
 
   kept=
   for folder in "$data"/[0-9]*; do

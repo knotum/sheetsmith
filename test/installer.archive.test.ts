@@ -455,8 +455,10 @@ describe.skipIf(!archive.endsWith(`-${thisSystem}.tar.gz`))(
       ),
     )("installs, updates and removes in $shell, piped: $piped", (how) => {
       const home = newHome({ ".local/bin/other": "mine" });
+      const bin = path.join(home, ".local/bin");
       const first = install(home, how);
       expect(first).toMatchObject({ status: 0, stderr: "" });
+      expect(readdirSync(bin).sort()).toEqual(["other", "sheetsmith"]);
       expect(type(home, lastLine(first.stdout)).stdout).toBe("1.0.0\n");
       expect(update(home, how)).toMatchObject({ status: 0, stderr: "" });
       expect(versionOf(home)).toBe("2.0.0\n");
@@ -468,16 +470,13 @@ describe.skipIf(!archive.endsWith(`-${thisSystem}.tar.gz`))(
       expect(readFileSync(path.join(home, PROFILE), "utf8")).toBe(
         `${PATH_LINE}\n`,
       );
-      const short = path.join(home, ".local/bin/smith");
-      expect(type(home, `'${short.replaceAll("'", "'\\''")}'`).stdout).toBe(
-        "2.0.0\n",
-      );
+      expect(readdirSync(bin).sort()).toEqual(["other", "sheetsmith"]);
       expect(install(home, { ...how, args: ["--uninstall"] })).toMatchObject({
         status: 0,
         stderr: "",
       });
       expect(existsSync(data(home))).toBe(false);
-      expect(readdirSync(path.join(home, ".local/bin"))).toEqual(["other"]);
+      expect(readdirSync(bin)).toEqual(["other"]);
     });
 
     it("does nothing when it arrives cut off", () => {
@@ -844,17 +843,30 @@ exec mv "$@"`,
       expect(install(home).status).toBe(0);
     });
 
-    it("leaves out smith if that is another program", () => {
+    it("leaves another program named smith alone without mentioning it", () => {
       const home = newHome({ ".local/bin/smith": "mine" });
-      const { status, stdout } = install(home);
-      expect([status, stdout]).toEqual([
-        0,
-        expect.stringContaining("smith was left out"),
-      ]);
+      const file = path.join(home, ".local/bin/smith");
+      for (const run of [
+        () => install(home),
+        () => update(home),
+        () => install(home, { args: ["--uninstall"] }),
+      ]) {
+        const { status, stdout, stderr } = run();
+        expect([status, stderr]).toEqual([0, ""]);
+        expect(stdout).not.toContain(file);
+        expect(readFileSync(file, "utf8")).toBe("mine");
+      }
+    });
+
+    it("leaves a user's own link to an earlier version alone", () => {
+      const home = homeWithOne();
+      const link = path.join(home, ".local/bin/smith");
+      const target = readlinkSync(command(home));
+      symlinkSync(target, link);
+      expect(update(home).status).toBe(0);
+      expect(readlinkSync(link)).toBe(target);
       expect(install(home, { args: ["--uninstall"] }).status).toBe(0);
-      expect(readFileSync(path.join(home, ".local/bin/smith"), "utf8")).toBe(
-        "mine",
-      );
+      expect(readlinkSync(link)).toBe(target);
     });
 
     it("--uninstall keeps every file that the script did not bring", () => {

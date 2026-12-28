@@ -566,8 +566,9 @@ to enforce budgets. All other build errors stop the review before an index is wr
   remove in every shell of the system that a `sh` can be, from a file and through a pipe. A `curl` and a `wget` that serve
   local files record their arguments. After a cut-off, changed or refused download, a full disk, a new copy that does not
   start and a signal, the home folder is byte for byte as before. A script cut off at any point does nothing.
-  Files of the user's stay: a foreign `sheetsmith` or `smith`, files in a version folder, also if `grep` or `sed` fails,
-  and a profile that is a link or read-only. A false `uname` stands for the other systems. Not covered: a download from
+  Only `sheetsmith` is added to `~/.local/bin`. The user's own links, a foreign `sheetsmith` and a linked or read-only
+  profile stay in place. The user's files in a version folder stay too, even if `grep` or `sed` fails.
+  A false `uname` stands for the other systems. Not covered: a download from
   GitHub, the real `curl` and `wget`, the progress bar, signals during `--uninstall` and a profile on a full disk.
   The same workflow also checks `install.sh` and the launcher with ShellCheck as POSIX `sh`.
 - **Guides** (`test/guide.archive.test.ts`, only with `just bundle-test`): follows [the first worksheet](public/index.md),
@@ -619,7 +620,7 @@ What users rely on, and what costs rights or data when wrong:
 | The pinned runner never uses another Typst | Logic |
 | An archive runs where nothing is set up, uses no network after unpacking and holds every licence | Archive: the unpacked copy |
 | An installed copy never downloads Typst and keeps worksheets out of its own folder | Logic: the source with a list of files; Archive: the unpacked copy |
-| `install.sh` leaves a Sheetsmith that starts, or what was there before, and never changes or removes a file that is not its own | Archive: homes below `build/`, with small copies and the finished one |
+| `install.sh` installs only the `sheetsmith` command, leaves a working copy or what was there before, and never changes or removes a file that is not its own | Archive: homes below `build/`, with small copies and the finished one |
 | `install.sh` installs the tool version | Logic: its marked line |
 | The first guides lead from the installation to a handout, for a person and for an agent, as printed | Archive: their commands and YAML with an installed copy |
 | `git` is started only below a folder that holds `.git` | Logic: a recording `git` |

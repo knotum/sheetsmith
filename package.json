@@ -13,8 +13,7 @@
     "node": ">=26.15.1"
   },
   "bin": {
-    "sheetsmith": "./bin/sheetsmith.mjs",
-    "smith": "./bin/sheetsmith.mjs"
+    "sheetsmith": "./bin/sheetsmith.mjs"
   },
   "files": [
     "bin/",
