@@ -722,11 +722,15 @@ describe.skipIf(!archive.endsWith(`-${thisSystem}.tar.gz`))(
       const release = smallRelease("1.0.0", 'echo "${MISSING_LIBRARY:-1.0.0}"');
       const args = ["--from", release];
       expect(install(home, { args }).status).toBe(0);
-      const env = { MISSING_LIBRARY: "libatomic" };
-      expect(install(home, { args, env })).toMatchObject({
-        status: 1,
-        stderr: expect.stringContaining("libatomic") as string,
-      });
+      const env = { MISSING_LIBRARY: "cannot load libatomic.so.1" };
+      const { status, stderr } = install(home, { args, env });
+      expect(status).toBe(1);
+      expect(stderr).toContain(env.MISSING_LIBRARY);
+      expect(stderr).toMatch(
+        process.platform === "darwin"
+          ? /macOS 13\.5/
+          : /glibc 2\.28.*libatomic/,
+      );
     });
 
     it("puts a damaged copy back if it cannot be replaced, and lets no signal in between", () => {

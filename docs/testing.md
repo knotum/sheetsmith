@@ -469,7 +469,9 @@ to enforce budgets. All other build errors stop the review before an index is wr
     `theme-assets` worksheet. A failed check leaves the theme intact and a failed build removes
     the worksheet's PDF. An old folder with IRs, a PDF and unrelated assets stays intact
     on a failed check or build and moves to a private backup on the first write.
-    A link cannot redirect shared files into a worksheet.
+    A link cannot redirect shared files into a worksheet. The logic tests in `test/theme.test.ts`
+    also check that a second build replaces nested read-only theme assets, preserves links and
+    refuses to erase the theme's source assets if a link puts them inside the staging folder.
     An occupied theme path leaves the occupant intact and reports no fresh PDF
     (`test/build-report.render.test.ts`).
   - **New worksheets** (`test/new.render.test.ts`): the English and German samples of `sheetsmith new`, created in a

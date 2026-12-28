@@ -18,7 +18,7 @@ Sheetsmith has no window of its own. You type commands into a terminal, a window
    curl -fsSL https://github.com/knotum/sheetsmith/releases/latest/download/install.sh | sh
    ```
 
-It downloads about 75 MB and installs Sheetsmith for your user account. It asks no questions and
+It downloads about 80 MB and installs Sheetsmith for your user account. It asks no questions and
 needs no password. [Install, update and remove](install.md) says what it changes on your computer
 and how to read the script first.
 

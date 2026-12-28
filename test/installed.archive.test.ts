@@ -354,7 +354,6 @@ describe.skipIf(system !== `${process.platform}-${process.arch}`)(
       const result = run(
         path.join(copy, "runtime/node"),
         [
-          "--disable-warning=ExperimentalWarning",
           "--import",
           `data:text/javascript,${encodeURIComponent(hook)}`,
           ...args,

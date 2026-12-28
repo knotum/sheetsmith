@@ -23,12 +23,14 @@ import {
   lstatSync,
   mkdirSync,
   readdirSync,
+  realpathSync,
   rmSync,
   writeFileSync,
 } from "node:fs";
 import path from "node:path";
 
 import { SheetsmithError } from "../errors.ts";
+import { liesOutside } from "../files.ts";
 import type { Ir } from "../ir/schema.ts";
 import { GAP_CARRIERS, newcommands } from "../math/latex.ts";
 import { studentIr } from "../ir/student.ts";
@@ -95,6 +97,21 @@ function writeShared(root: string, theme: Theme): void {
     mkdirSync(shared, { recursive: true });
     writeFileSync(marker, "", { flag: "wx" });
   }
+  // Never follow a linked source folder or copy a tree into itself, even through a linked parent.
+  const stage = realpathSync(shared);
+  for (const source of [toolPaths.typst, theme.assetDir]) {
+    if (source === undefined) continue;
+    if (!lstatSync(source).isDirectory()) {
+      throw new SheetsmithError(
+        "build/output-names",
+        `${path.relative(root, source)} must be a folder`,
+        "Use a folder with the source files in place of a symbolic link and build again.",
+      );
+    }
+    const dir = realpathSync(source);
+    if (!liesOutside(dir, stage) || !liesOutside(stage, dir))
+      throw blocked(shared);
+  }
   rmSync(tokens, { force: true });
   for (const dir of [packages, assets]) {
     rmSync(dir, { recursive: true, force: true });
@@ -105,7 +122,8 @@ function writeShared(root: string, theme: Theme): void {
     PACKAGE.name,
     toolVersion,
   );
-  cpSync(toolPaths.typst, packageDir, { recursive: true });
+  copyTree(toolPaths.typst, packageDir);
+  // A copied link must never redirect either generated file.
   writeFileSync(
     path.join(packageDir, "typst.toml"),
     [
@@ -115,16 +133,30 @@ function writeShared(root: string, theme: Theme): void {
       'entrypoint = "lib.typ"',
       "",
     ].join("\n"),
+    { flag: "wx" },
   );
   writeFileSync(
     path.join(packageDir, "math.json"),
     `${JSON.stringify({ package: importSpec(MITEX), macros: newcommands(), gaps: GAP_CARRIERS }, null, 2)}\n`,
+    { flag: "wx" },
   );
 
   writeFileSync(tokens, `${JSON.stringify(theme.tokens, null, 2)}\n`);
-  mkdirSync(assets, { recursive: true });
-  if (theme.assetDir !== undefined) {
-    cpSync(theme.assetDir, assets, { recursive: true });
+  if (theme.assetDir === undefined) mkdirSync(assets);
+  else copyTree(theme.assetDir, assets);
+}
+
+/**
+ * Node 26's recursive cpSync preserves read-only directory modes. Create each folder ourselves so we can
+ * write the package files and remove the whole tree on the next build. Copy links without following them.
+ */
+function copyTree(from: string, to: string): void {
+  mkdirSync(to, { recursive: true });
+  for (const entry of readdirSync(from, { withFileTypes: true })) {
+    const source = path.join(from, entry.name);
+    const target = path.join(to, entry.name);
+    if (entry.isDirectory()) copyTree(source, target);
+    else cpSync(source, target);
   }
 }
 

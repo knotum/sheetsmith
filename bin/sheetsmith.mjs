@@ -1,6 +1,4 @@
-#!/usr/bin/env -S node --disable-warning=ExperimentalWarning
-// The command line entry of `sheetsmith` and its alias `smith`. The CLI is TypeScript that Node runs directly
-// (type stripping, Node 22.18 or later), so there is no build step between the source and the command.
+#!/usr/bin/env node
 import { existsSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";

@@ -13,8 +13,8 @@ solution and a short answer key.
 
 ## Quickstart
 
-On macOS or Linux, paste this line into a terminal. It needs no administrator rights, and there is
-nothing to set up first. It works from release 0.1.0 on.
+On a [supported Mac or Linux computer](docs/public/install.md#what-your-computer-needs), paste this line into a
+terminal. It installs Sheetsmith for your account without administrator rights, starting with release 0.1.0.
 
 ```sh
 curl -fsSL https://github.com/knotum/sheetsmith/releases/latest/download/install.sh | sh
@@ -151,8 +151,9 @@ Choose your next step:
 
 ## Development
 
-You need a checkout only to change Sheetsmith itself. On macOS or Linux (x64 or ARM64), use Node 22.18 or later in
-the Node 22 series, the pnpm version pinned in [package.json](package.json), and `tar` with xz support.
+You need a checkout only to change Sheetsmith itself. On macOS or Linux (x64 or ARM64), use Node 26.15.1 or later in
+the Node 26 LTS series, the pnpm version pinned in [package.json](package.json), and `tar` with xz support.
+Use these versions to repeat the examples from the [first lab report](docs/lab-report.md) in this checkout.
 Run from the root of the checkout:
 
 ```sh

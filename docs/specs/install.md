@@ -15,9 +15,9 @@ the installation itself. The [requirements](#requirements) show what is done.
 
 | # | Decision | Reason and tradeoff | Way back |
 | --- | --- | --- | --- |
-| I-01 | Each GitHub release gets one `sheetsmith-<version>-<system>.tar.gz` for `linux-x64`, `linux-arm64`, `darwin-x64` and `darwin-arm64`, and one `SHA256SUMS`. | A user downloads only what their system runs, 65 to 75 MB. Gzip makes larger files than xz, but a fresh Linux system can lack xz. | Add an xz copy beside each archive. |
-| I-02 | An archive holds one folder: a small POSIX shell launcher `bin/sheetsmith` that also starts [through a link](#rules), the Node 22 executable `runtime/node` without npm, the tool's source and data, its runtime packages, the verified and extracted Typst where the runner looks for it, and every licence. The data includes themes, fonts, locales and schemas. Of KaTeX, only the module that checks formulas goes in: nothing uses the rest, and its web fonts and its mhchem extension have licences of their own, whose texts the package lacks. | Nothing else has to be installed or downloaded. Unpacked, a copy takes 174 to 196 MB. On Linux x64, Node and Typst make up 180 of 196 MB, and a fix in either reaches users only with a new release. | Leave a part out and fetch it during installation. |
-| I-03 | The installed copy runs the same TypeScript source as a checkout, from a folder that is not below `node_modules`. | There is no compile step and no second form of the code to test. Node refuses to strip types below `node_modules` (`ERR_UNSUPPORTED_NODE_MODULES_TYPE_STRIPPING`, checked with Node 22.24). | Compile to JavaScript while building the archive. |
+| I-01 | Each GitHub release gets one `sheetsmith-<version>-<system>.tar.gz` for `linux-x64`, `linux-arm64`, `darwin-x64` and `darwin-arm64`, and one `SHA256SUMS`. | A user downloads only what their system runs, about 73 to 82 MB when built with the official Node 26.15.1. Gzip makes larger files than xz, but a fresh Linux system can lack xz. | Add an xz copy beside each archive. |
+| I-02 | An archive holds one folder: a small POSIX shell launcher `bin/sheetsmith` that also starts [through a link](#rules), the Node 26 executable `runtime/node` without npm, the tool's source and data, its runtime packages, the verified and extracted Typst where the runner looks for it, and every licence. The data includes themes, fonts, locales and schemas. Of KaTeX, only the module that checks formulas goes in: nothing uses the rest, and its web fonts and its mhchem extension have licences of their own, whose texts the package lacks. | Nothing else has to be installed or downloaded. Unpacked, the files take 209 to 225 MB. On Linux x64, Node and Typst make up 209 of 225 MB, and a fix in either reaches users only with a new release. | Leave a part out and fetch it during installation. |
+| I-03 | The installed copy runs the same TypeScript source as a checkout, from a folder that is not below `node_modules`. | There is no compile step and no second form of the code to test. Node refuses to strip types below `node_modules` (`ERR_UNSUPPORTED_NODE_MODULES_TYPE_STRIPPING`, checked with Node 26.15.1). | Compile to JavaScript while building the archive. |
 | I-04 | An archive with a runtime, not one program. A Rust rewrite with embedded Typst, npm, Homebrew and a Node single executable were considered. | A rewrite would redo the tested checks and the formula lint that uses KaTeX. npm needs Node, Homebrew needs Homebrew and a formula per release, and a single executable still needs the assets and Typst beside it. The price is a folder instead of one file. | Package the same folder in another format. |
 | I-05 | [toolchain.json](../../toolchain.json) pins Node's version and a SHA-256 per system, as it does for Typst. | The build takes only downloads that match the pins. The maintainer allowed fetching Node while building an archive, a use of the network that [AGENTS.md](../../AGENTS.md#boundaries) names. Someone has to [move the pin](../dev/releasing.md#move-the-pinned-node) for Node's security fixes. | None needed. |
 | I-06 | `install.sh` installs to `${XDG_DATA_HOME:-$HOME/.local/share}/sheetsmith/<version>/` and links `sheetsmith` and `smith` in `~/.local/bin`, without administrator rights. It never replaces a file there that is not its own link, one that leads to the launcher of a version in that folder: a foreign `sheetsmith` stops it before it changes anything, a foreign `smith` only costs the alias, and it says so. | It works on an account that may not change the system. Each user of a computer installs a copy. A copy made with another `XDG_DATA_HOME` is not managed along with this one: the script [stops and names its folder](#rules). | A later flag can choose other folders. |
@@ -28,6 +28,7 @@ the installation itself. The [requirements](#requirements) show what is done.
 | I-11 | The checksum protects against a damaged or incomplete download, not against a compromised release. | The archives and `SHA256SUMS` come from the same place, so whoever can change one can change both. | Sign releases or publish build attestations. |
 | I-12 | Versions live side by side. Until the second release the command runs the last installed version. Choosing the version that a content repository pins follows with that release. | A content repository [pins the exact tool version](../dev/releasing.md#keep-a-version-in-step). Until then, another pin is an error, and old versions take disk space until `--uninstall`. | Keep only the newest version. |
 | I-13 | After installation nothing uses the network. | Lessons can be prepared offline, and no worksheet leaves the computer. There are no update notices either. | None needed. |
+| I-14 | Use Node 26 LTS for development, CI and the archives. | The first release gets a longer support window and the CLI runs TypeScript directly without suppressing warnings. The archives are larger. The [system requirements](#limits) rise to macOS 13.5 on Macs and include `libatomic` on Linux. | Pin another LTS line and measure its limits. |
 
 ## Rules
 
@@ -46,9 +47,9 @@ the installation itself. The [requirements](#requirements) show what is done.
   in some CI containers. The price is that a root shell from `sudo -i` is refused too.
 - **System.** `uname` chooses the archive. A shell that macOS translates for an Intel program on an Apple processor gets
   `darwin-arm64`. Windows, Linux with musl, other kernels and other processors are refused before anything changes. So is
-  a 32-bit system with a 64-bit kernel, which only `getconf LONG_BIT` shows, as on some Raspberry Pis. A glibc that is
-  too old, or a missing library, shows only when the new copy is started, after the download. Only what the copy prints
-  to standard output counts then, as the system or Node can print a warning beside it.
+  a 32-bit system with a 64-bit kernel, which only `getconf LONG_BIT` shows, as on some Raspberry Pis. An old version of
+  macOS or glibc, or a missing library, shows only when the new copy starts after the download. Only its standard output
+  counts then, as the system or Node can print a warning beside it.
 - **Download.** The script downloads over HTTPS only, also after a redirect, and gives up if nothing comes for a minute.
   `wget` has no option that refuses a redirect to HTTP, so the script gives it a proxy for HTTP that does not exist, as
   options that override the user's settings. It also empties `no_proxy`, which could get around this. The price is
@@ -163,13 +164,16 @@ Then, in this order:
 ## Limits
 
 - The pinned Node decides [which systems](../public/install.md#what-your-computer-needs) can run a copy. These are the
-  minimums that the programs in the four archives declare, read from Node 22.24.0 and Typst 0.15.1. No run on a system
+  minimums that the programs in the four archives declare, read from Node 26.15.1 and Typst 0.15.1. No run on a system
   as old as that has confirmed them.
-  - macOS 11.0 on both processors: the `minos` of `runtime/node`, which `otool -l` shows. Typst needs no newer version.
-  - glibc 2.28 on both Linux systems, and the shared libraries `libstdc++` (with `GLIBCXX_3.4.21`) and `libgcc_s`: the
-    versions and names that `readelf -V` and `readelf -d` show for `runtime/node`. Typst is static and needs none.
-    Alpine is not covered, and a minimal system can lack the two libraries.
-- An installation needs about 300 MB of free disk space, for the download and the unpacked copy.
+  - macOS 13.5 on both processors: the `minos` of `runtime/node`, which `otool -l` shows. Typst needs no newer version.
+  - glibc 2.28 on both Linux systems, and the shared libraries `libstdc++` (with `GLIBCXX_3.4.21` and
+    `CXXABI_1.3.11`), `libgcc_s` (with `GCC_4.3.0` on x64 and `GCC_4.2.0` on ARM64) and `libatomic` (with
+    `LIBATOMIC_1.0`): the versions and names that `readelf -V` and `readelf -d`, or `objdump -p`, show for
+    `runtime/node`. Typst is static and needs none. Alpine is not covered. Some minimal systems lack
+    [`libatomic`](../public/install.md#a-library-is-missing).
+- Allow about 350 MB of free disk space for the download and the unpacked copy together. The files of one version
+  take about 240 MB on disk, depending on the file system.
 - `install.sh` is the only supported way to install. macOS marks an archive downloaded in a browser and can then block
   its programs. Node and Typst are shipped unmodified, as a change would break their signatures.
 - Windows is not covered yet and comes next.

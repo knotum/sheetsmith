@@ -63,7 +63,6 @@ const sheetsmith = (...args: string[]) =>
   spawnSync(
     process.execPath,
     [
-      "--disable-warning=ExperimentalWarning",
       "--import",
       "data:text/javascript,globalThis.fetch=()=>{console.log('FETCHED');throw new Error('no network')}",
       path.join(copy, "bin", "sheetsmith.mjs"),

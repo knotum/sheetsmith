@@ -61,7 +61,7 @@ review-pages paper="a4":
 # The archive that install.sh installs, for one system (this one by default) or `all` four, in build/archives/. Downloads
 # the pinned Node and Typst into .cache/ on first use.
 bundle system="":
-    node --disable-warning=ExperimentalWarning src/bundle/run.ts {{quote(system)}}
+    node src/bundle/run.ts {{quote(system)}}
 
 # Unpacks a finished archive below build/, runs it and installs it with install.sh into home folders there.
 # Outside `just check`, as it needs the Node download.

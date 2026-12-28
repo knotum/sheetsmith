@@ -10,8 +10,12 @@
  * row shows the whole chain. Tokens, places and minimums are written by hand.
  */
 import {
+  chmodSync,
+  lstatSync,
   mkdirSync,
   mkdtempSync,
+  readFileSync,
+  renameSync,
   rmSync,
   symlinkSync,
   writeFileSync,
@@ -24,6 +28,7 @@ import { check } from "../src/cli/check.ts";
 import { CONFIG_FILE } from "../src/config/load.ts";
 import { toolDir } from "../src/paths.ts";
 import { buildContent } from "../src/render/build.ts";
+import { stageShared } from "../src/render/stage.ts";
 import { loadTheme } from "../src/theme/load.ts";
 import { toolVersion } from "../src/version.ts";
 
@@ -118,6 +123,52 @@ function contentRoot(files: Readonly<Record<string, string>>): string {
 
 const load = (root: string) =>
   loadTheme("./themes/school", root, { file: "config", line: 1, column: 1 });
+
+function themeWithAssets() {
+  const root = mkdtempSync(path.join(os.tmpdir(), "sheetsmith-theme-"));
+  roots.push(root);
+  const source = path.join(root, "_test/assets/icons");
+  const staged = path.join(root, "build/.sheetsmith/theme-assets/icons");
+  mkdirSync(source, { recursive: true });
+  writeFileSync(path.join(root, "_test/tokens.json"), '{"extends":"default"}');
+  writeFileSync(path.join(source, "mark"), "first");
+  const theme = loadTheme("./_test", root, {
+    file: "config",
+    line: 1,
+    column: 1,
+  });
+  if (!theme.ok) throw new Error(JSON.stringify(theme.diagnostics));
+  return { root, source, staged, theme: theme.value };
+}
+
+it("a second build replaces nested read-only theme assets without following links", () => {
+  const { root, source, staged, theme } = themeWithAssets();
+  symlinkSync(".", path.join(source, "link"));
+  chmodSync(source, 0o555);
+  try {
+    stageShared(root, theme);
+    expect(lstatSync(path.join(staged, "link")).isSymbolicLink()).toBe(true);
+    writeFileSync(path.join(source, "mark"), "second");
+    stageShared(root, theme);
+    expect(readFileSync(path.join(staged, "mark"), "utf8")).toBe("second");
+  } finally {
+    chmodSync(source, 0o755);
+    if (lstatSync(staged, { throwIfNoEntry: false })?.isDirectory())
+      chmodSync(staged, 0o755);
+  }
+});
+
+it("staging leaves the source intact when a linked theme points into the previous build", () => {
+  const { root, source, staged, theme } = themeWithAssets();
+  stageShared(root, theme);
+  const moved = path.join(staged, "_test");
+  renameSync(theme.dir, moved);
+  symlinkSync(moved, theme.dir, "dir");
+  expect(() => {
+    stageShared(root, theme);
+  }).toThrow(expect.objectContaining({ code: "build/output-names" }));
+  expect(readFileSync(path.join(source, "mark"), "utf8")).toBe("first");
+});
 
 it("a theme takes what it does not set from the nearest theme that does", () => {
   const root = contentRoot({

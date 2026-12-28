@@ -62,7 +62,7 @@ All decided by the maintainer on 2026-12-15.
 | E-13 | **Publishing is a directory.** `sheetsmith build --publish-dir <dir>` writes published PDFs, thumbnails and `manifest.json`; any static server serves it. No build output is committed. |
 | E-14 | **The download page belongs to the consuming website**, which reads `manifest.json`. The tool ships no page in phase 1. |
 | E-15 | **Licences.** Tool code MIT; bundled fonts SIL OFL with their licence files; vendored packages keep theirs (mitex: Apache-2.0). An [archive](install.md) also ships Node (MIT, its `LICENSE` covers the parts built into it), Typst (Apache-2.0, with its `NOTICE`) and the runtime packages katex, commander, unpdf and zod (MIT) and yaml (ISC), each with its licence file; unpdf contains pdf.js (Apache-2.0) and brings the licences of that and its other parts; content licence per content repository (template default CC BY-NC-SA 4.0). |
-| E-16 | **Toolchain.** Node 22 + TypeScript for the CLI, Typst for typesetting, Python only to regenerate figures. Installing without prerequisites uses [one archive per system](install.md) with Node and the source instead of a single binary (D5). |
+| E-16 | **Toolchain.** Node 26 LTS + TypeScript for the CLI, Typst for typesetting, Python only to regenerate figures. Installing without prerequisites uses [one archive per system](install.md) with Node and the source instead of a single binary (D5). Development, CI and the archives use the same Node major version ([I-14](install.md#decisions)). |
 | E-17 | **Name.** Tool, repository, npm package and Typst package are `sheetsmith`; the CLI is `sheetsmith` with the alias `smith`. The Python figure library is `sheetsmith_figures`. |
 | E-18 | **One column by default, with optional pairs of parts.** Short calculations can share a row in student copies to leave more room for writing. The row stays together, so a page may end early. A long part can span both columns. Worked solutions and key entries keep the full width. This replaces the earlier single-column restriction. See [parts in columns](#parts-in-columns). |
 | E-19 | **The look is checked by hand.** Tests guard structure, content and leaks, never pixels. `sheetsmith build --png` renders review pages; the maintainer signs off the reference pages of phase C. |
@@ -170,9 +170,12 @@ The config follows the same YAML conventions as a document (_YAML conventions_),
    `ir.student.json` (see _IR v1_), `footer.json` (the expanded footer for each variant) and staged
    figures in `build/<slug>/`. Once per build it stages the shared files under `build/.sheetsmith/`.
    These are `packages/local/sheetsmith/<version>/` (a copy of `typst/`), `theme.json` (the merged
-   theme tokens) and `theme-assets/`. Discovery skips dot folders, so refreshing the theme can never
-   clear a worksheet named `theme-assets`. This keeps worksheet paths stable at the cost of a new
-   path for tools that inspect the staged inputs. See [older builds](#build-and-handout-folders).
+   theme tokens) and `theme-assets/`. The CLI creates the staging folders and copies files individually.
+   Recursive copying in Node 26 preserves read-only folder permissions from an installation, which
+   would block the generated package files and cleanup on the next build. Discovery skips dot folders,
+   so refreshing the theme can never clear a worksheet named `theme-assets`. This keeps worksheet paths
+   stable at the cost of a new path for tools that inspect the staged inputs. See
+   [older builds](#build-and-handout-folders).
 3. **Render.** Typst compiles `render.typ` with `--root <content root>`, `--package-path build/.sheetsmith/packages`,
    `--package-cache-path <tool>/vendor`, `--ignore-system-fonts`, `--ignore-embedded-fonts`, `--font-path` for the
    fonts of the theme chain, `--creation-timestamp`, `--pdf-standard ua-1` (every PDF is held to PDF/UA-1 unless the
@@ -721,7 +724,7 @@ Every accepted IR node has a renderer. Each slice adds its fixtures under
 
 **A0 - Repository scaffold.** _(first)_
 
-- _Technique:_ `package.json` (Node 22, pnpm, `"bin": { "sheetsmith": …, "smith": … }`), TypeScript strict,
+- _Technique:_ `package.json` (Node 26, pnpm, `"bin": { "sheetsmith": …, "smith": … }`), TypeScript strict,
   ESLint and Prettier (patterns of knotum Site's `packages/config`), Vitest, `justfile` (`verify`, `check`, `test`,
   `format`), `.github/workflows/ci.yml` (calls `just check`; actions pinned by commit), `docs/testing.md` with this
   spec's test contract. `LICENSE`, `.gitignore`, `CODEOWNERS`, `.claude/settings.json` and the callers

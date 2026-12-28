@@ -13,12 +13,12 @@ This page has the details, also for the person who looks after a school's comput
 
 | System | Version |
 | --- | --- |
-| macOS, on an Apple or Intel processor | macOS 11 or newer |
+| macOS, on an Apple or Intel processor | macOS 13.5 or newer |
 | Linux with a 64-bit Intel, AMD or ARM processor | glibc 2.28 or newer, for example Ubuntu 20.04 or Debian 10 |
 
-- About 300 MB of free disk space for the installation. Each installed version keeps up to 200 MB.
-- On Linux, the libraries `libstdc++` and `libgcc_s`. Only very small systems lack them. Alpine Linux does not work.
-- Nothing else. You do not need Node or any other program for developers.
+- Allow about 350 MB of free space for installation and 240 MB for each version you keep.
+- Linux also needs `libstdc++`, `libgcc_s` and [`libatomic`](#a-library-is-missing). Alpine Linux does not work.
+- You do not need to install Node or any other program for developers.
 
 **Windows is not supported yet.**
 
@@ -29,7 +29,7 @@ who looks after it.
 
 | It does this | Details |
 | --- | --- |
-| Downloads two files from the [releases](https://github.com/knotum/sheetsmith/releases) on GitHub | An archive of 65 to 75 MB for your system and `SHA256SUMS`, a short list to check it. Both come over HTTPS |
+| Downloads two files from the [releases](https://github.com/knotum/sheetsmith/releases) on GitHub | An archive of about 73 to 82 MB for your system and `SHA256SUMS`, a short list to check it. Both come over HTTPS |
 | Checks the archive | An incomplete or damaged download is not installed. The check cannot show that a release itself is harmless, as both files come from the same place |
 | Creates a folder for this version | `~/.local/share/sheetsmith/<version>/`, with everything Sheetsmith needs. That includes its own Node and Typst, which other programs do not see |
 | Creates two commands | `sheetsmith` and its short form `smith` in `~/.local/bin/`. Both are links to that folder. It never replaces a file there that it did not make |
@@ -124,7 +124,7 @@ A failed installation leaves an earlier version as it was. The last line of the 
 | `curl: (22)` with the number 404 | A new version may have come out minutes ago, and its files are not there yet. Try again in half an hour |
 | Another message from `curl`, or `The download did not work` | Check that [github.com](https://github.com) opens in a browser. A school network can block downloads. Then try another network |
 | `Sheetsmith does not run on …` | [Your system is not supported](#what-your-computer-needs) |
-| `Sheetsmith … does not start on this computer` | The system is too old or lacks a library, or the computer forbids new programs |
+| `Sheetsmith … does not start on this computer` | The system is [too old](#what-your-computer-needs) or [lacks a library](#a-library-is-missing), or the computer forbids new programs |
 | `This runs with administrator rights (sudo)` | Run the same line without `sudo` |
 | `This file is in the way` | Something else has the name `sheetsmith`. Rename it, or delete it if you do not need it, then start again |
 
@@ -135,6 +135,12 @@ Some Linux systems have `wget` in place of `curl`. The script works with both:
 ```sh
 wget -nv -O- https://github.com/knotum/sheetsmith/releases/latest/download/install.sh | sh
 ```
+
+### A library is missing
+
+If Linux reports that `libatomic.so.1` is missing, ask the person who manages the computer to install
+`libatomic1` on Debian or Ubuntu, or `libatomic` on Fedora. Then run the Sheetsmith installation again
+without `sudo`.
 
 ### The command is not found
 
