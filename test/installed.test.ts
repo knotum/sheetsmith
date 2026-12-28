@@ -1,7 +1,8 @@
 /**
  * Contract (docs/specs/install.md): the list of files at its top makes a folder an installed copy, which calls itself
- * `sheetsmith`, keeps worksheets out of its own folder and never downloads Typst. The copy here is the checkout's source
- * with a list, without Node and Typst. `installed.archive.test.ts` runs a finished archive.
+ * `sheetsmith`, keeps worksheets out of its own folder, never downloads Typst and names the command that repairs it.
+ * The copy here is the checkout's source with a list, without Node and Typst. `installed.archive.test.ts` runs a
+ * finished archive.
  */
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -71,6 +72,9 @@ const sheetsmith = (...args: string[]) =>
     { cwd: dir, encoding: "utf8" },
   );
 
+/** The command that repairs exactly this version, alone on its line so that a terminal can copy it. */
+const REPAIR = `\n    curl -fsSL https://github.com/knotum/sheetsmith/releases/download/v${toolVersion}/install.sh | sh\n`;
+
 it("prints commands that start with sheetsmith", () => {
   expect(sheetsmith("new", "--help").stdout).toContain(
     "\n  sheetsmith new maths/class-trip --title",
@@ -93,14 +97,15 @@ it.each(["build/sheets", "sheets", "own"])(
 );
 
 it.each(["build", "setup"])(
-  "%s without its Typst names install.sh and downloads nothing",
+  "%s without its Typst names the command that repairs it and downloads nothing",
   (command) => {
     const root = path.join(dir, command);
     expect(sheetsmith("new", "maths/sums", "--root", root).status).toBe(0);
     const args = command === "build" ? ["sums", "--root", root] : [];
     const { status, stdout, stderr } = sheetsmith(command, ...args);
     expect(status).toBe(1);
-    expect(stdout + stderr).toMatch(/runner\/checksum [^]*hint: .*install\.sh/);
+    expect(stdout + stderr).toContain("runner/checksum ");
+    expect(stdout + stderr).toContain(REPAIR);
     expect(stdout + stderr).not.toContain("FETCHED");
     expect(existsSync(path.join(copy, ".cache"))).toBe(false);
   },
@@ -108,12 +113,12 @@ it.each(["build", "setup"])(
 
 it.each([
   // Another copy of an intact file would fail in the same way.
-  { name: "that the system stops", mode: 0o755, code: "exec", hint: /memory/ },
+  { name: "that the system stops", mode: 0o755, code: "exec", hint: "memory" },
   {
     name: "that is not executable",
     mode: 0o644,
     code: "checksum",
-    hint: /install\.sh/,
+    hint: REPAIR,
   },
 ])("setup with an intact Typst $name says what helps", (row) => {
   const { installDir } = typstPlace({ cacheDir: path.join(copy, ".cache") });
@@ -130,7 +135,7 @@ it.each([
     expect([status, stdout]).toEqual([1, ""]);
     expect(stderr).toContain(`runner/${row.code} `);
     const [, hint = ""] = stderr.split("hint: ");
-    expect(hint).toMatch(row.hint);
+    expect(hint).toContain(row.hint);
     expect(hint.includes("install.sh")).toBe(row.code === "checksum");
   } finally {
     rmSync(path.join(copy, ".cache"), { recursive: true, force: true });

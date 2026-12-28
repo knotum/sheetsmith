@@ -47,8 +47,10 @@ main() {
 }
 
 usage() {
+  newest='curl -fsSL https://github.com/knotum/sheetsmith/releases/latest/download/install.sh | sh'
   tell "Installs Sheetsmith $version for your user account. It needs no administrator rights." \
-    'Run it again to repair Sheetsmith. To update, run the newest install.sh, as this one always installs this version.' \
+    'Run it again to repair Sheetsmith. It always installs this version. To update, start the newest script with:' \
+    "  $newest" \
     '' \
     'Usage: install.sh [--from <folder>] [--no-modify-path] [--uninstall] [--help]' \
     '' \
@@ -57,7 +59,8 @@ usage() {
     '  --uninstall        remove Sheetsmith, but not your worksheets' \
     '  --help             show this text' \
     '' \
-    'If you pipe the script into sh, put the options after "sh -s --", as in: ... | sh -s -- --uninstall' \
+    'If you pipe the script into sh, put the options after "sh -s --". This removes Sheetsmith:' \
+    "  $newest -s -- --uninstall" \
     '' \
     'It installs to ~/.local/share/sheetsmith, or to sheetsmith in XDG_DATA_HOME if that is set,' \
     'and puts the commands sheetsmith and smith into ~/.local/bin.'
@@ -66,7 +69,7 @@ usage() {
 tell() { printf '%s\n' "$@"; }
 
 usage_error() {
-  tell "$1" 'To see all options, use --help.' >&2
+  tell "$1" 'To see all options, use --help, or end the line with "| sh -s -- --help" if you pipe the script into sh.' >&2
   exit 2
 }
 

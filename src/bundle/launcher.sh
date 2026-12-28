@@ -25,8 +25,14 @@ unset NODE_OPTIONS NODE_PATH NODE_EXTRA_CA_CERTS NODE_USE_ENV_PROXY NODE_USE_SYS
 # Checked here, as an empty file can run as a script that ends with success.
 node=$home/runtime/node
 if [ ! -s "$node" ] || [ ! -x "$node" ]; then
+  # The folder has the version in its name, whatever is missing in it: install.sh calls it <version>, the archive
+  # sheetsmith-<version>. The same text is in
+  # src/installed.ts and bin/sheetsmith.mjs.
+  version=${home##*/}
+  version=${version#sheetsmith-}
   printf '%s\n' "sheetsmith cannot start: $node is missing or damaged" \
-    "  hint: Run install.sh again: it checks this copy of Sheetsmith and replaces it if a file is missing or damaged." >&2
+    '  hint: To repair Sheetsmith, paste this line into a terminal. Your worksheets stay as they are.' \
+    "    curl -fsSL https://github.com/knotum/sheetsmith/releases/download/v$version/install.sh | sh" >&2
   exit 1
 fi
 

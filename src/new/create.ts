@@ -43,6 +43,9 @@ import {
   type StarterLanguage,
 } from "./starter.ts";
 
+/** A folder for worksheets to name in a hint. Beside a home folder, where an installed copy may start, nobody may write. */
+const EXAMPLE_ROOT = `${isInstalled ? "~" : ".."}/my-sheets`;
+
 export interface NewOptions {
   readonly cwd: string;
   /** `--root`, relative to `cwd`. */
@@ -276,7 +279,7 @@ function targetRoot({ cwd, root: option }: NewOptions): {
         ? `${root} is not empty (it holds "${inTheWay}") and no content root`
         : `${root} is no content root but already holds "${inTheWay}"`,
       option === undefined
-        ? "Name the folder for your worksheets, new or existing: --root <folder>, such as --root ../my-sheets."
+        ? `Name the folder for your worksheets, new or existing: --root <folder>, such as --root ${EXAMPLE_ROOT}.`
         : `Choose another folder. If this one is a content root, its ${CONFIG_FILE} is missing or not a file.`,
     );
   }
@@ -298,7 +301,7 @@ function refuseToolFolder(root: string): void {
   throw new SheetsmithError(
     "new/tool-folder",
     `${root} belongs to Sheetsmith itself`,
-    `Keep your worksheets outside it: add --root <folder>, such as --root ${isInstalled ? "~" : ".."}/my-sheets.`,
+    `Keep your worksheets outside it: add --root <folder>, such as --root ${EXAMPLE_ROOT}.`,
   );
 }
 

@@ -32,7 +32,7 @@ export function loadConfig(root: string): Validated<Config> {
   const mismatch: Diagnostic = {
     code: "config/tool-version",
     message: `this content repository pins sheetsmith ${pinned.data}, but this is sheetsmith ${toolVersion}`,
-    hint: `Run it with sheetsmith ${pinned.data}, or move the repository to this version: set "tool: ${toolVersion}" and check every document with it.`,
+    hint: `If you updated Sheetsmith, change this line to "tool: ${toolVersion}". Then check and build every worksheet again and look at the pages. Otherwise use sheetsmith ${pinned.data}.`,
     location: yaml.locate(isScalar(tool) ? (tool.range?.[0] ?? 0) : 0),
   };
   return {

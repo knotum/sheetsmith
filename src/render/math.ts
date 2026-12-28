@@ -51,7 +51,9 @@ export function mathPackageDiagnostic(
   return {
     code: "render/missing-package",
     message: `formulas need the Typst package ${importSpec(MITEX)}, which is not vendored in ${vendoredDir(MITEX)}`,
-    hint: `${repairHint("Sheetsmith ships mitex in its vendor/ directory and never downloads it (sheetsmith setup installs only Typst): restore vendor/ from the tool's repository.")} Documents without formulas build without it.`,
+    hint: repairHint(
+      "Sheetsmith ships mitex in its vendor/ directory and never downloads it (sheetsmith setup installs only Typst): restore vendor/ from the tool's repository. Documents without formulas build without it.",
+    ),
     location: locate(formula.path),
   };
 }

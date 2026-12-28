@@ -33,12 +33,7 @@ import { pathToFileURL } from "node:url";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { toolDir } from "../src/paths.ts";
-
-const archive = path.resolve(toolDir, process.env.SHEETSMITH_ARCHIVE ?? "");
-const [, version = "", system = ""] =
-  /^sheetsmith-(.+?)-((?:linux|darwin)-\w+)\.tar\.gz$/.exec(
-    path.basename(archive),
-  ) ?? [];
+import { archive, requireArchive, system, version } from "./archive.ts";
 
 let unpacked: string;
 let copy: string;
@@ -48,9 +43,7 @@ let fakes: string;
 let calls: string;
 
 beforeAll(() => {
-  if (version === "") {
-    throw new Error("name an archive: just bundle-test <archive>");
-  }
+  requireArchive();
   mkdirSync(path.join(toolDir, "build"), { recursive: true });
   unpacked = mkdtempSync(path.join(toolDir, "build", "archive test "));
   const { status, stderr } = spawnSync("tar", ["-xzf", archive], {
@@ -402,6 +395,9 @@ describe.skipIf(system !== `${process.platform}-${process.arch}`)(
       ]);
     });
 
+    /** The command that repairs exactly this version, alone on its line so that a terminal can copy it. */
+    const repair = `\n    curl -fsSL https://github.com/knotum/sheetsmith/releases/download/v${version}/install.sh | sh\n`;
+
     /** Damages the file `name` of the copy while `check` runs. */
     const whileDamaged = (name: string, damage: string, check: () => void) => {
       const file = path.join(copy, name);
@@ -426,7 +422,7 @@ describe.skipIf(system !== `${process.platform}-${process.arch}`)(
     };
 
     it.each(["removed", "emptied", "changed"])(
-      "with its Typst %s, names install.sh and uses no network",
+      "with its Typst %s, names the command that repairs it and uses no network",
       (damage) => {
         const cwd = path.join(content, damage);
         mkdirSync(cwd);
@@ -442,21 +438,19 @@ describe.skipIf(system !== `${process.platform}-${process.arch}`)(
               ...args,
             );
             expect([status, outside]).toEqual([1, ""]);
-            expect(stdout + stderr).toMatch(
-              /runner\/checksum [^]*typst[^]*hint: .*install\.sh/,
-            );
+            expect(stdout + stderr).toMatch(/runner\/checksum [^]*typst/);
+            expect(stdout + stderr).toContain(repair);
           }
         });
       },
     );
 
-    it("with its PDF reader removed, inspect names install.sh", () => {
+    it("with its PDF reader removed, inspect names the command that repairs it", () => {
       whileDamaged("src/pdf.ts", "removed", () => {
         const { status, stderr } = run(link, ["inspect", "any.pdf"]);
         expect(status).toBe(1);
-        expect(stderr).toMatch(
-          /^runner\/checksum .*pdf\.ts.*\n {2}hint: .*install\.sh/,
-        );
+        expect(stderr).toMatch(/^runner\/checksum .*pdf\.ts.*\n {2}hint: /);
+        expect(stderr).toContain(repair);
       });
     });
 
@@ -469,13 +463,17 @@ describe.skipIf(system !== `${process.platform}-${process.arch}`)(
       ["src/cli/main.ts", "emptied"],
       // Only the list shows this one.
       ["locales/de.yaml", "changed"],
-    ])("with %s %s, setup names the file and install.sh", (name, damage) => {
-      whileDamaged(name, damage, () => {
-        const { status, stdout, stderr } = run(link, ["setup"]);
-        expect([status, stdout]).toEqual([1, ""]);
-        expect(stderr).toContain(name);
-        expect(stderr).toMatch(/\n {2}hint: .*install\.sh.*\n$/);
-      });
-    });
+    ])(
+      "with %s %s, setup names the file and the command that repairs it",
+      (name, damage) => {
+        whileDamaged(name, damage, () => {
+          const { status, stdout, stderr } = run(link, ["setup"]);
+          expect([status, stdout]).toEqual([1, ""]);
+          expect(stderr).toContain(name);
+          expect(stderr).toMatch(/\n {2}hint: /);
+          expect(stderr).toContain(repair);
+        });
+      },
+    );
   },
 );

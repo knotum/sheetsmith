@@ -57,7 +57,7 @@ The file `sheetsmith.config.yaml` at the content root. `publish` is reserved for
 
 | Field | Use | Value | Meaning |
 | --- | --- | --- | --- |
-| `tool` | required | string | The exact Sheetsmith version this content requires. For a new folder, use the version in the tool's package.json. |
+| `tool` | required | string | The exact Sheetsmith version this content requires. sheetsmith --version prints the installed one. |
 | `theme` | default `default` | string | A built-in theme name such as default, or the path of a theme directory such as ./themes/school. |
 | `lang` | default `en` | string | The default language of documents: a BCP 47 tag such as en or de-CH. |
 | `paper` | default `a4` | `a4` or `letter` | Paper size: a4 or letter. |
