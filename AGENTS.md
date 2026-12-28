@@ -10,6 +10,7 @@ Use synthetic content only. The maintainer is the owner in `.github/CODEOWNERS`.
 - For an implementation request, take the change through tests, review and documentation. For an autonomous
   run, choose the next steps that best serve the requested outcome. Stop when it works, at the agreed
   deadline or when no useful step remains unblocked. Leave unrelated work alone.
+  Merging a spec does not authorise implementation.
 - Use the [spec](docs/specs/core.md#rules-for-implementing-agents) to understand the product. Make reversible
   choices yourself, including compatible format, schema and IR changes. Update affected examples, schemas
   and docs together. Record the reason and tradeoff for a lasting design change in the relevant spec.
@@ -68,8 +69,12 @@ Use synthetic content only. The maintainer is the owner in `.github/CODEOWNERS`.
 - Issue changes, PRs, comments and CI reruns each need explicit authorisation in the session.
   A request for a PR includes pushing its working branch. Run `just verify` before pushing.
   Follow the [shared workflow][workflow] for the requested steps only.
-- Use the [PR template][template] for a draft. Give it a Conventional Commit title, a real issue line
-  (`Part of #n` or `Fixes #n`). Use `Review: deep` whenever [independent review](#review-and-hand-off) is
+- Keep implementation steps in your own plan. Reuse the issue for the requested outcome across PRs.
+  Reserve separate issues for work the maintainer can prioritise, decide or hand off independently.
+  A PR can cover several steps. Split it when that helps review or rollback.
+- Use the [PR template][template] for a draft with a Conventional Commit title. Link the issue on its own
+  line with `Part of #n` or `Part of owner/repo#n`. Use `Fixes #n` only when completing a task or bug.
+  The maintainer closes features. Use `Review: deep` whenever [independent review](#review-and-hand-off) is
   required. Reserve `Review: evidence` for small, low-risk changes.
   Include review results, decisions, checks with pass, fail and skip counts, gaps and relevant PNGs.
   Record models, roles and work only under _AI Contributions_. Use "Unknown" for an unverified model.
