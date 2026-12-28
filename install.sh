@@ -7,7 +7,7 @@
 # Runs in any POSIX shell. The last line starts everything, so a script that arrives cut off does nothing.
 
 main() {
-  version=0.0.0 # x-release-please-version
+  version=0.1.0 # x-release-please-version
 
   # In its own mode, zsh leaves the EXIT trap at the end of a function.
   if [ -n "${ZSH_VERSION:-}" ]; then emulate sh; fi

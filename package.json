@@ -1,6 +1,6 @@
 {
   "name": "sheetsmith",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Teaching sheets from YAML: worksheets, tests, answer keys. Work in progress.",
   "license": "MIT",
   "type": "module",

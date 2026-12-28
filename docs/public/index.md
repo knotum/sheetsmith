@@ -154,7 +154,7 @@ worksheets share:
 
 ```yaml
 # The settings of every worksheet in this folder. A new subject gets a line under subjects.
-tool: 0.0.0
+tool: 0.1.0
 lang: en
 subjects:
   maths: { en: Maths, de: Mathematik }
