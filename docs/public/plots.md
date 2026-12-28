@@ -1,8 +1,13 @@
 # Plots
 
-Draw a coordinate system from numbers or [functions](#functions), without an image file. In the folder from
-[your first worksheet](index.md), create `documents/maths/line-plot/document.yaml`.
-Its subject `maths` is already in that folder's config.
+Draw a coordinate system from numbers or [functions](#functions), without an image file. In your worksheet
+folder from [the first worksheet](index.md), create a new one:
+
+```sh
+sheetsmith new maths/line-plot --lang en
+```
+
+Then open `documents/maths/line-plot/document.yaml` and replace everything in it with this:
 
 ```yaml
 schema: 1
@@ -47,10 +52,10 @@ items:
         $g(x) = \num{0.5}x - 1$
 ```
 
-Run this from the checkout and look at the pages in `../my-sheets/build/line-plot/`.
+Build it and look at the pages in `build/line-plot/`.
 
 ```sh
-pnpm sheetsmith build line-plot --root ../my-sheets --png
+sheetsmith build line-plot --png
 ```
 
 A plot is a [figure](figures.md): `alt` is required, `id`, `caption` and `width`
@@ -169,11 +174,8 @@ only. For a grid without numbers, use a
 
 For a complete example, [How wide is the arch?](../../fixtures/content/documents/maths/example-2/document.yaml)
 uses the same axes twice. Students draw on a blank grid in `write` or on their own paper in `compact`.
-Only the worked solution draws the parabola.
-
-```sh
-pnpm sheetsmith build example-2 --root fixtures/content --png
-```
+Only the worked solution draws the parabola. To build it yourself, [take it over like a finished
+lesson](first-lesson.md#copy-the-lesson).
 
 ## Keep answers out
 

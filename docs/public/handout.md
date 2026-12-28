@@ -4,15 +4,16 @@
 that holds nothing else. Share that folder, never `build/`, which also holds
 solutions, answer keys and files with answers.
 
-Run the example from the tool checkout after the [quickstart setup](../../README.md#quickstart):
+Run the example in your worksheet folder. `class-trip` is the sample from
+[your first worksheet](index.md#create-it):
 
 ```sh
-pnpm sheetsmith handout pendulum --root fixtures/content
+sheetsmith handout class-trip
 ```
 
 ```text
-Handout: fixtures/content/handout/pendulum
-  pendulum.pdf (write, 1 page)
+Handout: handout/class-trip
+  class-trip.pdf (write, 1 page)
 Created 1 student PDF. Read the pages before you share the folder.
 ```
 
@@ -20,7 +21,7 @@ Open the PDF in the folder it names and read every page. Then [inspect the file]
 For this first handout, run
 
 ```sh
-pnpm sheetsmith inspect fixtures/content/handout/pendulum/pendulum.pdf
+sheetsmith inspect handout/class-trip/class-trip.pdf
 ```
 
 Compare the page text, alt texts and metadata with the teacher's copy before sharing. The report
@@ -31,7 +32,7 @@ cannot tell which text gives an answer away. On later runs use the new path prin
 | Option | Effect |
 | --- | --- |
 | `--variant write\|compact` | Selects a student variant; repeat for both. Default: `write` |
-| `--root <dir>` | Selects the content root |
+| `--root <dir>` | Selects the [content root](commands.md#check-content), your folder for worksheets |
 | `--paper a4\|letter` | Overrides the config's paper size |
 | `--out <new-directory>` | Creates this folder instead, relative to the working directory |
 | `--png` | Also writes [private review images](#review-images), never into the handout |
@@ -50,17 +51,17 @@ the document has no effect here. Typst holds the PDFs to PDF/UA-1, as in
 Add `--png` to look at the pages as images without a second build:
 
 ```sh
-pnpm sheetsmith handout pendulum --root fixtures/content --png
+sheetsmith handout class-trip --png
 ```
 
-As the first handout of the worksheet, this prints:
+As the second handout of the worksheet, this prints:
 
 ```text
-Handout: fixtures/content/handout/pendulum
-  pendulum.pdf (write, 1 page)
+Handout: handout/class-trip_2
+  class-trip.pdf (write, 1 page)
 Created 1 student PDF. Read the pages before you share the folder.
 Private review images, not in the handout. Do not share them or their folder:
-  fixtures/content/build/pendulum/pendulum-1.png (write)
+  build/class-trip/class-trip-1.png (write)
 ```
 
 The images come from the same build as the PDFs, one per page of each variant you selected. They stay
@@ -105,25 +106,25 @@ leave out a worksheet or subject called `handout`.
 ## Use it in a script
 
 ```sh
-pnpm --silent sheetsmith handout pendulum --root fixtures/content --variant write --variant compact --format json
+sheetsmith handout class-trip --variant write --variant compact --format json
 ```
 
-`--silent` keeps pnpm's own lines out of the output. After the first example this prints:
+After the two examples above, this prints:
 
 ```json
 {
-  "root": "fixtures/content",
-  "slug": "pendulum",
-  "handout": "fixtures/content/handout/pendulum_2",
+  "root": ".",
+  "slug": "class-trip",
+  "handout": "handout/class-trip_3",
   "files": [
     {
       "variant": "write",
-      "file": "fixtures/content/handout/pendulum_2/pendulum.pdf",
+      "file": "handout/class-trip_3/class-trip.pdf",
       "pages": 1
     },
     {
       "variant": "compact",
-      "file": "fixtures/content/handout/pendulum_2/pendulum-compact.pdf",
+      "file": "handout/class-trip_3/class-trip-compact.pdf",
       "pages": 1
     }
   ],
@@ -136,7 +137,7 @@ With `--png` the report also has `previews`, one entry per variant:
 
 ```json
 "previews": [
-  { "variant": "write", "pngs": ["fixtures/content/build/pendulum/pendulum-1.png"] }
+  { "variant": "write", "pngs": ["build/class-trip/class-trip-1.png"] }
 ]
 ```
 
@@ -178,10 +179,10 @@ holds half a handout.
 
 ## Read what is inside the PDF
 
-A PDF also holds text you do not see on the page. Print it for one of your own files:
+A PDF also holds text you do not see on the page. Print it with the path of your file:
 
 ```sh
-pnpm sheetsmith inspect fixtures/content/handout/pendulum/pendulum.pdf
+sheetsmith inspect handout/class-trip/class-trip.pdf
 ```
 
 The report starts with the file and its page count, then lists:
@@ -214,8 +215,7 @@ they speak formulas, tables and replacement texts. The report shows the characte
 lists replacement texts separately. It does not show headings, lists or table structure. To know how
 a sheet sounds, listen to it with the student's own software.
 
-Add `--format json` for a script, and call `pnpm --silent sheetsmith inspect` to keep pnpm's own
-line out of the output. In JSON, `readingOrder` is `null` for a PDF without tags.
+Add `--format json` for a script. In JSON, `readingOrder` is `null` for a PDF without tags.
 
 The command reads one local file and writes no files. Exit status 0 only means that the
 report was printed. Status 1 with `inspect/unreadable` means the file could not be read, for

@@ -7,7 +7,7 @@ the second run. See the [amendment](specs/lab.md) for the combined decisions and
 
 ## Review it in two minutes
 
-Complete the [quickstart setup](../README.md#quickstart) with Node 22. Then run these commands from the
+Complete the [setup](../README.md#development) with Node 22. Then run these commands from the
 repository root, one after the other. Both build in the same content root and must not overlap.
 
 ```sh

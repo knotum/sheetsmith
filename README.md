@@ -5,50 +5,49 @@ solution and a short answer key.
 
 | You want to | Start with |
 | --- | --- |
-| Try it on your computer | [Quickstart](#quickstart), then [your first worksheet](docs/public/index.md) |
+| Try it on your computer | [Quickstart](#quickstart), or [every step from an empty terminal](docs/public/index.md) |
 | Give a brief to an AI agent | [Copy the brief](docs/public/agent-guide.md#copy-this-brief) and paste it into your agent |
 | Adapt last year's lesson | [Copy it under a new name](docs/public/first-lesson.md#base-the-next-lesson-on-this-one) |
 | Start from a finished lesson | [Pick one of five](#adapt-a-finished-lesson) |
+| Change Sheetsmith itself | [Set up a checkout](#development) |
 
 ## Quickstart
 
-On macOS or Linux (x64 or ARM64), use Node 22.18 or later in the Node 22 series,
-the pnpm version pinned in [package.json](package.json), and `tar` with xz support.
-Run from the root of a repository checkout:
+On macOS or Linux, paste this line into a terminal. It needs no administrator rights, and there is
+nothing to set up first. It works from release 0.1.0 on.
 
 ```sh
-pnpm install
-pnpm sheetsmith setup
-pnpm sheetsmith build pendulum --root fixtures/content
+curl -fsSL https://github.com/knotum/sheetsmith/releases/latest/download/install.sh | sh
 ```
 
-`setup` downloads and verifies the Typst release pinned in
-[toolchain.json](toolchain.json), then caches it in `.cache/`. Sheetsmith never uses
-a Typst executable from `PATH`. Subsequent builds use the cache and vendored packages.
+[Install, update and remove](docs/public/install.md) has the system versions and says what the line changes on
+your computer. Open a new terminal if the last lines say so. Then create a sample worksheet and build it:
 
-The [pendulum fixture](fixtures/content/documents/physics/pendulum/document.yaml)
-produces four files in `fixtures/content/build/pendulum/`:
+```sh
+mkdir my-sheets
+cd my-sheets
+sheetsmith new maths/class-trip --lang en
+sheetsmith build class-trip
+```
+
+This writes four files to `build/class-trip/`:
 
 | Variant | File | Contents |
 | --- | --- | --- |
-| `write` | `pendulum.pdf` | Prompts and writing space; gaps left blank |
-| `compact` | `pendulum-compact.pdf` | Prompts without writing space; gaps left blank |
-| `solution` | `pendulum-solution.pdf` | Prompts, worked solutions, results and filled gaps |
-| `key` | `pendulum-key.pdf` | Results and gap answers, grouped by problem or part |
+| `write` | `class-trip.pdf` | Prompts and writing space; gaps left blank |
+| `compact` | `class-trip-compact.pdf` | Prompts without writing space; gaps left blank |
+| `solution` | `class-trip-solution.pdf` | Prompts, worked solutions, results and filled gaps |
+| `key` | `class-trip-key.pdf` | Results and gap answers, grouped by problem or part |
 
-To build only the student copies:
-
-```sh
-pnpm sheetsmith build pendulum --root fixtures/content --variant write --variant compact
-```
-
-Never share the build directory. It contains answers in `ir.json`, even when you build
-only student copies. [Create a handout](docs/public/handout.md) instead, a new folder with
-student PDFs only:
+Never share the `build` folder. It contains answers, even when you build only student copies.
+[Create a handout](docs/public/handout.md) instead, a new folder with student PDFs only:
 
 ```sh
-pnpm sheetsmith handout pendulum --root fixtures/content
+sheetsmith handout class-trip
 ```
+
+Before you share it, read its pages and [the text inside the PDF](docs/public/handout.md#read-what-is-inside-the-pdf).
+Next, [make the worksheet your own](docs/public/index.md#change-an-exercise).
 
 ## Adapt a finished lesson
 
@@ -59,35 +58,37 @@ suggests a first edit and points out what else uses the same information. Other 
 
 | Lesson | For | Shows | Change first |
 | --- | --- | --- | --- |
-| [`brueche-addieren`](fixtures/content/documents/maths/brueche-addieren/document.yaml) | Maths, year 6, 20 min | A rule box, squared space, a mistake to find | The word problem d), `wanderung` |
-| [`lineare-funktionen`](fixtures/content/documents/maths/lineare-funktionen/document.yaml) | Maths, years 8-9, 45 min | A table to fill in, printed graphs, axes to draw in | The two rental times in 2 b), `behauptung`. Tariffs A and B are used in problems 1 and 3 |
-| [`widerstand`](fixtures/content/documents/physics/widerstand/document.yaml) | Physics, years 8-9, 45 min | Measurements, units, a graph beside its questions | Resistance and current in problem 3, `weiterueben` |
-| [`tenses`](fixtures/content/documents/english/tenses/document.yaml) | English, years 7-8, 15 min | Gaps with a word bank | The sentence in a), `beach`. If its verb changes, change the word bank too |
-| [`schleifen`](fixtures/content/documents/computing/schleifen/document.yaml) | Computing, years 9-10, 25 min | A program listing, a trace table, rows for code | Task c), `change`. All tasks use the program above them |
+| [`maths/brueche-addieren`](fixtures/content/documents/maths/brueche-addieren/document.yaml) | Maths, year 6, 20 min | A rule box, squared space, a mistake to find | The word problem d), `wanderung` |
+| [`maths/lineare-funktionen`](fixtures/content/documents/maths/lineare-funktionen/document.yaml) | Maths, years 8-9, 45 min | A table to fill in, printed graphs, axes to draw in | The two rental times in 2 b), `behauptung`. Tariffs A and B are used in problems 1 and 3 |
+| [`physics/widerstand`](fixtures/content/documents/physics/widerstand/document.yaml) | Physics, years 8-9, 45 min | Measurements, units, a graph beside its questions | Resistance and current in problem 3, `weiterueben` |
+| [`english/tenses`](fixtures/content/documents/english/tenses/document.yaml) | English, years 7-8, 15 min | Gaps with a word bank | The sentence in a), `beach`. If its verb changes, change the word bank too |
+| [`computing/schleifen`](fixtures/content/documents/computing/schleifen/document.yaml) | Computing, years 9-10, 25 min | A program listing, a trace table, rows for code | Task c), `change`. All tasks use the program above them |
 
 Always change an exercise's prompt, solution and result together. Sheetsmith does not check the answers.
 
-This is the whole path for the fractions lesson. Your copy goes to `my-sheets` beside the checkout.
+This is the whole path for the fractions lesson, in your folder `my-sheets`. The installation does not hold the
+lessons, so you copy the text from here.
 
 ```sh
-pnpm sheetsmith list 'mathematik brüche' --root fixtures/content
-pnpm sheetsmith new maths/brueche-addieren --root ../my-sheets --from fixtures/content/documents/maths/brueche-addieren/document.yaml
+sheetsmith new maths/brueche-addieren --lang de
 ```
 
-`list` prints the path that `new --from` needs. Edit
-`../my-sheets/documents/maths/brueche-addieren/document.yaml`, then check and build your copy.
+Open the lesson from the table and copy its whole text. In your folder, open
+`documents/maths/brueche-addieren/document.yaml` and replace everything in it with that text. If the first line is
+`# yaml-language-server: …`, [delete that line](docs/public/commands.md#a-line-for-editors). Make your change, then
+check and build the lesson.
 
 ```sh
-pnpm sheetsmith check brueche-addieren --root ../my-sheets --require-key
-pnpm sheetsmith build brueche-addieren --root ../my-sheets --png
+sheetsmith check brueche-addieren --require-key
+sheetsmith build brueche-addieren --png
 ```
 
-Look at every page in `../my-sheets/build/brueche-addieren/`. When they are right, create the student folder
+Look at every page in `build/brueche-addieren/`. When they are right, create the student folder
 and read the text inside its PDF.
 
 ```sh
-pnpm sheetsmith handout brueche-addieren --root ../my-sheets --png
-pnpm sheetsmith inspect ../my-sheets/handout/brueche-addieren/brueche-addieren.pdf
+sheetsmith handout brueche-addieren --png
+sheetsmith inspect handout/brueche-addieren/brueche-addieren.pdf
 ```
 
 The [review images](docs/public/handout.md#review-images) stay in `build/brueche-addieren/`.
@@ -123,17 +124,18 @@ items:
       result: about 2.0 s
 ```
 
-The introduction gives students the rule they need. They get three lines to write on in `pendulum.pdf`.
-The worked `solution` appears in `pendulum-solution.pdf`, and the short `result` there and in
-`pendulum-key.pdf`. Choose your next step:
+The introduction gives students the rule they need. They get three lines to write on in the `write` copy.
+The worked `solution` appears in the `solution` PDF, and the short `result` there and in the `key`.
+Choose your next step:
 
-- [Build your first worksheet](docs/public/index.md) in a separate folder.
+- [Build your first worksheet](docs/public/index.md) step by step.
 - [Rebuild after every save](docs/public/commands.md#rebuild-while-you-edit) while you edit.
 - [Look up a key](docs/public/fields.md) in the field reference.
 - [Look up an error code](docs/public/error-codes.md) and find the rule behind it.
 
 ## Documentation
 
+- [Install, update and remove](docs/public/install.md): system versions, options and what stays.
 - [Authoring](docs/public/authoring.md): documents, tables, notes and references.
 - [Text, math and gaps](docs/public/text-math.md): supported syntax and answer handling.
 - [Figures](docs/public/figures.md): images, figure rows and theme styling.
@@ -141,6 +143,7 @@ The worked `solution` appears in `pendulum-solution.pdf`, and the short `result`
 - [Commands and output](docs/public/commands.md): options, diagnostics and PDF behaviour.
 - [Handouts](docs/public/handout.md): student PDFs to share, and what to check first.
 - [Developer context](docs/dev/architecture.md): rendering, themes, locales and limitations.
+- [Installation](docs/specs/install.md): decisions behind the archives and `install.sh`.
 - [Core specification](docs/specs/core.md): design decisions and planned slices.
 - [Worksheet and print decisions](docs/specs/lab.md) behind the classroom examples.
 - [Tutoring report](docs/tutoring-report.md) with the second run's sample lessons, print checks and remaining limits.
@@ -148,7 +151,40 @@ The worked `solution` appears in `pendulum-solution.pdf`, and the short `result`
 
 ## Development
 
-After the quickstart setup, install `just` and use:
+You need a checkout only to change Sheetsmith itself. On macOS or Linux (x64 or ARM64), use Node 22.18 or later in
+the Node 22 series, the pnpm version pinned in [package.json](package.json), and `tar` with xz support.
+Run from the root of the checkout:
+
+```sh
+pnpm install
+pnpm sheetsmith setup
+pnpm sheetsmith build pendulum --root fixtures/content
+```
+
+`setup` downloads and verifies the Typst release pinned in
+[toolchain.json](toolchain.json), then caches it in `.cache/`. Sheetsmith never uses
+a Typst executable from `PATH`. Subsequent builds use the cache and vendored packages.
+The build writes the four PDFs of the [pendulum fixture](fixtures/content/documents/physics/pendulum/document.yaml) to
+`fixtures/content/build/pendulum/`. To build only the student copies:
+
+```sh
+pnpm sheetsmith build pendulum --root fixtures/content --variant write --variant compact
+```
+
+The guides say `sheetsmith`. In a checkout, write `pnpm sheetsmith`, from its root, and name the worksheet folder with
+`--root`. For JSON without pnpm's own lines, use `pnpm --silent sheetsmith`. To keep worksheets of your own, use a
+folder beside the checkout. Inside it, `new` accepts only a folder below the ignored `build/`, such as `build/lab`.
+You can search the fixtures and copy one without going through GitHub:
+
+```sh
+pnpm sheetsmith list 'mathematik brüche' --root fixtures/content
+pnpm sheetsmith new maths/brueche-addieren --root ../my-sheets --from fixtures/content/documents/maths/brueche-addieren/document.yaml
+```
+
+`list` prints the path that `new --from` needs. Development commits can share a version, so also record the commit
+(`git rev-parse HEAD`) if you need to rebuild a page exactly.
+
+Before you change code, install `just` and use:
 
 ```sh
 just verify

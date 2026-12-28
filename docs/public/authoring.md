@@ -120,23 +120,27 @@ The [theme](themes.md#writing-space) sets the gap between columns and the left e
 
 For field names and descriptions as you type, point a YAML editor that understands
 `yaml-language-server` comments to the [document schema](../../schema/document.v1.json).
-Keep a copy beside your worksheets if you move them between computers. In the Sheetsmith
-checkout, for an existing content root `../my-sheets` that has no `schema` folder yet, run
+Sheetsmith brings this file along. In your worksheet folder, copy it and the one for the config into a new
+folder `schema`. There they stay with your worksheets, also on another computer.
 
 ```sh
-mkdir ../my-sheets/schema &&
-  cp schema/config.v1.json schema/document.v1.json ../my-sheets/schema/
+mkdir schema
+cp ~/.local/share/sheetsmith/"$(sheetsmith --version)"/schema/config.v1.json schema/
+cp ~/.local/share/sheetsmith/"$(sheetsmith --version)"/schema/document.v1.json schema/
 ```
+
+If `cp` does not find the files, look for the line `Program:` in the output of the
+[installation](install.md#what-the-command-does). It names the folder that holds `schema`.
 
 Add the matching comment as the first line of each file, replacing any old schema comment.
 The path starts at the file you are editing.
 
-| File in `my-sheets/` | First line |
+| File in your worksheet folder | First line |
 | --- | --- |
 | `sheetsmith.config.yaml` | `# yaml-language-server: $schema=./schema/config.v1.json` |
 | `documents/<subject>/<slug>/document.yaml` | `# yaml-language-server: $schema=../../../schema/document.v1.json` |
 
-When you update Sheetsmith, refresh both copies from the new checkout. Run
+After you [update Sheetsmith](install.md#update), run the two `cp` lines again. Run
 [`check`](commands.md#check-content) even when the editor finds no errors. It also checks
 rules between fields, references and formulas.
 

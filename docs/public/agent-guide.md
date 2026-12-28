@@ -3,19 +3,29 @@
 Give an agent a brief and get a worksheet you can print, then change one exercise without
 touching the others. The steps work just as well by hand.
 
-Sheetsmith has no AI built in. The agent needs a Sheetsmith checkout after the
-[quickstart setup](../../README.md#quickstart), a way to edit files and run commands, and a
-way to look at PNG images. Run every command from the checkout, not from your worksheet
-folder. The examples keep the worksheets beside it, in `../my-sheets`.
+Sheetsmith has no AI built in. The agent has to run commands, edit files on your computer and look at PNG images.
+An agent that cannot run commands and keep files on this computer, such as a chat on a website, does not work.
 
 ## Copy this brief
 
 Replace the part below the line with your own request. Leave out names and other personal data.
 
 ```text
-Write a Sheetsmith worksheet. Work from the Sheetsmith checkout and follow
-docs/public/agent-guide.md. Do not change the tool. Keep the worksheets in ../my-sheets.
-Show me the pages before you create a handout. Tell me what you could not check.
+Write a worksheet with Sheetsmith on this computer. The command is ~/.local/bin/sheetsmith.
+Always call it with this full path, inside my worksheet folder ~/my-sheets. Create that folder if it is missing.
+If the command is missing, install it for my user account, without sudo:
+curl -fsSL https://github.com/knotum/sheetsmith/releases/latest/download/install.sh | sh
+Read https://docs.knotum.io/sheetsmith/agent-guide and follow it. If you cannot open that page:
+1. Read "new --help", create the worksheet with "new <subject>/<slug>" and replace the sample in its document.yaml.
+   Every field is described in ~/.local/share/sheetsmith/<version>/schema/document.v1.json.
+2. Put answers only in solution, result, gaps such as {{4 cm}}, correct marks and matching pairs.
+   Students can see everything else, also titles and the alt text of a figure.
+3. Run "check <slug> --require-key", then "build <slug> --png". Look at every page and solve every task yourself.
+4. For the handout, run "handout <slug>", then "inspect" with the PDF it names.
+   Compare its text, alt texts and metadata with the answers and tell me what you found.
+Show me the pages before you create a handout. Never share build/ or document.yaml, as both hold the answers.
+Do not change Sheetsmith itself or my other worksheets. If the name is taken or the version does not match, ask me.
+Tell me what you could not check.
 ---
 Slug: physics/spring. Language: English. Year 8, 20 minutes, one A4 page.
 Topic: the extension of a spring is proportional to the force.
@@ -30,25 +40,42 @@ I need worked solutions and an answer key with an entry for every task.
 A good brief names the level, the length, what the student finds hard, the data to use and the
 writing space. The agent should state any assumption it makes about the rest.
 
-If the agent works unattended, replace the line “Show me the pages …” with: `You may create a local
+If the agent works unattended, replace the sentence “Show me the pages …” with: `You may create a local
 handout without asking. Do not share it.` Sharing stays with you.
+
+The agent may ask you before it installs Sheetsmith. [What the installation does](install.md#what-the-command-does)
+helps you decide.
+
+## Where the commands run
+
+The steps below say `sheetsmith`, as a person types it. **An agent writes `~/.local/bin/sheetsmith` instead,** as its
+shell may not know the short form. Both are the same program. Run every command in the worksheet folder. If each
+command starts in a new shell, go there first:
+
+```sh
+mkdir -p ~/my-sheets
+cd ~/my-sheets
+~/.local/bin/sheetsmith --version
+```
+
+If there is no such file, [install Sheetsmith](install.md).
 
 ## 1. Create the file
 
 ```sh
-pnpm sheetsmith new physics/spring --root ../my-sheets --title 'Stretching a spring'
+sheetsmith new physics/spring --lang en --title 'Stretching a spring'
 ```
 
-For a German worksheet, add `--lang de` and write `lang: de` in the file.
+For a German worksheet, use `--lang de` and write `lang: de` in the file.
 
 To start from an existing worksheet instead, [find it](commands.md#find-a-worksheet) with
-`pnpm --silent sheetsmith list 'physics forces' --root ../my-sheets --format json`, then
+`sheetsmith list 'physics forces' --format json`, then
 [copy it](commands.md#copy-a-worksheet) with `new --from` and its `file`. Read `documents` even if `list`
 exits with status 1: an unfinished draft elsewhere in the folder is enough for that, and the matches are
 still good. In a shell, quote a `file` with spaces or special characters.
 
-If `../my-sheets` already exists without the subject `physics`, the error gives the line to add
-to its config. The command writes a sample to `../my-sheets/documents/physics/spring/document.yaml`.
+If the folder already has worksheets but not the subject `physics`, the error gives the line to add
+to its config. The command writes a sample to `documents/physics/spring/document.yaml`.
 Replace the whole sample, for this brief with:
 
 ```yaml
@@ -137,8 +164,8 @@ there prints them twice.
 ## 2. Check and build
 
 ```sh
-pnpm --silent sheetsmith check spring --root ../my-sheets --require-key --format json
-pnpm --silent sheetsmith build spring --root ../my-sheets --png --format json
+sheetsmith check spring --require-key --format json
+sheetsmith build spring --png --format json
 ```
 
 Run them one after the other, and `build` only when `check` exits with 0. The JSON is on standard
@@ -201,7 +228,7 @@ Then repeat steps 2 and 3 for all four variants. A longer exercise can move the 
 While you edit by hand, `watch` rebuilds the student copy after each save:
 
 ```sh
-pnpm sheetsmith watch spring --root ../my-sheets --variant write
+sheetsmith watch spring --variant write
 ```
 
 It runs until you press Ctrl-C, so an agent should repeat `check` and `build` instead.
@@ -217,7 +244,9 @@ Do not remove a task, a solution or a limit from the brief just to get rid of an
 | `schema/column-count` | A table row lacks a cell | One cell per `head` entry; `''` for one that stays empty |
 | `lint/missing-key-entry` | A drawing task has only a `solution` | Add a `result` with the expected points |
 | `layout/page-budget` | `squares: 120mm` needs a second page | See below |
+| `new/exists` | A worksheet has this name already | Leave it as it is. Ask the person, or choose another slug |
 | `build/busy` | Another command uses the folder | Wait until it has finished, then run yours again |
+| `config/tool-version` | Sheetsmith was updated | Ask the person, then [move the folder to the new version](commands.md#check-the-tool-version) |
 
 **When the page is too full,** the variant gets no PDF, and its `pngs` are empty. If this is its only
 error and the limit is one page, the `hint` says how much is too much. With `squares: 120mm` in c):
@@ -234,8 +263,8 @@ A build with `--png` also lists two images under `overflow`, the last allowed pa
 extra one:
 
 ```text
-../my-sheets/build/spring/overflow/write/page-1.png
-../my-sheets/build/spring/overflow/write/page-2.png
+build/spring/overflow/write/page-1.png
+build/spring/overflow/write/page-2.png
 ```
 
 Here c) moved as a whole. Shorten where there is space to spare, and leave enough to write the answer.
@@ -251,7 +280,7 @@ Create the handout when a person has approved the pages, or when the brief allow
 without asking and you have inspected every page:
 
 ```sh
-pnpm sheetsmith handout spring --root ../my-sheets --png
+sheetsmith handout spring --png
 ```
 
 The command only writes a local folder. Sharing it is up to the tutor, not the agent. Share only the
@@ -262,7 +291,7 @@ also after a build of student copies only.
 the handout. Look at each one, or at the PDF in the new folder. Then print what it holds, with the path the command named:
 
 ```sh
-pnpm sheetsmith inspect ../my-sheets/handout/spring/spring.pdf
+sheetsmith inspect handout/spring/spring.pdf
 ```
 
 Compare the title, page text, reading order, alt texts and metadata with your answers. The report finds
