@@ -3,6 +3,8 @@
   "include-component-in-tag": false,
   "bump-minor-pre-major": true,
   "always-update": true,
+  "draft": true,
+  "force-tag-creation": true,
   "pull-request-header": "Before merging, run `just bundle-check` on a Mac with this branch checked out and no local changes. Repeat it if this pull request changes. CI does not test the macOS archives.",
   "changelog-sections": [
     { "type": "feat", "section": "Features" },

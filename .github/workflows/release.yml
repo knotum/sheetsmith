@@ -1,8 +1,8 @@
 name: Release
 
-# Maintains the release pull request. After the maintainer merges it, one run tags the release on GitHub, builds and
-# tests the archives, attaches them with install.sh, installs the release on Linux and only then tells the
-# documentation site (knotum/docs) to open a pull request that pins it. Nothing is published to npm.
+# Maintains the release pull request. After the maintainer merges it, one run tags the release and drafts it on GitHub,
+# builds and tests the archives, attaches them with install.sh, publishes the release, installs it on Linux and only then
+# tells the documentation site (knotum/docs) to open a pull request that pins it. Nothing is published to npm.
 # Started by hand with a tag, it does everything after the tagging for a release that exists already. It then takes this
 # file and bundle.yml from the chosen branch, and everything else from the tag.
 # See docs/dev/releasing.md.
@@ -35,6 +35,8 @@ jobs:
     outputs:
       # Empty if there is no release to finish. The other jobs are then skipped.
       tag: ${{ inputs.tag || steps.rp.outputs.tag_name }}
+      # The commit that release-please meant to tag. Empty in a run by hand.
+      commit: ${{ steps.rp.outputs.sha }}
 
     # A run by hand skips the steps and not the job, as GitHub also skips every job after a skipped one.
     steps:
@@ -50,8 +52,8 @@ jobs:
           permission-pull-requests: write
           permission-issues: write
 
-      # If this fails after it has created the release, a rerun finds nothing to release and skips the rest. Finish that
-      # release with a run by hand.
+      # Creates the tag at once and the release as a draft (release-please-config.json). If this fails after that, finish
+      # the release with a run by hand. See docs/dev/releasing.md.
       - name: Run release-please
         id: rp
         if: github.event_name == 'push'
@@ -69,7 +71,7 @@ jobs:
       ref: refs/tags/${{ needs.release-please.outputs.tag }}
 
   attach:
-    name: Attach the files to the release
+    name: Attach the files and publish the release
     needs: [release-please, bundle]
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -77,7 +79,7 @@ jobs:
       contents: write
     outputs:
       version: ${{ steps.attach.outputs.version }}
-      latest: ${{ steps.attach.outputs.latest }}
+      latest: ${{ steps.publish.outputs.latest }}
 
     steps:
       - name: Checkout the tag
@@ -93,7 +95,7 @@ jobs:
           path: build/archives
 
       # Never replaces a file: one that is attached already has to be the same. `gh release upload` refuses to replace one
-      # as well. install.sh comes last, so nobody gets an installer whose archives are missing.
+      # as well. Only a token that may write sees a draft.
       - name: Check the files and attach those that are missing
         id: attach
         shell: bash
@@ -102,12 +104,22 @@ jobs:
           GH_REPO: ${{ github.repository }}
           TAG: ${{ needs.release-please.outputs.tag }}
           COMMIT: ${{ needs.bundle.outputs.commit }}
+          MEANT: ${{ needs.release-please.outputs.commit }}
         run: |
           stop() { echo "::error::$1"; exit 1; }
           version=${TAG#v}
           archives=$(printf '%s\n' "sheetsmith-$version-"{darwin-arm64,darwin-x64,linux-arm64,linux-x64}.tar.gz)
 
           [ "$(git rev-parse HEAD)" = "$COMMIT" ] || stop "The archives were not built from the commit of $TAG."
+          # release-please keeps a tag that exists already, also one at another commit.
+          if [[ "$MEANT" =~ ^[0-9a-f]{40}$ ]]; then
+            [ "$MEANT" = "$COMMIT" ] || stop "$TAG is not at the release commit $MEANT, see docs/dev/releasing.md."
+          elif [ -n "$MEANT" ]; then
+            echo "::warning::GitHub named no commit for the release but $MEANT, so the tag was not compared with it."
+          fi
+          # GitHub allows several drafts for one tag.
+          count=$(gh api --paginate "repos/$GH_REPO/releases?per_page=100" --jq '.[] | select(.tag_name == env.TAG) | .id' | wc -l)
+          [ "$count" -eq 1 ] || stop "There are $((count)) releases for $TAG instead of one, see docs/dev/releasing.md."
           grep -qxF "  version=$version # x-release-please-version" install.sh || stop "install.sh does not install $version."
           cp install.sh build/archives/
           cd build/archives
@@ -131,12 +143,24 @@ jobs:
             echo "Attaching $file"
             gh release upload "$TAG" "$file"
           done
+          echo "version=$version" >>"$GITHUB_OUTPUT"
 
+      # The step before has compared or uploaded all six files. A release that is public already stays as it is.
+      - name: Publish the release
+        id: publish
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ needs.release-please.outputs.tag }}
+        run: |
           latest=$(gh release view --json tagName --jq .tagName)
-          {
-            echo "version=$version"
-            echo "latest=$([ "$latest" = "$TAG" ] && echo true || echo false)"
-          } >>"$GITHUB_OUTPUT"
+          if [ "$(gh release view "$TAG" --json isDraft --jq .isDraft)" = true ]; then
+            # Finishing an older version by hand must not take the one command away from a newer one.
+            latest=$(printf '%s\n' "$latest" "$TAG" | sort -V | tail -n 1)
+            gh release edit "$TAG" --draft=false --latest="$([ "$latest" = "$TAG" ] && echo true || echo false)"
+          fi
+          echo "latest=$([ "$latest" = "$TAG" ] && echo true || echo false)" >>"$GITHUB_OUTPUT"
 
   # What a user does, with the files that GitHub serves. No checkout and no token.
   install:

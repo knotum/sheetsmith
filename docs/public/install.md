@@ -121,8 +121,7 @@ A failed installation leaves an earlier version as it was. The last line of the 
 | Message | What to do |
 | --- | --- |
 | `curl: command not found` or `curl: not found` | Use [`wget`](#without-curl) |
-| `curl: (22)` with the number 404 | A new version may have come out minutes ago, and its files are not there yet. Try again in half an hour |
-| Another message from `curl`, or `The download did not work` | Check that [github.com](https://github.com) opens in a browser. A school network can block downloads. Then try another network |
+| Any other message from `curl`, or `The download did not work` | Check that [github.com](https://github.com) opens in a browser. A school network can block downloads. Then try another network |
 | `Sheetsmith does not run on …` | [Your system is not supported](#what-your-computer-needs) |
 | `Sheetsmith … does not start on this computer` | The system is [too old](#what-your-computer-needs) or [lacks a library](#a-library-is-missing), or the computer forbids new programs |
 | `This runs with administrator rights (sudo)` | Run the same line without `sudo` |
