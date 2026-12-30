@@ -752,7 +752,7 @@ Every accepted IR node has a renderer. Each slice adds its fixtures under
 - _Technique:_ `package.json` (Node 26, pnpm, `"bin": { "sheetsmith": "./bin/sheetsmith.mjs" }`), TypeScript strict,
   ESLint and Prettier (patterns of knotum Site's `packages/config`), Vitest, `justfile` (`verify`, `check`, `test`,
   `format`), `.github/workflows/ci.yml` (calls `just check`; actions pinned by commit), `docs/testing.md` with this
-  spec's test contract. `LICENSE`, `.gitignore`, `CODEOWNERS`, `.claude/settings.json` and the callers
+  spec's test contract. `LICENSE`, `.gitignore`, `CODEOWNERS` and the callers
   `pr-check.yml` and `triage.yml` already exist.
 - _Check:_ none visible.
 - _Tests:_ none.
