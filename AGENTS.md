@@ -55,9 +55,10 @@ Use synthetic content only. The maintainer is the owner in `.github/CODEOWNERS`.
   Ask before breaking existing documents or public interfaces, adding runtime dependencies, services or
   licences, using the network in builds or tests beyond `pnpm install`, `sheetsmith setup` and `just bundle`, or taking
   actions that are hard to undo. Continue work that does not depend on the answer.
-- Stop the affected step and report credential or signing prompts, signing errors, private data and any block
-  or dialog from `.claude/settings.json`. Never bypass a block, read or print secrets or `.env` files, dump
-  the environment or use remote shells. Leave repository settings and other repositories alone.
+- The maintainer configures tool permissions on each machine. Stop the affected step and report permission
+  prompts or blocks, credential or signing prompts, signing errors and private data. Never bypass a block,
+  read or print secrets or `.env` files, dump the environment or use remote shells. Leave repository settings
+  and other repositories alone.
 - Never merge, approve, submit GitHub reviews, run or review fork PRs, edit or delete comments, tag, release,
   publish or deploy. The maintainer marks PRs ready, merges by squash and controls releases.
 - Write in English except for German locale fixtures. Use roles only. No personal paths, hostnames, account
@@ -66,9 +67,11 @@ Use synthetic content only. The maintainer is the owner in `.github/CODEOWNERS`.
 
 ## When GitHub work is requested
 
-- Issue changes, PRs, comments and CI reruns each need explicit authorisation in the session.
-  A request for a PR includes pushing its working branch. Run `just verify` before pushing.
-  Follow the [shared workflow][workflow] for the requested steps only.
+- A request for a PR covers pushing signed commits to its working branch, opening and updating the draft
+  and inspecting CI. Run `just verify` before pushing. For a transient failure, use the configured retry
+  process once for the failed jobs. Fix code failures on the branch.
+- Follow the [shared workflow][workflow] for issue updates and new comments within the assignment.
+  Ask before expanding the scope.
 - Keep implementation steps in your own plan. Reuse the issue for the requested outcome across PRs.
   Reserve separate issues for work the maintainer can prioritise, decide or hand off independently.
   A PR can cover several steps. Split it when that helps review or rollback.
