@@ -1,5 +1,5 @@
 # yaml-language-server: $schema=../../schema/config.v1.json
-tool: '0.0.0' # x-release-please-version
+tool: '0.1.0' # x-release-please-version
 theme: default
 lang: en
 paper: a4
