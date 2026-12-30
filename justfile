@@ -67,3 +67,7 @@ bundle system="":
 # Outside `just check`, as it needs the Node download.
 bundle-test archive:
     SHEETSMITH_ARCHIVE={{quote(archive)}} pnpm vitest run --project archive
+
+# Builds the archive for this system and tests it: on a Mac before each release, as the release workflow tests on Linux only.
+bundle-check: bundle
+    just bundle-test "build/archives/sheetsmith-$(node -p 'require("./package.json").version + "-" + process.platform + "-" + process.arch').tar.gz"

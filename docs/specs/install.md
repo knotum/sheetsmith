@@ -127,8 +127,11 @@ Then, in this order:
   holds every licence, and [E-15](core.md#decisions) names those of Node, Typst and the runtime packages.
   [installed.archive.test.ts](../../test/installed.archive.test.ts) covers it.
 - [x] **Archive on every system.** The same test passes on `linux-x64`, `linux-arm64`, `darwin-x64` and `darwin-arm64`.
-  [CI](../../.github/workflows/bundle.yml) builds all four archives and runs each on its own system, on every pull
-  request that touches what goes into them.
+  [CI](../../.github/workflows/bundle.yml) builds all four archives [once per release](../testing.md#archives-in-ci),
+  before anything is attached. It runs those for Linux and checks the contents of those for macOS, as GitHub often has no
+  macOS runner free and the release would fail until a re-run finds one. `just bundle-check` runs `darwin-arm64` by hand before a release.
+  The price is that this step can be forgotten, that `darwin-x64` runs only when someone starts the workflow by hand,
+  and that CI finds a fault only after the tag.
 - [x] **Installer.** `install.sh` installs, updates and uninstalls as I-06 to I-09 and the [rules](#rules) say. Test in a
   temporary home folder, with local files in place of the download: an interrupted or damaged download leaves the old
   version in place, and so does a new copy that does not run. Installing the same version again keeps a complete folder,
@@ -137,10 +140,9 @@ Then, in this order:
   files and worksheets alone.
   [installer.archive.test.ts](../../test/installer.archive.test.ts) covers it.
 - [x] **Installer on every system.** The same test passes on `linux-x64`, `linux-arm64`, `darwin-x64` and `darwin-arm64`.
-  [CI](../../.github/workflows/bundle.yml) runs it beside the archive test, on every pull request that touches the
-  archives or `install.sh`.
+  [CI](../../.github/workflows/bundle.yml) runs it beside the archive test, with the same limits.
 - [x] **Release workflow.** [release.yml](../../.github/workflows/release.yml) does what I-10 says. It runs the archive
-  and installer tests on all four systems before it attaches anything. It also stops if the archives do not match
+  and installer tests on Linux before it attaches anything. It also stops if the archives do not match
   `SHA256SUMS` or were not built from the commit of the tag, if a name or `install.sh` has another version, or if an
   attached file differs from the one it built. A failed job stops those after it. That includes a release-please job
   that fails after it has created the release: the site would once have been told then, and now a
@@ -149,7 +151,8 @@ Then, in this order:
   attach and install were run by hand on Linux with a stand-in for GitHub, including interrupted and changed files.
 - [ ] **First release.** Only a real release can show that the jobs follow each other as planned, also in a run by hand,
   that the workflow may attach files to the release, and that GitHub serves them at the address of the one command. The
-  first release is also the first download from GitHub with the real `curl`, on all four systems. Tick this after the
+  first release is also the first download from GitHub with the real `curl`. The workflow tries that on Linux only, as
+  macOS runners are scarce, so run the one command on a Mac by hand too. Tick this after that and after the
   first release whose run is green to the end and has told the documentation site, and after a
   [run by hand](../dev/releasing.md#finish-a-release-by-hand) with the same tag is green too. That run should attach
   nothing. It tells the documentation site a second time.
@@ -160,7 +163,7 @@ Then, in this order:
   is replaced: `install.sh` takes the archive under test with `--from`.
   [guide.archive.test.ts](../../test/guide.archive.test.ts) covers both pages, the
   [first lesson](../public/first-lesson.md) and the [handout guide](../public/handout.md).
-  [CI](../../.github/workflows/bundle.yml) runs it on all four systems, also when only one of these pages changes.
+  [CI](../../.github/workflows/bundle.yml) runs it beside the archive test, with the same limits.
 
 ## Limits
 
@@ -180,8 +183,8 @@ Then, in this order:
 - Windows is not covered yet and comes next.
 - There are no automatic updates.
 - A managed school computer can forbid running the script or the programs it installs.
-- macOS behaviour is checked in CI and by hand rather than locally. The check by hand uses a Mac without the developer
-  tools, and also opens an archive downloaded in a browser.
+- macOS behaviour is checked [by hand before a release](../testing.md#archives-in-ci), not in CI. Another check by
+  hand uses a Mac without the developer tools, and also opens an archive downloaded in a browser.
 - Git is not part of an archive. Without it, pages get no [revision stamp](core.md#revision-stamp) from commits.
 
 ## Left open

@@ -1,7 +1,7 @@
 name: Release
 
 # Maintains the release pull request. After the maintainer merges it, one run tags the release on GitHub, builds and
-# tests the archives, attaches them with install.sh, installs the release on every system and only then tells the
+# tests the archives, attaches them with install.sh, installs the release on Linux and only then tells the
 # documentation site (knotum/docs) to open a pull request that pins it. Nothing is published to npm.
 # Started by hand with a tag, it does everything after the tagging for a release that exists already. It then takes this
 # file and bundle.yml from the chosen branch, and everything else from the tag.
@@ -148,16 +148,12 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # As in bundle.yml, which confirms that each runner is that system.
+        # Linux only, as in bundle.yml: a release must not wait for a macOS runner.
         include:
           - system: linux-x64
             runner: ubuntu-latest
           - system: linux-arm64
             runner: ubuntu-24.04-arm
-          - system: darwin-arm64
-            runner: macos-15
-          - system: darwin-x64
-            runner: macos-15-intel
 
     steps:
       # A release that is no longer the newest one has its installer only at the address of its tag.

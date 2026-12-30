@@ -308,9 +308,8 @@ afterwards, as it takes up to 240 MB. If `build/archives/` also holds an archive
 name in the second command in full. For another system, use its [name](../specs/install.md#decisions).
 
 Any system can build all four archives with `just bundle all`, but only a matching one can run the copy.
-The [bundle workflow](../../.github/workflows/bundle.yml) does both on a pull request that touches
-what goes into an archive, `install.sh` or a guide whose [commands are tested](../testing.md#layers). It also checks the
-shell scripts with ShellCheck.
+The [bundle workflow](../../.github/workflows/bundle.yml) builds all four
+[once per release](../testing.md#archives-in-ci) and runs those for Linux.
 
 [contents.ts](../../src/bundle/contents.ts) decides what goes in and [run.ts](../../src/bundle/run.ts)
 writes the archive and `SHA256SUMS`. This code is not shipped. [launcher.sh](../../src/bundle/launcher.sh)

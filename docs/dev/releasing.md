@@ -14,20 +14,20 @@ development.
 2. That pull request sets the version in `package.json`, in `.release-please-manifest.json` and on every marked
    line: in the fixture configs, in [install.sh](../../install.sh), in the example of the
    [first worksheet](../public/index.md) and in the example config of the [core spec](../specs/core.md). It adds the
-   entries to `CHANGELOG.md`. CI runs `just check` on it, and the [bundle workflow](../../.github/workflows/bundle.yml)
-   builds the archives and tests them on all four systems. Merge only when both are green, as a fault found later
-   needs another version.
+   entries to `CHANGELOG.md`. CI runs `just check` on it, but nothing builds the archives yet. Before merging,
+   check out its branch on a Mac and run [`just bundle-check`](../testing.md#archives-in-ci). Repeat
+   it if the branch changes. CI does not run the macOS archives, and a fault found later needs another version.
 3. When the maintainer merges it, the next run of the release workflow creates the tag and the GitHub release.
-4. The same run builds the archives from the tag and tests them on all four systems. It attaches them, then
-   `SHA256SUMS` and last `install.sh`, and never replaces a file that is already there.
-5. It installs the release on all four systems with [the one command](../specs/install.md#decisions) (I-10), as a user
+4. The same run builds all four archives from the tag, runs those for Linux and checks the contents of those for macOS.
+   It attaches them, then `SHA256SUMS` and last `install.sh`, and never replaces a file that is already there.
+5. It installs the release on both Linux systems with [the one command](../specs/install.md#decisions) (I-10), as a user
    would, and builds a first worksheet.
 6. Only if all of this succeeded, it tells the [documentation site](https://github.com/knotum/docs), which opens a
    pull request there that pins the release. The site shows the released guides once that pull request is merged and
    deployed.
 
-The release has no files for about ten minutes after step 3, or longer if GitHub has no macOS runner free. During that
-time the one command installs nothing, as the newest release has no `install.sh` yet. `curl` then reports the error 404.
+The release has no files for some minutes after step 3. During that time the one command installs nothing, as the
+newest release has no `install.sh` yet. `curl` then reports the error 404.
 
 Before the first release, the version is `0.0.0`. The first release is `0.1.0`.
 The first release waits until Sheetsmith is usable: the pull request `chore(main): release 0.1.0` stays open until
@@ -53,8 +53,8 @@ applies:
    - Otherwise users can have these files already. Leave them. If only the notice is missing,
      [send it by hand](#if-the-documentation-site-was-not-told). If more is missing, release a new version.
 4. **A job after _Maintain release PR or create release_ failed by chance.** For example, a download broke off, or GitHub
-   had no macOS runner free, which it reports as _The job was not acquired by Runner_. Choose _Re-run failed jobs_ within
-   three days. GitHub keeps the archives of the run that long, so the same files are used again.
+   had no runner free, which it reports as _The job was not acquired by Runner_. Choose _Re-run failed jobs_ within three
+   days. GitHub keeps the archives of the run that long, so the same files are used again.
 5. **Anything else**, such as a fault in the workflow, a run that is older, or a release that exists although _Maintain
    release PR or create release_ failed. Merge a correction of the workflow to `main` first, as a re-run uses the old
    workflow files. Then [finish the release by hand](#finish-a-release-by-hand).
@@ -127,8 +127,8 @@ rule for that file. Move the pin by hand after a security release of Node 26:
    from the error.
 3. Set `node-version` in [CI](../../.github/workflows/ci.yml) and both Node jobs in
    [Bundle](../../.github/workflows/bundle.yml) to the same version. This keeps the tests on the Node that ships.
-4. Run `just bundle all` and [`just bundle-test`](../testing.md#commands) on the archive for your system. The pull
-   request runs the test on all four.
+4. Run `just bundle all` and [`just bundle-test`](../testing.md#commands) on the archive for your system. For the
+   other three, [start _Bundle_ by hand](../testing.md#archives-in-ci) on the branch.
 5. Use `fix:` in the pull request title, so that a [release](#what-happens-on-its-own) follows.
 
 For another major version, also measure the [limits](../specs/install.md#limits) of all four archives again and check
