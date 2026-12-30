@@ -8,7 +8,7 @@ See [commands and output](commands.md#check-content) for how to read a report
 and [handout errors](handout.md#when-it-fails) for help sharing student copies.
 The last column links to the relevant specification.
 
-[yaml](#yaml) · [config](#config) · [schema](#schema) · [text](#text) · [math](#math) · [lint](#lint) · [theme](#theme) · [locale](#locale) · [render](#render) · [layout](#layout) · [typst](#typst) · [runner](#runner) · [build](#build) · [handout](#handout) · [inspect](#inspect) · [list](#list) · [new](#new)
+[yaml](#yaml) · [config](#config) · [schema](#schema) · [text](#text) · [math](#math) · [lint](#lint) · [theme](#theme) · [locale](#locale) · [render](#render) · [layout](#layout) · [typst](#typst) · [runner](#runner) · [build](#build) · [handout](#handout) · [inspect](#inspect) · [list](#list) · [update](#update) · [upgrade](#upgrade) · [new](#new)
 
 ## yaml
 
@@ -217,6 +217,20 @@ The last column links to the relevant specification.
 | Code | What is wrong | Spec |
 | --- | --- | --- |
 | `list/invalid-document` | A worksheet failed validation. Run `check` on its slug for details that may include answers. | [list · Decisions](../specs/list.md#decisions) |
+
+## update
+
+| Code | What is wrong | Spec |
+| --- | --- | --- |
+| `update/checkout` | `update` requires a copy installed with `install.sh`. | [install · Rules](../specs/install.md#rules) |
+
+## upgrade
+
+| Code | What is wrong | Spec |
+| --- | --- | --- |
+| `upgrade/linked-config` | The config to upgrade is a symbolic link. | [Upgrading a project](../specs/core.md#upgrading-a-project) |
+| `upgrade/newer-pin` | The config pins a newer version than the one that runs. | [Upgrading a project](../specs/core.md#upgrading-a-project) |
+| `upgrade/write-failed` | Sheetsmith could not update the config. | [Upgrading a project](../specs/core.md#upgrading-a-project) |
 
 ## new
 

@@ -287,6 +287,8 @@ An archive is the tool with its own Node and Typst, for a computer where nothing
 [install.sh](../../install.sh) installs it, updates it and removes it, as the
 [installation spec](../specs/install.md) says. It names one version in its marked `version=` line, which
 [moves with a release](releasing.md#keep-a-version-in-step), and downloads that release's archive.
+The archive contains that installer too. [`update`](../specs/install.md#rules) runs the local installer after
+checking its checksum. Only the version number comes from the newest release's script.
 
 There is no release yet, so try the script with an archive from this checkout. **The script changes the shell profile
 of the `HOME` it runs with, and puts a copy there. Never try it with your own.** Give it a new home folder below
@@ -319,14 +321,16 @@ so exclude a generator or test helper there. A new runtime package needs a licen
 same on every system, or the build stops. Name its licence in [E-15](../specs/core.md#decisions).
 
 An installed copy runs the same source as a checkout. [installed.ts](../../src/installed.ts) tells them
-apart by the list `files.sha256` at the top of the copy. The [rules](../specs/install.md#rules)
-say where the copy behaves differently. To move the Node it ships, see
-[the releasing guide](releasing.md#move-the-pinned-node).
+apart by the list `files.sha256` at the top of the copy. For project commands, [dispatch.ts](../../src/cli/dispatch.ts)
+reads the pin before the command validates its arguments. Another installed version starts through its own
+launcher in the same process, so `watch` still receives signals. A failure goes through the command's own
+reporter, including for JSON. The [rules](../specs/install.md#rules) describe the installation layout.
+To move the Node it ships, see [the releasing guide](releasing.md#move-the-pinned-node).
 
 ## Current limits
 
-Only `worksheet` documents and the eight CLI commands `setup`, `new`, `list`, `check`, `build`,
-`watch`, `handout` and `inspect` are implemented. Theme functions and publishing remain planned work. Layout
+The [CLI commands](../specs/core.md#cli) support only `worksheet` documents.
+Theme functions and publishing remain planned work. Layout
 checks find words and formulas wider than their room in the body's text, captions included, and
 lines of code listings that are too wide. The footer has its own check. On each page the template
 measures up to four column arrangements. If none fits, the layout report records the page number

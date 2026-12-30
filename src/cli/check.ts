@@ -31,16 +31,24 @@ import {
 } from "./report.ts";
 import { parseCommandLine, UsageError } from "./usage.ts";
 
+export const CHECK_OPTIONS = {
+  root: { type: "string" },
+  "require-key": { type: "boolean", default: false },
+  format: { type: "string", default: "text" },
+} as const;
+
 /** @returns the process exit code */
 export function check(
   args: readonly string[],
   cwd: string = process.cwd(),
+  blocked?: SheetsmithError,
 ): number {
   const { slug, root, requireKey, format } = parseCheckArgs(args);
   let report: CheckReport | undefined;
   let written: ReadonlyMap<string, string> = new Map();
   let diagnostics: readonly Diagnostic[];
   try {
+    if (blocked !== undefined) throw blocked;
     ({ report, written } = checkAndWrite(
       findRoot(cwd, root),
       slug,
@@ -119,11 +127,7 @@ function parseCheckArgs(args: readonly string[]): {
   requireKey: boolean;
   format: ReportFormat;
 } {
-  const { positionals, values } = parseCommandLine(args, {
-    root: { type: "string" },
-    "require-key": { type: "boolean", default: false },
-    format: { type: "string", default: "text" },
-  });
+  const { positionals, values } = parseCommandLine(args, CHECK_OPTIONS);
   if (positionals.length > 1) {
     throw new UsageError(`unexpected argument "${positionals[1] ?? ""}"`);
   }

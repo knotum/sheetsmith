@@ -45,6 +45,15 @@ import {
 } from "./report.ts";
 import { parseCommandLine, UsageError } from "./usage.ts";
 
+export const HANDOUT_OPTIONS = {
+  root: { type: "string" },
+  variant: { type: "string", multiple: true },
+  paper: { type: "string" },
+  out: { type: "string" },
+  png: { type: "boolean", default: false },
+  format: { type: "string", default: "text" },
+} as const;
+
 /** The variants a handout may hold, in the order they are listed, and the end of their file names. */
 const ENDINGS = {
   write: ".pdf",
@@ -74,11 +83,13 @@ interface Handout {
 export async function handout(
   args: readonly string[],
   cwd: string = process.cwd(),
+  blocked?: SheetsmithError,
 ): Promise<number> {
   const options = parseHandoutArgs(args);
   let root: string | undefined;
   let result: Handout;
   try {
+    if (blocked !== undefined) throw blocked;
     root = findRoot(cwd, options.root);
     result = await createHandout(root, cwd, options);
   } catch (error) {
@@ -381,14 +392,7 @@ function attempt<T>(action: () => T): T {
 }
 
 function parseHandoutArgs(args: readonly string[]) {
-  const { positionals, values } = parseCommandLine(args, {
-    root: { type: "string" },
-    variant: { type: "string", multiple: true },
-    paper: { type: "string" },
-    out: { type: "string" },
-    png: { type: "boolean", default: false },
-    format: { type: "string", default: "text" },
-  });
+  const { positionals, values } = parseCommandLine(args, HANDOUT_OPTIONS);
   const [slug, extra] = positionals;
   if (slug === undefined || slug === "") {
     throw new UsageError("name one document: handout <slug>");

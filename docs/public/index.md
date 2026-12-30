@@ -162,7 +162,8 @@ subjects:
 
 <!-- x-release-please-end -->
 
-`tool` is the version of Sheetsmith that created the folder. Change it only [after an update](install.md#update).
+`tool` is the version of Sheetsmith this folder uses. It stays the same after an [update](install.md#update)
+until you [upgrade the project](commands.md#upgrade-a-project).
 
 For the next worksheet, run `new` again in `my-sheets` with another short name. For
 another subject, first add a line such as `physics: { en: Physics, de: Physik }` under `subjects`.

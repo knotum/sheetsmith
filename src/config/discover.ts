@@ -30,14 +30,19 @@ export const DOCUMENT_FILE = "document.yaml";
 
 /**
  * The content root for a command run in `cwd`: `rootOption` (resolved against `cwd`) when given, else the nearest
- * ancestor of `cwd` that holds the config file.
+ * ancestor of `cwd` that holds the config file. A command that replaces the config can reject an unsafe entry
+ * before the search continues to a different project.
  *
  * @throws {SheetsmithError} `config/not-found` when there is no such directory
  */
-export function findRoot(cwd: string, rootOption?: string): string {
+export function findRoot(
+  cwd: string,
+  rootOption?: string,
+  hasConfig = isFile,
+): string {
   if (rootOption !== undefined) {
     const root = path.resolve(cwd, rootOption);
-    if (isFile(path.join(root, CONFIG_FILE))) return root;
+    if (hasConfig(path.join(root, CONFIG_FILE))) return root;
     throw new SheetsmithError(
       "config/not-found",
       `${root} holds no ${CONFIG_FILE}`,
@@ -45,7 +50,7 @@ export function findRoot(cwd: string, rootOption?: string): string {
     );
   }
   for (let dir = path.resolve(cwd); ; dir = path.dirname(dir)) {
-    if (isFile(path.join(dir, CONFIG_FILE))) return dir;
+    if (hasConfig(path.join(dir, CONFIG_FILE))) return dir;
     if (path.dirname(dir) === dir) break;
   }
   throw new SheetsmithError(

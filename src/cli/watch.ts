@@ -27,6 +27,7 @@ const STOP_SIGNALS = ["SIGINT", "SIGTERM", "SIGHUP"] as const;
 export async function watch(
   args: readonly string[],
   cwd: string = process.cwd(),
+  blocked?: SheetsmithError,
 ): Promise<number> {
   const { format, ...options } = parseBuildArgs(args);
   const { slug } = options;
@@ -36,6 +37,7 @@ export async function watch(
   if (format !== undefined || options.pdfStandard !== undefined) {
     throw new UsageError("--format and --pdf-standard are options of build");
   }
+  if (blocked !== undefined) throw blocked;
   const root = findRoot(cwd, options.root);
 
   // Every signal, also a repeated one, lets a running build end by itself and release its lock. The handlers stay until

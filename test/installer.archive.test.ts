@@ -243,15 +243,20 @@ function smallRelease(version: string, node = `echo ${version}`): string {
  */
 const DOWNLOAD = String.raw`
 PATH=/usr/bin:/bin
-if [ "$1" = --version ]; then exit; fi
+for option; do if [ "$option" = --version ]; then exit; fi; done
 printf '%s\n' "$*" >>"$CALLS"
 for argument; do
-  if [ "$previous" = -O ]; then exec >"$argument"; fi
+  if [ "$previous" = -O ] && [ "$argument" != - ]; then exec >"$argument"; fi
   previous=$argument
 done
 file=$RELEASE/${"$"}{argument##*/}
 if [ ! -f "$file" ]; then echo 'error: 404' >&2; exit 22; fi
 case $DAMAGE-$file in
+  cut-*.sh) head -c 2000 "$file" ;;
+  unmarked-*.sh) sed 's/# x-release-please-version/# local copy/' "$file" ;;
+  switch-*.sh)
+    cat "$file"
+    ln -sfn "$HOME/.local/share/sheetsmith/98.0.0/bin/sheetsmith" "$HOME/.local/bin/sheetsmith" ;;
   hang-*.gz) head -c 100 "$file"; echo waiting >&2; exec sleep 60 ;;
   short-*.gz) head -c 100 "$file" ;;
   broken-*.gz) head -c 100 "$file"; echo 'error: closed' >&2; exit 18 ;;
@@ -259,6 +264,28 @@ case $DAMAGE-$file in
   page-*SUMS) echo '<html>Log in</html>' ;;
   *) cat "$file" ;;
 esac`;
+
+/** GitHub answers with a redirect. Without a time limit, a dead connection never ends. */
+const HTTPS_ONLY = {
+  curl: [
+    "-q --fail",
+    "--location",
+    "--proto =https",
+    "--proto-redir =https",
+    "--speed-time 60",
+    // Against text from the user's own settings, which would be added to the file.
+    "--write-out  ",
+  ],
+  wget: [
+    "--no-config",
+    "--no-hsts",
+    "-T 60 -t 1",
+    "-e use_proxy=on",
+    "-e http_proxy=http://127.0.0.1:9",
+    "-e ftp_proxy=http://127.0.0.1:9",
+    "-e no_proxy= ",
+  ],
+} as const;
 
 function download(tool: "curl" | "wget", release: string, damage = "") {
   const calls = path.join(folder("calls"), "calls");
@@ -355,11 +382,27 @@ describe.skipIf(!archive.endsWith(`-${thisSystem}.tar.gz`))(
             "\n",
           );
           await waiting();
+          // A project upgrade must not let an old watch remove the new version's PDFs.
+          const config = path.join(sheets, "sheetsmith.config.yaml");
+          const original = readFileSync(config, "utf8");
+          const pdf = path.join(sheets, "build/trip/trip.pdf");
+          writeFileSync(pdf, "from the new version");
+          writeFileSync(config, original.replace(realVersion, "99.0.0"));
+          expect(await waiting()).toContain("config/tool-version");
+          expect(readFileSync(pdf, "utf8")).toBe("from the new version");
           watch.kill("SIGINT");
           expect(await exited).toEqual([0, null]);
+          writeFileSync(config, original);
         } finally {
           watch.kill("SIGKILL");
         }
+
+        // The default is newer now, but the worksheets still build with the version they pin.
+        expect(inSheets("build", "trip")).toMatchObject({
+          status: 0,
+          stderr: "",
+        });
+        expect(versionOf(home)).toBe("99.0.0\n");
 
         // The first version again: complete, so it is kept, and then with one changed file.
         const copy = path.join(data(home), realVersion);
@@ -446,6 +489,7 @@ describe.skipIf(!archive.endsWith(`-${thisSystem}.tar.gz`))(
           }
           await once(child.stdout, "data");
         }
+        return printed;
       };
     }
 
@@ -518,27 +562,8 @@ describe.skipIf(!archive.endsWith(`-${thisSystem}.tar.gz`))(
           `${address}SHA256SUMS`,
           `${address}sheetsmith-2.0.0-${thisSystem}.tar.gz`,
         ]);
-        // GitHub answers with a redirect. Without a time limit, a dead connection never ends.
-        const needed =
-          tool === "curl"
-            ? [
-                "--fail",
-                "--location",
-                "--proto =https",
-                "--proto-redir =https",
-                "--speed-time 60",
-                // Against text from the user's own settings, which would be added to the file.
-                "--write-out  ",
-              ]
-            : [
-                "-T 60 -t 1",
-                "-e use_proxy=on",
-                "-e http_proxy=http://127.0.0.1:9",
-                "-e ftp_proxy=http://127.0.0.1:9",
-                "-e no_proxy= ",
-              ];
         for (const call of recorded) {
-          for (const option of needed) expect(call).toContain(option);
+          for (const option of HTTPS_ONLY[tool]) expect(call).toContain(option);
         }
       },
     );
@@ -573,6 +598,11 @@ describe.skipIf(!archive.endsWith(`-${thisSystem}.tar.gz`))(
       },
       { name: "a copy that prints another version", node: "echo 3.0.0" },
       {
+        name: "a copy that exits with an error after printing its version",
+        node: "echo 2.0.0; exit 1",
+        message: "does not start",
+      },
+      {
         name: "a full disk",
         fake: { tar: "echo 'tar: No space left' >&2; exit 2" },
         message: "No space left",
@@ -600,12 +630,18 @@ describe.skipIf(!archive.endsWith(`-${thisSystem}.tar.gz`))(
     });
 
     /** Starts an update that stops in the middle, and waits until it is there. */
-    async function halfway(home: string, tool: "curl" | "tar") {
-      const { env } = download("curl", two, tool === "curl" ? "hang" : "");
+    async function halfway(
+      home: string,
+      tool: "curl" | "tar",
+      start: readonly string[] = ["/bin/sh", scriptOf("2.0.0")],
+      release = two,
+    ) {
+      const { env } = download("curl", release, tool === "curl" ? "hang" : "");
       const tar = fakes({
         tar: 'PATH=/usr/bin:/bin; tar "$@"; echo waiting >&2; exec sleep 60',
       });
-      const child = spawn("/bin/sh", [scriptOf("2.0.0")], {
+      const [program = "", ...args] = start;
+      const child = spawn(program, args, {
         cwd: base,
         env: environment(home, {
           ...env,
@@ -756,6 +792,27 @@ exec mv "$@"`,
       });
       expect(stopped).toMatchObject({ status: 0, stderr: "" });
       expect(snapshot(home)).toEqual(whole);
+    });
+
+    it("keeps the command if its link cannot be replaced, also from another file system", () => {
+      const home = homeWithOne();
+      const bin = path.dirname(command(home));
+      const before = snapshot(bin);
+      // Between file systems, `mv` deletes the old link before it copies the new one. Here that copy fails.
+      const mv = `PATH=/usr/bin:/bin
+for to; do from=$previous; previous=$to; done
+case $to in */.local/bin/sheetsmith) ;; *) exec mv "$@" ;; esac
+case $from in */.local/bin/*) ;; *) rm "$to" ;; esac
+exit 1`;
+      const { status, stderr } = update(home, {
+        env: { PATH: `${fakes({ mv })}:${tools}` },
+      });
+      expect([status, lastLine(stderr)]).toEqual([
+        1,
+        "Sheetsmith 1.0.0 is still installed, unchanged.",
+      ]);
+      expect(versionOf(home)).toBe("1.0.0\n");
+      expect(snapshot(bin)).toEqual(before);
     });
 
     it.each([
@@ -1162,6 +1219,215 @@ exec ${grep} "$@"`,
       expect(install(home, { env })).toMatchObject({
         status: 0,
         stdout: expect.stringContaining("complete") as string,
+      });
+    });
+
+    describe("sheetsmith update, from the finished archive to a small release", () => {
+      let home: string;
+      let next: string;
+      let project: string;
+      const pin = "tool: 0.0.1\nsubjects: {}\n";
+
+      const withInstaller = (version: string, release = folder("release")) => {
+        // The script from GitHub is only data. Running it would exit before the version check.
+        const script = readFileSync(scriptOf(version), "utf8");
+        write(
+          path.join(release, "install.sh"),
+          script.replace("main() {", "exit 83\nmain() {"),
+        );
+        return release;
+      };
+      const run = (env: Env, ...args: string[]): Result => {
+        const { status, stdout, stderr } = spawnSync(
+          command(home),
+          ["update", ...args],
+          { cwd: project, env: environment(home, env), encoding: "utf8" },
+        );
+        return { status, stdout, stderr };
+      };
+      const expectUnchanged = () => {
+        expect(versionOf(home)).toBe(`${realVersion}\n`);
+        expect(readdirSync(data(home))).toEqual([realVersion]);
+        expect(readdirSync(home)).toEqual([".local"]);
+      };
+
+      // Installed once, as it is large. Even a missing project version must allow updates.
+      beforeAll(() => {
+        home = newHome();
+        project = folder("project");
+        write(path.join(project, "sheetsmith.config.yaml"), pin);
+        const release = linkRelease(folder("release"));
+        const args = ["--from", release, "--no-modify-path"];
+        expect(install(home, { version: realVersion, args })).toMatchObject({
+          status: 0,
+          stderr: "",
+        });
+        next = withInstaller("99.0.0", smallRelease("99.0.0"));
+      }, REAL.timeout);
+
+      it.each(["curl", "wget"] as const)(
+        "--check with %s names the newer version and downloads only the script",
+        (tool) => {
+          const { calls, env } = download(tool, next);
+          const { status, stdout, stderr } = run(env, "--check");
+          expect([status, stderr]).toEqual([0, ""]);
+          expect(stdout).toContain("99.0.0 is available");
+          expect(stdout).toContain(realVersion);
+          const recorded = readFileSync(calls, "utf8").trimEnd().split("\n");
+          expect(recorded.map((call) => call.split(" ").at(-1))).toEqual([
+            "https://github.com/knotum/sheetsmith/releases/latest/download/install.sh",
+          ]);
+          if (tool === "curl") expect(recorded[0]).toMatch(/^-q /);
+          for (const option of HTTPS_ONLY[tool]) {
+            expect(recorded[0]).toContain(option);
+          }
+          expectUnchanged();
+        },
+      );
+
+      it.each([
+        { newest: realVersion, printed: "is the newest version" },
+        { newest: "0.0.1", printed: "nothing to update" },
+      ])(
+        "installs nothing if the release is $newest",
+        ({ newest, printed }) => {
+          const { env } = download("curl", withInstaller(newest));
+          expect(run(env)).toMatchObject({
+            status: 0,
+            stdout: expect.stringContaining(printed) as string,
+            stderr: "",
+          });
+          expectUnchanged();
+        },
+      );
+
+      it.each([
+        {
+          name: "a release without files",
+          release: () => folder("empty"),
+          message: "error: 404",
+        },
+        {
+          name: "a script that is cut off",
+          damage: "cut",
+          message: "did not return a complete installer",
+        },
+        {
+          name: "a prerelease advertised as latest",
+          release: () => withInstaller("99.0.0-rc.1"),
+          message: "does not name a stable version",
+        },
+        {
+          name: "a version without the release marker",
+          damage: "unmarked",
+          message: "does not name a stable version",
+        },
+        {
+          name: "an archive that is cut off",
+          damage: "short",
+          message: "incomplete or damaged",
+        },
+      ])(
+        "$name leaves the old version",
+        ({ release = () => next, damage = "", message }) => {
+          const { env } = download("curl", release(), damage);
+          const { status, stderr } = run(env);
+          expect([status, stderr]).toEqual([
+            1,
+            expect.stringContaining(message),
+          ]);
+          expectUnchanged();
+        },
+      );
+
+      it("stopped by Ctrl-C, waits until the installer has cleaned up", async () => {
+        const start = [command(home), "update"];
+        const stop = await halfway(home, "curl", start, next);
+        const { status, stderr } = await stop("SIGINT");
+        expect([status, lastLine(stderr)]).toEqual([
+          130,
+          `Stopped. Sheetsmith ${realVersion} is still installed, unchanged.`,
+        ]);
+        expectUnchanged();
+      });
+
+      it.each([
+        {
+          name: "HOME",
+          env: () => ({
+            HOME: newHome(),
+            XDG_DATA_HOME: path.join(home, ".local/share"),
+          }),
+          message: "does not belong to the installation",
+        },
+        {
+          name: "XDG_DATA_HOME",
+          env: () => ({ XDG_DATA_HOME: path.join(home, "elsewhere") }),
+          message: "in another folder",
+        },
+      ])("with another $name, changes nothing", ({ env, message }) => {
+        const changed: Env = env();
+        const { status, stderr } = run({
+          ...download("curl", next).env,
+          ...changed,
+        });
+        expect([status, stderr]).toEqual([1, expect.stringContaining(message)]);
+        if (changed.HOME) expect(readdirSync(changed.HOME)).toEqual([]);
+        expectUnchanged();
+      });
+
+      it("stops if another installation changed the command meanwhile", () => {
+        const before = readlinkSync(command(home));
+        try {
+          const { status, stderr } = run(download("curl", next, "switch").env);
+          expect([status, stderr]).toEqual([
+            1,
+            expect.stringContaining("Another installation changed"),
+          ]);
+          expect(readlinkSync(command(home))).toContain("/98.0.0/");
+        } finally {
+          rmSync(command(home));
+          symlinkSync(before, command(home));
+        }
+        expectUnchanged();
+      });
+
+      it("keeps the previous version, project pin and profile on update", ({
+        onTestFinished,
+      }) => {
+        const before = readlinkSync(command(home));
+        onTestFinished(() => {
+          rmSync(command(home), { force: true });
+          symlinkSync(before, command(home));
+          rmSync(path.join(data(home), "99.0.0"), {
+            recursive: true,
+            force: true,
+          });
+        });
+        const { env } = download("curl", next);
+        const { status, stdout, stderr } = run(env);
+        expect([status, stderr]).toEqual([0, ""]);
+        expect(stdout).toContain(`from ${realVersion} to 99.0.0`);
+        expect(versionOf(home)).toBe("99.0.0\n");
+        const previous = path.join(data(home), realVersion, "bin/sheetsmith");
+        const started = spawnSync(previous, ["--version"], {
+          env: environment(home),
+          encoding: "utf8",
+        });
+        expect(started.stdout).toBe(`${realVersion}\n`);
+        const old = spawnSync(previous, ["update"], {
+          env: environment(home, download("curl", withInstaller("98.0.0")).env),
+          encoding: "utf8",
+        });
+        expect([old.status, old.stdout]).toEqual([
+          0,
+          expect.stringContaining("nothing to update"),
+        ]);
+        expect(versionOf(home)).toBe("99.0.0\n");
+        expect(readdirSync(home)).toEqual([".local"]);
+        expect(
+          readFileSync(path.join(project, "sheetsmith.config.yaml"), "utf8"),
+        ).toBe(pin);
       });
     });
 

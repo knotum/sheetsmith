@@ -6,6 +6,7 @@
  */
 import path from "node:path";
 
+import type { SheetsmithError } from "../errors.ts";
 import { isInstalled } from "../installed.ts";
 import { createDocument } from "../new/create.ts";
 import { starterLanguages } from "../new/starter.ts";
@@ -14,12 +15,21 @@ import { displayPath, formatDiagnostic } from "./report.ts";
 import { shellWord } from "./shell.ts";
 import { parseCommandLine, UsageError } from "./usage.ts";
 
+export const NEW_OPTIONS = {
+  root: { type: "string" },
+  lang: { type: "string" },
+  title: { type: "string" },
+  from: { type: "string" },
+} as const;
+
 /** @returns the process exit code */
 export function newDocument(
   args: readonly string[],
   cwd: string = process.cwd(),
+  blocked?: SheetsmithError,
 ): number {
   const options = parseNewArgs(args);
+  if (blocked !== undefined) throw blocked;
   const report = createDocument({ cwd, ...options });
   if (!report.ok) {
     process.stdout.write(
@@ -33,7 +43,7 @@ export function newDocument(
   }
   const { slug, root } = options;
   const command = (name: string) =>
-    `  ${invocation(cwd)} ${name} ${slug}${root === undefined ? "" : rootFlag(root)}\n`;
+    `  ${invocation(cwd)} ${name} ${slug}${rootFlag(root)}\n`;
   const student = path.join(
     report.root,
     "build",
@@ -60,12 +70,7 @@ export function newDocument(
 }
 
 function parseNewArgs(args: readonly string[]) {
-  const { positionals, values } = parseCommandLine(args, {
-    root: { type: "string" },
-    lang: { type: "string" },
-    title: { type: "string" },
-    from: { type: "string" },
-  });
+  const { positionals, values } = parseCommandLine(args, NEW_OPTIONS);
   const [target, extra] = positionals;
   if (target === undefined) {
     throw new UsageError("name the worksheet, such as maths/fractions");
@@ -117,5 +122,8 @@ export function invocation(cwd?: string): string {
     : "sheetsmith";
 }
 
-const rootFlag = (root: string): string =>
-  ` --root${root.startsWith("-") ? "=" : " "}${shellWord(root)}`;
+/** The option that selects the same content root again, including a leading space, or an empty string. */
+export const rootFlag = (root: string | undefined): string =>
+  root === undefined
+    ? ""
+    : ` --root${root.startsWith("-") ? "=" : " "}${shellWord(root)}`;

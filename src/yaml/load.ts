@@ -11,7 +11,8 @@
  * 3. Lint on the syntax tree: double quotes with a backslash or `$`, a comment after plain text, anchors, aliases
  *    and tags.
  *
- * Only a file that passes all three is composed into a `Document` for the schema to read.
+ * Only a file that passes all three reaches the schema. The lookup of a project's pin asks for the syntax alone, as the
+ * pinned version checks the rest by its own rules.
  */
 import { readFileSync } from "node:fs";
 import { Composer, Parser, YAMLParseError, type Document } from "yaml";
@@ -26,7 +27,7 @@ import { controlCharacters, lintTree } from "./lint.ts";
 import { syntaxFinding } from "./syntax.ts";
 import { leaves } from "./tokens.ts";
 
-/** A YAML file that parsed and linted clean. */
+/** A YAML file that parsed, and that linted clean unless it was loaded with `lint: false`. */
 export interface YamlFile {
   readonly file: string;
   /** The file's text, for positions inside a value (`src/yaml/scalar.ts`). */
@@ -36,9 +37,13 @@ export interface YamlFile {
   readonly locate: (offset: number) => SourceLocation;
 }
 
+interface YamlFailure {
+  readonly ok: false;
+  readonly diagnostics: readonly Diagnostic[];
+}
+
 export type YamlResult =
-  | { readonly ok: true; readonly yaml: YamlFile }
-  | { readonly ok: false; readonly diagnostics: readonly Diagnostic[] };
+  { readonly ok: true; readonly yaml: YamlFile } | YamlFailure;
 
 const DOCUMENT_OPTIONS = {
   version: "1.2",
@@ -48,8 +53,21 @@ const DOCUMENT_OPTIONS = {
   prettyErrors: false,
 } as const;
 
+interface LoadOptions {
+  /** False checks the syntax alone, without control characters and lint. Default: true. */
+  readonly lint?: boolean;
+}
+
 /** Reads and loads `file` (an absolute path). */
-export function loadYamlFile(file: string): YamlResult {
+export function loadYamlFile(file: string, options?: LoadOptions): YamlResult {
+  const read = readYamlSource(file);
+  return read.ok ? loadYaml(file, read.source, options) : read;
+}
+
+/** Reads the UTF-8 text once, so the pin and the full config can be checked against the same contents. */
+export function readYamlSource(
+  file: string,
+): { readonly ok: true; readonly source: string } | YamlFailure {
   let bytes: Buffer;
   try {
     bytes = readFileSync(file);
@@ -82,18 +100,24 @@ export function loadYamlFile(file: string): YamlResult {
       },
     ]);
   }
-  return loadYaml(file, source);
+  return { ok: true, source };
 }
 
 /** Loads YAML `source` that was read from `file`. */
-export function loadYaml(file: string, source: string): YamlResult {
+export function loadYaml(
+  file: string,
+  source: string,
+  { lint = true }: LoadOptions = {},
+): YamlResult {
   const tokens = [...new Parser().parse(source)];
   const tree = leaves(tokens);
 
-  const characters = controlCharacters(
-    source,
-    tree.filter((token) => token.type === "block-scalar"),
-  );
+  const characters = lint
+    ? controlCharacters(
+        source,
+        tree.filter((token) => token.type === "block-scalar"),
+      )
+    : [];
   if (characters.length > 0) return failed(file, source, characters);
 
   const [document, ...extra] = new Composer(DOCUMENT_OPTIONS).compose(
@@ -118,8 +142,8 @@ export function loadYaml(file: string, source: string): YamlResult {
   const syntax = syntaxFinding(problems, source, tree);
   if (syntax !== undefined) return failed(file, source, [syntax]);
 
-  const lint = lintTree(tree);
-  if (lint.length > 0) return failed(file, source, lint);
+  const findings = lint ? lintTree(tree) : [];
+  if (findings.length > 0) return failed(file, source, findings);
 
   return {
     ok: true,
@@ -131,7 +155,7 @@ function failed(
   file: string,
   source: string,
   findings: readonly Finding[],
-): YamlResult {
+): YamlFailure {
   const locate = locator(file, source);
   const diagnostics = findings
     .map(({ code, offset, message, hint }) => ({

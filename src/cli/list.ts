@@ -17,15 +17,22 @@ import {
 import { shellPath } from "./shell.ts";
 import { parseCommandLine } from "./usage.ts";
 
+export const LIST_OPTIONS = {
+  root: { type: "string" },
+  format: { type: "string", default: "text" },
+} as const;
+
 /** @returns the process exit code */
 export function list(
   args: readonly string[],
   cwd: string = process.cwd(),
+  blocked?: SheetsmithError,
 ): number {
   const { query, root, format } = parseListArgs(args);
   let report: ListReport | undefined;
   let diagnostics: readonly Diagnostic[];
   try {
+    if (blocked !== undefined) throw blocked;
     report = listContent({ cwd, root, query });
     diagnostics = report.diagnostics;
   } catch (error) {
@@ -123,10 +130,7 @@ function summary(report: ListReport, query: string): string {
 }
 
 function parseListArgs(args: readonly string[]) {
-  const { positionals, values } = parseCommandLine(args, {
-    root: { type: "string" },
-    format: { type: "string", default: "text" },
-  });
+  const { positionals, values } = parseCommandLine(args, LIST_OPTIONS);
   return {
     // Words with and without quotes around them all mean the same query.
     query: oneLine(positionals.join(" ")),
