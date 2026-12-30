@@ -144,17 +144,22 @@ to enforce budgets. All other build errors stop the review before an index is wr
   `package.json` (`fixtures/invalid/config/tool-version/` excepted, which pins another version on purpose).
   `test/version.test.ts` checks the example configs in `docs/public/index.md` and `docs/specs/core.md`, and the version
   that `install.sh` installs.
-  An author who copies a stale pin gets `config/tool-version`.
+  In a checkout, a different pin is always a `config/tool-version` error.
   - **New worksheets** (`test/new.test.ts`): `sheetsmith new` in temporary folders. Titles that YAML could misread come
     back unchanged from a clean check, an existing config keeps its text and language, and every refusal, and a write
     that fails halfway, leaves the folder as it was. A copy (`--from`) has the original's bytes and every image it
     names, also a canvas and one in a solution, and a changed licence is noted, never written.
     An image path that needs the original slug fails only for a copy. A matching draft blocks creation.
-  - **Tool version** (`test/help.test.ts`): `--version` prints the config pin in an empty folder without setup.
+  - **Tool version** (`test/help.test.ts`, `test/version.test.ts`): `--version` prints the default version without setup.
+    Numbers and prereleases sort in version order. A checkout refuses `update` before any download.
+  - **Project upgrade** (`test/upgrade.test.ts`): temporary folders with an older pin in several YAML styles.
+    Only the version characters change. Preview, invalid config, a newer pin, a linked config and a write failure
+    leave the files alone. A broken link or a folder in place of the nearest config stops the search there.
   - **Command help** (`test/help.test.ts`): `--help` and `-h` after each command print its help with status 0 and
     write nothing. The same text as an option's value or after `--` is not a request for help. The printed examples of
-    `new`, `list` and `check` run as they are, in this order from an empty folder. `test/help.render.test.ts` pastes those of
-    the other commands into a shell. A control character quoted in an error is written out, as text and as JSON.
+    `new`, `list`, `check` and `upgrade` run in this order from an empty folder. `test/help.render.test.ts` pastes
+    the examples that need Typst into a shell. The installer tests cover `update` with local downloads.
+    A control character quoted in an error is written out, as text and as JSON.
   - **Unfinished drafts** (`test/draft.test.ts`): a folder without a `document.yaml` fails a check of the whole root and
     of its own slug. For another slug it is only a note. A slug used twice fails every check.
     A missing source clears earlier output identified by the IR. An unrelated directory stays intact.
@@ -170,7 +175,10 @@ to enforce budgets. All other build errors stop the review before an index is wr
   - **Installed copy** (`test/installed.test.ts`): the source with a list of files at its top, without Node and Typst. It
     prints commands that start with `sheetsmith` and refuses a worksheet anywhere in its own folder. Without its Typst it
     prints the command that repairs it and downloads nothing. If the system stops an intact Typst, the hint has no such
-    command.
+    command. A second launcher records which commands and arguments reach the pinned version and returns its
+    own exit status. Missing and damaged versions leave earlier output in place, also with JSON reports.
+    The pin takes precedence over YAML lint, even if it changes after version selection. A link to the data
+    folder still leads to the pinned copy.
   - **Git** (`src/render/revision.test.ts`): a recording `git` on the `PATH` is called only if the document's folder or one
     above it holds `.git`, a folder or a file. A link counts by where it leads. A signed
     commit gives its stamp also where git is set to show signatures.
@@ -562,7 +570,10 @@ to enforce budgets. All other build errors stop the review before an index is wr
 - **Installer** (`test/installer.archive.test.ts`, only with `just bundle-test`): runs `install.sh` in home folders below
   `build/`, and refuses to start it with any other. Only the cases without a valid `HOME` have none, and a missing
   archive stops them before any change. The finished archive is installed, updated while `watch` runs, repaired and
-  removed. The other cases use a copy of a few small files with the real launcher. They install, update and
+  removed. A new build after the update still runs with the project's pin. A running `watch` leaves the PDFs
+  alone after a change of pin. `update --check` looks up the
+  release without an archive download. `update` uses local files in place of downloads, including broken and
+  interrupted transfers. The other cases use a copy of a few small files with the real launcher. They install, update and
   remove in every shell of the system that a `sh` can be, from a file and through a pipe. A `curl` and a `wget` that serve
   local files record their arguments. After a cut-off, changed or refused download, a full disk, a new copy that does not
   start and a signal, the home folder is byte for byte as before. A script cut off at any point does nothing.
@@ -612,13 +623,16 @@ What users rely on, and what costs rights or data when wrong:
 | An unfinished draft stops the whole root and its own slug, never another worksheet | Logic: `check`; Render: `handout` |
 | `list` prints metadata only, names what it skipped and writes nothing | Logic: a temporary root with a held lock |
 | `watch` ends with a build of the latest sources and leaves no lock | Render: a real `watch` process, and a simulated interruption |
-| `--version` prints the exact tool pin and `<command> --help` prints help and does nothing else; a value is never taken for it | Logic: every command in an empty folder |
-| The examples in `<command> --help` run as printed, starting from an empty folder | Logic: `new`, `list` and `check`; Render: the other commands, in a shell |
+| `--version` prints the default version. `<command> --help` prints help and does nothing else. Option values never trigger help | Logic: every command in an empty folder |
+| The examples in `<command> --help` run as printed, starting from an empty folder | Logic: `new`, `list`, `check`, `upgrade`. Archive: `update`. Render: examples that need Typst |
 | A handout is a new folder with student PDFs only, also with `--png`, or nothing is created | Render: the command on the leak fixture |
 | `sheetsmith inspect` shows what a PDF holds and names what it could not read | Logic: hand-written PDFs, one without tags and one with nested marked content; Render: a teacher PDF and a handout of the leak fixture |
 | `build --format json` names exactly the files its own run wrote, and every error | Render: a budget failure and a killed Typst |
 | The pinned runner never uses another Typst | Logic |
-| An archive runs where nothing is set up, uses no network after unpacking and holds every licence | Archive: the unpacked copy |
+| Project commands run offline with the exact installed pin or stop before touching output. Management commands keep using the default | Logic: two versions with a recording launcher. Archive: build after switching the default |
+| `upgrade` changes only the chosen project's version. It never downgrades or writes on preview or failure | Logic: temporary configs and folders |
+| Only `update` looks for updates. A check leaves the installation alone. An update verifies the new release and keeps the previous one | Archive: installed command with local releases |
+| An archive runs where nothing is set up, works offline and holds every licence | Archive: the unpacked copy |
 | An installed copy never downloads Typst and keeps worksheets out of its own folder | Logic: the source with a list of files; Archive: the unpacked copy |
 | `install.sh` installs only the `sheetsmith` command, leaves a working copy or what was there before, and never changes or removes a file that is not its own | Archive: homes below `build/`, with small copies and the finished one |
 | `install.sh` installs the tool version | Logic: its marked line |

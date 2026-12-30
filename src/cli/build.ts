@@ -32,6 +32,15 @@ import {
 } from "./report.ts";
 import { parseCommandLine, UsageError } from "./usage.ts";
 
+export const BUILD_OPTIONS = {
+  root: { type: "string" },
+  variant: { type: "string", multiple: true },
+  paper: { type: "string" },
+  png: { type: "boolean", default: false },
+  "pdf-standard": { type: "string" },
+  format: { type: "string" },
+} as const;
+
 /**
  * @returns the process exit code
  * @throws {SheetsmithError} in text mode, `build/busy` while another command uses this content root's `build/`, or any
@@ -40,9 +49,12 @@ import { parseCommandLine, UsageError } from "./usage.ts";
 export async function build(
   args: readonly string[],
   cwd: string = process.cwd(),
+  blocked?: SheetsmithError,
 ): Promise<number> {
   const { format, ...options } = parseBuildArgs(args);
-  return format === "json" ? buildJson(options, cwd) : buildText(options, cwd);
+  if (format === "json") return buildJson(options, cwd, blocked);
+  if (blocked !== undefined) throw blocked;
+  return buildText(options, cwd);
 }
 
 /**
@@ -90,10 +102,12 @@ export async function buildText(
 async function buildJson(
   options: Omit<BuildOptions, "cwd">,
   cwd: string,
+  blocked?: SheetsmithError,
 ): Promise<number> {
   let report: BuildReport | undefined;
   let diagnostics: readonly Diagnostic[];
   try {
+    if (blocked !== undefined) throw blocked;
     report = await lockedBuild(options, cwd);
     diagnostics = report.diagnostics;
   } catch (error) {
@@ -142,14 +156,7 @@ async function lockedBuild(
 
 /** The options of `build`; `format` and `pdfStandard` are undefined unless given. `watch` takes the others. */
 export function parseBuildArgs(args: readonly string[]) {
-  const { positionals, values } = parseCommandLine(args, {
-    root: { type: "string" },
-    variant: { type: "string", multiple: true },
-    paper: { type: "string" },
-    png: { type: "boolean", default: false },
-    "pdf-standard": { type: "string" },
-    format: { type: "string" },
-  });
+  const { positionals, values } = parseCommandLine(args, BUILD_OPTIONS);
   if (positionals.length > 1) {
     throw new UsageError(`unexpected argument "${positionals[1] ?? ""}"`);
   }

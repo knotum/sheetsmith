@@ -129,6 +129,7 @@ it("holds all data files, and nothing that only a checkout needs", () => {
     "LICENSE",
     "bin",
     "files.sha256",
+    "install.sh",
     "locales",
     "node_modules",
     "package.json",
@@ -410,7 +411,7 @@ describe.skipIf(system !== `${process.platform}-${process.arch}`)(
           // One bit, which no short run of a program would notice.
           bytes[bytes.length >> 1] = (bytes[bytes.length >> 1] ?? 0) ^ 1;
           writeFileSync(file, damage === "emptied" ? "" : bytes);
-          chmodSync(file, 0o755);
+          chmodSync(file, damage === "unreadable" ? 0 : 0o755);
         }
         check();
       } finally {
@@ -440,6 +441,18 @@ describe.skipIf(system !== `${process.platform}-${process.arch}`)(
             expect(stdout + stderr).toMatch(/runner\/checksum [^]*typst/);
             expect(stdout + stderr).toContain(repair);
           }
+        });
+      },
+    );
+
+    it.each(["emptied", "unreadable"])(
+      "with its installer %s, update names the command that repairs it",
+      (damage) => {
+        whileDamaged("install.sh", damage, () => {
+          const { status, stderr } = run(link, ["update"]);
+          expect(status).toBe(1);
+          expect(stderr).toMatch(/^runner\/checksum .*install\.sh/);
+          expect(stderr).toContain(repair);
         });
       },
     );

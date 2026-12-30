@@ -32,12 +32,20 @@ beforeEach(() => {
   vi.stubGlobal("fetch", () => Promise.reject(new Error("no network")));
 });
 afterEach(() => {
+  vi.unstubAllEnvs();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
   rmSync(dir, { recursive: true, force: true });
 });
 
-it("prints the exact tool pin without a content root or setup", async () => {
+it("refuses to update a checkout before it looks for a release", async () => {
+  // No curl or wget here, so an attempt to download ends with another code and never reaches the network.
+  vi.stubEnv("PATH", dir);
+  expect(await main(["update"])).toBe(1);
+  expect(stderr).toMatch(/^update\/checkout /);
+});
+
+it("prints the default version without a content root or setup", async () => {
   expect(await main(["--version"])).toBe(0);
   expect(stdout).toBe(`${toolVersion}\n`);
   expect(stderr).toBe("");
@@ -46,6 +54,8 @@ it("prints the exact tool pin without a content root or setup", async () => {
 
 it.each([
   ["setup", "--help"],
+  ["update", "--unknown", "--help"],
+  ["upgrade", "-h"],
   ["new", "maths/sums", "--title", "Sums", "--help"],
   ["list", "-h", "sums"],
   ["check", "--help"],
@@ -63,8 +73,8 @@ it.each([
   expect(readdirSync(dir)).toEqual([]);
 });
 
-it("prints examples of new, list and check that work in that order from an empty folder", async () => {
-  for (const command of ["new", "list", "check"]) {
+it("prints examples of new, list, check and upgrade that work in that order from an empty folder", async () => {
+  for (const command of ["new", "list", "check", "upgrade"]) {
     stdout = "";
     await main([command, "--help"]);
     const examples = [...stdout.matchAll(/^ {2}sheetsmith (.+)$/gm)];
@@ -103,6 +113,10 @@ it.each([
   { argv: ["check", "--hlep"], status: 2 },
   { argv: ["watch"], status: 2 },
   { argv: ["setup", "--"], status: 2 },
+  { argv: ["update", "now"], status: 2 },
+  { argv: ["update", "--root", "."], status: 2 },
+  { argv: ["upgrade", "--root="], status: 2 },
+  { argv: ["upgrade", "sums"], status: 2 },
 ])("$argv is no request for help: status $status", async ({ argv, status }) => {
   expect(await main(argv)).toBe(status);
   expect(stdout).not.toContain("Usage:");

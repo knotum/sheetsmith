@@ -47,8 +47,8 @@ export PATH="$HOME/.local/bin:$PATH" # added by the Sheetsmith installer
 
 For another shell, such as fish, the script changes no file and prints the line for you to add.
 
-**After the installation, nothing uses the network.** Sheetsmith needs no account, sends no worksheet
-anywhere and does not look for updates.
+**Your worksheets work offline.** Only [`sheetsmith update`](#update), including `--check`, uses the
+network after installation. Sheetsmith needs no account and sends no worksheet anywhere.
 
 ## Read the script first
 
@@ -159,35 +159,39 @@ If that does not help, type the full path:
 
 ## Update
 
-There are no update notices. To get the newest version, run the same line again:
+You can check for a newer stable release from any folder.
 
 ```sh
-curl -fsSL https://github.com/knotum/sheetsmith/releases/latest/download/install.sh | sh
+sheetsmith update --check
 ```
 
-If you already have the newest version, this only checks its files.
+This reads the release version from GitHub and leaves your installation alone. There are no automatic checks.
+Run `update` without `--check` to install the latest stable release.
 
-Each worksheet folder names its version under `tool` in `sheetsmith.config.yaml`, so an update never changes your
-pages unnoticed. After an update, `check` and `build` stop in such a folder. From 0.1.0 to 0.2.0, for example, they
-print this and a hint:
-
-```text
-sheetsmith.config.yaml:2:7 config/tool-version this content repository pins sheetsmith 0.1.0, but this is sheetsmith 0.2.0
+```sh
+sheetsmith update
 ```
 
-Your worksheets and handouts are unchanged. Only the PDFs in `build/` are gone if `build` or `handout` stopped this way.
-[Move the folder to the new version](commands.md#check-the-tool-version): change that number, build the worksheets
-again and look at them.
+Sheetsmith verifies the download and starts the new copy to check its version before making it the default.
+It reports the previous and new versions. The earlier copy stays on the computer and the settings of your
+shell stay as they are. If the update fails, you can keep working with the previous version.
 
-The earlier version stays on the computer beside the new one. Once all your folders have moved, you can free the space.
+**If your version does not know `update`**, as in 0.1.0, use the [installation command](index.md#install-sheetsmith)
+once to get a version that does.
+
+An update leaves every worksheet folder on its own version. The installed command
+[selects it automatically](commands.md#check-the-tool-version). To move a folder to the new version, run
+[`sheetsmith upgrade`](commands.md#upgrade-a-project) there.
+
+When all your folders use the newest version, you can free the space of the older ones.
 [Uninstall](#uninstall) and install again. Then only the newest version is there.
 
 ## Repair
 
 If Sheetsmith says that one of its own files is missing or damaged, paste the line below that message into a terminal.
 It replaces the damaged copy with the same version and leaves your worksheets alone. If the message has no such
-line, run the [installation](#update) again. Do that too after you repair an earlier version, as `sheetsmith` then
-starts that one.
+line, run the [installation command](index.md#install-sheetsmith) again. Do that too after you repair an
+earlier version, as `sheetsmith` then starts that one.
 
 To compare every file of your copy with the list it came with, run:
 

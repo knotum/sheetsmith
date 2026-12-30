@@ -55,7 +55,7 @@ All decided by the maintainer on 2026-12-15.
 | E-06 | **Math is LaTeX.** Rendered in Typst by vendored `mitex`; every formula is linted with KaTeX in strict mode. Native Typst math is not used in content, so a browser renderer (KaTeX) can show the same strings later. |
 | E-07 | **Gaps are resolved by the normaliser.** `{{answer}}` in text, `\gap{answer}` in math. Student variants receive gap-free data; no macro ever decides whether an answer is printed. `[[name]]` is reserved for parameters. |
 | E-08 | **No text wrap.** A figure beside text is a two-column `side` block. |
-| E-09 | **Pinned, offline toolchain.** Typst 0.15.1 is downloaded, SHA-256-verified and cached by the CLI (never a Typst on the `PATH`); mitex 0.2.8 is vendored; npm dependencies come from the lock file. In a checkout, after `pnpm install --frozen-lockfile` and `sheetsmith setup`, checks, builds and tests run offline. Only `just bundle`, which builds an archive, also downloads the pinned Node, and Typst for the other systems. An [installed copy](install.md) brings Typst and the dependencies along, needs neither step and never downloads. |
+| E-09 | **Pinned, offline toolchain.** Typst 0.15.1 is downloaded, SHA-256-verified and cached by the CLI (never a Typst on the `PATH`). The tool vendors mitex 0.2.8 and takes npm dependencies from the lock file. In a checkout, after `pnpm install --frozen-lockfile` and `sheetsmith setup`, checks, builds and tests run offline. Only `just bundle`, which builds an archive, also downloads the pinned Node and Typst for the other systems. An [installed copy](install.md) brings Typst and the dependencies along. Only an explicit [`update`](install.md#decisions) needs the network. |
 | E-10 | **Themes are directories.** A theme is `tokens.json` with optional `fonts/` (TTF or OTF) and `assets/`; it may extend `default`. It can live in the tool or in a content repository. |
 | E-11 | **Theme-neutral figures.** Figure scripts write sentinel colours and font names; the renderer substitutes theme tokens at load time. |
 | E-12 | **Content repositories are private by default**: their sources contain solutions. Only variants listed in a document's `publish` ever leave the build. |
@@ -140,7 +140,7 @@ are errors.
 <!-- x-release-please-start-version -->
 
 ```yaml
-# tool: the exact tool version; a mismatch is an error (the single source of the pin)
+# tool: the exact tool version to run for this project
 tool: 0.1.0
 # theme: a built-in theme name, or a path such as ./themes/school
 theme: default
@@ -160,6 +160,11 @@ suffixes: { write: '', compact: -compact, solution: -solution, key: -key }
 <!-- x-release-please-end -->
 
 The config follows the same YAML conventions as a document (_YAML conventions_), so a comment sits on its own line.
+
+An [installed command](install.md#rules) selects the exact `tool` version before checking the other keys.
+This keeps a project usable with the schema and rendering rules it was written for. A missing version stops
+the command with `config/tool-version` before it touches the build. A checkout runs its own source and still
+reports a mismatched pin. For `new --from`, the target selects the version and the source must use it too.
 
 ### Render pipeline
 
@@ -654,8 +659,10 @@ the IR's `printed` and `printed_label` (_IR v1_). Typst reads the other strings 
 
 | Command | Does |
 | --- | --- |
-| `sheetsmith --version` | Print the exact version for the config pin without a content root or setup |
+| `sheetsmith --version` | Print the default version without looking at a project's pin |
 | `sheetsmith setup` | Download, verify and cache the pinned Typst (also run by the first `build`). An [installed copy](install.md#rules) checks its files instead |
+| `sheetsmith update [--check]` | Look for a newer stable release online. Without `--check`, [install it](install.md#rules) beside the previous default. Keep all project pins |
+| `sheetsmith upgrade [--root <dir>] [--dry-run]` | [Change the project pin](#upgrading-a-project) to the default version offline. With `--dry-run`, preview the change without writing |
 | `sheetsmith check [slug]` | Normalise and lint, and check the fonts each document needs from the theme as `build` does (`render/missing-font`; no Typst); prints `path:line:col code message` plus an indented `hint:` per error; `--format json`; exit 1 on any error |
 | `sheetsmith build [slug] [--variant v] [--paper p] [--png] [--pdf-standard ua-1\|none]` | Normalise, stage, render, check; `--png` writes every page at 144 ppi for review; Typst holds every PDF to PDF/UA-1 (the default, `ua-1`) unless told `none` |
 | `sheetsmith build --publish-dir <dir>` | Same, then publish (phase D) |
@@ -667,6 +674,24 @@ the IR's `printed` and `printed_label` (_IR v1_). Typst reads the other strings 
 | `just check` | Run the [tool repository's checks](../testing.md#commands) |
 | `sheetsmith migrate` | Upgrade documents to the current schema (phase D; a no-op for v1) |
 | `sheetsmith figures [slug]` | Re-run figure scripts (phase D) |
+
+### Upgrading a project
+
+`upgrade` stops at the nearest entry named `sheetsmith.config.yaml`, even if it is a broken link or
+not a regular file. Otherwise it could change a project further up. An explicit `--root` selects only the
+named folder. The command validates the config against the running version's schema.
+It accepts a different `tool` so it works even when the previous version is missing. A pin that already matches
+needs no write. A newer pin stops with `upgrade/newer-pin`. Compare the three numbers in order, then prerelease
+identifiers by semantic version precedence. This guards against moving a project backwards by accident.
+
+Only the characters of the YAML scalar change. Using their source position keeps quotes, comments, whitespace
+and other occurrences of the same version intact. A symbolic link could refer to a config shared with other
+projects, so changing one fails with `upgrade/linked-config`. Write beside the config and rename over it only
+after a successful write. This requires write access to the folder and the file, and permission to keep the
+file's owner and group. The replacement keeps ordinary permission bits but can lose extended attributes
+and per-file access control lists. A write failure reports `upgrade/write-failed` and leaves the original
+in place. The command reports both versions and the commands
+to check and rebuild. The user decides when to run them. No worksheet, build or handout changes in this step.
 
 ### Build and handout folders
 

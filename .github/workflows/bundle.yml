@@ -22,7 +22,7 @@ on:
       - "!themes/_*/**"
       - "typst/**"
       - "vendor/**"
-      # The installer, which is not part of an archive.
+      # The installer also handles updates in installed copies.
       - "install.sh"
       # The guides that test/guide.archive.test.ts follows, and the lesson that one of them pastes.
       - "docs/public/index.md"

@@ -2,7 +2,8 @@
 
 Run the examples in your worksheet folder after the [installation](install.md). They use the worksheet
 `class-trip` from [your first worksheet](index.md#create-it). `sheetsmith --help` lists the implemented
-commands: `setup`, `new`, `list`, `check`, `build`, `watch`, `handout` and `inspect`. There is no
+commands: `setup`, [`update`](install.md#update), [`upgrade`](#upgrade-a-project), `new`, `list`, `check`,
+`build`, `watch`, `handout` and `inspect`. There is no
 publishing command yet.
 
 For one command, add `--help` or `-h`:
@@ -16,7 +17,7 @@ arguments are wrong, and the exit status is 0. To use the text `--help` as a val
 `--title='--help'`. After a separate `--`, it is an ordinary argument.
 
 The examples in the help follow one worksheet too. Start in an empty folder with the
-first example of `new --help`. Those of the other commands then work there as printed.
+first example of `new --help`. The examples for `update` work in any folder and need a network connection.
 `inspect` reads the PDF that the first example of `handout --help` creates, so run that one before it.
 
 Right after an option that lacks its value, as in `build --variant --help`, the request is ambiguous. It may
@@ -28,35 +29,47 @@ still end as a usage error with status 2. Give the value or leave the option out
 sheetsmith --version
 ```
 
-This prints the exact version for `tool` in `sheetsmith.config.yaml`. It works in any folder.
+This prints the default version in any folder. To see which version a project uses, read `tool` in its
+`sheetsmith.config.yaml`. For example, after you [update Sheetsmith](install.md#update) from 0.1.0 to 0.2.0,
+a project that says `tool: 0.1.0` keeps building with 0.1.0. A new project starts with 0.2.0.
 
-If `config/tool-version` stops a command, `tool` names another version than the one that runs. The usual
-reason is an [update](install.md#update). Move the folder to the new version:
+The installed command finds the nearest config in this folder or above it. With `--root`, it reads the config
+in the folder you name. It runs `check`, `build`, `watch`, `handout`, `list` and `new` in an existing project with
+that exact version. This works offline and leaves the default alone.
 
-1. Copy the whole folder, so that you can go back. A `build` or `handout` that stops this way removes earlier PDFs
-   from `build/`. If you miss some in the copy, build them there with the earlier version, as shown below.
-2. In `sheetsmith.config.yaml`, change only `tool` to the version that `sheetsmith --version` prints. Leave
-   the number after `schema` in your worksheets as it is.
-3. Check and build every worksheet again:
+If the version is missing, the command stops with `config/tool-version` before it builds or removes anything.
+Follow the hint to install that exact version. An installer makes its version the default, so run the second
+line in the hint to put the previous default back. You can also [upgrade the project](#upgrade-a-project)
+if you want to use a newer version you already have.
 
-   ```sh
-   sheetsmith check
-   sheetsmith build --png
-   ```
+## Upgrade a project
 
-4. Look at the pages. Compare the page counts, page breaks and answer keys with those in your copy.
+Stop any running `watch` with Ctrl-C before changing the version. Keep a private copy of the folder so that you
+can compare the pages. In the original folder, preview the change and then apply it.
 
-Existing handouts keep their old PDFs. Make a fresh [handout](handout.md) for anything you want to share.
-
-If `tool` names a newer version, for example in a folder from another computer,
-[update Sheetsmith](install.md#update) instead.
-
-To go on with the earlier version for now, leave `tool` as it is. An update keeps that version, and its full
-path starts it. For example, for version 0.1.0:
-
-```text
-~/.local/share/sheetsmith/0.1.0/bin/sheetsmith build class-trip
+```sh
+sheetsmith upgrade --dry-run
+sheetsmith upgrade
 ```
+
+Both commands show the previous and target versions. You can add `--root <dir>` to either command.
+Only `tool` in that project's `sheetsmith.config.yaml` changes. Comments, formatting, worksheets, builds and
+handouts stay as they are. This works offline even if the old version is missing. If the project needs
+a newer version than your default, [update Sheetsmith](install.md#update) first. If the config itself is a
+symbolic link, replace it with a private copy before changing the pin.
+
+In a shared folder, ask the file's owner to run the upgrade. The command replaces the config and stops if
+it cannot keep its owner, group and basic permissions. Check any special access rules afterwards.
+
+Then check and rebuild all the worksheets in the project.
+
+```sh
+sheetsmith check
+sheetsmith build --png
+```
+
+Compare the page counts, page breaks and answer keys with those in your copy. Existing handouts keep
+their old PDFs. Make a fresh [handout](handout.md) for anything you want to share.
 
 ## Create a worksheet
 
@@ -103,7 +116,8 @@ sheetsmith new maths/class-trip-2 --from documents/maths/class-trip/document.yam
 ```
 
 `--from` takes the `document.yaml` of a worksheet in this or any other content root. The path is relative to the
-current folder. The rules above apply to the copy, and the original is only read. To use a
+current folder. Both projects must use the same Sheetsmith version. The rules above apply to the copy,
+and the original is only read. To use a
 [finished lesson](../../README.md#adapt-a-finished-lesson), [replace a sample with it](first-lesson.md#copy-the-lesson).
 Those lessons name their language and licence and need no image files. For another example from Sheetsmith, add
 `lang: en` and `license: MIT` if they are missing, and copy the images it names in `src` too.

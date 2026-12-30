@@ -599,6 +599,25 @@ export const errorCodes = {
       "A worksheet failed validation. Run `check` on its slug for details that may include answers.",
   },
 
+  "update/checkout": {
+    spec: "install",
+    section: "Rules",
+    description: "`update` requires a copy installed with `install.sh`.",
+  },
+
+  "upgrade/linked-config": {
+    section: "Upgrading a project",
+    description: "The config to upgrade is a symbolic link.",
+  },
+  "upgrade/newer-pin": {
+    section: "Upgrading a project",
+    description: "The config pins a newer version than the one that runs.",
+  },
+  "upgrade/write-failed": {
+    section: "Upgrading a project",
+    description: "Sheetsmith could not update the config.",
+  },
+
   "new/exists": {
     spec: "authoring",
     section: "Rules",

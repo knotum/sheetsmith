@@ -291,7 +291,7 @@ function targetRoot({ cwd, root: option }: NewOptions): {
  *
  * @throws {SheetsmithError} `new/tool-folder`, or `new/not-a-folder` as `realPath` does
  */
-function refuseToolFolder(root: string): void {
+export function refuseToolFolder(root: string): void {
   const real = realPath(root);
   const tool = realpathSync(toolDir);
   if (liesOutside(tool, real)) return;

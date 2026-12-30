@@ -24,8 +24,15 @@ main() {
   locked=
   moved=
   from=
+  current=
   modify_path=yes
   action=install
+  # Private entry points for the installed command, which verified this local script before starting it.
+  if [ "$#" -eq 1 ]; then
+    case $1 in
+      --check-update | --update) update "$1"; return ;;
+    esac
+  fi
   while [ $# -gt 0 ]; do
     case $1 in
       --from)
@@ -49,7 +56,7 @@ main() {
 usage() {
   newest='curl -fsSL https://github.com/knotum/sheetsmith/releases/latest/download/install.sh | sh'
   tell "Installs Sheetsmith $version for your user account. It needs no administrator rights." \
-    'Run it again to repair Sheetsmith. It always installs this version. To update, start the newest script with:' \
+    'Run it again to repair this version. To update, run "sheetsmith update" or start the latest script.' \
     "  $newest" \
     '' \
     'Usage: install.sh [--from <folder>] [--no-modify-path] [--uninstall] [--help]' \
@@ -181,10 +188,14 @@ own_link() {
     /*/bin/sheetsmith) linked=${linked%/bin/sheetsmith} ;;
     *) return 1 ;;
   esac
-  # The second test is for a home folder with two names, such as /home and /var/home. Every usual `sh` knows `-ef`.
-  # shellcheck disable=SC3013
-  if [ "${linked%/*}" != "$data" ] && ! [ "${linked%/*}" -ef "$data" ]; then return 1; fi
+  if ! same_data "${linked%/*}"; then return 1; fi
   linked=${linked##*/}
+}
+
+# A home folder can have two names, such as /home and /var/home. Every usual `sh` knows `-ef`.
+same_data() {
+  # shellcheck disable=SC3013
+  [ "$1" = "$data" ] || [ "$1" -ef "$data" ]
 }
 
 exists() { [ -e "$1" ] || [ -h "$1" ]; }
@@ -214,7 +225,7 @@ stopped() {
   exit "$1"
 }
 
-# Creates the lock folder. All unfinished work lies in it, so one `rm` removes it.
+# Creates the lock folder. All unfinished work except the new link lies in it, so one `rm` removes it.
 take_lock() {
   if ! error=$(mkdir -p "$data" 2>&1); then cannot_write "$data" "$error"; fi
   # No signal may come between creating the folder and noting that it has to be removed.
@@ -285,7 +296,7 @@ only_own_files() {
 # Starts the copy in $1 once and compares the version that it prints.
 check_start() {
   # Without what goes to standard error: the system or Node can print a warning there and work all the same.
-  if [ "$("$1/bin/sheetsmith" --version 2>/dev/null)" = "$version" ]; then return; fi
+  if printed=$("$1/bin/sheetsmith" --version 2>/dev/null) && [ "$printed" = "$version" ]; then return; fi
   printed=$("$1/bin/sheetsmith" --version 2>&1)
   case $system in
     linux-*) needs='It needs glibc 2.28 or newer and the libraries libstdc++, libgcc_s and libatomic.' ;;
@@ -320,6 +331,10 @@ install() {
   cd / || exit 1
 
   take_lock
+  if [ -n "$current" ] && ! { own_link "$bin/sheetsmith" && [ "$linked" = "$current" ]; }; then
+    state='This update changed nothing.'
+    fail 'Another installation changed the command after this update started.' 'Start the update again.'
+  fi
   if ! error=$(mkdir -p "$bin" 2>&1); then cannot_write "$bin" "$error"; fi
   if [ ! -w "$bin" ]; then cannot_write "$bin" 'Permission denied'; fi
 
@@ -349,7 +364,8 @@ install() {
   fi
   state="Sheetsmith $version is installed and works."
   clean_up
-  report
+  # An update reports the change itself. Its caller already knows how to start Sheetsmith.
+  if [ -z "$current" ]; then report; fi
 }
 
 check_tools() {
@@ -357,8 +373,12 @@ check_tools() {
     if ! has "$tool"; then missing_tool "$tool"; fi
   done
   if ! has sha256sum && ! has shasum; then missing_tool 'sha256sum or shasum'; fi
+  if [ -z "$from" ]; then check_downloader; fi
+}
+
+check_downloader() {
   # The wget of BusyBox knows neither `--version` nor the options that keep a download on https.
-  if [ -z "$from" ] && ! has curl && ! wget --version >/dev/null 2>&1; then missing_tool 'curl or wget (from GNU)'; fi
+  if ! has curl && ! wget --no-config --no-hsts --version >/dev/null 2>&1; then missing_tool 'curl or wget (from GNU)'; fi
 }
 
 missing_tool() {
@@ -413,42 +433,51 @@ fetch() {
   quiet=yes
   if [ "${2:-}" = progress ] && [ -t 2 ]; then quiet=; fi
   if has curl; then with=curl; else with=wget; fi
-  if ! "with_$with" "$lock/$1" "$address/$1"; then
-    fail "The download did not work: $address/$1" \
-      'Check that this computer is online, that https://github.com opens in a browser and that the disk is not full.' \
-      'A school network can block such downloads. Then try another network.'
-  fi
+  if ! "with_$with" "$lock/$1" "$address/$1"; then cannot_download "$address/$1"; fi
 }
 
-# Both write to the file $1 what the address $2 holds, over https also after a redirect, and give up if nothing comes
-# for a minute.
+cannot_download() {
+  fail "The download did not work: $1" \
+    'Check that this computer is online, that https://github.com opens in a browser and that the disk is not full.' \
+    'A school network can block such downloads. Then try another network.'
+}
+
+# Both use https only, also after a redirect, and give up if nothing comes for a minute. The address comes last.
+https_curl() {
+  # -q must come first. A user's .curlrc could otherwise write install.sh into the current folder.
+  curl -q --fail --location --proto '=https' --proto-redir '=https' --connect-timeout 30 --speed-time 60 \
+    --write-out '' --show-error "$@"
+}
+
+https_wget() {
+  # wget has no option that refuses a redirect to an address without https. A proxy that does not exist does it. These
+  # options override the settings of the user.
+  wget --no-config --no-hsts -T 60 -t 1 -e use_proxy=on -e http_proxy=http://127.0.0.1:9 \
+    -e ftp_proxy=http://127.0.0.1:9 -e no_proxy= "$@"
+}
+
+# Both write to the file $1 what the address $2 holds.
 with_curl() {
   bar=--progress-bar
   if [ -n "$quiet" ]; then bar=--silent; fi
   # The curl from Ubuntu's snap store may not write into a hidden folder, so `cat` does that. A pipe hides whether curl
-  # succeeded, so the file `complete` says it. A user's settings can add text with `write-out`, which would end up in the
-  # file.
+  # succeeded, so the file `complete` says it.
   {
-    curl --fail --location --proto '=https' --proto-redir '=https' --connect-timeout 30 --speed-time 60 \
-      --write-out '' --show-error "$bar" "$2" && : >"$lock/complete"
+    https_curl "$bar" "$2" && : >"$lock/complete"
   } | cat >"$1" && rm "$lock/complete" 2>/dev/null
 }
 
 with_wget() {
-  # wget has no option that refuses a redirect to an address without https. A proxy that does not exist does it. These
-  # options override the settings of the user.
-  set -- -T 60 -t 1 -e use_proxy=on -e http_proxy=http://127.0.0.1:9 -e ftp_proxy=http://127.0.0.1:9 -e no_proxy= \
-    -O "$1" "$2"
   if [ -z "$quiet" ]; then
     # Older versions lack this option.
-    case $(wget --help 2>&1) in
+    case $(wget --no-config --help 2>&1) in
       *--show-progress*)
-        wget -q --show-progress "$@"
+        https_wget -q --show-progress -O "$1" "$2"
         return
         ;;
     esac
   fi
-  if ! error=$(wget -nv "$@" 2>&1); then
+  if ! error=$(https_wget -nv -O "$1" "$2" 2>&1); then
     tell "$error" >&2
     return 1
   fi
@@ -472,9 +501,18 @@ cannot_replace() {
   fail "The script could not put the new copy into $target" 'Check that this folder belongs to you. Then start again.'
 }
 
-# Creates the link in the lock folder first, as only a rename replaces the old one in one step.
+# Replaces the command by a rename, as only that takes one step. The data folder can be on another file system, from
+# where `mv` would delete the old link before it copies the new one. So the new link starts in a folder beside the old.
+# `mkdir` refuses a name that is taken, so this cleans up only what it made. The caller has turned signals off.
 make_link() {
-  ln -s "$target/bin/sheetsmith" "$lock/sheetsmith" && mv -f "$lock/sheetsmith" "$bin/sheetsmith"
+  stage=$bin/.sheetsmith-$$
+  if ! mkdir "$stage"; then return 1; fi
+  if ! ln -s "$target/bin/sheetsmith" "$stage/sheetsmith"; then rmdir "$stage"; return 1; fi
+  mv -f "$stage/sheetsmith" "$bin/sheetsmith"
+  made=$?
+  if [ "$made" -ne 0 ]; then rm -f "$stage/sheetsmith"; fi
+  rmdir "$stage"
+  return "$made"
 }
 
 # --- What to do next -----------------------------------------------------------------------------------------------
@@ -560,6 +598,85 @@ append_line() (
 $line"; fi
   tell "$line $marker" >>"$profile"
 )
+
+# --- Updating ------------------------------------------------------------------------------------------------------
+
+update() {
+  if ! find_update; then return 0; fi
+  if [ "$1" = --check-update ]; then
+    tell "Sheetsmith $newest is available. The default version is $current." 'Run this command to install it.' \
+      '  sheetsmith update'
+    return
+  fi
+  version=$newest
+  modify_path=
+  install
+  tell '' "Updated Sheetsmith from $current to $version." \
+    'Each project keeps its version. To preview a change to this version, run this in the project folder.' \
+    '  sheetsmith upgrade --dry-run'
+}
+
+# Whether there is a release newer than the version that the command starts, whichever copy runs this. Sets `newest`
+# and `current`, says so if there is none, and writes no file.
+find_update() {
+  find_folders
+  # With another HOME or XDG_DATA_HOME, this would change a different installation or create a second one.
+  if ! own_link "$bin/sheetsmith" || ! same_data "${0%/*}/.."; then
+    fail "The command $bin/sheetsmith does not belong to the installation of this copy: ${0%/*}" \
+      'Check that the variables HOME and XDG_DATA_HOME are as they were during the installation. Then start again.'
+  fi
+  current=$linked
+  if ! tell "$current" | grep -Eq '^[0-9]{1,9}\.[0-9]{1,9}\.[0-9]{1,9}(-[0-9A-Za-z.-]+)?$'; then
+    fail "The command $bin/sheetsmith does not point to a version of Sheetsmith."
+  fi
+  check_downloader
+
+  # A release gets its install.sh last, so its other files are there too. Only the version is read from it.
+  address=https://github.com/knotum/sheetsmith/releases/latest/download/install.sh
+  if has curl; then
+    text=$(https_curl --silent "$address")
+  else
+    text=$(https_wget -q -O - "$address")
+  fi || fail "The download did not work: $address" \
+    'A new release may still be getting its files. Try again in half an hour.' \
+    'Otherwise check that https://github.com opens in a browser. A school network can block downloads.'
+  # A release still being attached, a cut-off download or an unrelated response is not an update.
+  case $text in
+    '#!/bin/sh'*'{ main "$@" </dev/null; }') ;;
+    *) fail "This address did not return a complete installer: $address" \
+      'Try again later. If the problem persists, read the installation instructions for the latest release.' ;;
+  esac
+  # Match the release marker without marking this line for the next release.
+  newest=$(tell "$text" | sed -n 's/^  version=\([0-9]\{1,9\}\.[0-9]\{1,9\}\.[0-9]\{1,9\}\) # x[-]release-please-version$/\1/p')
+  case $newest in
+    '' | *[!0-9.]*) fail "This address does not name a stable version: $address" \
+      'Your network may block or change downloads from github.com. Then try another network.' ;;
+  esac
+
+  if is_newer "$newest" "$current"; then return 0; fi
+  if [ "$newest" = "$current" ]; then
+    tell "Sheetsmith $current is the newest version."
+  else
+    tell "Sheetsmith $current is installed. The newest release is $newest, so there is nothing to update."
+  fi
+  return 1
+}
+
+# Whether the release $1 is newer than the version $2, which can be a prerelease.
+is_newer() {
+  new=$1
+  old=${2%%-*}
+  for part in major minor patch; do
+    if [ "${new%%.*}" -ne "${old%%.*}" ]; then
+      [ "${new%%.*}" -gt "${old%%.*}" ]
+      return
+    fi
+    if [ "$part" = patch ]; then break; fi
+    new=${new#*.}
+    old=${old#*.}
+  done
+  [ "$2" != "${2%%-*}" ]
+}
 
 # --- Removing ------------------------------------------------------------------------------------------------------
 

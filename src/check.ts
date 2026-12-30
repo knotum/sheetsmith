@@ -18,6 +18,7 @@ import {
 } from "./config/discover.ts";
 import { CONFIG_FILE, loadConfig } from "./config/load.ts";
 import { loadDocument, type DocumentContext } from "./document/load.ts";
+import { versionsDir } from "./installed.ts";
 import type { Ir } from "./ir/schema.ts";
 import {
   buildDir,
@@ -102,14 +103,17 @@ export function contentTheme(root: string, config: Config): Validated<Theme> {
  * an error, also when the content root has no other document with it.
  *
  * @throws {SheetsmithError} `config/not-found` without a content root, `config/unknown-slug` for a slug of which it has
- *   no trace
+ *   no trace, `config/tool-version` if the pin has changed since the command started
  */
 export function normaliseContent(
   options: CheckOptions,
   previousSlug?: string,
 ): CheckReport {
   const root = findRoot(options.cwd, options.root);
-  const config = loadConfig(root);
+  // A changed pin must stop the command under the lock, before cleanup can remove another version's output.
+  const config = loadConfig(root, {
+    versionSelected: versionsDir !== undefined,
+  });
   const discovered = discoverDocuments(root);
 
   const documents =

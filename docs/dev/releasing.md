@@ -108,6 +108,16 @@ The release pull request only changes lines that carry a marker.
 - [install.sh](../../install.sh) names the version it installs once, on the line
   `version=<version> # x-release-please-version`, and is in `extra-files` too. To try the script from a checkout, see
   [the archives](architecture.md#archives).
+- The installer is also part of every new archive. Older copies of [`sheetsmith update`](../specs/install.md#rules)
+  identify the latest stable version from the published script. Keep the first line `#!/bin/sh`, the marked
+  version line with its two leading spaces, and the final line `{ main "$@" </dev/null; }`. The version must
+  be three decimal numbers separated by dots. The updater rejects prereleases.
+- Each older copy uses its own installer on the new archive. Keep the names and formats of
+  `sheetsmith-<version>-<system>.tar.gz`, its top folder `sheetsmith-<version>/`, `SHA256SUMS` and
+  `files.sha256`. Version selection checks the entries for `bin/sheetsmith` and `bin/sheetsmith.mjs`.
+  The installer expects executable files at `bin/sheetsmith`, `runtime/node` and
+  `.cache/typst-*/*/typst`. The command `bin/sheetsmith --version` must print only the version to stdout
+  and exit with status 0. Check any change to this layout with an older installed copy first.
 - `fixtures/invalid/config/tool-version/` pins another version on purpose and has no marker.
 
 A fixture without the marker keeps the old version, and `just check` fails on the release pull request with

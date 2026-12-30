@@ -122,11 +122,14 @@ For field names and descriptions as you type, point a YAML editor that understan
 `yaml-language-server` comments to the [document schema](../../schema/document.v1.json).
 Sheetsmith brings this file along. In your worksheet folder, copy it and the one for the config into a new
 folder `schema`. There they stay with your worksheets, also on another computer.
+Replace `0.1.0` below with the value of `tool` in your `sheetsmith.config.yaml`. The
+[default version](commands.md#check-the-tool-version) may be newer.
 
 ```sh
 mkdir schema
-cp ~/.local/share/sheetsmith/"$(sheetsmith --version)"/schema/config.v1.json schema/
-cp ~/.local/share/sheetsmith/"$(sheetsmith --version)"/schema/document.v1.json schema/
+version=0.1.0
+cp ~/.local/share/sheetsmith/"$version"/schema/config.v1.json schema/
+cp ~/.local/share/sheetsmith/"$version"/schema/document.v1.json schema/
 ```
 
 If `cp` does not find the files, look for the line `Program:` in the output of the
@@ -140,7 +143,8 @@ The path starts at the file you are editing.
 | `sheetsmith.config.yaml` | `# yaml-language-server: $schema=./schema/config.v1.json` |
 | `documents/<subject>/<slug>/document.yaml` | `# yaml-language-server: $schema=../../../schema/document.v1.json` |
 
-After you [update Sheetsmith](install.md#update), run the two `cp` lines again. Run
+After you [upgrade the project](commands.md#upgrade-a-project), set `version` to the new value of
+`tool` and run the two `cp` lines again. Run
 [`check`](commands.md#check-content) even when the editor finds no errors. It also checks
 rules between fields, references and formulas.
 

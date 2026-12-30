@@ -58,7 +58,9 @@ cd ~/my-sheets
 ~/.local/bin/sheetsmith --version
 ```
 
-If there is no such file, [install Sheetsmith](install.md).
+If there is no such file, [install Sheetsmith](install.md). The version printed here is the default.
+In an existing project, read `tool` in `sheetsmith.config.yaml` for the version of the worksheets and their schema.
+Sheetsmith selects that version offline. Ask the person before installing a missing version or changing a pin.
 
 ## 1. Create the file
 
@@ -246,7 +248,7 @@ Do not remove a task, a solution or a limit from the brief just to get rid of an
 | `layout/page-budget` | `squares: 120mm` needs a second page | See below |
 | `new/exists` | A worksheet has this name already | Leave it as it is. Ask the person, or choose another slug |
 | `build/busy` | Another command uses the folder | Wait until it has finished, then run yours again |
-| `config/tool-version` | Sheetsmith was updated | Ask the person, then [move the folder to the new version](commands.md#check-the-tool-version) |
+| `config/tool-version` | The project needs another version | Ask the person whether to [install that version or upgrade the project](commands.md#check-the-tool-version) |
 
 **When the page is too full,** the variant gets no PDF, and its `pngs` are empty. If this is its only
 error and the limit is one page, the `hint` says how much is too much. With `squares: 120mm` in c):

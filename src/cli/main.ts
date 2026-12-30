@@ -2,22 +2,31 @@
  * The command line: parses the command and hands it to its module. Commands arrive with their slices
  * (`docs/specs/core.md`, CLI).
  */
+import type { ParseArgsOptionsConfig } from "node:util";
+
 import { SheetsmithError } from "../errors.ts";
 import { isInstalled } from "../installed.ts";
 import { toolVersion } from "../version.ts";
-import { build } from "./build.ts";
-import { check } from "./check.ts";
-import { handout } from "./handout.ts";
+import { build, BUILD_OPTIONS } from "./build.ts";
+import { check, CHECK_OPTIONS } from "./check.ts";
+import { startPinned } from "./dispatch.ts";
+import { handout, HANDOUT_OPTIONS } from "./handout.ts";
 import { inspect } from "./inspect.ts";
-import { list } from "./list.ts";
-import { invocation, newDocument } from "./new.ts";
+import { list, LIST_OPTIONS } from "./list.ts";
+import { invocation, newDocument, NEW_OPTIONS } from "./new.ts";
 import { formatDiagnostic, visible } from "./report.ts";
 import { setup } from "./setup.ts";
+import { update } from "./update.ts";
+import { upgrade } from "./upgrade.ts";
 import { HelpRequest, stopForHelp, UsageError } from "./usage.ts";
 import { watch } from "./watch.ts";
 
 interface Command {
-  readonly run: (args: readonly string[]) => number | Promise<number>;
+  readonly run: (
+    args: readonly string[],
+    cwd: string,
+    blocked?: SheetsmithError,
+  ) => number | Promise<number>;
   readonly usage: string;
   readonly summary: string;
   /** For `<command> --help`: what the usage line does not say, one line per option. */
@@ -28,6 +37,10 @@ interface Command {
    * what the first one of `handout` creates.
    */
   readonly examples: readonly string[];
+  /** Installation commands have no worksheet to prepare. */
+  readonly installation?: boolean;
+  /** For commands that follow a project's tool pin, the parser's options to recognise --root and --help. */
+  readonly pinned?: ParseArgsOptionsConfig;
 }
 
 const ROOT = [
@@ -64,8 +77,26 @@ const COMMANDS: Readonly<Record<string, Command>> = {
     options: [],
     examples: ["setup"],
   },
+  update: {
+    run: update,
+    usage: "update [--check]",
+    summary:
+      "Look for the latest stable release online and install it, keeping earlier versions and project pins",
+    options: [["--check", "Only report whether a newer version is available"]],
+    examples: ["update --check", "update"],
+    installation: true,
+  },
+  upgrade: {
+    run: upgrade,
+    usage: "upgrade [--root <dir>] [--dry-run]",
+    summary:
+      "Move this project's tool pin to the default version without rebuilding. Stop any running watch and copy build/ first.",
+    options: [ROOT, ["--dry-run", "Show the change without writing it"]],
+    examples: ["upgrade --dry-run", "upgrade"],
+  },
   new: {
-    run: (args) => newDocument(args),
+    pinned: NEW_OPTIONS,
+    run: newDocument,
     usage:
       "new <subject>/<slug> [--root <dir>] [--lang de|en] [--title <text>] [--from <document.yaml>]",
     summary:
@@ -91,7 +122,8 @@ const COMMANDS: Readonly<Record<string, Command>> = {
     ],
   },
   list: {
-    run: (args) => list(args),
+    pinned: LIST_OPTIONS,
+    run: list,
     usage: "list [query] [--root <dir>] [--format text|json]",
     summary:
       "List the worksheets of the content root, or those that match every word of the query, with the path for new --from; writes nothing",
@@ -99,7 +131,8 @@ const COMMANDS: Readonly<Record<string, Command>> = {
     examples: ["list", "list 'maths trip'"],
   },
   check: {
-    run: (args) => check(args),
+    pinned: CHECK_OPTIONS,
+    run: check,
     usage: "check [slug] [--root <dir>] [--require-key] [--format text|json]",
     summary:
       "Check the config and the documents of the content root (or one document); --require-key also reports every part without an entry in the answer key",
@@ -111,7 +144,8 @@ const COMMANDS: Readonly<Record<string, Command>> = {
     examples: ["check", "check class-trip --format json"],
   },
   handout: {
-    run: (args) => handout(args),
+    pinned: HANDOUT_OPTIONS,
+    run: handout,
     usage:
       "handout <slug> [--variant write|compact]… [--root <dir>] [--paper a4|letter] [--out <new-directory>] [--png] [--format text|json]",
     summary:
@@ -139,7 +173,7 @@ const COMMANDS: Readonly<Record<string, Command>> = {
     ],
   },
   inspect: {
-    run: (args) => inspect(args),
+    run: inspect,
     usage: "inspect <file.pdf> [--format text|json]",
     summary:
       "Print what a PDF holds besides its look, such as alt texts and metadata, to read before you share it; writes nothing",
@@ -150,7 +184,8 @@ const COMMANDS: Readonly<Record<string, Command>> = {
     ],
   },
   build: {
-    run: (args) => build(args),
+    pinned: BUILD_OPTIONS,
+    run: build,
     usage:
       "build [slug] [--root <dir>] [--variant write|compact|solution|key]… [--paper a4|letter] [--png] [--pdf-standard ua-1|none] [--format text|json]",
     summary:
@@ -172,7 +207,8 @@ const COMMANDS: Readonly<Record<string, Command>> = {
     ],
   },
   watch: {
-    run: (args) => watch(args),
+    pinned: BUILD_OPTIONS,
+    run: watch,
     usage:
       "watch <slug> [--root <dir>] [--variant write|compact|solution|key]… [--paper a4|letter] [--png]",
     summary:
@@ -185,7 +221,7 @@ const COMMANDS: Readonly<Record<string, Command>> = {
 const USAGE = [
   "Usage: sheetsmith <command> [options]",
   "",
-  "  sheetsmith --version    Print the exact version for the config's tool field",
+  "  sheetsmith --version    Print the default version, independent of the project's tool pin",
   "",
   "Commands:",
   ...Object.values(COMMANDS).map(
@@ -200,7 +236,7 @@ const USAGE = [
 /** The examples start as the user started Sheetsmith and run in another folder. */
 function commandHelp(command: Command): string {
   const { usage, summary, options, examples } = command;
-  const start = invocation();
+  const start = command.installation ? "sheetsmith" : invocation();
   const width = Math.max(...options.map(([name]) => name.length));
   return [
     `Usage: sheetsmith ${usage}`,
@@ -219,7 +255,9 @@ function commandHelp(command: Command): string {
     "Examples:",
     ...examples.map((example) => `  ${start} ${example}`),
     "",
-    "Run them in your own folder for worksheets. Start in an empty one with the first example of `new`. Those of `inspect` also need the first one of `handout`.",
+    command.installation
+      ? "Run these with the installed command in any folder. Both need a network connection."
+      : "Run them in your own folder for worksheets. Start in an empty one with the first example of `new`. Those of `inspect` also need the first one of `handout`.",
     "",
   ].join("\n");
 }
@@ -246,9 +284,14 @@ export async function main(argv: readonly string[]): Promise<number> {
     );
     return 2;
   }
+  let blocked: SheetsmithError | undefined;
   try {
-    return await command.run(args);
-  } catch (error) {
+    if (command.pinned !== undefined)
+      blocked = await startPinned(argv, command.pinned);
+    return await command.run(args, process.cwd(), blocked);
+  } catch (caught) {
+    // A missing version can have options that this one does not know.
+    const error = caught instanceof UsageError ? (blocked ?? caught) : caught;
     if (error instanceof HelpRequest) {
       process.stdout.write(commandHelp(command));
       return 0;
