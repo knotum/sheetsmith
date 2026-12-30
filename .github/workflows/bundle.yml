@@ -1,44 +1,13 @@
 name: Bundle
 
-# Builds the archives that install.sh installs (docs/specs/install.md) and, on its own system, runs each archive,
-# installs it with install.sh and follows the guides. macOS runners are scarce, so a pull request uses them only if it
-# changes something that can behave differently there. The release pull request always does. Also checks the shell
-# scripts. Runs on pull requests that touch what goes into an archive, the installer, a guide that is followed or what
-# tests them. The release workflow calls it with the tag of a release and takes the artifact `archives` from the same
-# run. Nothing is published here, and no secret is needed.
+# Builds the archives that install.sh installs (docs/specs/install.md), runs them, installs them with install.sh and
+# follows the guides. The release workflow calls it once, with the tag of a release, and takes the artifact `archives`
+# from the same run. That tests on Linux only, as GitHub often has no macOS runner free and a release must not wait for
+# one. Started by hand, it tests the chosen branch on all four systems. Nothing is published here, and no secret is
+# needed.
 
 on:
-  pull_request:
-    paths:
-      # What an archive holds: `files` in package.json, the runtime packages, and the pinned Node and Typst.
-      - "LICENSE"
-      - "package.json"
-      - "pnpm-lock.yaml"
-      - "toolchain.json"
-      - "bin/**"
-      - "locales/**"
-      - "schema/**"
-      - "src/**"
-      - "!src/**/*.test.ts"
-      - "themes/**"
-      - "!themes/_*/**"
-      - "typst/**"
-      - "vendor/**"
-      # The installer, which is not part of an archive.
-      - "install.sh"
-      # The guides that test/guide.archive.test.ts follows, and the lesson that one of them pastes.
-      - "docs/public/index.md"
-      - "docs/public/agent-guide.md"
-      - "docs/public/first-lesson.md"
-      - "docs/public/handout.md"
-      - "fixtures/content/documents/maths/brueche-addieren/**"
-      # How it is built and tested.
-      - "justfile"
-      - "vitest.config.ts"
-      - "test/archive.ts"
-      - "test/*.archive.test.ts"
-      - "fixtures/content/documents/maths/plot/**"
-      - ".github/workflows/bundle.yml"
+  workflow_dispatch:
   workflow_call:
     inputs:
       ref:
@@ -53,71 +22,20 @@ on:
 permissions:
   contents: read
 
-# A new push to a pull request cancels its older run. In a called workflow, `github.workflow` is the name of the caller,
-# so a group with that name could cancel the caller. Every other run therefore gets a group of its own.
-concurrency:
-  group: bundle-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
-  cancel-in-progress: true
-
 jobs:
-  # A job of its own, so a finding does not hide the results of the tests.
-  shellcheck:
-    name: shellcheck
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          # Empty on a pull request, which stands for its own commit.
-          ref: ${{ inputs.ref }}
-          persist-credentials: false
-
-      # The runner image brings ShellCheck. Both scripts run in whatever `sh` a user has, so they are checked as POSIX sh.
-      - name: Check the shell scripts
-        run: |
-          shellcheck --version
-          shellcheck --shell=sh install.sh src/bundle/launcher.sh
-
   build:
     name: build
     runs-on: ubuntu-latest
     timeout-minutes: 15
     outputs:
       commit: ${{ steps.commit.outputs.commit }}
-      systems: ${{ steps.systems.outputs.systems }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          # Empty in a run by hand, which stands for the chosen branch.
           ref: ${{ inputs.ref }}
-          # A pull request is checked out as its merge into the base branch. Its first parent shows what it changes.
-          fetch-depth: 2
           persist-credentials: false
-
-      # The release pull request sets the version in install.sh, so it gets all four systems, and it is rebuilt on every
-      # push to main. A release passes `ref` and gets all four too.
-      - name: Choose the systems to test on
-        id: systems
-        shell: bash
-        env:
-          REF: ${{ inputs.ref }}
-        run: |
-          linux='{"system":"linux-x64","runner":"ubuntu-latest"},{"system":"linux-arm64","runner":"ubuntu-24.04-arm"}'
-          macos='{"system":"darwin-arm64","runner":"macos-15"},{"system":"darwin-x64","runner":"macos-15-intel"}'
-          if [ -z "$REF" ]; then
-            files=(install.sh toolchain.json src/bundle src/installed.ts src/lock.ts src/cli/watch.ts
-              src/render/toolchain.ts src/render/typst.ts test/archive.ts 'test/*.archive.test.ts'
-              .github/workflows/bundle.yml)
-            # Fails if a file was moved, as its changes would no longer count.
-            git ls-files --error-unmatch -- "${files[@]}" >/dev/null
-            changed=$(git diff --name-only HEAD^1 HEAD -- "${files[@]}")
-            if [ -z "$changed" ]; then
-              echo "::notice::Nothing here depends on macOS. The release pull request tests it there."
-              macos=
-            fi
-          fi
-          echo "systems=[$linux${macos:+,$macos}]" >>"$GITHUB_OUTPUT"
 
       - name: Install just
         uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 # v4.0.0
@@ -170,7 +88,17 @@ jobs:
       # A failure on one system must not hide the result of another.
       fail-fast: false
       matrix:
-        include: ${{ fromJSON(needs.build.outputs.systems) }}
+        # `inputs.ref` tells the two apart. The event does not: a called workflow has the event of its caller.
+        include: >-
+          ${{ fromJSON(inputs.ref && '[
+            {"system": "linux-x64", "runner": "ubuntu-latest"},
+            {"system": "linux-arm64", "runner": "ubuntu-24.04-arm"}
+          ]' || '[
+            {"system": "linux-x64", "runner": "ubuntu-latest"},
+            {"system": "linux-arm64", "runner": "ubuntu-24.04-arm"},
+            {"system": "darwin-arm64", "runner": "macos-15"},
+            {"system": "darwin-x64", "runner": "macos-15-intel"}
+          ]') }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -220,3 +148,11 @@ jobs:
         env:
           SYSTEM: ${{ matrix.system }}
         run: just bundle-test build/archives/sheetsmith-*-"$SYSTEM".tar.gz
+
+      # Without starting them: their files, packages and licences.
+      - name: Check the contents of the macOS archives
+        if: matrix.system == 'linux-x64'
+        run: |
+          for archive in build/archives/sheetsmith-*-darwin-*.tar.gz; do
+            just bundle-test "$archive"
+          done

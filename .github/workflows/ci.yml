@@ -1,6 +1,7 @@
 name: CI
 
-# The full suite (`just check`) on every pull request and on main. The ruleset's required check is the job `check`.
+# The full suite (`just check`) and ShellCheck on every pull request and on main. The ruleset's
+# required check is the job `check`.
 
 on:
   push:
@@ -63,3 +64,11 @@ jobs:
 
       - name: Run the full suite
         run: just check
+
+      # The runner image brings ShellCheck. Both scripts run in whatever `sh` a user has, so they are checked as POSIX sh.
+      # Runs after a red suite too, so neither hides the result of the other.
+      - name: Check the shell scripts
+        if: ${{ !cancelled() }}
+        run: |
+          shellcheck --version
+          shellcheck --shell=sh install.sh src/bundle/launcher.sh

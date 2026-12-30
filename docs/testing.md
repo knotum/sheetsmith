@@ -14,24 +14,28 @@ and [lab amendment](specs/lab.md) describe the behaviour these tests guard.
 | `just error-codes` | regenerates the [error reference](public/error-codes.md) from the [registry](../src/error-codes.ts) and checks the linked spec sections | after changing an error code or its description |
 | `just math-support` | probes the commands, environments and delimiters KaTeX defines with the pinned Typst and regenerates [support.json](../src/math/support.json) | after updating KaTeX, mitex, Typst or the default math font, or changing [the probe](../src/math/probe/run.ts) |
 | `just bundle [system]` | builds the [archive](specs/install.md) for this system, for another one or for `all` four, with `SHA256SUMS`, in `build/archives/`. The first run downloads the pinned Node and Typst | to try an installed copy, or before `just bundle-test` |
-| `just bundle-test <archive>` | the archive tests on that file, those of [install.sh](../install.sh) with it, and the commands of the first guides. For an archive of another system, only the checks of its contents | after changing what an archive holds, the launcher, [installed.ts](../src/installed.ts), `install.sh` or one of [these guides](#layers). [CI](../.github/workflows/bundle.yml) runs it for a pull request that touches one of them, [on macOS only if needed](#macos-in-ci). Not part of `just check`, as it needs the Node download |
+| `just bundle-check` | `just bundle` for this system, then `just bundle-test` on that archive | on a Mac before a release, and after a change to an archive or `install.sh` |
+| `just bundle-test <archive>` | the archive tests on that file, those of [install.sh](../install.sh) with it, and the commands of the first guides. For an archive of another system, only the checks of its contents | after changing what an archive holds, the launcher, [installed.ts](../src/installed.ts), `install.sh` or one of [these guides](#layers). No pull request runs it, only [a release](#archives-in-ci). Not part of `just check`, as it needs the Node download |
 
 Run checks from the root of the checkout you want to test. ESLint uses that checkout's TypeScript
 project. Nested checkouts under `.claude/worktrees/` run their own checks separately.
 
-## macOS in CI
+## Archives in CI
 
-The [bundle workflow](../.github/workflows/bundle.yml) tests archives on both Linux systems for every pull request that
-touches what goes into them. It adds both macOS systems only if the pull request changes the installer, the launcher,
-the pinned toolchain, the archive tests or code that depends on the system. The step _Choose the systems to test on_
-lists these files. Add a file there when its behaviour starts to depend on the system. The release pull request and the
-release itself always run on all four.
+GitHub often has no macOS runner free and cancels a job that waits for about 15 minutes. So no pull request or push
+builds the archives, and a release does not wait for a Mac.
 
-GitHub cancels a job that gets no runner within about 15 minutes, with the message _The job was not acquired by Runner_.
-[Another workflow](../.github/workflows/retry-runner.yml) then starts only the unfinished jobs again, up to eight
-attempts in about two hours. It leaves a run alone if any job failed for another reason, if the pull request has a newer
-commit or is closed, and if it comes from a fork. All attempts of a run count,
-also those started by hand. After the last one, choose _Re-run failed jobs_ on GitHub.
+| When | What is tested |
+| --- | --- |
+| Every pull request | `just check` confirms that an archive can hold the runtime packages, as an update could otherwise stop the next release |
+| Before the release pull request is merged | `just bundle-check` by hand on a Mac |
+| Release | the [bundle workflow](../.github/workflows/bundle.yml) builds all four archives once, runs both for Linux and checks the contents of both for macOS |
+| When needed | the same workflow, started by hand under _Actions_ with a branch, runs all four |
+
+`just bundle-check` builds the archive for your system and tests it. Run it also after a change to what an archive holds,
+the launcher, `install.sh` or the commands of the guides. Start the workflow by hand after a change to the workflow
+itself, and for a change that can behave differently on an Intel Mac. If a macOS job gets no runner, choose _Re-run
+failed jobs_ within three days, as GitHub keeps the archives no longer.
 
 ## Review reference pages
 
@@ -584,7 +588,8 @@ to enforce budgets. All other build errors stop the review before an index is wr
   profile stay in place. The user's files in a version folder stay too, even if `grep` or `sed` fails.
   A false `uname` stands for the other systems. Not covered: a download from
   GitHub, the real `curl` and `wget`, the progress bar, signals during `--uninstall` and a profile on a full disk.
-  The same workflow also checks `install.sh` and the launcher with ShellCheck as POSIX `sh`.
+  [CI](../.github/workflows/ci.yml) checks `install.sh` and the launcher with ShellCheck as POSIX `sh` on every pull
+  request.
 - **Guides** (`test/guide.archive.test.ts`, only with `just bundle-test`): follows [the first worksheet](public/index.md),
   the [agent guide](public/agent-guide.md), [the first lesson](public/first-lesson.md) and [handouts](public/handout.md)
   from top to bottom in one home folder below `build/`, without Node on the `PATH`. Each line of an `sh` block runs as
@@ -632,7 +637,7 @@ What users rely on, and what costs rights or data when wrong:
 | `sheetsmith inspect` shows what a PDF holds and names what it could not read | Logic: hand-written PDFs, one without tags and one with nested marked content; Render: a teacher PDF and a handout of the leak fixture |
 | `build --format json` names exactly the files its own run wrote, and every error | Render: a budget failure and a killed Typst |
 | The pinned runner never uses another Typst | Logic |
-| An archive runs where nothing is set up, uses no network after unpacking and holds every licence | Archive: the unpacked copy |
+| An archive runs where nothing is set up, uses no network after unpacking and holds every licence | Archive: the unpacked copy; Logic: the runtime packages |
 | An installed copy never downloads Typst and keeps worksheets out of its own folder | Logic: the source with a list of files; Archive: the unpacked copy |
 | `install.sh` installs only the `sheetsmith` command, leaves a working copy or what was there before, and never changes or removes a file that is not its own | Archive: homes below `build/`, with small copies and the finished one |
 | `install.sh` installs the tool version | Logic: its marked line |

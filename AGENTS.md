@@ -26,6 +26,8 @@ Use synthetic content only. The maintainer is the owner in `.github/CODEOWNERS`.
 - Use the [test rules](test/AGENTS.md), including under `src/`. Add a test only for a gap in contract coverage.
   Run focused checks while iterating and [the full suite](docs/testing.md#commands) before integrating code.
   On a shared machine use `VITEST_MAX_WORKERS=2 mise exec node@26 -- just check`.
+- No pull request tests the archives. After changing what an archive holds, `install.sh` or a tested guide, run
+  [`just bundle-check`](docs/testing.md#archives-in-ci) and report the result, or the gap, at handoff.
 - For print changes, use [fixtures](fixtures/AGENTS.md) or synthetic worksheets under `build/lab/`.
   Run one check, build or handout at a time per content root. Build with `--png` and inspect each affected
   page for fit, legibility, writing space and correct answers. Follow the [render pipeline](docs/specs/core.md#render-pipeline).
