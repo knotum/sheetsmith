@@ -127,8 +127,10 @@ Then, in this order:
   holds every licence, and [E-15](core.md#decisions) names those of Node, Typst and the runtime packages.
   [installed.archive.test.ts](../../test/installed.archive.test.ts) covers it.
 - [x] **Archive on every system.** The same test passes on `linux-x64`, `linux-arm64`, `darwin-x64` and `darwin-arm64`.
-  [CI](../../.github/workflows/bundle.yml) builds all four archives and runs each on its own system, on every pull
-  request that touches what goes into them.
+  [CI](../../.github/workflows/bundle.yml) builds all four archives on every pull request that touches what goes
+  into them, and runs each on its own system. On macOS it does so for the release pull request, the release and
+  [changes that depend on the system](../testing.md#macos-in-ci). GitHub often has no macOS runner free. The price is
+  that a fault only macOS shows can surface after the merge, but before a release.
 - [x] **Installer.** `install.sh` installs, updates and uninstalls as I-06 to I-09 and the [rules](#rules) say. Test in a
   temporary home folder, with local files in place of the download: an interrupted or damaged download leaves the old
   version in place, and so does a new copy that does not run. Installing the same version again keeps a complete folder,
@@ -137,8 +139,8 @@ Then, in this order:
   files and worksheets alone.
   [installer.archive.test.ts](../../test/installer.archive.test.ts) covers it.
 - [x] **Installer on every system.** The same test passes on `linux-x64`, `linux-arm64`, `darwin-x64` and `darwin-arm64`.
-  [CI](../../.github/workflows/bundle.yml) runs it beside the archive test, on every pull request that touches the
-  archives or `install.sh`.
+  [CI](../../.github/workflows/bundle.yml) runs it beside the archive test, on the same systems. A change to `install.sh`
+  always runs on all four.
 - [x] **Release workflow.** [release.yml](../../.github/workflows/release.yml) does what I-10 says. It runs the archive
   and installer tests on all four systems before it attaches anything. It also stops if the archives do not match
   `SHA256SUMS` or were not built from the commit of the tag, if a name or `install.sh` has another version, or if an
@@ -160,7 +162,8 @@ Then, in this order:
   is replaced: `install.sh` takes the archive under test with `--from`.
   [guide.archive.test.ts](../../test/guide.archive.test.ts) covers both pages, the
   [first lesson](../public/first-lesson.md) and the [handout guide](../public/handout.md).
-  [CI](../../.github/workflows/bundle.yml) runs it on all four systems, also when only one of these pages changes.
+  [CI](../../.github/workflows/bundle.yml) runs it also when only one of these pages changes, then on Linux, and on
+  all four systems for the release pull request.
 
 ## Limits
 

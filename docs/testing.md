@@ -14,10 +14,24 @@ and [lab amendment](specs/lab.md) describe the behaviour these tests guard.
 | `just error-codes` | regenerates the [error reference](public/error-codes.md) from the [registry](../src/error-codes.ts) and checks the linked spec sections | after changing an error code or its description |
 | `just math-support` | probes the commands, environments and delimiters KaTeX defines with the pinned Typst and regenerates [support.json](../src/math/support.json) | after updating KaTeX, mitex, Typst or the default math font, or changing [the probe](../src/math/probe/run.ts) |
 | `just bundle [system]` | builds the [archive](specs/install.md) for this system, for another one or for `all` four, with `SHA256SUMS`, in `build/archives/`. The first run downloads the pinned Node and Typst | to try an installed copy, or before `just bundle-test` |
-| `just bundle-test <archive>` | the archive tests on that file, those of [install.sh](../install.sh) with it, and the commands of the first guides. For an archive of another system, only the checks of its contents | after changing what an archive holds, the launcher, [installed.ts](../src/installed.ts), `install.sh` or one of [these guides](#layers). [CI](../.github/workflows/bundle.yml) runs it on all four systems for a pull request that touches one of them. Not part of `just check`, as it needs the Node download |
+| `just bundle-test <archive>` | the archive tests on that file, those of [install.sh](../install.sh) with it, and the commands of the first guides. For an archive of another system, only the checks of its contents | after changing what an archive holds, the launcher, [installed.ts](../src/installed.ts), `install.sh` or one of [these guides](#layers). [CI](../.github/workflows/bundle.yml) runs it for a pull request that touches one of them, [on macOS only if needed](#macos-in-ci). Not part of `just check`, as it needs the Node download |
 
 Run checks from the root of the checkout you want to test. ESLint uses that checkout's TypeScript
 project. Nested checkouts under `.claude/worktrees/` run their own checks separately.
+
+## macOS in CI
+
+The [bundle workflow](../.github/workflows/bundle.yml) tests archives on both Linux systems for every pull request that
+touches what goes into them. It adds both macOS systems only if the pull request changes the installer, the launcher,
+the pinned toolchain, the archive tests or code that depends on the system. The step _Choose the systems to test on_
+lists these files. Add a file there when its behaviour starts to depend on the system. The release pull request and the
+release itself always run on all four.
+
+GitHub cancels a job that gets no runner within about 15 minutes, with the message _The job was not acquired by Runner_.
+[Another workflow](../.github/workflows/retry-runner.yml) then starts only the unfinished jobs again, up to eight
+attempts in about two hours. It leaves a run alone if any job failed for another reason, if the pull request has a newer
+commit or is closed, and if it comes from a fork. All attempts of a run count,
+also those started by hand. After the last one, choose _Re-run failed jobs_ on GitHub.
 
 ## Review reference pages
 

@@ -53,8 +53,9 @@ applies:
    - Otherwise users can have these files already. Leave them. If only the notice is missing,
      [send it by hand](#if-the-documentation-site-was-not-told). If more is missing, release a new version.
 4. **A job after _Maintain release PR or create release_ failed by chance.** For example, a download broke off, or GitHub
-   had no macOS runner free, which it reports as _The job was not acquired by Runner_. Choose _Re-run failed jobs_ within
-   three days. GitHub keeps the archives of the run that long, so the same files are used again.
+   had no macOS runner free, which it reports as _The job was not acquired by Runner_. A missing runner is
+   [tried again](../testing.md#macos-in-ci) on its own for about two hours, so wait for that first. Then choose _Re-run
+   failed jobs_ within three days. GitHub keeps the archives of the run that long, so the same files are used again.
 5. **Anything else**, such as a fault in the workflow, a run that is older, or a release that exists although _Maintain
    release PR or create release_ failed. Merge a correction of the workflow to `main` first, as a re-run uses the old
    workflow files. Then [finish the release by hand](#finish-a-release-by-hand).
@@ -65,7 +66,8 @@ nothing to release, skips everything else and still turns green.
 Until the release is finished, the one command fails for new users, as there is no `install.sh`, or installs the
 unfinished release. If this takes longer, mark the release before it as the latest on GitHub. If there is none, delete
 `install.sh` from a faulty release. Mark the new release as the latest again before you finish it by hand, as otherwise
-the documentation site is not told.
+the documentation site is not told. An [automatic retry](../testing.md#macos-in-ci) can finish it at any time, so cancel
+a run that is still in progress before you change what is the latest.
 
 ### Finish a release by hand
 

@@ -1,9 +1,11 @@
 name: Bundle
 
-# Builds the archives that install.sh installs (docs/specs/install.md) and, on each system, runs its archive, installs
-# it with install.sh and follows the guides. Also checks the shell scripts. Runs on pull requests that touch what goes into
-# an archive, the installer, a guide that is followed or what tests them. The release workflow calls it with the tag of a
-# release and takes the artifact `archives` from the same run. Nothing is published here, and no secret is needed.
+# Builds the archives that install.sh installs (docs/specs/install.md) and, on its own system, runs each archive,
+# installs it with install.sh and follows the guides. macOS runners are scarce, so a pull request uses them only if it
+# changes something that can behave differently there. The release pull request always does. Also checks the shell
+# scripts. Runs on pull requests that touch what goes into an archive, the installer, a guide that is followed or what
+# tests them. The release workflow calls it with the tag of a release and takes the artifact `archives` from the same
+# run. Nothing is published here, and no secret is needed.
 
 on:
   pull_request:
@@ -83,12 +85,39 @@ jobs:
     timeout-minutes: 15
     outputs:
       commit: ${{ steps.commit.outputs.commit }}
+      systems: ${{ steps.systems.outputs.systems }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ inputs.ref }}
+          # A pull request is checked out as its merge into the base branch. Its first parent shows what it changes.
+          fetch-depth: 2
           persist-credentials: false
+
+      # The release pull request sets the version in install.sh, so it gets all four systems, and it is rebuilt on every
+      # push to main. A release passes `ref` and gets all four too.
+      - name: Choose the systems to test on
+        id: systems
+        shell: bash
+        env:
+          REF: ${{ inputs.ref }}
+        run: |
+          linux='{"system":"linux-x64","runner":"ubuntu-latest"},{"system":"linux-arm64","runner":"ubuntu-24.04-arm"}'
+          macos='{"system":"darwin-arm64","runner":"macos-15"},{"system":"darwin-x64","runner":"macos-15-intel"}'
+          if [ -z "$REF" ]; then
+            files=(install.sh toolchain.json src/bundle src/installed.ts src/lock.ts src/cli/watch.ts
+              src/render/toolchain.ts src/render/typst.ts test/archive.ts 'test/*.archive.test.ts'
+              .github/workflows/bundle.yml)
+            # Fails if a file was moved, as its changes would no longer count.
+            git ls-files --error-unmatch -- "${files[@]}" >/dev/null
+            changed=$(git diff --name-only HEAD^1 HEAD -- "${files[@]}")
+            if [ -z "$changed" ]; then
+              echo "::notice::Nothing here depends on macOS. The release pull request tests it there."
+              macos=
+            fi
+          fi
+          echo "systems=[$linux${macos:+,$macos}]" >>"$GITHUB_OUTPUT"
 
       - name: Install just
         uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 # v4.0.0
@@ -141,15 +170,7 @@ jobs:
       # A failure on one system must not hide the result of another.
       fail-fast: false
       matrix:
-        include:
-          - system: linux-x64
-            runner: ubuntu-latest
-          - system: linux-arm64
-            runner: ubuntu-24.04-arm
-          - system: darwin-arm64
-            runner: macos-15
-          - system: darwin-x64
-            runner: macos-15-intel
+        include: ${{ fromJSON(needs.build.outputs.systems) }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
