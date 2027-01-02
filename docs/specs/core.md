@@ -141,7 +141,7 @@ are errors.
 
 ```yaml
 # tool: the exact tool version to run for this project
-tool: 0.1.0
+tool: 0.2.0
 # theme: a built-in theme name, or a path such as ./themes/school
 theme: default
 lang: en
