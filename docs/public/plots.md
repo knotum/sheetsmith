@@ -179,9 +179,10 @@ lesson](first-lesson.md#copy-the-lesson).
 
 ## Keep answers out
 
-A plot in `items` or in a `canvas` is printed for students, with its labels and `alt`. Put a graph
-that shows the answer in the part's `solution`. Check that `alt` describes what is
-drawn without stating what students should find.
+Students see the plot and its labels on the page. The student PDF also contains the plot's
+`alt` text. Screen readers can read it even though it is invisible on paper. Keep answers out
+of both the labels and `alt` in `items` and `canvas`. Put any graph that shows the answer in
+the part's `solution`.
 
 ## Fix errors
 

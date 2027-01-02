@@ -38,6 +38,12 @@ Use synthetic content only. The maintainer is the owner in `.github/CODEOWNERS`.
 
 ## Review and hand off
 
+- You can finish the feature before writing the guides. Before handing over an implementation as ready,
+  review the **whole diff against the target branch**, including earlier commits, for user-visible changes.
+  Update the affected English and German guides, CLI help and examples together. Follow the
+  [bilingual writing guide](docs/dev/writing.md#maintain-both-languages) and try the changed examples.
+  In the PR or handoff, name the pages checked or briefly explain why the current docs still apply.
+  Flag missing translations and unverified steps while the change is still a draft.
 - Get an independent review of meaningful changes before integration, including affected pages. Always do
   this for answer isolation, text grammar, IR, schemas and permissions. A small low-risk edit can use
   self-review. If a required review is unavailable, report the gap, leave integration pending and
@@ -61,8 +67,9 @@ Use synthetic content only. The maintainer is the owner in `.github/CODEOWNERS`.
   and other repositories alone.
 - Never merge, approve, submit GitHub reviews, run or review fork PRs, edit or delete comments, tag, release,
   publish or deploy. The maintainer marks PRs ready, merges by squash and controls releases.
-- Write in English except for German locale fixtures. Use roles only. No personal paths, hostnames, account
-  or deployment details, private links, chat excerpts or outside branding. Use only `default` and synthetic
+- Write in English except for German guides, navigation labels, glossary terms and locale fixtures.
+  Use roles only. No personal paths, hostnames, account or deployment details, private links,
+  chat excerpts or outside branding. Use only `default` and synthetic
   `_test` themes. Code is MIT. Include only redistributable fonts and vendored packages with their licences.
 
 ## When GitHub work is requested

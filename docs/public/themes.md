@@ -43,8 +43,8 @@ The [token schema](../../schema/tokens.v1.json) describes the allowed values and
 be assigned to `tokens.json` in your editor's settings. Do not add a `$schema` key:
 unknown keys are errors.
 
-`color.accent` does not colour the answers. It is for the small line above the title, the name
-of a note such as “Rule”, the bar beside a solution and links. Results, filled gaps and ticked
+`color.accent` colours the label of a note such as “Rule”, the bar beside a solution
+and links. It also colours the optional mark below the title when there is no header bar. Results, filled gaps and ticked
 boxes in the solution use `highlight.color`, which stays blue here. To change both, add
 `"highlight": { "color": "#0f766e" }`.
 

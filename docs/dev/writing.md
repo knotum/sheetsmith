@@ -61,6 +61,37 @@ the rules. A page that breaks them stops the site's build.
 
 [product-docs]: https://github.com/knotum/docs/blob/main/docs/specs/product-documentation.md
 
+## Maintain both languages
+
+Keep the English guide in `docs/public/` and its German counterpart at the same relative path under
+`docs/public/de/`. For example, [Commands](../public/commands.md) and
+[Befehle](../public/de/commands.md) describe the same CLI. Finish the feature first if that helps.
+Before handoff, check the final behaviour against both pages, including warnings and examples.
+An internal change that preserves behaviour only needs a short explanation in the handoff.
+
+- Use the English text as the source for changes. Translate the task and its outcome in natural German.
+  Address the reader as *du* and explain terminal steps to teachers who may be running their first command.
+- Keep one page list in [manifest.json](../public/manifest.json). Translate the product description and
+  explicit navigation labels under `de`. The first heading supplies all other page titles.
+- Link to a German sibling by its file name and check the German heading anchor. Links to the repository
+  outside the translation directory need one more `../`. Mark a link to an English-only guide as English.
+- Keep flags, YAML keys, error codes, file names and literal terminal output intact. A German guide can use
+  an English worksheet. Choose the worksheet language explicitly when a step relies on the sample text.
+- After regenerating the English field or error reference, compare the changed entries with the German
+  tables. Match fields by section and key and errors by code. Keep the German explanations in the guide.
+- Check examples, links, screenshots and instructions for sharing student copies in each affected guide.
+  Report the reviewed pages and any gaps in the usual handoff.
+
+| English | German |
+| --- | --- |
+| worksheet | Arbeitsblatt |
+| worked solutions | Musterlösungen |
+| answer key | Ergebnisübersicht |
+| student copy | Schülerfassung |
+| handout | Schülerausgabe |
+| writing space | Platz zum Schreiben |
+| subject | Fach |
+
 ## Review a change
 
 1. **Findability.** Can a new reader reach the relevant task from the README by

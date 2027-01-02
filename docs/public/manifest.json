@@ -1,6 +1,16 @@
 {
   "title": "Sheetsmith",
   "description": "Create printable worksheets from YAML.",
+  "de": {
+    "description": "Erstelle druckfertige Arbeitsblätter aus YAML.",
+    "labels": {
+      "Getting started": "Erste Schritte",
+      "Install, update and remove": "Installieren, aktualisieren und entfernen",
+      "Lessons": "Unterricht",
+      "Authoring": "Gestaltung",
+      "Reference": "Referenz"
+    }
+  },
   "pages": [
     {
       "page": "index.md",
