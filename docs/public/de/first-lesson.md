@@ -11,7 +11,7 @@ mkdir my-sheets
 cd my-sheets
 ```
 
-Für andere Fächer gibt es [weitere fertige Stunden](../../../README.md#adapt-a-finished-lesson).
+Für andere Fächer gibt es [weitere fertige Stunden (englisch)](../../../README.md#adapt-a-finished-lesson).
 
 ## Die Vorlage kopieren
 

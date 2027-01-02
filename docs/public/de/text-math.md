@@ -121,7 +121,7 @@ Dokumenten `[blank]`. Die Formel `$A(t) = \gap{2t + 4}$` hat auf Deutsch den Alt
 er `A(t) = {2t + 4}`, mit der Antwort in einfachen geschweiften Klammern. Geprüft wurde das in den
 PDF-Tags. Ein Test mit einem Screenreader steht aus. Freiraum ohne festgelegte Antwort, etwa eine
 Tabellenzelle `''` oder Schreiblinien, hat keine solche Kennzeichnung. Die
-[Spezifikation](../../specs/blanks.md) erklärt die Grenzen.
+[Spezifikation (englisch)](../../specs/blanks.md) erklärt die Grenzen.
 
 Einfache Textfelder wie Titel, Themen, Schlagwörter, Namen der Verfassenden, Alternativtexte und
 Quellenangaben erscheinen wie eingegeben. Lückensyntax führt dort zu `lint/gap-in-string`. Halte
@@ -135,4 +135,4 @@ mit Lücken verwenden mindestens den Zeilenabstand `space.gap-line-pitch` (stand
 Lücken brechen nie um. Ist eine Lücke breiter als ihre Spalte, erscheint `layout/oversize`.
 
 Über die Varianten liest du mehr unter [Befehle und Ausgabe](commands.md). Wie Sheetsmith Antworten
-entfernt, erklärt die [Architektur](../../dev/architecture.md#student-output).
+entfernt, erklärt die [Architektur (englisch)](../../dev/architecture.md#student-output).

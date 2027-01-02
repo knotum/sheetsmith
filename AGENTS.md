@@ -42,7 +42,7 @@ Use synthetic content only. The maintainer is the owner in `.github/CODEOWNERS`.
   review the **whole diff against the target branch**, including earlier commits, for user-visible changes.
   Update the affected English and German guides, CLI help and examples together. Follow the
   [bilingual writing guide](docs/dev/writing.md#maintain-both-languages) and try the changed examples.
-  Name the pages checked in the handoff or briefly explain why the current docs still apply.
+  In the PR or handoff, name the pages checked or briefly explain why the current docs still apply.
   Flag missing translations and unverified steps while the change is still a draft.
 - Get an independent review of meaningful changes before integration, including affected pages. Always do
   this for answer isolation, text grammar, IR, schemas and permissions. A small low-risk edit can use

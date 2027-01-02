@@ -148,7 +148,8 @@ items:
 
 Lösungen gehören ausschließlich in `solution`, `result`, Lücken wie `{{4 cm}}`, die `correct`-Markierungen
 von Auswahlaufgaben und die Paare von `matching`. Die Klasse bekommt die Paare getrennt.
-Alles andere kann gedruckt werden, auch Titel, Beschriftungen und `alt` bei Abbildungen.
+Die Schüler-PDF kann alle anderen Angaben enthalten, auch Titel und Beschriftungen.
+Der Alternativtext `alt` einer Abbildung ist auf Papier unsichtbar. Er lässt sich aus der PDF auslesen.
 
 **Alternativtexte für Diagramme.** Nenne in `alt` die Achsen mit Einheiten und Bereichen sowie ein oder zwei
 ablesbare Punkte. Lass die gesuchten Punkte aus. „Eine steigende Gerade“ reicht nicht aus. Wenn nach dem

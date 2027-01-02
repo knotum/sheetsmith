@@ -201,7 +201,7 @@ Der Bericht nennt zuerst die Datei und die Seitenzahl. Danach folgen diese Absch
 | Links and annotations, Attachments | Ziele, Anmerkungen und Dateinamen. Anhänge bleiben geschlossen |
 | Limits | Was sich nicht auslesen ließ, etwa die Lesereihenfolge einer PDF ohne Tags |
 
-Das Erstellungsdatum richtet sich nach der [Revision des Arbeitsblatts](../../dev/architecture.md#revision-and-reproducibility).
+Das Erstellungsdatum richtet sich nach der [Revision des Arbeitsblatts (englisch)](../../dev/architecture.md#revision-and-reproducibility).
 Fehlt sie, kann in den PDF-Eigenschaften der 1. Januar 1970 stehen. Die neueste Kopie findest du im
 Ordner aus dem letzten erfolgreichen `handout`-Aufruf.
 

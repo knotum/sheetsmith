@@ -128,7 +128,7 @@ sheetsmith new maths/class-trip-2 --from documents/maths/class-trip/document.yam
 Gib mit `--from` die `document.yaml` eines Blatts aus diesem oder einem anderen Inhaltsordner an.
 Der Pfad gilt relativ zum aktuellen Ordner. Beide Projekte müssen dieselbe Sheetsmith-Version verwenden.
 Für die Kopie gelten die obigen Regeln. Das Original wird nur gelesen. Für eine
-[fertige Unterrichtsstunde](../../../README.md#adapt-a-finished-lesson) kannst du
+[fertige Unterrichtsstunde (englisch)](../../../README.md#adapt-a-finished-lesson) kannst du
 [das Beispiel durch die Vorlage ersetzen](first-lesson.md#die-vorlage-kopieren).
 Diese Vorlagen nennen Sprache und Lizenz selbst und brauchen keine Bilddateien. Ergänze bei anderen
 Beispielen aus Sheetsmith gegebenenfalls `lang: en` und `license: MIT` und kopiere die unter `src`
@@ -244,7 +244,7 @@ Für andere Programme liefert `sheetsmith list … --format json` folgende Felde
 
 Pfade beziehen sich auf das Arbeitsverzeichnis. Sie erhalten keine Anführungszeichen für die Shell.
 Die Ausgabe enthält Aufgaben oder Antworten nur dann, wenn jemand sie in Titel, Thema, Einheit oder
-Schlagwörter geschrieben hat. Die [Entwurfsnotizen](../../specs/list.md) erklären die Gründe.
+Schlagwörter geschrieben hat. Die [Entwurfsnotizen (englisch)](../../specs/list.md) erklären die Gründe.
 
 ## Inhalte prüfen
 
@@ -310,7 +310,7 @@ Ergänze `result` mit der abschließenden Antwort. Bei einer offenen Aufgabe nen
 oder eine Beispielantwort. Ohne diese Option akzeptiert `check` solche Teilaufgaben. `build` meldet
 sie nie. Die Option prüft weder die Richtigkeit noch die Vollständigkeit einer einzelnen Antwort.
 Lies deshalb auch die gedruckte Ergebnisübersicht. Bei fehlenden Einträgen gilt Exitcode 1 mit den
-üblichen [Regeln zum Aufräumen](#inhalte-prüfen). Die [Entwurfsnotizen](../../specs/key-coverage.md)
+üblichen [Regeln zum Aufräumen](#inhalte-prüfen). Die [Entwurfsnotizen (englisch)](../../specs/key-coverage.md)
 erklären die Gründe.
 
 ### Zugelassene Abweichungen
@@ -336,7 +336,7 @@ gültiges Blatt gleichen Namens liegt. Fehler in der Konfiguration und doppelte 
 
 Verschwindet `document.yaml` aus dem Ordner des gewählten Blatts, entfernt `check` dessen frühere
 `ir.json`. Bei der Ausgabe entfernt Sheetsmith außerdem frühere PDFs, PNGs und den Seitenbericht.
-Es erkennt diese Dateien an den [Zwischendateien](../../dev/architecture.md#pipeline-and-intermediate-representation).
+Es erkennt diese Dateien an den [Zwischendateien (englisch)](../../dev/architecture.md#pipeline-and-intermediate-representation).
 Alte Ausgaben können erhalten bleiben, wenn diese Dateien fehlen oder beschädigt sind, der gesamte
 Ordner schon vor dem nächsten Aufruf fehlt oder [`build/` ein symbolischer Link ist](#inhalte-prüfen).
 Betrachte nur Dateien als aktuell, die ein erfolgreicher Durchlauf nennt.
@@ -362,7 +362,7 @@ sheetsmith build class-trip --variant write --paper letter
 Führe in einem Inhaltsordner immer nur einen Aufruf von `build`, `check` oder `handout` gleichzeitig
 aus. Ein zweiter stoppt mit `build/busy` und ändert nichts. Wiederhole ihn nach Abschluss des ersten.
 Nach einem Absturz funktioniert der nächste Aufruf meist von selbst. Bleibt `build/busy` bestehen,
-lies die [Anleitung zur Wiederherstellung](../../dev/architecture.md#one-writer-per-content-root).
+lies die [Anleitung zur Wiederherstellung (englisch)](../../dev/architecture.md#one-writer-per-content-root).
 
 Standardmäßig entstehen unabhängig von `publish` alle vier Varianten. Die PDFs liegen unter
 `build/<slug>/<slug><suffix>.pdf`. Mit `suffixes` änderst du die Standardwerte `''`, `-compact`,
@@ -440,7 +440,7 @@ Es unterstützt `--root`, `--variant`, `--paper` und `--png` mit denselben Stand
 Änderungen an Abbildungen außerhalb des Arbeitsblattordners, Dateien in verlinkten Ordnern, anderen
 Arbeitsblättern und Git-Commits erkennt `watch` nicht. Speichere `document.yaml` erneut, um sie zu
 übernehmen. Dateien mit `.` am Anfang oder `~` am Ende des Namens werden ignoriert. Die
-[Entwurfsnotizen](../../specs/watch.md) erklären die Gründe.
+[Entwurfsnotizen (englisch)](../../specs/watch.md) erklären die Gründe.
 
 Die Ausgabe liegt weiterhin im Ordner `build`, der Antworten enthält. Verwende zur Weitergabe
 [`handout`](#schülerfassungen-verteilen).
@@ -513,6 +513,10 @@ Diese bleiben in `build/<slug>/`. Unter [Schülerfassungen verteilen](handout.md
 Ordnernamen, Fehler und die Schritte zur Prüfung vor der Weitergabe.
 
 ## PDF-Inhalt auslesen
+
+Nimm den Ordner aus dem letzten erfolgreichen Aufruf von `handout`. Das Beispiel unten gilt für
+die erste Ausgabe. Zeigt der Befehl `handout/class-trip_2`, verwende `handout/class-trip_2/class-trip.pdf`,
+damit du die neue Kopie prüfst.
 
 ```sh
 sheetsmith inspect handout/class-trip/class-trip.pdf
@@ -627,13 +631,14 @@ stehen vor den Teilaufgaben, mit der Nummer „1“ oder bei `items` ohne Bezeic
 Ausgearbeitete Lösungen fehlen in der Ergebnisübersicht. Keine Variante druckt `answer`, `hints`
 oder `mistakes`.
 
-Jede Seite hat eine Kopfzeile mit Fach und Thema, einen Titelblock und eine Fußzeile. Der Titelblock
-nutzt Dokumentart, Fach, optionale Einheit und Titel. Musterlösung und Ergebnisübersicht verwenden ihre
-Variantennamen. In den Schülerfassungen erscheint auf Seite 1 die Ausfüllzeile `header_fields`.
+Jede Seite hat eine Kopfzeile mit Fach und Thema sowie eine Fußzeile. Der Titelblock erscheint
+einmal am Anfang des Dokuments. Er zeigt Dokumentart, Fach, optionale Einheit und Titel.
+Musterlösung und Ergebnisübersicht verwenden ihre Variantennamen. In den Schülerfassungen
+erscheint auf Seite 1 die Ausfüllzeile `header_fields`.
 Fußzeilen verwenden Designvorlagen und einen Revisionsvermerk. Dieser besteht aus Kurz-Hash und Datum
 des letzten Commits, der den Dokumentordner betrifft. Ein `+` zeigt nicht eingecheckte Änderungen an.
 Ein Ordner ohne Historie verwendet `HEAD` mit `+`. Außerhalb von Git kannst du `SHEETSMITH_REVISION`
-und `SHEETSMITH_DATE` setzen. Mehr dazu unter [Revisionen](../../dev/architecture.md#revision-and-reproducibility).
+und `SHEETSMITH_DATE` setzen. Mehr dazu unter [Revisionen (englisch)](../../dev/architecture.md#revision-and-reproducibility).
 
 ## Layoutfehler und Grenzen
 
@@ -702,5 +707,5 @@ oder dem Design kommen.
 Benennt ein Hinweis einen Fehler in Sheetsmith selbst, melde ihn mit einem kleinen erfundenen Beispiel.
 Schicke niemals dein eigenes Arbeitsblatt mit. Es kann Antworten und private Angaben enthalten.
 
-Die [Architektur](../../dev/architecture.md) erklärt die Zwischendateien und das Entfernen der Antworten.
-Unter [Tests](../../testing.md) findest du automatisierte und manuelle Prüfungen.
+Die [Architektur (englisch)](../../dev/architecture.md) erklärt die Zwischendateien und das Entfernen der Antworten.
+Unter [Tests (englisch)](../../testing.md) findest du automatisierte und manuelle Prüfungen.

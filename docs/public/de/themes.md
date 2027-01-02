@@ -44,8 +44,9 @@ Das [Schema für Designwerte](../../../schema/tokens.v1.json) beschreibt die erl
 in den Einstellungen deines Editors der Datei `tokens.json` zuordnen. Ein zusätzlicher Schlüssel
 `$schema` in der Datei würde als unbekannt abgelehnt.
 
-`color.accent` färbt den kleinen Strich über dem Titel, die Bezeichnung eines Hinweises wie „Regel“,
-den Balken neben einer Lösung und die Links. Ergebnisse, ausgefüllte Lücken und angekreuzte Kästchen
+`color.accent` färbt ohne Kopfband den optionalen Strich unter dem Titel. Die Farbe gilt auch für
+die Bezeichnung eines Hinweises wie „Regel“, den Balken neben einer Lösung und die Links.
+Ergebnisse, ausgefüllte Lücken und angekreuzte Kästchen
 in der Lösung verwenden `highlight.color`. Hier bleibt diese Farbe blau. Für denselben Farbton an
 beiden Stellen ergänze `"highlight": { "color": "#0f766e" }`.
 

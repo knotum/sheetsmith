@@ -492,6 +492,10 @@ errors and what to check before you share.
 
 ## Read what a PDF holds
 
+Use the folder that the latest successful `handout` printed. The example below is for the first
+handout. If the command printed `handout/class-trip_2`, use `handout/class-trip_2/class-trip.pdf`
+so you check the new copy.
+
 ```sh
 sheetsmith inspect handout/class-trip/class-trip.pdf
 ```
@@ -594,10 +598,10 @@ as “1 a)”, or “a)” in an `items` document. A problem's own gaps precede 
 labelled “1” or unlabelled for an `items` document. It does not print worked
 solutions. No variant prints `answer`, `hints` or `mistakes`.
 
-Each page has a running header (subject and topic), title block and footer.
-The title block uses kind, subject, optional unit and title; solution and key use
-their variant name. The `header_fields` fill-in line appears on page 1 of student
-variants. Footers use theme templates and a revision stamp: the short hash and
+Each page has a running header (subject and topic) and a footer. The title block
+appears once at the start of the document. It shows the kind, subject, optional
+unit and title. The solution and key use their variant name. The `header_fields`
+fill-in line appears on page 1 of student variants. Footers use theme templates and a revision stamp: the short hash and
 date of the latest commit affecting the document folder, with `+` for uncommitted
 changes. A folder without history uses `HEAD` with `+`. Outside git, supply
 `SHEETSMITH_REVISION` and `SHEETSMITH_DATE`; see [revision handling](../dev/architecture.md#revision-and-reproducibility).

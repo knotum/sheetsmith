@@ -177,9 +177,10 @@ um es selbst zu erzeugen.
 
 ## Lösungen aus der Schülerfassung heraushalten
 
-Ein Diagramm in `items` oder einem `canvas` wird mit Beschriftungen und `alt` für die Klasse gedruckt.
-Lege einen Graphen, der die Lösung zeigt, in `solution` der Teilaufgabe. Prüfe, dass `alt` nur die
-Zeichnung beschreibt und die gesuchte Antwort offenlässt.
+Auf dem Blatt sieht die Klasse das Diagramm und seine Beschriftungen. Die Schüler-PDF enthält
+zusätzlich den Alternativtext aus `alt`. Er bleibt auf dem Papier unsichtbar, ein Screenreader
+kann ihn vorlesen. Halte in `items` und `canvas` sowohl die Beschriftungen als auch `alt` frei
+von Antworten. Ein Graph, der die Lösung zeigt, gehört in `solution` der Teilaufgabe.
 
 ## Fehler beheben
 
