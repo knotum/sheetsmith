@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.0](https://github.com/knotum/sheetsmith/compare/v0.1.0...v0.2.0) (2027-01-02)
+
+
+### Features
+
+* **cli:** update Sheetsmith and run projects at their pinned versions ([#116](https://github.com/knotum/sheetsmith/issues/116)) ([44d1fe6](https://github.com/knotum/sheetsmith/commit/44d1fe6a82be38b5d5ef38cbaf0aca9c7175fdae))
+
 ## 0.1.0 (2026-12-28)
 
 
